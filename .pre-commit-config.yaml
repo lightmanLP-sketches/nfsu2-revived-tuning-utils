@@ -1,0 +1,18 @@
+# prek / pre-commit: rebuild the packaged userscripts so every push carries
+# fresh installable build/*.user.js files.
+#
+# If the sources changed, the hook rewrites build/*.user.js and stops the
+# commit once ("files were modified by this hook"). Stage them and commit again:
+#
+#   git add build && git commit
+#
+# Unchanged sources produce identical files, so ordinary commits pass untouched.
+repos:
+  - repo: local
+    hooks:
+      - id: build-userscripts
+        name: Package extensions as userscripts
+        entry: npm run --silent build
+        language: system
+        pass_filenames: false
+        always_run: true
