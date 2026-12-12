@@ -1,0 +1,64 @@
+/* Position: just above the game's speedometer (bottom right), right edge
+   aligned with it. Offsets are relative (vw / vh), so the panel follows the
+   window instead of one fixed pixel spot. Tune --na-right / --na-bottom here. */
+#nfsu2-accel {
+  --na-right: 1vw;
+  --na-bottom: 40vh;
+
+  position: fixed;
+  right: max(8px, var(--na-right));
+  bottom: var(--na-bottom);
+  z-index: 2147483647;
+  width: max-content;
+  margin: 0;
+  padding: 8px 10px 7px;
+  box-sizing: content-box;
+  border-radius: 10px;
+  background: rgba(8, 10, 14, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  color: #e5e7eb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 160ms ease;
+}
+
+#nfsu2-accel,
+#nfsu2-accel * { box-sizing: content-box; }
+
+#nfsu2-accel.na-idle { opacity: 0.45; }
+
+#nfsu2-accel .na-head {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+#nfsu2-accel .na-row {
+  display: flex;
+  gap: 10px;
+  line-height: 1;
+}
+
+#nfsu2-accel .na-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 68px;
+}
+
+#nfsu2-accel .na-val {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #e2e8f0;
+}
+
+#nfsu2-accel .na-lbl {
+  font-size: 9px;
+  color: #64748b;
+}

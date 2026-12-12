@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "NFSU2 Accel Meter",
+  "version": "1.0.0",
+  "description": "The car feed's acceleration vector (x forward, y left, z up) in a small overlay above the speedometer.",
+  "content_scripts": [
+    {
+      "matches": ["*://nfsu2.xyz/*", "*://*.nfsu2.xyz/*"],
+      "js": ["feed.js", "accel.js", "panel.js"],
+      "css": ["accel.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
