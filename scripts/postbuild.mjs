@@ -1,18 +1,28 @@
 // Packaging step for the generated userscripts.
 //
-// nfsu2.xyz sends `Content-Security-Policy: style-src 'self'`, so a <style>
-// element added by a userscript is blocked ("Applying inline style violates
-// ..."). Constructable stylesheets are CSSOM objects, not <style> elements, so
-// they are not subject to style-src: every <style> the bundled code appends is
-// adopted into document.adoptedStyleSheets instead.
+// 1. CSP-safe styles. nfsu2.xyz sends `style-src 'self'`, so a <style> element
+//    added by a userscript is blocked. Constructable stylesheets are CSSOM
+//    objects, not <style> elements, so every <style> the bundled code appends
+//    is adopted into document.adoptedStyleSheets instead.
 //
-// This keeps the extension sources untouched: the shim is inserted once into
-// each build/*.user.js, right after the userscript metadata block, before any
-// bundled code runs.
+// 2. Blackbox "View" without an iframe. The site sends
+//    `frame-src https://challenges.cloudflare.com`, so no frame can be shown.
+//    The userscript build renders the analyzer into a Shadow DOM window with
+//    the `shadow-html-renderer` package (bundled by esbuild), while the
+//    extension build keeps its iframe.
+//
+// Both steps are added here, after to-userscript, so the extension sources stay
+// untouched.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as esbuild from 'esbuild';
 
-const SHIM = `// --- CSP: adopt <style> elements as constructable stylesheets ---------------
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = path.join(ROOT, 'build');
+const MARK = '// ==/UserScript==';
+
+const STYLE_SHIM = `// --- CSP: adopt <style> elements as constructable stylesheets ---------------
 // nfsu2.xyz's style-src does not allow inline styles, which blocks <style>
 // elements. Constructable stylesheets are not affected by CSP, so they are used
 // instead. This is added by the packaging step, not by the extension sources.
@@ -51,21 +61,270 @@ const SHIM = `// --- CSP: adopt <style> elements as constructable stylesheets --
 
 `;
 
-const MARK = '// ==/UserScript==';
-const OUT = path.resolve('build');
+function readText(file) {
+  return fs.readFileSync(file, 'utf8');
+}
+
+function analyzerParts() {
+  const html = readText(path.join(ROOT, 'src', 'blackbox', 'analyzer.html'));
+  const js = readText(path.join(ROOT, 'src', 'blackbox', 'analyzer.js'));
+
+  const style = html.match(/<style>([\s\S]*?)<\/style>/i);
+  if (!style) throw new Error('postbuild: analyzer.html has no style block');
+  // The renderer keeps the analyzer's own <html>/<body> in the shadow root, so
+  // body styles still apply. Only :root cannot match inside a shadow tree.
+  let css = style[1].replace(/:root/g, ':host');
+  css += '\n:host{display:block;height:100%;overflow:auto;box-sizing:border-box}\n';
+
+  // The renderer appends the whole document to the shadow root; styles and
+  // scripts are handled outside it (adopted CSS + the userscript's own code).
+  const markup = html
+    .replace(/<style>[\s\S]*?<\/style>/i, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '');
+
+  let analyzer = js;
+  const hook = analyzer.indexOf('// Only used when this page is embedded');
+  if (hook > 0) analyzer = analyzer.slice(0, hook);
+  analyzer = analyzer.replace(
+    'const byId = (id) => document.getElementById(id);',
+    'const byId = (id) => byIdRoot.getElementById(id);'
+  );
+  if (!analyzer.includes('byIdRoot')) {
+    throw new Error('postbuild: analyzer byId lookup changed');
+  }
+  analyzer += '\nreturn load;\n';
+
+  return { css, markup, analyzer };
+}
+
+function viewEntry({ css, markup, analyzer }) {
+  return [
+    "import { renderIntoShadowRoot } from 'shadow-html-renderer';",
+    '',
+    'const ANALYZER_HTML = ' + JSON.stringify(markup) + ';',
+    'const ANALYZER_CSS = ' + JSON.stringify(css) + ';',
+    "const GEOMETRY_KEY = 'nfsu2-blackbox-view';",
+    'let session = null;',
+    '',
+    'function geometry() {',
+    '  try { return JSON.parse(localStorage.getItem(GEOMETRY_KEY)) || {}; }',
+    '  catch (_) { return {}; }',
+    '}',
+    'function saveGeometry(patch) {',
+    '  const saved = geometry();',
+    '  Object.assign(saved, patch);',
+    '  try { localStorage.setItem(GEOMETRY_KEY, JSON.stringify(saved)); } catch (_) {}',
+    '}',
+    'function setImportant(element, key, value) {',
+    "  element.style.setProperty(key, value, 'important');",
+    '}',
+    'function place(element, left, top, width, height) {',
+    "  if (typeof width === 'number' && width > 0) {",
+    "    setImportant(element, 'width', Math.min(width, window.innerWidth - 24) + 'px');",
+    '  }',
+    "  if (typeof height === 'number' && height > 0) {",
+    "    setImportant(element, 'height', Math.min(height, window.innerHeight - 24) + 'px');",
+    '  }',
+    '  const maxLeft = Math.max(0, window.innerWidth - element.offsetWidth);',
+    '  const maxTop = Math.max(0, window.innerHeight - element.offsetHeight);',
+    "  setImportant(element, 'left', Math.min(Math.max(0, left), maxLeft) + 'px');",
+    "  setImportant(element, 'top', Math.min(Math.max(0, top), maxTop) + 'px');",
+    "  setImportant(element, 'right', 'auto');",
+    "  setImportant(element, 'bottom', 'auto');",
+    '}',
+    'function close() {',
+    '  if (!session) return;',
+    '  const current = session;',
+    '  session = null;',
+    '  for (const [type, fn, opts] of current.listeners) {',
+    '    window.removeEventListener(type, fn, opts);',
+    '  }',
+    "  document.removeEventListener('keydown', onKey);",
+    '  current.element.remove();',
+    '}',
+    'function onKey(event) {',
+    "  if (event.key === 'Escape') close();",
+    '}',
+    'function bindDrag(bar, element) {',
+    '  let grab = null;',
+    "  bar.addEventListener('pointerdown', (event) => {",
+    "    if (event.button !== 0 || event.target.closest('button')) return;",
+    '    const bounds = element.getBoundingClientRect();',
+    '    grab = { dx: event.clientX - bounds.left, dy: event.clientY - bounds.top };',
+    '    bar.setPointerCapture(event.pointerId);',
+    '    event.preventDefault();',
+    '  });',
+    "  bar.addEventListener('pointermove', (event) => {",
+    '    if (grab) place(element, event.clientX - grab.dx, event.clientY - grab.dy);',
+    '  });',
+    '  const drop = () => {',
+    '    if (!grab) return;',
+    '    grab = null;',
+    '    const bounds = element.getBoundingClientRect();',
+    '    saveGeometry({ x: bounds.left, y: bounds.top });',
+    '  };',
+    "  bar.addEventListener('pointerup', drop);",
+    "  bar.addEventListener('pointercancel', drop);",
+    '}',
+    'function bindResize(grip, element) {',
+    '  let start = null;',
+    "  grip.addEventListener('pointerdown', (event) => {",
+    '    if (event.button !== 0) return;',
+    '    const bounds = element.getBoundingClientRect();',
+    '    start = { x: event.clientX, y: event.clientY, w: bounds.width, h: bounds.height, left: bounds.left, top: bounds.top };',
+    '    grip.setPointerCapture(event.pointerId);',
+    '    event.preventDefault();',
+    '    event.stopPropagation();',
+    '  });',
+    "  grip.addEventListener('pointermove', (event) => {",
+    '    if (!start) return;',
+    '    place(element, start.left, start.top, start.w + event.clientX - start.x, start.h + event.clientY - start.y);',
+    '  });',
+    '  const drop = () => {',
+    '    if (!start) return;',
+    '    start = null;',
+    '    const bounds = element.getBoundingClientRect();',
+    '    saveGeometry({ x: bounds.left, y: bounds.top, w: bounds.width, h: bounds.height });',
+    '  };',
+    "  grip.addEventListener('pointerup', drop);",
+    "  grip.addEventListener('pointercancel', drop);",
+    '}',
+    'function runAnalyzer(byIdRoot, listeners) {',
+    '  const addEventListener = (type, fn, opts) => {',
+    '    window.addEventListener(type, fn, opts);',
+    '    listeners.push([type, fn, opts]);',
+    '  };',
+    analyzer,
+    '}',
+    'async function open(csv, name) {',
+    '  close();',
+    '  const saved = geometry();',
+    "  const element = document.createElement('div');",
+    "  element.id = 'nfsu2-blackbox-view';",
+    '  element.innerHTML =',
+    "    '<div class=\"bxv-bar\">' +",
+    "      '<span class=\"bxv-title\">ANALYZER</span>' +",
+    "      '<span class=\"bxv-file\"></span>' +",
+    "      '<span class=\"bxv-note\"></span>' +",
+    "      '<button type=\"button\" class=\"bxv-close\" tabindex=\"-1\">Close</button>' +",
+    "    '</div>' +",
+    "    '<div class=\"bxv-frame\"></div>' +",
+    "    '<div class=\"bxv-grip\" title=\"Resize\"></div>';",
+    "  const bar = element.querySelector('.bxv-bar');",
+    "  const fileLabel = element.querySelector('.bxv-file');",
+    "  const note = element.querySelector('.bxv-note');",
+    "  const host = element.querySelector('.bxv-frame');",
+    "  const grip = element.querySelector('.bxv-grip');",
+    "  const closeButton = element.querySelector('.bxv-close');",
+    "  fileLabel.textContent = name || '';",
+    "  closeButton.addEventListener('click', close);",
+    '  (document.body || document.documentElement).appendChild(element);',
+    '  const width = Math.min(1100, Math.round(window.innerWidth * 0.8));',
+    '  const height = Math.min(780, Math.round(window.innerHeight * 0.82));',
+    '  place(element,',
+    "    typeof saved.x === 'number' ? saved.x : Math.round((window.innerWidth - width) / 2),",
+    "    typeof saved.y === 'number' ? saved.y : Math.round((window.innerHeight - height) / 2),",
+    '    saved.w || width, saved.h || height);',
+    '',
+    "  const shadow = host.attachShadow({ mode: 'open' });",
+    '  try {',
+    '    await renderIntoShadowRoot(shadow, ANALYZER_HTML);',
+    '  } catch (error) {',
+    "    note.textContent = 'the analyzer page did not load';",
+    '    console.error(error);',
+    '    return;',
+    '  }',
+    "  if (typeof CSSStyleSheet === 'function') {",
+    '    const sheet = new CSSStyleSheet();',
+    '    sheet.replaceSync(ANALYZER_CSS);',
+    '    shadow.adoptedStyleSheets = [sheet];',
+    '  }',
+    '',
+    '  const listeners = [];',
+    '  let load;',
+    '  try {',
+    '    load = runAnalyzer(shadow, listeners);',
+    '  } catch (error) {',
+    "    note.textContent = 'the analyzer failed to start';",
+    '    console.error(error);',
+    '    return;',
+    '  }',
+    '',
+    '  session = { element, listeners };',
+    '  bindDrag(bar, element);',
+    '  bindResize(grip, element);',
+    "  document.addEventListener('keydown', onKey);",
+    "  note.textContent = 'loading\\u2026';",
+    "  load([{ name: name || 'blackbox.csv', text: async () => csv }])",
+    "    .then(() => { note.textContent = 'loaded'; })",
+    '    .catch((error) => {',
+    "      note.textContent = 'could not load the take';",
+    '      console.error(error);',
+    '    });',
+    '}',
+    '',
+    'window.__nfsu2AnalyzerOpen = open;',
+    '',
+  ].join('\n');
+}
+
+function buildViewBundle() {
+  const parts = analyzerParts();
+  const result = esbuild.buildSync({
+    stdin: {
+      contents: viewEntry(parts),
+      resolveDir: ROOT,
+      sourcefile: 'analyzer-view.js',
+      loader: 'js',
+    },
+    bundle: true,
+    format: 'iife',
+    target: ['chrome100'],
+    write: false,
+    logLevel: 'silent',
+  });
+  return result.outputFiles[0].text;
+}
+
+const VIEW_CLICK = "elements.viewButton.addEventListener('click', openViewer);";
+const VIEW_CLICK_PATCH =
+  "elements.viewButton.addEventListener('click', () => { if (recorder.csv) window.__nfsu2AnalyzerOpen(recorder.csv, outputFileName()); });";
+const VIEW_START = '// --- Blackbox View: analyzer in a Shadow DOM window ------------------------';
+const VIEW_END = '// --- end Blackbox View -----------------------------------------------------';
+
+function patch(file) {
+  const name = path.basename(file);
+  let text = readText(file);
+  let changed = false;
+
+  if (!text.includes('end CSP shim')) {
+    const at = text.indexOf(MARK);
+    if (at === -1) throw new Error(`postbuild: no userscript metadata in ${name}`);
+    const cut = at + MARK.length;
+    text = text.slice(0, cut) + '\n' + STYLE_SHIM + text.slice(cut);
+    changed = true;
+  }
+
+  if (name.includes('blackbox')) {
+    if (!text.includes('__nfsu2AnalyzerOpen')) {
+      const bundle = buildViewBundle();
+      const at = text.indexOf(MARK);
+      const cut = at + MARK.length;
+      text = text.slice(0, cut) + '\n' + VIEW_START + '\n' + bundle + '\n' + VIEW_END + '\n' + text.slice(cut);
+      changed = true;
+    }
+    if (text.includes(VIEW_CLICK)) {
+      text = text.replace(VIEW_CLICK, VIEW_CLICK_PATCH);
+      changed = true;
+    } else if (!text.includes(VIEW_CLICK_PATCH)) {
+      throw new Error('postbuild: blackbox View click handler changed');
+    }
+  }
+
+  if (changed) fs.writeFileSync(file, text);
+  console.log(`postbuild: patched ${name}`);
+}
 
 for (const name of fs.readdirSync(OUT)) {
-  if (!name.endsWith('.user.js')) continue;
-  const file = path.join(OUT, name);
-  const text = fs.readFileSync(file, 'utf8');
-  if (text.includes('end CSP shim')) continue; // already patched
-  const at = text.indexOf(MARK);
-  if (at === -1) {
-    console.error(`postbuild: no userscript metadata in ${name}, skipped`);
-    continue;
-  }
-  const cut = at + MARK.length;
-  const patched = text.slice(0, cut) + '\n' + SHIM + text.slice(cut);
-  fs.writeFileSync(file, patched);
-  console.log(`postbuild: CSP shim added to ${name}`);
+  if (name.endsWith('.user.js')) patch(path.join(OUT, name));
 }
