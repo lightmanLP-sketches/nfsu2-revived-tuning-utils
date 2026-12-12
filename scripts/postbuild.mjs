@@ -21,6 +21,9 @@ import * as esbuild from 'esbuild';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'build');
 const MARK = '// ==/UserScript==';
+// Where the userscripts are hosted, so managers can check for updates.
+const RAW_BASE =
+  'https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build';
 
 const STYLE_SHIM = `// --- CSP: adopt <style> elements as constructable stylesheets ---------------
 // nfsu2.xyz's style-src does not allow inline styles, which blocks <style>
@@ -296,6 +299,15 @@ function patch(file) {
   const name = path.basename(file);
   let text = readText(file);
   let changed = false;
+
+  if (!text.includes('// @downloadURL')) {
+    const at = text.indexOf(MARK);
+    if (at === -1) throw new Error(`postbuild: no userscript metadata in ${name}`);
+    const url = `${RAW_BASE}/${name}`;
+    const meta = `// @downloadURL ${url}\n// @updateURL   ${url}\n`;
+    text = text.slice(0, at) + meta + text.slice(at);
+    changed = true;
+  }
 
   if (!text.includes('end CSP shim')) {
     const at = text.indexOf(MARK);
