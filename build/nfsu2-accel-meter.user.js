@@ -15,6 +15,44 @@
 // @grant       GM_openInTab
 // @run-at      document-idle
 // ==/UserScript==
+// --- CSP: adopt <style> elements as constructable stylesheets ---------------
+// nfsu2.xyz's style-src does not allow inline styles, which blocks <style>
+// elements. Constructable stylesheets are not affected by CSP, so they are used
+// instead. This is added by the packaging step, not by the extension sources.
+(() => {
+  'use strict';
+  if (typeof CSSStyleSheet !== 'function') return;
+  const appendChild = Node.prototype.appendChild;
+  const insertBefore = Node.prototype.insertBefore;
+
+  function adopt(node) {
+    if (!node || node.tagName !== 'STYLE' || typeof node.textContent !== 'string') {
+      return false;
+    }
+    const doc = node.ownerDocument;
+    if (!doc || !('adoptedStyleSheets' in doc)) return false;
+    const css = node.textContent;
+    if (!css.trim()) return false;
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Node.prototype.appendChild = function (node) {
+    return adopt(node) ? node : appendChild.call(this, node);
+  };
+  Node.prototype.insertBefore = function (node, reference) {
+    return adopt(node) ? node : insertBefore.call(this, node, reference);
+  };
+})();
+// --- end CSP shim -----------------------------------------------------------
+
+
 
 console.log("Script start:",performance.now());const e=!0,t=e=>e,o="passthrough";let s,c={createHTML:t,createScript:t,createScriptURL:t},i=!1;const r=()=>{try{void 0!==window.isSecureContext&&window.isSecureContext&&window.trustedTypes&&window.trustedTypes.createPolicy&&(i=!0,trustedTypes.defaultPolicy?(l("TT Default Policy exists"),c=window.trustedTypes.createPolicy("default",c),s=trustedTypes.defaultPolicy,l(`Created custom passthrough policy, in case the default policy is too restrictive: Use Policy '${o}' in var 'TTP':`,c)):s=c=window.trustedTypes.createPolicy("default",c),l("Trusted-Type Policies: TTP:",c,"TTP_default:",s))}catch(e){l(e)}},l=(...e)=>{console.log(...e)};r();
 
