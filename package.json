@@ -8,6 +8,8 @@
     "postbuild": "node scripts/postbuild.mjs"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "shadow-html-renderer": "^3.0.1",
     "to-userscript": "^0.1.4"
   }
 }
