@@ -77,49 +77,21 @@ Each extension's own README has the details (`src/blackbox/README.md`,
 
 `build/` holds both extensions converted into single `.user.js` files with
 [`to-userscript`](https://github.com/Explosion-Scratch/to-userscript), for
-Tampermonkey / Violentmonkey / Greasemonkey. Rebuild them with:
+Tampermonkey / Violentmonkey / Greasemonkey. In a userscript manager, open the
+install link and accept it:
+
+| Userscript | Extension | Install |
+|---|---|---|
+| `nfsu2-blackbox.user.js` | Blackbox | [install](https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build/nfsu2-blackbox.user.js) |
+| `nfsu2-accel-meter.user.js` | Accel Meter | [install](https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build/nfsu2-accel-meter.user.js) |
+
+They are rebuilt from source with:
 
 ```sh
 npm install
 npm run build
 ```
 
-| File | Extension |
-|---|---|
-| `build/nfsu2-blackbox.user.js` | Blackbox |
-| `build/nfsu2-accel-meter.user.js` | Accel Meter |
-
 ### Analyzer
 
 Open `src/analyzer.html` in a browser (works offline), or use Blackbox **View**.
-
-## Repo layout
-
-| Path | What is there |
-|---|---|
-| `src/` | the three tools (two extensions, one analyzer page) |
-| `build/` | packaged `.user.js` files, rebuilt on each commit |
-| `dataset/` | Blackbox CSV recordings |
-| `outputs/` | generated reports and figures |
-| `sketches/` | Python analysis/plotting scripts |
-| `assets/` | screenshots used in this README |
-
-## Packaging
-
-The pre-commit hook (via [prek](https://github.com/j178/prek) / pre-commit)
-rebuilds `build/*.user.js` on every commit, so a push always carries fresh
-installable userscripts. Install the hook once with:
-
-```sh
-uv tool install prek
-prek install
-```
-
-If the extension sources changed, the hook regenerates the files and stops the
-commit once ("files were modified by this hook"). Stage them and commit again:
-
-```sh
-git add build && git commit
-```
-
-Unchanged sources produce identical files, so ordinary commits pass untouched.
