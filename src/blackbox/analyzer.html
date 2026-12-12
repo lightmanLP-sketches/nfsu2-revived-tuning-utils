@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blackbox Analyzer</title>
+<meta name="claude:search" content="A racing telemetry viewer. Load car data CSV recordings from your own computer to see a lap or sprint breakdown, a route map, charts over distance, corner by corner tables and a comparison between runs. Dark dashboard style, works like a data logger analysis tool.">
+<style>
+:root{--bg:#141517;--card:#1d1f22;--line:#34373d;--fg:#e8eaee;--dim:#949aa4;--acc:#6f8cf0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;padding:16px;max-width:1200px;margin:auto}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px}
+.dim{color:var(--dim)}
+#drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:20px;text-align:center;cursor:pointer;margin:12px 0}
+#drop.on{border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+button,select{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:500}
+.best{color:var(--acc);font-weight:600}
+canvas{display:block;width:100%;touch-action:pan-y}
+.ch{margin-bottom:8px}.ch b{font-weight:500}.ch span{margin-left:12px;font-variant-numeric:tabular-nums}
+#readout{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2;min-height:30px}
+.warn{color:#e5a04b}
+input:not([type]),input[type=number]{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:inherit}
+td.wrap{white-space:normal;text-align:left}tr.diff td:first-child{color:var(--acc)}input[type=range]{flex:1;min-width:160px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0}.tabs button{border-radius:8px 8px 0 0;border-bottom:0;padding:8px 18px}.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.tiles b{display:block;font-size:24px}
+th[data-s]{cursor:pointer}#board th,#board td{padding:4px 6px;white-space:normal}#board td{white-space:nowrap}.bar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-left:8px}.heat td,.heat th{text-align:center;padding:4px 6px}label.card{padding:4px 10px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Blackbox Analyzer</h1>
+<div class="dim">Your CSV files are read and saved in this browser only. Nothing is uploaded.</div>
+<label id="drop">Drop Blackbox CSV files here, or click to choose (one for a breakdown, two or more to compare)
+<input id="file" type="file" accept=".csv,text/csv" multiple hidden></label>
+<div id="msg" class="warn"></div>
+<div id="app" hidden>
+  <div class="tabs"><button id="t-compare" class="on">Compare all</button><button id="t-details">Details</button></div>
+  <div class="chips" style="margin-top:12px"><span class="dim">Finish at</span><input type="number" id="finish" step="0.01" min="0.1" style="width:90px"><span class="dim">km</span><button id="finishauto">Auto</button><button id="finishzoom">Use zoom end</button></div>
+  <div id="compare">
+    <div class="tiles" id="tiles" style="margin-top:12px"></div>
+    <h2>Leaderboard</h2><div class="dim">Click a column title to sort. Tick a run to include it in the Details charts.</div><div class="card tw"><table id="board"></table></div>
+    <div id="others" class="dim"></div>
+    <h2>Section by section</h2><div class="dim">Seconds lost to the fastest run in each 500 m. Blue is the fastest; the redder, the more lost.</div><div class="card tw"><table id="heat" class="heat"></table></div>
+    <h2>Progress, oldest run to newest</h2><div class="card"><canvas id="trend"></canvas></div>
+    <h2>Theoretical best</h2><div class="card" id="theory"></div>
+    <h2>Consistency</h2><div class="card tw"><table id="consist"></table></div>
+  </div>
+  <div id="details" hidden>
+  <div class="chips" id="chips"></div>
+  <h2>Where to gain time</h2><div class="chips"><span class="dim">For</span><select id="focus"></select><span class="dim">compared with your fastest run through each corner. Click a row for a close-up.</span></div>
+  <div class="card tw"><table id="gain"></table></div>
+  <h2>Summary</h2><div class="card tw"><table id="summary"></table></div>
+  <h2>Route</h2>
+  <div class="chips"><span class="dim">Colour by</span><select id="mapmode"></select></div>
+  <div class="card"><canvas id="map"></canvas><div id="mapkey" class="dim"></div></div>
+  <h2>Ghost replay</h2>
+  <div class="chips"><button id="play">Play</button><select id="rate"><option value="1">1×</option><option value="2">2×</option><option value="5" selected>5×</option><option value="10">10×</option></select><input type="range" id="scrub" min="0" step="0.05" value="0"><span id="clock"></span></div>
+  <div class="card"><canvas id="ghost"></canvas></div>
+  <h2>Handling by corner speed</h2><div class="dim">Front against rear side slip while steering. An estimate: the labels use my own cut-offs (over 1.5× understeer, under 0.75× oversteer).</div>
+  <div class="card tw"><table id="handling"></table></div>
+  <h2>Setup notes</h2><div class="dim">Type in the values used for each run. Settings that differ are highlighted.</div>
+  <div class="card tw"><table id="setup"></table></div>
+  <h2>Corner close-up</h2><div class="chips"><select id="cornersel"></select></div>
+  <div class="card"><canvas id="close"></canvas><div id="closekey" class="dim"></div></div>
+  <h2>Charts over distance</h2>
+  <div class="chips"><span class="dim">Drag across a chart to zoom.</span><button id="unzoom">Reset zoom</button>
+    <select id="extra"></select></div>
+  <div id="readout" class="dim"></div>
+  <div id="charts"></div>
+  <h2>Corners</h2><div class="dim">Linked bends are merged, and each time includes the braking zone. Speeds are entry / slowest / exit in km/h. Click a row to zoom there. <select id="cornersort"><option value="loss">Biggest time differences first</option><option value="order">Route order</option></select></div>
+  <div class="card tw"><table id="corners"></table></div>
+  <h2>Sections (every 500 m)</h2><div class="card tw"><table id="sections"></table></div>
+  <h2>Events</h2><div class="card tw"><table id="events"></table></div>
+  </div>
+</div>
+<script src="analyzer.js"></script>
+</body>
+</html>

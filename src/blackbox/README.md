@@ -1,0 +1,93 @@
+# NFSU2 Blackbox
+
+Records the game page's read-only `car` feed as a plain CSV: **every message,
+every car field, exactly as sent**. No sampling, no calculations, no derived
+columns. One CSV row per car message (one per game frame, about 60 a second).
+
+Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
+`throttle`, `brake`, `clutch`, `accel.0` (forward acceleration, m/s²),
+`boost`, `nitrous`, plus the rest of the car's own fields.
+
+## Install (Chrome / Edge, Manifest V3)
+
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Turn on **Developer mode**.
+3. **Load unpacked** → pick this `blackbox` folder.
+4. Reload the game page (`https://nfsu2.xyz/...`).
+5. Wait for Play, then press **Record**. Press **Stop** to save the CSV.
+
+The CSV does **not** download on Stop. Stop finishes the take and the CSV
+button downloads it when you want it (one take is kept at a time: the next
+Stop replaces it). While a new take is recording, the CSV button still holds the
+**previous** take: the CSV button then reads **CSV (last)** (amber), its tooltip
+names it as the previous take, and its file name says so:
+`nfsu2-blackbox-prev-<time>.csv`.
+The feed only runs while a
+game is loaded; the panel shows `no feed` until the page answers.
+
+**View** opens the analyzer with that same take already loaded, in a window
+over the game - not full screen. Drag it by its title bar, resize it from the
+bottom-right corner; it remembers its place and size. Like CSV, it is enabled as
+soon as a take exists
+(the previous one while a new take records). Close returns to the game, Escape
+closes it too.
+
+## The CSV
+
+Columns are the feed message's own fields, flattened:
+
+| Feed | Column |
+|---|---|
+| `speed` | `speed` |
+| `accel[0]` | `accel.0` (x forward, y left, z up) |
+| `wheels.spin[2]` | `wheels.spin.2` (0 FL, 1 FR, 2 RL, 3 RR) |
+| `wheels.surface[0]` | `wheels.surface.0` |
+| `events.shiftsUp` | `events.shiftsUp` |
+
+First row: the column names. Every row after it: one car message, cells
+separated by commas, CRLF line endings. Nothing else in the file - no comment
+lines, no JSON, no quotes. Only the game's own values.
+
+Only the car's own fields are recorded. `blackbox.js` holds the whitelist in
+`CAR_FIELDS` - a name keeps that field and everything under it, so `wheels`
+brings `wheels.spin.2` and `events.shiftsUp` is listed by itself. Everything
+else in the message is left out: the feed envelope (`nfsu2`, `v`), `state`,
+`race`, `police`, `track`, `map`, `district`, `camera`, `traffic`, `rain`,
+`wet`, and the police counters in `events`. A car field the game adds later is
+ignored until it is added to the whitelist.
+
+## Notes
+
+- **Start when the car moves** auto-starts a recording once the car is driving
+  and moving faster than 1 m/s (3.6 km/h) - not when it spawns on the grid. It
+  is one shot: firing unticks the option, so it never starts on its own again
+  until it is ticked again. It does not stop on its own; press Stop when done.
+- **Full screen**: the game puts `#stage` in the browser's top layer, where no
+  `z-index` can reach over it. The panel is therefore moved inside whatever
+  element the game fullscreens (and back to the page when full screen ends), so
+  it stays visible and draggable while playing.
+- Rows are held in memory and the file is built on Stop, so a long session uses
+  some memory (300,000 rows is about 1 h 20 min at 60 Hz; it stops there and
+  keeps the take, ready for the CSV button).
+- **No autosave**: Stop never downloads anything by itself. Download the take
+  with CSV before starting a new recording, since the next Stop replaces it.
+- The panel never takes keyboard focus (its buttons and checkbox are skipped by
+  Tab and give focus back on click), so the game keeps receiving every key.
+- **View** embeds `analyzer.html` in an iframe in a movable window and sends it the
+  take over `postMessage`; the page's data stays in this browser. The analyzer
+  reads and stores the take exactly as if the file had been dropped on it, and
+  already-loaded takes are not added twice.
+- Nothing is sent anywhere and nothing on the page is changed; the only input is
+  the page's documented read-only feed.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `manifest.json` | MV3 manifest, content script on `nfsu2.xyz`; the analyzer page is a web-accessible resource so the panel can frame it |
+| `feed.js` | sends `car-on`, re-sends until `feed-ready`, passes feed messages on |
+| `csv.js` | flattening a message into columns, building the file |
+| `blackbox.js` | the panel, recording, CSV download, analyzer preview |
+| `blackbox.css` | panel and analyzer overlay styling |
+| `analyzer.html` | analyzer page for the View preview; a copy of the top-level `analyzer.html` whose script lives in `analyzer.js` (MV3 pages cannot run inline scripts) |
+| `analyzer.js` | the analyzer page script and its small postMessage embed hook, maintained in this folder |
