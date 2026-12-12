@@ -382,6 +382,7 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
 # Packaged userscripts are published with the repo (built by the pre-commit hook)
-!build/
-!build/*.user.js
+!/build/
+!/build/*.user.js
