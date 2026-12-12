@@ -14,6 +14,8 @@
 // @grant       GM_registerMenuCommand
 // @grant       GM_openInTab
 // @run-at      document-idle
+// @downloadURL https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build/nfsu2-blackbox.user.js
+// @updateURL   https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build/nfsu2-blackbox.user.js
 // ==/UserScript==
 // --- Blackbox View: analyzer in a Shadow DOM window ------------------------
 (() => {

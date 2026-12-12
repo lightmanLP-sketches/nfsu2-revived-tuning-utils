@@ -14,6 +14,8 @@
 // @grant       GM_registerMenuCommand
 // @grant       GM_openInTab
 // @run-at      document-idle
+// @downloadURL https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build/nfsu2-accel-meter.user.js
+// @updateURL   https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build/nfsu2-accel-meter.user.js
 // ==/UserScript==
 // --- CSP: adopt <style> elements as constructable stylesheets ---------------
 // nfsu2.xyz's style-src does not allow inline styles, which blocks <style>
