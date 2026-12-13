@@ -92,7 +92,14 @@ npm install
 npm run build
 ```
 
-#### Notice: the Analyzer runs in a Shadow DOM here
+### Analyzer
+
+Open `src/analyzer.html` in a browser (works offline), or use Blackbox **View**.
+
+
+## Maintenance
+
+### ShadowDOM in userscripts
 
 The site sends `frame-src https://challenges.cloudflare.com`, so an iframe to
 the Analyzer page cannot be shown, and `style-src 'self'` blocks `<style>`
@@ -112,6 +119,6 @@ Because the analyzer's own app source is embedded twice (the running copy plus
 the copy it exports inside saved reports), `nfsu2-blackbox.user.js` is a few
 hundred kB larger than the extension folder.
 
-### Analyzer
-
-Open `src/analyzer.html` in a browser (works offline), or use Blackbox **View**.
+The packaging step also removes `to-userscript`'s blob-script probe: it appends a
+`blob:` script on every page load to test for support, which this CSP can only
+block, so it would log a blocked-script error in the console each time.
