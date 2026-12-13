@@ -26,7 +26,7 @@ const STAGE = path.join(OUT, '.staging');
 const MARK = '// ==/UserScript==';
 // Where the userscripts are hosted, so managers can check for updates.
 const RAW_BASE =
-  'https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build';
+  'https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/raw/refs/heads/master/build';
 
 const STYLE_SHIM = `// --- CSP: adopt <style> elements as constructable stylesheets ---------------
 // nfsu2.xyz's style-src does not allow inline styles, which blocks <style>
