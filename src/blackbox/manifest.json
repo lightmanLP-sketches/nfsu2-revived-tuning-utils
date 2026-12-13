@@ -5,16 +5,32 @@
   "description": "Records every car feed message as raw CSV for tuning analysis.",
   "content_scripts": [
     {
-      "matches": ["*://nfsu2.xyz/*", "*://*.nfsu2.xyz/*"],
-      "js": ["feed.js", "csv.js", "blackbox.js", "panel.js"],
-      "css": ["blackbox.css"],
+      "matches": [
+        "*://nfsu2.xyz/*",
+        "*://*.nfsu2.xyz/*"
+      ],
+      "js": [
+        "feed.js",
+        "csv.js",
+        "blackbox.js",
+        "panel.js"
+      ],
+      "css": [
+        "blackbox.css"
+      ],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["analyzer.html"],
-      "matches": ["*://nfsu2.xyz/*", "*://*.nfsu2.xyz/*"]
+      "resources": [
+        "analyzer.html",
+        "analyzer.js"
+      ],
+      "matches": [
+        "*://nfsu2.xyz/*",
+        "*://*.nfsu2.xyz/*"
+      ]
     }
   ]
 }

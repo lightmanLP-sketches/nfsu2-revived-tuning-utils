@@ -249,7 +249,7 @@
 
   function analyzerPageUrl() {
     try {
-      return chrome.runtime.getURL(ANALYZER_URL);
+      return chrome.runtime.getURL(ANALYZER_URL) + '?embed=1';
     } catch (_) {
       return '';
     }
@@ -613,7 +613,19 @@
 
   elements.downloadButton.addEventListener('click', () => {
     if (!recorder.csv) return;
-    downloadCsv(recorder.csv, outputFileName());
+    const suggested = outputFileName().replace(/\.csv$/i, '');
+    const entered = window.prompt('Enter a file name for the CSV:', suggested);
+    if (entered === null) return;
+    const safeName = entered.trim()
+      .replace(/\.csv$/i, '')
+      .replace(/[\\/:*?\"<>|\x00-\x1f]/g, '-')
+      .replace(/[. ]+$/g, '')
+      .trim();
+    if (!safeName) {
+      window.alert('Please enter a valid file name.');
+      return;
+    }
+    downloadCsv(recorder.csv, safeName + '.csv');
   });
 
   elements.viewButton.addEventListener('click', openViewer);
