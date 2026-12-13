@@ -68,7 +68,10 @@ const STYLE_SHIM = `// --- CSP: adopt <style> elements as constructable styleshe
 `;
 
 function readText(file) {
-  return fs.readFileSync(file, 'utf8');
+  // Normalised to LF so a rebuild is byte-identical no matter how git checked
+  // the file out (core.autocrlf=true writes CRLF) and so the content written
+  // back is stable.
+  return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 }
 
 function analyzerParts() {
@@ -355,11 +358,19 @@ function buildViewBundle() {
   return result.outputFiles[0].text;
 }
 
-const VIEW_CLICK = "elements.viewButton.addEventListener('click', openViewer);";
-const VIEW_CLICK_PATCH =
+const VIEW_CLICK = "elements.viewButton.addEventListener('click', openViewer);";const VIEW_CLICK_PATCH =
   "elements.viewButton.addEventListener('click', () => { if (recorder.csv) window.__nfsu2AnalyzerOpen(recorder.csv, outputFileName()); });";
 const VIEW_START = '// --- Blackbox View: analyzer in a Shadow DOM window ------------------------';
 const VIEW_END = '// --- end Blackbox View -----------------------------------------------------';
+
+// to-userscript probes for blob: script support by appending a script on every
+// page load. nfsu2.xyz sends `script-src 'self'`, so the probe can only fail and
+// log a CSP violation in the console; the answer is already known here.
+const BLOB_PROBE =
+  /waitForDOMEnd\(\)\.then\(\(\) => \{\s*_testBlobCSP\(\)\.then\(\(result\) => \{\s*CAN_USE_BLOB_CSP = result;\s*\}\);\s*\}\);/;
+const BLOB_PROBE_PATCH =
+  '// Blob URLs are blocked by the site CSP, so the bundled probe is removed\n' +
+  '\t// here instead of logging a blocked script on every page load.';
 
 function patch(name, text) {
   let changed = false;
@@ -378,6 +389,11 @@ function patch(name, text) {
     if (at === -1) throw new Error(`postbuild: no userscript metadata in ${name}`);
     const cut = at + MARK.length;
     text = text.slice(0, cut) + '\n' + STYLE_SHIM + text.slice(cut);
+    changed = true;
+  }
+
+  if (BLOB_PROBE.test(text)) {
+    text = text.replace(BLOB_PROBE, BLOB_PROBE_PATCH);
     changed = true;
   }
 
@@ -423,7 +439,9 @@ function run() {
   const writes = [];
   for (const { name, text } of patched) {
     const target = path.join(OUT, name);
-    if (fs.existsSync(target) && readText(target) === text) {
+    // Compare raw bytes: a checkout with CRLF line endings gets rewritten once
+    // so the published file is plain LF, then stays identical on every rebuild.
+    if (fs.existsSync(target) && fs.readFileSync(target, 'utf8') === text) {
       console.log(`postbuild: unchanged ${name}`);
       continue;
     }
