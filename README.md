@@ -82,8 +82,8 @@ install link and accept it:
 
 | Userscript | Extension | Install |
 |---|---|---|
-| `nfsu2-blackbox.user.js` | Blackbox | [install](https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build/nfsu2-blackbox.user.js) |
-| `nfsu2-accel-meter.user.js` | Accel Meter | [install](https://raw.githubusercontent.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/master/build/nfsu2-accel-meter.user.js) |
+| `nfsu2-blackbox.user.js` | Blackbox | [install](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/raw/refs/heads/master/build/nfsu2-blackbox.user.js) |
+| `nfsu2-accel-meter.user.js` | Accel Meter | [install](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/raw/refs/heads/master/build/nfsu2-accel-meter.user.js) |
 
 They are rebuilt from source with:
 
