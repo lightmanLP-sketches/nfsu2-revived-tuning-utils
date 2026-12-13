@@ -2103,11 +2103,8 @@ console.log("Script start:",performance.now());const e=!0,t=e=>e,o="passthrough"
 	  return Promise.resolve();
 	};
 	
-	waitForDOMEnd().then(() => {
-	  _testBlobCSP().then((result) => {
-	    CAN_USE_BLOB_CSP = result;
-	  });
-	});
+	// Blob URLs are blocked by the site CSP, so the bundled probe is removed
+	// here instead of logging a blocked script on every page load.
 	
 	function _base64ToBlob(base64, mimeType = "application/octet-stream") {
 	  const binary = atob(base64);

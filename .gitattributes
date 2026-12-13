@@ -1,0 +1,4 @@
+# Generated userscripts are committed with LF endings and compared byte for
+# byte by scripts/postbuild.mjs. Letting core.autocrlf rewrite them on checkout
+# would make every rebuild look like a change to the pre-commit hook.
+build/*.user.js -text
