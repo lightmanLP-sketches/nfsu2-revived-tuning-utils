@@ -127,7 +127,7 @@ function analyzerParts() {
 function shadowDocument(root) {
   const real = document;
   const host = root.host;
-  return {
+  const local = {
     getElementById: (id) => root.getElementById(id),
     querySelector: (selector) => root.querySelector(selector),
     querySelectorAll: (selector) => root.querySelectorAll(selector),
@@ -138,22 +138,18 @@ function shadowDocument(root) {
     get documentElement() {
       return host;
     },
-    get head() {
-      return real.head;
-    },
-    get body() {
-      return real.body;
-    },
-    get defaultView() {
-      return window;
-    },
-    createElement: (name, options) => real.createElement(name, options),
-    createElementNS: (namespace, name) => real.createElementNS(namespace, name),
-    createTextNode: (data) => real.createTextNode(data),
-    importNode: (node, deep) => real.importNode(node, deep),
-    addEventListener: (...args) => real.addEventListener(...args),
-    removeEventListener: (...args) => real.removeEventListener(...args),
   };
+  // Everything not listed above (cookies, fonts, head, body, createElement and
+  // friends) still behaves like the real document, so a new analyzer feature
+  // reaches the site document instead of failing with "not a function".
+  return new Proxy(local, {
+    get(target, prop) {
+      if (prop in target) return Reflect.get(target, prop);
+      const value = Reflect.get(real, prop, real);
+      return typeof value === 'function' ? value.bind(real) : value;
+    },
+    has: (target, prop) => prop in target || prop in real,
+  });
 }
 
 function viewEntry({ css, markup, analyzer, app }) {
@@ -163,6 +159,7 @@ function viewEntry({ css, markup, analyzer, app }) {
     'const ANALYZER_HTML = ' + JSON.stringify(markup) + ';',
     'const ANALYZER_CSS = ' + JSON.stringify(css) + ';',
     'const ANALYZER_APP = ' + JSON.stringify(app) + ';',
+    'const shadowDocument = ' + shadowDocument.toString() + ';',
     "const GEOMETRY_KEY = 'nfsu2-blackbox-view';",
     'let session = null;',
     '',
@@ -292,7 +289,7 @@ function viewEntry({ css, markup, analyzer, app }) {
     '  try {',
     '    await renderIntoShadowRoot(shadow, ANALYZER_HTML);',
     '  } catch (error) {',
-    "    note.textContent = 'the analyzer page did not load';",
+    "    note.textContent = 'analyzer page did not load: ' + (error && error.message ? error.message : error);",
     '    console.error(error);',
     '    return;',
     '  }',
@@ -314,11 +311,22 @@ function viewEntry({ css, markup, analyzer, app }) {
     '',
     '  const listeners = [];',
     '  let load;',
+    '  // A failure inside the analyzer is invisible otherwise: the window would',
+    '  // just sit there, so both sync and async errors are shown in its header.',
+    '  const report = (error) => {',
+    '    const detail = error && error.message ? error.message : String(error);',
+    "    note.textContent = 'analyzer error: ' + detail;",
+    "    console.error('[nfsu2-blackbox] analyzer:', error);",
+    '  };',
+    '  const onError = (event) => report(event.error || event.reason || event.message);',
+    '  for (const type of [\'error\', \'unhandledrejection\']) {',
+    '    window.addEventListener(type, onError);',
+    '    listeners.push([type, onError]);',
+    '  }',
     '  try {',
     '    load = runAnalyzer(shadow, listeners);',
     '  } catch (error) {',
-    "    note.textContent = 'the analyzer failed to start';",
-    '    console.error(error);',
+    '    report(error);',
     '    return;',
     '  }',
     '',
@@ -328,10 +336,14 @@ function viewEntry({ css, markup, analyzer, app }) {
     "  document.addEventListener('keydown', onKey);",
     "  note.textContent = 'loading\\u2026';",
     "  load([{ name: name || 'blackbox.csv', text: async () => csv }])",
-    "    .then(() => { note.textContent = 'loaded'; })",
+    '    .then(() => {',
+    "      note.textContent = 'loaded';",
+    '      for (const type of [\'error\', \'unhandledrejection\']) {',
+    '        window.removeEventListener(type, onError);',
+    '      }',
+    '    })',
     '    .catch((error) => {',
-    "      note.textContent = 'could not load the take';",
-    '      console.error(error);',
+    '      report(error);',
     '    });',
     '}',
     '',
@@ -358,7 +370,8 @@ function buildViewBundle() {
   return result.outputFiles[0].text;
 }
 
-const VIEW_CLICK = "elements.viewButton.addEventListener('click', openViewer);";const VIEW_CLICK_PATCH =
+const VIEW_CLICK = "elements.viewButton.addEventListener('click', openViewer);";
+const VIEW_CLICK_PATCH =
   "elements.viewButton.addEventListener('click', () => { if (recorder.csv) window.__nfsu2AnalyzerOpen(recorder.csv, outputFileName()); });";
 const VIEW_START = '// --- Blackbox View: analyzer in a Shadow DOM window ------------------------';
 const VIEW_END = '// --- end Blackbox View -----------------------------------------------------';
