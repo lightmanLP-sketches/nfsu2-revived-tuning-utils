@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name        NFSU2 Blackbox
-// @version     1.3.0
+// @version     1.3.1
 // @description Records every car feed message as raw CSV for tuning analysis.
 // @namespace   nfsu2-blackbox
 // @author      Converter Script
@@ -1833,6 +1833,30 @@ let rt,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTi
   refresh();render();
 })();
 `;
+  var shadowDocument = function shadowDocument2(root) {
+    const real = document;
+    const host = root.host;
+    const local = {
+      getElementById: (id) => root.getElementById(id),
+      querySelector: (selector) => root.querySelector(selector),
+      querySelectorAll: (selector) => root.querySelectorAll(selector),
+      get activeElement() {
+        return root.activeElement || real.activeElement;
+      },
+      // :root became :host in the stylesheet, so theme variables belong on the host.
+      get documentElement() {
+        return host;
+      }
+    };
+    return new Proxy(local, {
+      get(target, prop) {
+        if (prop in target) return Reflect.get(target, prop);
+        const value = Reflect.get(real, prop, real);
+        return typeof value === "function" ? value.bind(real) : value;
+      },
+      has: (target, prop) => prop in target || prop in real
+    });
+  };
   var GEOMETRY_KEY = "nfsu2-blackbox-view";
   var session = null;
   function geometry() {
@@ -5605,7 +5629,7 @@ let rt,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTi
     try {
       await renderIntoShadowRoot(shadow, ANALYZER_HTML);
     } catch (error) {
-      note.textContent = "the analyzer page did not load";
+      note.textContent = "analyzer page did not load: " + (error && error.message ? error.message : error);
       console.error(error);
       return;
     }
@@ -5623,11 +5647,20 @@ let rt,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTi
     }
     const listeners = [];
     let load;
+    const report = (error) => {
+      const detail = error && error.message ? error.message : String(error);
+      note.textContent = "analyzer error: " + detail;
+      console.error("[nfsu2-blackbox] analyzer:", error);
+    };
+    const onError = (event) => report(event.error || event.reason || event.message);
+    for (const type of ["error", "unhandledrejection"]) {
+      window.addEventListener(type, onError);
+      listeners.push([type, onError]);
+    }
     try {
       load = runAnalyzer(shadow, listeners);
     } catch (error) {
-      note.textContent = "the analyzer failed to start";
-      console.error(error);
+      report(error);
       return;
     }
     session = { element, listeners };
@@ -5637,9 +5670,11 @@ let rt,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTi
     note.textContent = "loading\u2026";
     load([{ name: name || "blackbox.csv", text: async () => csv }]).then(() => {
       note.textContent = "loaded";
+      for (const type of ["error", "unhandledrejection"]) {
+        window.removeEventListener(type, onError);
+      }
     }).catch((error) => {
-      note.textContent = "could not load the take";
-      console.error(error);
+      report(error);
     });
   }
   window.__nfsu2AnalyzerOpen = open;
@@ -7588,7 +7623,7 @@ console.log("Script start:",performance.now());const e=!0,t=e=>e,o="passthrough"
    // #endregion
     // #region Orchestration Logic
 	// Other globals currently defined at this spot: SCRIPT_NAME, _log, _warn, _error
-	const INJECTED_MANIFEST = {"manifest_version":3,"name":"NFSU2 Blackbox","version":"1.3.0","description":"Records every car feed message as raw CSV for tuning analysis.","permissions":[],"optional_permissions":[],"content_scripts":[{"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"],"js":["feed.js","csv.js","blackbox.js","panel.js"],"css":["blackbox.css"],"run_at":"document_idle"}],"options_ui":{},"browser_action":{},"page_action":{},"action":{},"icons":{},"web_accessible_resources":[{"resources":["analyzer.html","analyzer.js"],"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"]}],"background":{},"_id":"nfsu2-blackbox"};
+	const INJECTED_MANIFEST = {"manifest_version":3,"name":"NFSU2 Blackbox","version":"1.3.1","description":"Records every car feed message as raw CSV for tuning analysis.","permissions":[],"optional_permissions":[],"content_scripts":[{"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"],"js":["feed.js","csv.js","blackbox.js","panel.js"],"css":["blackbox.css"],"run_at":"document_idle"}],"options_ui":{},"browser_action":{},"page_action":{},"action":{},"icons":{},"web_accessible_resources":[{"resources":["analyzer.html","analyzer.js"],"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"]}],"background":{},"_id":"nfsu2-blackbox"};
 	const CONTENT_SCRIPT_CONFIGS_FOR_MATCHING = [
 	  {
 	    "matches": [

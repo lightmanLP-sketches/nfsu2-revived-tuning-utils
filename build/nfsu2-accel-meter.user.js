@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name        NFSU2 Accel Meter
-// @version     1.0.0
+// @version     1.0.1
 // @description The car feed's acceleration vector (x forward, y left, z up) in a small overlay above the speedometer.
 // @namespace   nfsu2-accel-meter
 // @author      Converter Script
@@ -1955,7 +1955,7 @@ console.log("Script start:",performance.now());const e=!0,t=e=>e,o="passthrough"
    // #endregion
     // #region Orchestration Logic
 	// Other globals currently defined at this spot: SCRIPT_NAME, _log, _warn, _error
-	const INJECTED_MANIFEST = {"manifest_version":3,"name":"NFSU2 Accel Meter","version":"1.0.0","description":"The car feed's acceleration vector (x forward, y left, z up) in a small overlay above the speedometer.","permissions":[],"optional_permissions":[],"content_scripts":[{"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"],"js":["feed.js","accel.js","panel.js"],"css":["accel.css"],"run_at":"document_idle"}],"options_ui":{},"browser_action":{},"page_action":{},"action":{},"icons":{},"web_accessible_resources":[],"background":{},"_id":"nfsu2-accel-meter"};
+	const INJECTED_MANIFEST = {"manifest_version":3,"name":"NFSU2 Accel Meter","version":"1.0.1","description":"The car feed's acceleration vector (x forward, y left, z up) in a small overlay above the speedometer.","permissions":[],"optional_permissions":[],"content_scripts":[{"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"],"js":["feed.js","accel.js","panel.js"],"css":["accel.css"],"run_at":"document_idle"}],"options_ui":{},"browser_action":{},"page_action":{},"action":{},"icons":{},"web_accessible_resources":[],"background":{},"_id":"nfsu2-accel-meter"};
 	const CONTENT_SCRIPT_CONFIGS_FOR_MATCHING = [
 	  {
 	    "matches": [
