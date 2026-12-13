@@ -20,6 +20,9 @@ import * as esbuild from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'build');
+// `npm run build` converts into the staging directory; only a fully patched,
+// fully validated set of files is ever promoted into build/.
+const STAGE = path.join(OUT, '.staging');
 const MARK = '// ==/UserScript==';
 // Where the userscripts are hosted, so managers can check for updates.
 const RAW_BASE =
@@ -72,40 +75,91 @@ function analyzerParts() {
   const html = readText(path.join(ROOT, 'src', 'blackbox', 'analyzer.html'));
   const js = readText(path.join(ROOT, 'src', 'blackbox', 'analyzer.js'));
 
-  const style = html.match(/<style>([\s\S]*?)<\/style>/i);
-  if (!style) throw new Error('postbuild: analyzer.html has no style block');
+  const style = html.match(/<style id="css">([\s\S]*?)<\/style>/i);
+  if (!style) throw new Error('postbuild: analyzer.html has no <style id="css"> block');
   // The renderer keeps the analyzer's own <html>/<body> in the shadow root, so
   // body styles still apply. Only :root cannot match inside a shadow tree.
   let css = style[1].replace(/:root/g, ':host');
   css += '\n:host{display:block;height:100%;overflow:auto;box-sizing:border-box}\n';
 
-  // The renderer appends the whole document to the shadow root; styles and
-  // scripts are handled outside it (adopted CSS + the userscript's own code).
+  // The analyzer reads #css and #app back as text to build the HTML report it
+  // exports. Both are kept out of the markup (a shadow <style> is still an
+  // inline stylesheet for CSP, and the renderer executes every <script> it
+  // finds) and handed back as inert script carriers instead.
+  const app = html.match(/<script id="app"[^>]*>([\s\S]*?)<\/script>/i);
+  if (!app) throw new Error('postbuild: analyzer.html has no <script id="app"> block');
+
   const markup = html
-    .replace(/<style>[\s\S]*?<\/style>/i, '')
+    .replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, '')
     .replace(/<script[\s\S]*?<\/script>/gi, '');
 
+  // Everything the analyzer reaches on `document` is redirected through the
+  // shadowDocument() proxy below, so no source rewriting is needed for it.
+  // Scrolling is the exception: scrollTo/scrollY are window globals, and in the
+  // shadow window they have to move the host element instead of the site.
   let analyzer = js;
-  const hook = analyzer.indexOf('// Only used when this page is embedded');
-  if (hook > 0) analyzer = analyzer.slice(0, hook);
-  analyzer = analyzer.replace(
-    'const byId = (id) => document.getElementById(id);',
-    'const byId = (id) => byIdRoot.getElementById(id);'
-  );
-  if (!analyzer.includes('byIdRoot')) {
-    throw new Error('postbuild: analyzer byId lookup changed');
+  const rewrites = [
+    { from: 'scrollY', to: 'scrollHost.scrollTop', least: 3 },
+    { from: 'scrollTo(', to: 'scrollHost.scrollTo(', least: 3 },
+  ];
+  for (const { from, to, least } of rewrites) {
+    const hits = analyzer.split(from).length - 1;
+    if (hits < least) {
+      throw new Error(
+        `postbuild: analyzer.js no longer contains "${from}" (${hits} hits, expected ${least}+)`
+      );
+    }
+    analyzer = analyzer.split(from).join(to);
   }
   analyzer += '\nreturn load;\n';
 
-  return { css, markup, analyzer };
+  return { css, markup, analyzer, app: app[1] };
 }
 
-function viewEntry({ css, markup, analyzer }) {
+// The analyzer was written to own its own page, so it talks to `document`. The
+// shadow window is not a document, and the page it lives on belongs to the
+// site. This proxy is injected as a parameter that shadows the global, giving
+// the analyzer the parts it needs from inside the shadow root, while leaving
+// the few things that must stay real (downloads, adopted stylesheets) alone.
+function shadowDocument(root) {
+  const real = document;
+  const host = root.host;
+  return {
+    getElementById: (id) => root.getElementById(id),
+    querySelector: (selector) => root.querySelector(selector),
+    querySelectorAll: (selector) => root.querySelectorAll(selector),
+    get activeElement() {
+      return root.activeElement || real.activeElement;
+    },
+    // :root became :host in the stylesheet, so theme variables belong on the host.
+    get documentElement() {
+      return host;
+    },
+    get head() {
+      return real.head;
+    },
+    get body() {
+      return real.body;
+    },
+    get defaultView() {
+      return window;
+    },
+    createElement: (name, options) => real.createElement(name, options),
+    createElementNS: (namespace, name) => real.createElementNS(namespace, name),
+    createTextNode: (data) => real.createTextNode(data),
+    importNode: (node, deep) => real.importNode(node, deep),
+    addEventListener: (...args) => real.addEventListener(...args),
+    removeEventListener: (...args) => real.removeEventListener(...args),
+  };
+}
+
+function viewEntry({ css, markup, analyzer, app }) {
   return [
     "import { renderIntoShadowRoot } from 'shadow-html-renderer';",
     '',
     'const ANALYZER_HTML = ' + JSON.stringify(markup) + ';',
     'const ANALYZER_CSS = ' + JSON.stringify(css) + ';',
+    'const ANALYZER_APP = ' + JSON.stringify(app) + ';',
     "const GEOMETRY_KEY = 'nfsu2-blackbox-view';",
     'let session = null;',
     '',
@@ -192,7 +246,9 @@ function viewEntry({ css, markup, analyzer }) {
     "  grip.addEventListener('pointerup', drop);",
     "  grip.addEventListener('pointercancel', drop);",
     '}',
-    'function runAnalyzer(byIdRoot, listeners) {',
+    'function runAnalyzer(shadow, listeners) {',
+    '  const document = shadowDocument(shadow);',
+    '  const scrollHost = shadow.host;',
     '  const addEventListener = (type, fn, opts) => {',
     '    window.addEventListener(type, fn, opts);',
     '    listeners.push([type, fn, opts]);',
@@ -243,6 +299,16 @@ function viewEntry({ css, markup, analyzer }) {
     '    shadow.adoptedStyleSheets = [sheet];',
     '  }',
     '',
+    '  // The analyzer reads these back as text when it exports a report. They',
+    '  // are inert carriers: a script element with an unknown type never runs.',
+    "  for (const [id, text] of [['css', ANALYZER_CSS], ['app', ANALYZER_APP]]) {",
+    "    const carrier = document.createElement('script');",
+    "    carrier.type = 'text/plain';",
+    '    carrier.id = id;',
+    '    carrier.textContent = text;',
+    '    shadow.appendChild(carrier);',
+    '  }',
+    '',
     '  const listeners = [];',
     '  let load;',
     '  try {',
@@ -272,10 +338,10 @@ function viewEntry({ css, markup, analyzer }) {
 }
 
 function buildViewBundle() {
-  const parts = analyzerParts();
+  const { css, markup, analyzer, app } = analyzerParts();
   const result = esbuild.buildSync({
     stdin: {
-      contents: viewEntry(parts),
+      contents: viewEntry({ css, markup, analyzer, app }),
       resolveDir: ROOT,
       sourcefile: 'analyzer-view.js',
       loader: 'js',
@@ -295,9 +361,7 @@ const VIEW_CLICK_PATCH =
 const VIEW_START = '// --- Blackbox View: analyzer in a Shadow DOM window ------------------------';
 const VIEW_END = '// --- end Blackbox View -----------------------------------------------------';
 
-function patch(file) {
-  const name = path.basename(file);
-  let text = readText(file);
+function patch(name, text) {
   let changed = false;
 
   if (!text.includes('// @downloadURL')) {
@@ -333,10 +397,60 @@ function patch(file) {
     }
   }
 
-  if (changed) fs.writeFileSync(file, text);
-  console.log(`postbuild: patched ${name}`);
+  return { text, changed };
 }
 
-for (const name of fs.readdirSync(OUT)) {
-  if (name.endsWith('.user.js')) patch(path.join(OUT, name));
+function stageFiles() {
+  if (!fs.existsSync(STAGE)) {
+    throw new Error('build/.staging is missing; run `npm run build`');
+  }
+  const names = fs.readdirSync(STAGE).filter((name) => name.endsWith('.user.js'));
+  if (!names.length) {
+    throw new Error('build/.staging holds no .user.js files');
+  }
+  return names;
+}
+
+// Patch everything in memory first. A failing check therefore aborts before a
+// single byte is written, and build/ keeps the last known-good userscripts.
+function run() {
+  const patched = stageFiles().map((name) => {
+    const { text } = patch(name, readText(path.join(STAGE, name)));
+    return { name, text };
+  });
+
+  fs.mkdirSync(OUT, { recursive: true });
+  const writes = [];
+  for (const { name, text } of patched) {
+    const target = path.join(OUT, name);
+    if (fs.existsSync(target) && readText(target) === text) {
+      console.log(`postbuild: unchanged ${name}`);
+      continue;
+    }
+    const temp = path.join(OUT, `.${name}.tmp`);
+    fs.writeFileSync(temp, text);
+    writes.push({ name, temp, target });
+  }
+
+  // Every file is complete on disk before any becomes the published one, and
+  // each swap is a rename, so a reader never sees a half-written userscript.
+  for (const { name, temp, target } of writes) {
+    fs.renameSync(temp, target);
+    console.log(`postbuild: wrote ${name}`);
+  }
+
+  fs.rmSync(STAGE, { recursive: true, force: true });
+}
+
+if (process.argv.includes('--clean')) {
+  fs.rmSync(STAGE, { recursive: true, force: true });
+} else {
+  try {
+    run();
+  } catch (error) {
+    fs.rmSync(STAGE, { recursive: true, force: true });
+    console.error(`postbuild: ${String(error instanceof Error ? error.message : error).replace(/^postbuild:\s*/, '')}`);
+    console.error('postbuild: build/ left untouched, so the previous userscripts are still published.');
+    process.exit(1);
+  }
 }
