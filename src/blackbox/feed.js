@@ -4,7 +4,9 @@
 (() => {
   'use strict';
 
-  const FEED_EVENT = 'nfsu2-feed';
+  // One event name per product: the other extension relays on its own name, so
+  // a page message is never delivered twice when both are installed.
+  const FEED_EVENT = 'nfsu2-blackbox-feed';
   const FEED_MESSAGE_KINDS = ['feed-ready', 'car', 'car-info', 'music'];
   const RETRY_INTERVAL_MS = 2000;
 
