@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name        NFSU2 Blackbox
-// @version     1.3.3
+// @version     1.3.4
 // @description Records every car feed message as raw CSV for tuning analysis.
 // @namespace   nfsu2-blackbox
 // @author      Converter Script
@@ -7668,7 +7668,7 @@ console.log("Script start:",performance.now());const e=!0,t=e=>e,o="passthrough"
    // #endregion
     // #region Orchestration Logic
 	// Other globals currently defined at this spot: SCRIPT_NAME, _log, _warn, _error
-	const INJECTED_MANIFEST = {"manifest_version":3,"name":"NFSU2 Blackbox","version":"1.3.3","description":"Records every car feed message as raw CSV for tuning analysis.","permissions":[],"optional_permissions":[],"content_scripts":[{"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"],"js":["feed.js","csv.js","blackbox.js","panel.js"],"css":["blackbox.css"],"run_at":"document_idle"}],"options_ui":{},"browser_action":{},"page_action":{},"action":{},"icons":{},"web_accessible_resources":[{"resources":["analyzer.html","analyzer.js"],"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"]}],"background":{},"_id":"nfsu2-blackbox"};
+	const INJECTED_MANIFEST = {"manifest_version":3,"name":"NFSU2 Blackbox","version":"1.3.4","description":"Records every car feed message as raw CSV for tuning analysis.","permissions":[],"optional_permissions":[],"content_scripts":[{"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"],"js":["feed.js","csv.js","blackbox.js","panel.js"],"css":["blackbox.css"],"run_at":"document_idle"}],"options_ui":{},"browser_action":{},"page_action":{},"action":{},"icons":{},"web_accessible_resources":[{"resources":["analyzer.html","analyzer.js"],"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"]}],"background":{},"_id":"nfsu2-blackbox"};
 	const CONTENT_SCRIPT_CONFIGS_FOR_MATCHING = [
 	  {
 	    "matches": [
@@ -8051,7 +8051,9 @@ console.log("Script start:",performance.now());const e=!0,t=e=>e,o="passthrough"
 			(() => {
 			  'use strict';
 			
-			  const FEED_EVENT = 'nfsu2-feed';
+			  // One event name per product: the other extension relays on its own name, so
+			  // a page message is never delivered twice when both are installed.
+			  const FEED_EVENT = 'nfsu2-blackbox-feed';
 			  const FEED_MESSAGE_KINDS = ['feed-ready', 'car', 'car-info', 'music'];
 			  const RETRY_INTERVAL_MS = 2000;
 			
@@ -8167,7 +8169,7 @@ console.log("Script start:",performance.now());const e=!0,t=e=>e,o="passthrough"
 			  if (document.getElementById('nfsu2-blackbox') || !window.NFSU2CSV) return;
 			
 			  const CSV = window.NFSU2CSV;
-			  const FEED_EVENT = window.NFSU2Feed ? window.NFSU2Feed.eventName : 'nfsu2-feed';
+			  const FEED_EVENT = window.NFSU2Feed ? window.NFSU2Feed.eventName : 'nfsu2-blackbox-feed';
 			  const MAX_ROWS = 300000;
 			
 			  // The car's own fields: only these are recorded, with their children. Every

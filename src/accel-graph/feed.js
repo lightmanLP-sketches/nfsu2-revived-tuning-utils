@@ -4,7 +4,7 @@
 (() => {
   'use strict';
 
-  const RELAY = 'nfsu2-feed'; // CustomEvent name used inside the extension's world
+  const RELAY = 'nfsu2-accel-feed'; // its own name, so the other extension's relay does not double it
   const KINDS = ['feed-ready', 'car', 'car-info', 'music'];
   let ready = false;
 
