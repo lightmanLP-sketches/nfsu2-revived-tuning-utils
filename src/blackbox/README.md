@@ -16,6 +16,9 @@ Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
 4. Reload the game page (`https://nfsu2.xyz/...`).
 5. Wait for Play, then press **Record**. Press **Stop** to save the CSV.
 
+When you click the CSV button, Blackbox asks for a file name (with a suggested
+default). The saved file uses that name and a `.csv` extension.
+
 The CSV does **not** download on Stop. Stop finishes the take and the CSV
 button downloads it when you want it (one take is kept at a time: the next
 Stop replaces it). While a new take is recording, the CSV button still holds the
@@ -89,5 +92,5 @@ ignored until it is added to the whitelist.
 | `csv.js` | flattening a message into columns, building the file |
 | `blackbox.js` | the panel, recording, CSV download, analyzer preview |
 | `blackbox.css` | panel and analyzer overlay styling |
-| `analyzer.html` | analyzer page for the View preview; a copy of the top-level `analyzer.html` whose script lives in `analyzer.js` (MV3 pages cannot run inline scripts) |
-| `analyzer.js` | the analyzer page script and its small postMessage embed hook, maintained in this folder |
+| `analyzer.html` | analyzer interface and inert copy of the app source used when exporting interactive reports |
+| `analyzer.js` | shared analyzer application, loaded externally for MV3 compatibility; supports standalone and isolated embedded modes |
