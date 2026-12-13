@@ -92,6 +92,26 @@ npm install
 npm run build
 ```
 
+#### Notice: the Analyzer runs in a Shadow DOM here
+
+The site sends `frame-src https://challenges.cloudflare.com`, so an iframe to
+the Analyzer page cannot be shown, and `style-src 'self'` blocks `<style>`
+elements. That is why the packaged userscripts do not embed the Analyzer the way
+the extension does: `scripts/postbuild.mjs` renders the same `analyzer.html` and
+`analyzer.js` into a **Shadow DOM** window inside the page, and adopts the CSS as
+constructable stylesheets (which CSP does not restrict).
+
+The extension build is unaffected and still uses a normal iframe.
+
+For maintainers: the shim lives in `scripts/postbuild.mjs` (`shadowDocument()`),
+not in `src/blackbox/`, so the extension sources stay clean. It gives the
+analyzer a `document`-shaped proxy for the shadow root, so the analyzer code
+itself needs no edits. If the analyzer starts using something the proxy does not
+cover, the build fails with a message instead of shipping a broken overlay.
+Because the analyzer's own app source is embedded twice (the running copy plus
+the copy it exports inside saved reports), `nfsu2-blackbox.user.js` is a few
+hundred kB larger than the extension folder.
+
 ### Analyzer
 
 Open `src/analyzer.html` in a browser (works offline), or use Blackbox **View**.
