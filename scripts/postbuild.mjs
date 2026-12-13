@@ -137,13 +137,27 @@ function analyzerParts() {
 // site. This proxy is injected as a parameter that shadows the global, giving
 // the analyzer the parts it needs from inside the shadow root, while leaving
 // the few things that must stay real (downloads, adopted stylesheets) alone.
-function shadowDocument(root) {
+//
+// Its event listeners are the exception. A listener on the real document only
+// ever sees the shadow host as the event target (the browser retargets events
+// leaving a shadow tree), so every delegated handler - tabs, selects,
+// checkboxes, keys - saw the host div instead of the element that was clicked.
+// Listening on the shadow root instead keeps the real target. `listeners` is
+// the session's cleanup list.
+function shadowDocument(root, listeners) {
   const real = document;
   const host = root.host;
   const local = {
     getElementById: (id) => root.getElementById(id),
     querySelector: (selector) => root.querySelector(selector),
     querySelectorAll: (selector) => root.querySelectorAll(selector),
+    addEventListener(type, fn, opts) {
+      root.addEventListener(type, fn, opts);
+      listeners.push([root, type, fn, opts]);
+    },
+    removeEventListener(type, fn, opts) {
+      root.removeEventListener(type, fn, opts);
+    },
     get activeElement() {
       return root.activeElement || real.activeElement;
     },
@@ -212,8 +226,8 @@ function viewEntry({ css, markup, analyzer, app }) {
     '    try { window.__nfsu2AnalyzerTeardown(); } catch (_) {}',
     '    delete window.__nfsu2AnalyzerTeardown;',
     '  }',
-    '  for (const [type, fn, opts] of current.listeners) {',
-    '    window.removeEventListener(type, fn, opts);',
+    '  for (const [target, type, fn, opts] of current.listeners) {',
+    '    target.removeEventListener(type, fn, opts);',
     '  }',
     "  document.removeEventListener('keydown', onKey);",
     '  current.element.remove();',
@@ -266,11 +280,14 @@ function viewEntry({ css, markup, analyzer, app }) {
     "  grip.addEventListener('pointercancel', drop);",
     '}',
     'function runAnalyzer(shadow, listeners) {',
-    '  const document = shadowDocument(shadow);',
+    '  const document = shadowDocument(shadow, listeners);',
     '  const scrollHost = shadow.host;',
+    '  // Window-level listeners are fine as they are, except scroll: it does not',
+    '  // bubble, and inside the shadow window the host element is what scrolls.',
     '  const addEventListener = (type, fn, opts) => {',
-    '    window.addEventListener(type, fn, opts);',
-    '    listeners.push([type, fn, opts]);',
+    '    const target = type === "scroll" ? scrollHost : window;',
+    '    target.addEventListener(type, fn, opts);',
+    '    listeners.push([target, type, fn, opts]);',
     '  };',
     analyzer,
     '}',
@@ -340,7 +357,7 @@ function viewEntry({ css, markup, analyzer, app }) {
     '  const onError = (event) => report(event.error || event.reason || event.message);',
     '  for (const type of [\'error\', \'unhandledrejection\']) {',
     '    window.addEventListener(type, onError);',
-    '    listeners.push([type, onError]);',
+    '    listeners.push([window, type, onError]);',
     '  }',
     '  try {',
     '    load = runAnalyzer(shadow, listeners);',
