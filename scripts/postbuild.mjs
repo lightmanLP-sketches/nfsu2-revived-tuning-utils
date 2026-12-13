@@ -38,6 +38,12 @@ const STYLE_SHIM = `// --- CSP: adopt <style> elements as constructable styleshe
   const appendChild = Node.prototype.appendChild;
   const insertBefore = Node.prototype.insertBefore;
 
+  // The site appends <style> elements as it renders, often with the same CSS
+  // again. Adopting on every append would grow adoptedStyleSheets (and copy the
+  // array) without bound over a long session, so each text is adopted once per
+  // document and later duplicates are dropped like the first one was.
+  const adopted = new WeakMap();
+
   function adopt(node) {
     if (!node || node.tagName !== 'STYLE' || typeof node.textContent !== 'string') {
       return false;
@@ -46,10 +52,17 @@ const STYLE_SHIM = `// --- CSP: adopt <style> elements as constructable styleshe
     if (!doc || !('adoptedStyleSheets' in doc)) return false;
     const css = node.textContent;
     if (!css.trim()) return false;
+    let seen = adopted.get(doc);
+    if (!seen) {
+      seen = new Set();
+      adopted.set(doc, seen);
+    }
+    if (seen.has(css)) return true;
     try {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(css);
       doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+      seen.add(css);
       return true;
     } catch (_) {
       return false;
@@ -193,6 +206,12 @@ function viewEntry({ css, markup, analyzer, app }) {
     '  if (!session) return;',
     '  const current = session;',
     '  session = null;',
+    '  // The analyzer runs in this page, so its replay loop and timers have to be',
+    '  // stopped before the window they draw into is removed.',
+    '  if (typeof window.__nfsu2AnalyzerTeardown === "function") {',
+    '    try { window.__nfsu2AnalyzerTeardown(); } catch (_) {}',
+    '    delete window.__nfsu2AnalyzerTeardown;',
+    '  }',
     '  for (const [type, fn, opts] of current.listeners) {',
     '    window.removeEventListener(type, fn, opts);',
     '  }',

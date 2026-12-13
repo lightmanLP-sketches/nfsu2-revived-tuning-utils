@@ -873,7 +873,7 @@ function replayFrame(){
   $('scrub').max=span(list);$('scrub').value=clock;$('clock').textContent=fmtT(clock);
 }
 function stop(){playing=false;const b=$('play');if(b)b.textContent='Play'}
-function tick(now){if(!playing)return;const d=span(selected());clock=Math.min(d,clock+Math.max(0,now-last)/1000*rate);last=now;if(clock>=d)stop();replayFrame();if(playing)requestAnimationFrame(tick)}
+function tick(now){if(!playing||torn)return;const d=span(selected());clock=Math.min(d,clock+Math.max(0,now-last)/1000*rate);last=now;if(clock>=d)stop();replayFrame();if(playing)requestAnimationFrame(tick)}
 function playPause(){if(playing)return stop();if(clock>=span(selected()))clock=0;playing=true;$('play').textContent='Pause';last=performance.now();requestAnimationFrame(tick)}
 V.replay=()=>{
   const list=selected();clock=Math.min(clock,span(list));
@@ -1455,6 +1455,7 @@ function refresh(reset){
 }
 function showTab(t){if(t!=='replay')clip=null;lapsOpen=false;tab=t;S.tab=t;keep();render();scrollTo(0,0)}
 function render(){
+  if(torn)return;
   stop();applyLook();
   const y=scrollY,have=SEGS.length>0,focus=document.activeElement,fid=focus?.id,fkey=focus&&Object.entries(focus.dataset||{})[0];
   if(have&&!REPORT&&(S.tab!==tab||S.route!==routeId)){S.tab=tab;S.route=routeId;keep()}
@@ -1485,7 +1486,7 @@ async function load(files){
   const when=f=>f.name.match(/\d{4}-\d\d-\d\d_[\d-]+/)?.[0]||'0 '+f.name;files=[...files].sort((a,b)=>when(a).localeCompare(when(b)));
   const take=async rec=>{const dup=ALL.find(r=>r.text===rec.text);if(dup){touched.push(dup);return false}const r=makeRun(rec);while(ALL.some(q=>q.id===r.id))r.id+='b';ALL.push(r);added.push(r);touched.push(r);await saveRun(r);return true};
   let n=0;
-  for(const f of files){job('Loading '+(++n)+' of '+files.length+'…',{block:true});await painted();try{
+  for(const f of files){if(torn)return;job('Loading '+(++n)+' of '+files.length+'…',{block:true});await painted();try{
     const txt=/\.zip$/i.test(f.name)?await unzipText(f):await f.text();
     if(/\.(json|zip)$/i.test(f.name)){for(const rec of fromBackup(txt))await take(rec);continue}
     const st=f.name.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)/),plain=f.name.replace(/\.csv$/i,'').replace(/^[0-9a-f]{8}-/,'');
@@ -1619,6 +1620,21 @@ let dragTimer=0;const hasFiles=e=>[...e.dataTransfer?.types||[]].includes('Files
 addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();if(REPORT)return;$('dragover').hidden=false;clearTimeout(dragTimer);dragTimer=setTimeout(()=>$('dragover').hidden=true,200)});
 addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();$('dragover').hidden=true;if(REPORT)return;pendingGroup=null;if(e.dataTransfer.files.length)load([...e.dataTransfer.files])});
 let rt,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(innerWidth!==lastW){lastW=innerWidth;render()}},200)});
+
+/* ---------- teardown ---------- */
+// The userscript build renders the analyzer inside the game page instead of an
+// iframe, so closing the window only removes the DOM. The replay loop is a
+// requestAnimationFrame chain and the timers are page globals, so the host
+// calls this before it drops the window; torn stops any work that was already
+// queued. In the extension build the whole iframe is discarded instead.
+let torn=false;
+function teardown(){
+  torn=true;stop();
+  clearTimeout(toastTimer);clearTimeout(dragTimer);clearTimeout(rt);
+  const stopping=jobStop;jobStop=null;
+  if(stopping)try{stopping()}catch(_){}
+}
+window.__nfsu2AnalyzerTeardown=teardown;
 
 /* ================= start ================= */
 (async()=>{
