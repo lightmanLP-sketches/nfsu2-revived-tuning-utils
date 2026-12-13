@@ -4,7 +4,8 @@
   "private": true,
   "description": "Build the NFSU2 tuning extensions into standalone userscripts.",
   "scripts": {
-    "build": "to-userscript convert -f src/accel-graph -o build/nfsu2-accel-meter.user.js && to-userscript convert -f src/blackbox -o build/nfsu2-blackbox.user.js",
+    "prebuild": "node scripts/postbuild.mjs --clean",
+    "build": "to-userscript convert -f src/accel-graph -o build/.staging/nfsu2-accel-meter.user.js && to-userscript convert -f src/blackbox -o build/.staging/nfsu2-blackbox.user.js",
     "postbuild": "node scripts/postbuild.mjs"
   },
   "devDependencies": {
