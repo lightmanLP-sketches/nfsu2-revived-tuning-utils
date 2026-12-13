@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name        NFSU2 Blackbox
-// @version     1.3.2
+// @version     1.3.3
 // @description Records every car feed message as raw CSV for tuning analysis.
 // @namespace   nfsu2-blackbox
 // @author      Converter Script
@@ -1833,13 +1833,20 @@ let rt,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTi
   refresh();render();
 })();
 `;
-  var shadowDocument = function shadowDocument2(root) {
+  var shadowDocument = function shadowDocument2(root, listeners) {
     const real = document;
     const host = root.host;
     const local = {
       getElementById: (id) => root.getElementById(id),
       querySelector: (selector) => root.querySelector(selector),
       querySelectorAll: (selector) => root.querySelectorAll(selector),
+      addEventListener(type, fn, opts) {
+        root.addEventListener(type, fn, opts);
+        listeners.push([root, type, fn, opts]);
+      },
+      removeEventListener(type, fn, opts) {
+        root.removeEventListener(type, fn, opts);
+      },
       get activeElement() {
         return root.activeElement || real.activeElement;
       },
@@ -1902,8 +1909,8 @@ let rt,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTi
       }
       delete window.__nfsu2AnalyzerTeardown;
     }
-    for (const [type, fn, opts] of current.listeners) {
-      window.removeEventListener(type, fn, opts);
+    for (const [target, type, fn, opts] of current.listeners) {
+      target.removeEventListener(type, fn, opts);
     }
     document.removeEventListener("keydown", onKey);
     current.element.remove();
@@ -1956,11 +1963,12 @@ let rt,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTi
     grip.addEventListener("pointercancel", drop);
   }
   function runAnalyzer(shadow, listeners) {
-    const document2 = shadowDocument(shadow);
+    const document2 = shadowDocument(shadow, listeners);
     const scrollHost = shadow.host;
     const addEventListener = (type, fn, opts2) => {
-      window.addEventListener(type, fn, opts2);
-      listeners.push([type, fn, opts2]);
+      const target2 = type === "scroll" ? scrollHost : window;
+      target2.addEventListener(type, fn, opts2);
+      listeners.push([target2, type, fn, opts2]);
     };
     "use strict";
     const PAL = ["#6f8cf0", "#f0a04b", "#4cc38a", "#e5668a", "#b48cf0", "#d8c84a", "#4fc3d9", "#e5604d", "#8fc652", "#d98ad6", "#c9a27a", "#8b97ad"];
@@ -5679,7 +5687,7 @@ let rt,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTi
     const onError = (event) => report(event.error || event.reason || event.message);
     for (const type of ["error", "unhandledrejection"]) {
       window.addEventListener(type, onError);
-      listeners.push([type, onError]);
+      listeners.push([window, type, onError]);
     }
     try {
       load = runAnalyzer(shadow, listeners);
@@ -7660,7 +7668,7 @@ console.log("Script start:",performance.now());const e=!0,t=e=>e,o="passthrough"
    // #endregion
     // #region Orchestration Logic
 	// Other globals currently defined at this spot: SCRIPT_NAME, _log, _warn, _error
-	const INJECTED_MANIFEST = {"manifest_version":3,"name":"NFSU2 Blackbox","version":"1.3.2","description":"Records every car feed message as raw CSV for tuning analysis.","permissions":[],"optional_permissions":[],"content_scripts":[{"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"],"js":["feed.js","csv.js","blackbox.js","panel.js"],"css":["blackbox.css"],"run_at":"document_idle"}],"options_ui":{},"browser_action":{},"page_action":{},"action":{},"icons":{},"web_accessible_resources":[{"resources":["analyzer.html","analyzer.js"],"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"]}],"background":{},"_id":"nfsu2-blackbox"};
+	const INJECTED_MANIFEST = {"manifest_version":3,"name":"NFSU2 Blackbox","version":"1.3.3","description":"Records every car feed message as raw CSV for tuning analysis.","permissions":[],"optional_permissions":[],"content_scripts":[{"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"],"js":["feed.js","csv.js","blackbox.js","panel.js"],"css":["blackbox.css"],"run_at":"document_idle"}],"options_ui":{},"browser_action":{},"page_action":{},"action":{},"icons":{},"web_accessible_resources":[{"resources":["analyzer.html","analyzer.js"],"matches":["*://nfsu2.xyz/*","*://*.nfsu2.xyz/*"]}],"background":{},"_id":"nfsu2-blackbox"};
 	const CONTENT_SCRIPT_CONFIGS_FOR_MATCHING = [
 	  {
 	    "matches": [
