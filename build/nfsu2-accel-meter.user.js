@@ -27,6 +27,12 @@
   const appendChild = Node.prototype.appendChild;
   const insertBefore = Node.prototype.insertBefore;
 
+  // The site appends <style> elements as it renders, often with the same CSS
+  // again. Adopting on every append would grow adoptedStyleSheets (and copy the
+  // array) without bound over a long session, so each text is adopted once per
+  // document and later duplicates are dropped like the first one was.
+  const adopted = new WeakMap();
+
   function adopt(node) {
     if (!node || node.tagName !== 'STYLE' || typeof node.textContent !== 'string') {
       return false;
@@ -35,10 +41,17 @@
     if (!doc || !('adoptedStyleSheets' in doc)) return false;
     const css = node.textContent;
     if (!css.trim()) return false;
+    let seen = adopted.get(doc);
+    if (!seen) {
+      seen = new Set();
+      adopted.set(doc, seen);
+    }
+    if (seen.has(css)) return true;
     try {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(css);
       doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+      seen.add(css);
       return true;
     } catch (_) {
       return false;
