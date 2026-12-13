@@ -5,7 +5,7 @@
   'use strict';
 
   const PANEL_ID = 'nfsu2-accel';
-  const RELAY = 'nfsu2-feed';
+  const RELAY = 'nfsu2-accel-feed';
   const SMOOTH_MS = 90; // smoothing of the three numbers
 
   if (document.getElementById(PANEL_ID)) return;

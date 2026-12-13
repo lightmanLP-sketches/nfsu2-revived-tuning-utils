@@ -6,7 +6,7 @@
   if (document.getElementById('nfsu2-blackbox') || !window.NFSU2CSV) return;
 
   const CSV = window.NFSU2CSV;
-  const FEED_EVENT = window.NFSU2Feed ? window.NFSU2Feed.eventName : 'nfsu2-feed';
+  const FEED_EVENT = window.NFSU2Feed ? window.NFSU2Feed.eventName : 'nfsu2-blackbox-feed';
   const MAX_ROWS = 300000;
 
   // The car's own fields: only these are recorded, with their children. Every
