@@ -59,6 +59,27 @@ else in the message is left out: the feed envelope (`nfsu2`, `v`), `state`,
 `wet`, and the police counters in `events`. A car field the game adds later is
 ignored until it is added to the whitelist.
 
+## Compatible CSVs
+
+The analyzer reads the site's session export, which the smaller lap recorder
+column set is a subset of, as well as Blackbox takes. Both are read into the
+same columns (`time_s`, `speed_mps`, `pos_x`, `slip_deg` and so on), so takes of
+either kind can be dropped together and compared directly:
+
+- a site export or lap recorder file needs nothing; its columns already are
+  those columns;
+- a Blackbox take is renamed on the way in (`time` to `time_s`, `pos.0` to
+  `pos_x`, `wheels.slipLong.2` to `wheel_slip_long_2`), and its radians become
+  degrees for `slip_deg` and `steer_deg`.
+
+A take is stored in those columns, so a saved backup or shared report opens
+without the converter. Columns a file does not carry stay missing, so the stats
+that depend on them (wheelspin, lock, g, crashes) read as unavailable rather
+than wrong.
+
+**Export tab → Other loggers → CSV** writes the runs on screen back out as a
+site session export.
+
 ## Notes
 
 - **Start when the car moves** auto-starts a recording once the car is driving
@@ -94,3 +115,5 @@ ignored until it is added to the whitelist.
 | `blackbox.css` | panel and analyzer overlay styling |
 | `analyzer.html` | analyzer interface and inert copy of the app source used when exporting interactive reports |
 | `analyzer.js` | shared analyzer application, loaded externally for MV3 compatibility; supports standalone and isolated embedded modes |
+| `compat-in.js` | reads a Blackbox take or another logger's CSV and rewrites it in the site's columns |
+| `compat-out.js` | writes the runs on screen as the site's session export |
