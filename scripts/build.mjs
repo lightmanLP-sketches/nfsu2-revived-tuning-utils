@@ -5,7 +5,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
-import { zip } from './lib/zip.mjs';
+import { zipSync } from 'fflate';
+
+// A fixed timestamp keeps rebuilds byte-identical.
+const ZIP_DATE = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
@@ -118,7 +121,7 @@ function assertEmbeddable(text, name) {
 }
 
 // Virtual module for hosts that render the analyzer themselves. ANALYZER_APP is
-// the unminified standalone bundle the report carries; the host runs the
+// the minified standalone bundle the report carries; the host runs the
 // imported createAnalyzer directly.
 function analyzerAssetsPlugin(appText, css) {
   return {
@@ -216,6 +219,8 @@ function widgetManifest(source, manifest) {
     rateHz: source.rateHz,
   };
   if (source.capabilities) out.capabilities = source.capabilities;
+  if (source.settings) out.settings = source.settings;
+  if (source.hotkeys) out.hotkeys = source.hotkeys;
   if (source.showWhenHudHidden) out.showWhenHudHidden = true;
 
   if (!ID_PATTERN.test(out.id)) throw new Error(`invalid widget id "${out.id}"`);
@@ -228,7 +233,7 @@ function widgetManifest(source, manifest) {
 
 // --- host builds -----------------------------------------------------------
 
-async function buildExtension(tool, manifest, appReadable) {
+async function buildExtension(tool, manifest, appBundle) {
   const dir = path.join(NEXT, tool.dir, 'extension');
   const content = await bundleText({
     entryPoints: [src(tool.dir, 'targets', 'extension', 'index.ts')],
@@ -243,9 +248,8 @@ async function buildExtension(tool, manifest, appReadable) {
   );
 
   if (tool.analyzer) {
-    const minified = await buildAnalyzer(true);
-    writeText(path.join(dir, 'analyzer.js'), minified);
-    writeText(path.join(dir, 'analyzer.html'), analyzerPage(appReadable, { inline: false }));
+    writeText(path.join(dir, 'analyzer.js'), appBundle);
+    writeText(path.join(dir, 'analyzer.html'), analyzerPage(appBundle, { inline: false }));
   }
 }
 
@@ -253,9 +257,9 @@ function newScriptRel(tool) {
   return `${tool.dir}/userscript/${tool.userScript}`;
 }
 
-async function buildUserScript(tool, manifest, appReadable) {
+async function buildUserScript(tool, manifest, appBundle) {
   const plugins = tool.analyzer
-    ? [analyzerAssetsPlugin(appReadable, shadowCss)]
+    ? [analyzerAssetsPlugin(appBundle, shadowCss)]
     : [];
   const code = await bundleText({
     entryPoints: [src(tool.dir, 'targets', 'script', 'index.ts')],
@@ -271,11 +275,11 @@ async function buildUserScript(tool, manifest, appReadable) {
   return { legacy, current };
 }
 
-async function buildWidget(tool, manifest, appReadable) {
+async function buildWidget(tool, manifest, appBundle) {
   const widgetDir = src(tool.dir, 'targets', 'widget');
   const source = JSON.parse(readText(path.join(widgetDir, 'widget.json')));
   const plugins = tool.analyzer
-    ? [analyzerAssetsPlugin(appReadable, analyzerCss)]
+    ? [analyzerAssetsPlugin(appBundle, analyzerCss)]
     : [];
   const app = await bundleText({
     entryPoints: [path.join(widgetDir, 'index.ts')],
@@ -288,9 +292,9 @@ async function buildWidget(tool, manifest, appReadable) {
     `<title>${manifest.name}</title>`
   );
   const css =
-    readText(path.join(widgetDir, 'page.css')) +
+    readText(src(tool.dir, 'ui', 'panel.css')) +
     '\n' +
-    readText(src(tool.dir, 'ui', 'panel.css'));
+    readText(path.join(widgetDir, 'page.css'));
 
   const files = [
     { name: 'widget.json', data: Buffer.from(JSON.stringify(merged, null, 2) + '\n') },
@@ -318,7 +322,12 @@ async function buildWidget(tool, manifest, appReadable) {
 
   const target = path.join(NEXT, tool.dir, 'widget', `${merged.id}.zip`);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, zip(files));
+  // Store-only entries with a fixed time, so a rebuild is byte-identical.
+  const entries = {};
+  for (const { name, data } of files) {
+    entries[name] = [new Uint8Array(data.buffer, data.byteOffset, data.byteLength), { level: 0, mtime: ZIP_DATE }];
+  }
+  fs.writeFileSync(target, zipSync(entries));
   return { manifest: merged, target, total };
 }
 
@@ -326,16 +335,18 @@ async function run() {
   fs.rmSync(NEXT, { recursive: true, force: true });
   fs.mkdirSync(NEXT, { recursive: true });
 
-  const appReadable = await buildAnalyzer(false);
-  assertEmbeddable(appReadable, 'the analyzer bundle');
+  // The source is formatted for reading; minification belongs to the build, so
+  // every output (the report payload included) carries the minified bundle.
+  const appBundle = await buildAnalyzer(true);
+  assertEmbeddable(appBundle, 'the analyzer bundle');
 
-  writeText(path.join(NEXT, 'analyzer', 'index.html'), analyzerPage(appReadable, { inline: true }));
+  writeText(path.join(NEXT, 'analyzer', 'index.html'), analyzerPage(appBundle, { inline: true }));
 
   for (const tool of TOOLS) {
     const manifest = JSON.parse(readText(src(tool.dir, 'manifest.json')));
-    await buildExtension(tool, manifest, appReadable);
-    const scripts = await buildUserScript(tool, manifest, appReadable);
-    const widget = await buildWidget(tool, manifest, appReadable);
+    await buildExtension(tool, manifest, appBundle);
+    const scripts = await buildUserScript(tool, manifest, appBundle);
+    const widget = await buildWidget(tool, manifest, appBundle);
     console.log(
       `build: ${path.relative(NEXT, scripts.legacy)} (proxy ${tool.legacyVersion}), ` +
         `${path.relative(NEXT, scripts.current)} (${manifest.version}), ` +

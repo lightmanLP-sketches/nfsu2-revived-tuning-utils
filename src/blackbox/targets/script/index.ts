@@ -7,6 +7,12 @@ import { open as openAnalyzer } from './viewer';
 
 installStyleShim();
 
+// The View always opens with the take in hand. Restoring every saved recording
+// from IndexedDB first made each open wait for the whole library, and the take
+// was written back again; the extension's embedded analyzer does not store
+// takes either. So keep this in-page copy read-only: one take, no database.
+(window as any).NFSU2_NO_STORE = true;
+
 // The site blocks <style> elements; the shim above adopts this one as a
 // constructable stylesheet instead of adding it to the DOM.
 const style = document.createElement('style');

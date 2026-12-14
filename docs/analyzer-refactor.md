@@ -1,0 +1,204 @@
+# Analyzer refactor — summary
+
+Date: 2026-12-14
+Repo: `D:\desk\projs\nfsu2-tuning`
+Scope: make `src/analyzer/app.ts` readable again by splitting it into modules, move the
+hand-inlined PDF writer into its own module, and keep behaviour identical.
+
+Everything below was done repo-local. No system installs, no browser downloads, no
+Playwright/Chrome installs.
+
+---
+
+## 1. Decisions
+
+### PDF backend: our own writer, packaged as a module
+
+The operator asked for an npm library instead of the inlined writer, "one that allows full
+parity". Measured with the repo's own esbuild (minified, iife, realistic usage):
+
+| Backend | added bytes | userscript result |
+|---|---|---|
+| our writer, split into `pdf/` | 0 | ~323 KB |
+| `pdf-lib@1.17.1` | 513 KB | ~830 KB |
+| `jspdf@4.2.1` | 822 KB | ~1.14 MB |
+
+Features that mattered (OCG layers, outlines, internal anchor links, Helvetica metrics,
+PNG alpha → SMask, Flate) were surveyed against jsPDF, pdf-lib, pdfkit and pdfmake:
+
+- **No browser JS PDF writer supports OCG layers.** jsPDF's source contains zero
+  `/OCProperties` or `BDC`; pdf-lib only offers raw dictionaries; pdfkit has an open
+  "layers?" issue; pdfmake has none. Full parity therefore needs custom code on every
+  backend, which is exactly the code we already have.
+- jsPDF does ship outline + link annotations + standard-font widths, i.e. it would save
+  some code, at 2.5× the bundle for a script that was just optimized down to 318 KB.
+
+How OCG is actually used: only in `drawLines()`, one optional-content group per **named
+chart series** (`/OC /L1 BDC … EMC` plus `/OCProperties` in the catalog), so a reader can
+toggle individual chart lines. Nothing else in the report uses layers.
+
+**Decision: keep the writer, move it to `src/analyzer/pdf/`.** It is ~455 lines /
+15 KB of source, imports nothing, and is bundled like `fflate`. `jspdf` was removed from
+`package.json` (it was only ever installed for the swap that did not happen).
+
+### Behaviour preservation over cleanup
+
+Extraction is deliberately mechanical: function bodies were moved verbatim, and the few
+things they closed over are now read through thin adapters so that **call sites did not
+change**. Cleanups that would alter behaviour (deduplicating table definitions, replacing
+memoised caches, fixing stale-state quirks) were left for later.
+
+---
+
+## 2. Current module map
+
+| File | Lines | Responsibility |
+|---|---|---|
+| `src/analyzer/app.ts` | 2512 | `createAnalyzer(scope)`: state, wiring, screens, report, UI. Was 6598 (prettified) / ~3300 (hand-compacted). |
+| `src/analyzer/format.ts` | 38 | `esc`, `num`, `fmtT`, `km`, `mean`, `med`, `pctl`, `spd`, `unit` (pure; units passed in). |
+| `src/analyzer/parse.ts` | 87 | `NEED`, `compatText`, `readColumns`, `parse`, `makeRun`, `record`. |
+| `src/analyzer/storage.ts` | 38 | `createStorage({off,onError})` → IndexedDB `runs` store, `saveRun`. |
+| `src/analyzer/routes.ts` | 283 | laps/crossings/segments/align/route grouping/reference choice (pure, settings as args). |
+| `src/analyzer/stats.ts` | 291 | events, per-lap stats, sections, corners, corner detail/reasons, theoretical, spread. |
+| `src/analyzer/groups.ts` | 65 | group segment selection and the averaged lap. |
+| `src/analyzer/draw.ts` | 413 | canvas primitives, `drawLines`, `drawMap`, table canvas renderers; palette via accessor. |
+| `src/analyzer/tables.ts` | 85 | `Cell`/`Column`/`Row`/`Table` types, `cell`, `textCols`, `htmlTable`; re-exports `tables/data.ts` so callers keep one import. |
+| `src/analyzer/tables/data.ts` | 388 | Every table producer (`boardTableOf`, `sectionTableOf`, `lapTimeTableOf`, `libraryTableOf`, `versusTableOf`, `lossTableOf`, `consistencyTableOf`, `techTableOf`, `shiftTableOf`, `tipsOf`, `handlingTableOf`, `suspensionTableOf`, `setupHistoryOf`, `setupTableOf`, `eventTableOf`, `group*Of`), `TECH`/`BANDS` data, `who`/`bestOf`/`startAffected`/`cornerRows`/`handling`/`setupKey` helpers. All take a `d` bag. |
+| `src/analyzer/replay.ts` | 161 | replay geometry + `drawRace`/`drawHud`/`gapText`/`span` (clock stays in app). |
+| `src/analyzer/pdf/*` | 479 | afm widths, WinAnsi, `n2`, `PdfCtx` (canvas-shaped op recorder), `createPdf` (OCG/outlines/annots/xref/deflate), index. |
+| `src/analyzer/save/host.ts` | 42 | `createSaveHost({document,msg})` → `askFileName`/`saveFile`/`stampName`; owns the cached downloads handle `dl`. |
+| `src/analyzer/save/blob.ts` | 92 | `toBlob`, `makeZip` (store-only zip, raw deflate for backups). |
+| `src/analyzer/save/csv.ts` | 101 | `createCsv(deps)` → `saveCompatCsv`/`cornerCsvTable`/`saveCsv`; imports `fromRuns` and `cell`. |
+| `src/analyzer/save/video.ts` | 115 | `createVideo(deps)` → `renderVideo`/`dropVideo`/`makeVideo`/`state()`; owns the `video` binding, swaps the palette per frame. |
+| `src/analyzer/save/replay-page.ts` | 39 | `createReplayPage(deps)` → the standalone ghost-replay HTML page. |
+| `src/analyzer/save/report-page.ts` | 51 | `createReportPage(deps)` → the self-contained analyzer page and its reader. |
+| `src/analyzer/save/backup.ts` | 48 | `createBackup(deps)` → `saveBackup`/`unzipText`/`fromBackup`. |
+| `src/analyzer/report/theme.ts` | 16 | `createThemeSwap` → `withTheme` (swap the palette binding, restore in `finally`). |
+| `src/analyzer/report/route.ts` | 15 | `createRouteLine` → the one-line route/footer description. |
+| `src/analyzer/report/layout.ts` | 197 | `createLayout` → `PW`/`PH`/`M` + `document_` page cursor and page primitives. |
+| `src/analyzer/report/parts.ts` | 69 | `createParts` → `cover`/`lapBars`/`snapshots`. |
+| `src/analyzer/report/docs.ts` | 305 | `createDocs` → `summaryDoc`/`fullDoc`/`cornerDoc` plus `DOCS`/`DOCNAME`; the only module that knows all table producers. |
+| `src/analyzer/report/images.ts` | 84 | `createImages` → `tableImage`/`imageTables`/`shareCard`/`savePng`. |
+| `src/analyzer/report/emit.ts` | 49 | `createEmit` → `saveCornerPicture`/`savePdf`/`saveReportPng`; keeps `savePdf`'s hand-rolled swap with no `finally`. |
+| `src/analyzer/screens/nav.ts` | 25 | `TABS`, `SIMPLE_HIDE`, `PICKS`, `visibleTabsOf`, `navHtml` (pure). |
+| `src/analyzer/screens/shell.ts` | 131 | `createShell` → `view`/`toast`/`msg`/`selected`/`h`/`h3`/`opts`/`add`/`tiles`/`summaryTiles`/`card`; owns `toastTimer` and `undoFn` (`clearTimer`, `getUndo`). |
+| `src/analyzer/screens/charts.ts` | 130 | `createCharts` → `chart`/`paint`/`repaint`/`barsChart`/`series`/`legend`/`diffChannel`; owns `pending`; `linked`/`zoom`/`cursor`/`onCursor` stay in app.ts behind accessors. |
+| `src/analyzer/screens/map.ts` | 120 | `createMaps` → `mapCard`; owns `mapModes`/`pinned`, `mapLap` stays in app.ts. |
+| `src/analyzer/screens/{overview,laps,versus,tune}.ts` | 56/64/131/133 | one factory per tab, `createX(deps) → { view }`. |
+| `src/analyzer/screens/{corners,car,chartmap,driving}.ts` | 154/97/100/30 | tab views; `corners.ts` also exports `closeupDraw`, `car.ts` also `gripDraw`/`WHEELS` (both used by the report). |
+| `src/analyzer/screens/{setups,share,settings}.ts` | 54/83/97 | tab views; `share.ts` is the Export & backup tab. |
+| `src/analyzer/screens/index.ts` | 393 | `createScreens(deps)` — builds each factory, assembles the `V` registry, returns the surface app.ts destructures. App-reassigned state comes in as getters, late consts (`refState`, `watchBtn`, `lead`, `PRESETS`, `shareCard`) as thunks. |
+| ~~`src/analyzer/report/layout.ts`~~ | `createLayout(deps)` → `PW`/`PH`/`M` + `document_`: page cursor, `page`/`room`/`mark`/`heading`/`table`/`block`/`lines`/`legendRow`/`chart`/`contents`. Theme, accent, route line and `LEN` come in as accessors. |
+| `src/analyzer/standalone.ts` | 4 | entry point, unchanged. |
+
+`app.ts` wiring pattern (kept for the remaining extractions):
+
+```ts
+const { store, saveRun } = createStorage({ off: () => …, onError: (m) => toast(m) });
+const { theme, drawLines, drawMap, drawTable, … } = createDraw({ document, theme: () => TH, … });
+const { duration, indexAt, drawRace, gapText, … } = createReplayGraphics({ … });
+const stats = (s) => statsOf(s, S);            // settings-bound adapter
+const segment = (s, a, b) => segmentOf(s, a, b, LEN);
+const TD = () => ({ SEGS, VALID, REF, LEN, isCircuit, S, get sort() { return sort; }, … });
+const boardTable = (list = SEGS, keys, pick) => tables.boardTableOf(TD(), list, keys, pick);
+```
+
+The `TD()` bag is rebuilt for every call because its members are read by value; a
+module-level snapshot would keep the previous route's `SEGS`/`S`/`sort`.
+
+Why adapters instead of passing state around: the closure owns mutable bindings
+(`S`, `TH`, `SEGS`, `LEN`, `REF`, `sort`) that are **reassigned**, not mutated, so a
+module cannot capture them. Accessors (`getS`, `setTheme`, `len`) keep every read live.
+
+---
+
+## 3. Verification
+
+Three gates, all run after each extraction:
+
+1. **Typecheck delta** — `tsc --noEmit` over `src/analyzer` + `src/lib`
+   (`.cache/tsconfig.analyzer.json`). The file is loosely typed, so ~370 pre-existing
+   errors remain (fewer each time a region moves into a module with a typed `deps`
+   parameter); the useful signal is `Cannot find name`, which was **0** after every step.
+   esbuild alone would not catch a missed identifier — and a module nobody imports is
+   silently tree-shaken out of the bundle, so each move also gets a grep of a string
+   literal it owns in `build/blackbox/extension/analyzer.js`.
+2. **Byte-identical PDF** — `.cache/parity/harness.ts` extracts the pre-refactor writer
+   verbatim from `.cache/refactor-backup/app.prettified.ts`, paints the same two pages
+   with both implementations (paths, dash/cap/join, clip, alpha, hex/rgb colours,
+   left/center/right text, a layer, internal links, flat outline, plus a Cyrillic string
+   that exercises the text→image + SMask path) and compares the PDF bytes.
+   Result: **IDENTICAL**, 65,641 bytes, including xref offsets.
+3. **Numeric data parity** — `.cache/parity/data.ts` runs the old closure version and the
+   new modules over real takes and compares JSON: routes, laps, per-lap stats, corners,
+   corner details, theoretical best, labels, spread.
+   Result: **IDENTICAL** on `telemetry.csv`, `blackbox.csv` (circuit, multiple laps),
+   `clutch-and-brake.csv`, and `fullclutch.csv` (no usable runs — empty case).
+
+Build: `npm run build` passes; output stays minified (analyzer bundle 157 KB, userscript
+359 KB, widget zip 335 KB). Every extraction costs ~1 KB of minified adapters; the
+baseline before the splits was 139 KB / 323 KB / 296 KB. Typecheck is down to 230 loose
+type errors with `Cannot find name` still 0. The earlier 139/323/296 numbers predate the table
+producers gaining their `d` bag, which costs ~2 KB of prefixes in the minified bundle.
+
+Repro:
+
+```sh
+npx esbuild .cache/parity/harness.ts --bundle --format=esm --platform=node --outfile=.cache/parity/out.mjs && node .cache/parity/out.mjs
+npx --no-install tsc -p .cache/tsconfig.analyzer.json
+npm run build
+```
+
+Tooling note: `prettier` and `typescript` are installed with `--no-save`. A later
+`npm install` prunes them; reinstall both in one command when needed
+(`npm i prettier@3 typescript@5 --no-save --no-package-lock`).
+
+---
+
+## 4. What is left
+
+`app.ts` is 2512 lines: settings/primitives, routing state, the `screens` wiring block,
+the replay section, UI chrome, events and start. Table producers, `save/*`, `report/*`
+and the whole screen half (`screens/*`) are done.
+
+Seven read-only analyses were produced for the remaining blocks; each contains the
+definition inventory, the exact free identifiers, a proposed module split with exported
+signatures, the adapter lines needed, and the hazards. Specs live under
+`C:\Users\lightmanLP\.pi\agent\sessions\--D--desk-projs-nfsu2-tuning--\subagent-artifacts\outputs\29608bb3-a77f-4fc0-b761-c0afcd55f732\`:
+
+| Spec | Range | Proposal |
+|---|---|---|
+| `task-1.md` | drawing (now extracted) | `draw.ts` factory — done |
+| `task-2.md` | tables | `tables/data.ts` — done: `TD()` bag rebuilt per call, `sort` stays in `app.ts` behind a getter |
+| `task-3.md` | screen shell | `screens/shell.ts` (DOM, `add`, tiles, toast) + `screens/charts.ts` (`chart`/`paint`/`repaint`, single `onCursor` slot) |
+| `task-4.md` | per-tab views | one file per tab, `registerScreens(ctx)`; watch order of `V` registration and `target`/`split` rebinding |
+| `task-5.md` | replay (partly done) | pure helpers extracted; a `createReplay` factory owning `clock/playing/follow/leader/rate` remains optional |
+| `task-6.md` | saving/report | `save.ts` (naming + delivery) and `report.ts` (pagination + doc builders, factory over a drawing/data deps bag) |
+| `task-7.md` | UI/boot | `ui.ts`, `claude.ts`, `start.ts`; keep init order and extend `teardown` |
+
+Suggested order: ~~table producers~~ → ~~saving/report (`save/*` + `report/*`)~~ → ~~screens~~ →
+ui/boot (`ui.ts`, `claude.ts`, `start.ts`) → optional `createReplay` factory.
+
+Two things to decide during that work, because they change behaviour:
+
+1. **`TH` ownership** — it is reassigned by `theme()` and by `withTheme()`'s save/restore.
+   Either keep it in `app.ts` (current) or make it a stable object mutated in place, which
+   makes the other modules simpler but changes the temporary-swap pattern.
+2. **`S` rebound on settings reset** (`S = { ...DEF, groups }`) intentionally drops extra
+   keys (`refs`, `tab`, `route`). Any state module must preserve that.
+
+---
+
+## 5. Quirks preserved on purpose
+
+- `stats()`/`events()` memoise on the segment (`s.st`, `s.ev`), so a settings change that
+  does not rebuild segments keeps stale numbers — same as before.
+- `corners()` is cached by `REF.key + LEN`; changing `S.section` or crop with the same
+  reference keeps the old corner list.
+- `rebuild()` returns early when no route qualifies, leaving `LEN`/`REF` from the previous
+  rebuild (visible in the parity harness as a stale `len`).
+- The PDF cover prints `new Date().toLocaleDateString()`, so PDF bytes are date-dependent
+  by design; everything else in the writer is deterministic (fixed producer, no
+  creation/mod dates).
+- `NFSU2_NO_STORE` short-circuits storage per call, so the userscript view never rewrites
+  the library.
