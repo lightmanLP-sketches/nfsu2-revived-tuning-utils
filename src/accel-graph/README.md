@@ -51,10 +51,11 @@ In `accel.css`, tune if needed:
 
 ## Install (Chrome / Edge, Manifest V3)
 
-1. Open `chrome://extensions` (or `edge://extensions`).
-2. Turn on **Developer mode**.
-3. **Load unpacked** → pick this `accel-graph` folder.
-4. Reload the game page (`https://nfsu2.xyz/...`). The overlay appears above the
+1. Build the unpacked extension: `npm install && npm run build` at the repo root.
+2. Open `chrome://extensions` (or `edge://extensions`).
+3. Turn on **Developer mode**.
+4. **Load unpacked** → pick `build/accel-graph/extension`.
+5. Reload the game page (`https://nfsu2.xyz/...`). The overlay appears above the
    speedometer.
 
 ## Files
