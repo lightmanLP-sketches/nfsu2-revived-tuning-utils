@@ -25,24 +25,43 @@ const unit=()=>S.units==='mph'?'mph':'km/h';
 const km=m=>(m/1000).toFixed(2);
 
 /* ================= parsing ================= */
-const NEED=['time','speed','pos.0','pos.1'];
-function parse(text,name){
+const NEED=['time_s','speed_mps','pos_x','pos_y'];
+// A file from another logger (compat-in.js) is converted to Blackbox columns
+// first, so one reader handles both and the conversion stays in its own file.
+function compatText(text){
+  const convert=typeof window!=='undefined'&&window.NFSU2CompatIn&&window.NFSU2CompatIn.toColumns;
+  return convert?convert(text):'';
+}
+function parse(text,name,seen){
+  try{return readColumns(text,name)}
+  catch(error){
+    const other=compatText(text);
+    if(!other)throw error;
+    if(seen)seen.text=other;
+    return readColumns(other,name);
+  }
+}
+function readColumns(text,name){
   const rows=text.split(/\r?\n/).filter(l=>l);const head=(rows[0]||'').split(',');
   const miss=NEED.filter(c=>!head.includes(c));
-  if(miss.length)throw new Error(name+' is not a Blackbox CSV (missing '+miss.join(', ')+')');
+  if(miss.length)throw new Error(name+' is not a telemetry CSV (missing '+miss.join(', ')+')');
   const cols=head.map(()=>[]);
   for(let i=1;i<rows.length;i++){const v=rows[i].split(',');if(v.length!==head.length)continue;
     for(let j=0;j<head.length;j++){const s=v[j];cols[j].push(s==='true'?1:s==='false'?0:s!==''&&!isNaN(s)?+s:s)}}
   const c={};head.forEach((h,j)=>c[h]=cols[j]);
-  if(c.time.length<2)throw new Error(name+' has no driving data');
+  if(c.time_s.length<2)throw new Error(name+' has no driving data');
   return c;
 }
 function makeRun(rec){
-  const c=parse(rec.text,rec.name),n=c.time.length;
-  const r={id:rec.id,name:rec.name,text:rec.text,setup:rec.setup||{},notes:rec.notes||'',routeName:rec.routeName||'',fin:rec.fin||null,excl:rec.excl||[],c,n,car:c.carModel?String(c.carModel[0]):'Unknown car'};
+  // A file from another logger is converted once, and the converted text is
+  // what gets kept: a saved backup or shared report must not need the loader.
+  const seen={};
+  const c=parse(rec.text,rec.name,seen),n=c.time_s.length;
+  if(seen.text)rec=Object.assign({},rec,{text:seen.text});
+  const r={id:rec.id,name:rec.name,text:rec.text,setup:rec.setup||{},notes:rec.notes||'',routeName:rec.routeName||'',fin:rec.fin||null,excl:rec.excl||[],c,n,car:c.car_model?String(c.car_model[0]):'Unknown car'};
   r.d=new Array(n).fill(0);
-  for(let i=1;i<n;i++){const s=Math.hypot(c['pos.0'][i]-c['pos.0'][i-1],c['pos.1'][i]-c['pos.1'][i-1]);r.d[i]=r.d[i-1]+(s<25?s:0)}
-  r.i0=Math.max(0,c.speed.findIndex(v=>v>.5));
+  for(let i=1;i<n;i++){const s=Math.hypot(c['pos_x'][i]-c['pos_x'][i-1],c['pos_y'][i]-c['pos_y'][i-1]);r.d[i]=r.d[i-1]+(s<25?s:0)}
+  r.i0=Math.max(0,c.speed_mps.findIndex(v=>v>.5));
   return r;
 }
 const record=r=>({id:r.id,name:r.name,text:r.text,setup:r.setup,notes:r.notes,routeName:r.routeName,fin:r.fin,excl:r.excl});
@@ -56,67 +75,67 @@ const saveRun=r=>store('readwrite',s=>s.put(record(r)));
 /* ================= routes and laps ================= */
 let ALL=[],ROUTES=[],SEGS=[],VALID=[],REF=null,LEN=0,isCircuit=false,routeId=null,carSel='all',refKey=null,library=[];
 function sameRoute(r,rep){
-  const off=[];let fwd=0;const P=rep.c['pos.0'],Q=rep.c['pos.1'],X=r.c['pos.0'],Y=r.c['pos.1'];
+  const off=[];let fwd=0;const P=rep.c['pos_x'],Q=rep.c['pos_y'],X=r.c['pos_x'],Y=r.c['pos_y'];
   for(let s=0;s<40;s++){const i=Math.floor(r.i0+s*(r.n-6-r.i0)/39);if(i<0)return false;let m=1e18,at=0;for(let k=0;k<rep.n;k+=4){const q=(P[k]-X[i])**2+(Q[k]-Y[i])**2;if(q<m){m=q;at=k}}off.push(Math.sqrt(m));
     const a=Math.min(rep.n-1,at+6),b=Math.max(0,at-6);if((P[a]-P[b])*(X[i+5]-X[i])+(Q[a]-Q[b])*(Y[i+5]-Y[i])>0)fwd++}
   return pctl(off,.8)<35&&fwd>20;
 }
 function startLine(r){
-  const x=r.c['pos.0'],y=r.c['pos.1'],i=r.i0;let j=i;while(j<r.n-1&&r.d[j]-r.d[i]<15)j++;
+  const x=r.c['pos_x'],y=r.c['pos_y'],i=r.i0;let j=i;while(j<r.n-1&&r.d[j]-r.d[i]<15)j++;
   const l=Math.hypot(x[j]-x[i],y[j]-y[i])||1;return {x:x[i],y:y[i],hx:(x[j]-x[i])/l,hy:(y[j]-y[i])/l};
 }
 function crossings(r,line){
-  const x=r.c['pos.0'],y=r.c['pos.1'],out=[];let last=r.d[r.i0],prev=null;
+  const x=r.c['pos_x'],y=r.c['pos_y'],out=[];let last=r.d[r.i0],prev=null;
   for(let i=r.i0;i<r.n;i++){
     const dx=x[i]-line.x,dy=y[i]-line.y,s=dx*line.hx+dy*line.hy,lat=Math.abs(dx*line.hy-dy*line.hx);
-    if(prev!=null&&prev<0&&s>=0&&lat<45&&r.d[i]-last>400&&s-prev<25){const f=-prev/(s-prev||1);out.push({i,t:r.c.time[i-1]+f*(r.c.time[i]-r.c.time[i-1]),d:r.d[i]});last=r.d[i]}
+    if(prev!=null&&prev<0&&s>=0&&lat<45&&r.d[i]-last>400&&s-prev<25){const f=-prev/(s-prev||1);out.push({i,t:r.c.time_s[i-1]+f*(r.c.time_s[i]-r.c.time_s[i-1]),d:r.d[i]});last=r.d[i]}
     prev=s;
   }
   return out;
 }
 function makeSeg(run,lap,i0,i1,o){
   const c={};for(const k in run.c)c[k]=run.c[k].slice(i0,i1+1);
-  const n=i1-i0+1,t0=o.t0??c.time[0];
-  const s={key:run.id+':'+lap,run,lap,n,c,t:c.time.map(v=>Math.max(0,v-t0)),d:run.d.slice(i0,i1+1).map(v=>v-run.d[i0]),kmh:c.speed.map(v=>v*3.6),car:run.car,complete:o.complete,standing:!!o.standing,time:o.time,i0};
+  const n=i1-i0+1,t0=o.t0??c.time_s[0];
+  const s={key:run.id+':'+lap,run,lap,n,c,t:c.time_s.map(v=>Math.max(0,v-t0)),d:run.d.slice(i0,i1+1).map(v=>v-run.d[i0]),kmh:c.speed_mps.map(v=>v*3.6),car:run.car,complete:o.complete,standing:!!o.standing,time:o.time,i0};
   const avg=(a,b)=>c[a]?c[a].map((v,i)=>(Math.abs(v)+Math.abs(c[b][i]))/2):null;
-  s.slipF=avg('wheels.slipLat.0','wheels.slipLat.1');s.slipR=avg('wheels.slipLat.2','wheels.slipLat.3');
+  s.slipF=avg('wheel_slip_lat_0','wheel_slip_lat_1');s.slipR=avg('wheel_slip_lat_2','wheel_slip_lat_3');
   s.excluded=run.excl.includes(lap);
   return s;
 }
 function lapSegs(run,line){
   const cr=crossings(run,line),start=S.crop?run.i0:0,out=[];
   const full=cr.slice(1).map((c,k)=>c.d-cr[k].d);
-  const near=Math.hypot(run.c['pos.0'][run.i0]-line.x,run.c['pos.1'][run.i0]-line.y)<80;
+  const near=Math.hypot(run.c['pos_x'][run.i0]-line.x,run.c['pos_y'][run.i0]-line.y)<80;
   if(!full.length&&cr.length&&near)full.push(cr[0].d-run.d[run.i0]);
   const lapLen=med(full)||(cr.length?cr[0].d-run.d[run.i0]:run.d[run.n-1]);
-  const bounds=[{i:start,t:run.c.time[start],d:run.d[start]},...cr,{i:run.n-1,t:run.c.time[run.n-1],d:run.d[run.n-1],end:true}];
+  const bounds=[{i:start,t:run.c.time_s[start],d:run.d[start]},...cr,{i:run.n-1,t:run.c.time_s[run.n-1],d:run.d[run.n-1],end:true}];
   let lap=0;
   for(let k=0;k<bounds.length-1;k++){
     const a=bounds[k],b=bounds[k+1];if(b.i-a.i<10)continue;
     const len=b.d-a.d,complete=!b.end&&len>lapLen*.92&&len<lapLen*1.12;
     if(!complete&&b.end&&S.crop&&lap>0)continue;
     lap++;
-    out.push(makeSeg(run,lap,a.i,Math.min(run.n-1,b.i+1),{t0:a.t,time:b.t-a.t,complete,standing:k===0&&near&&run.c.speed[start]<3}));
+    out.push(makeSeg(run,lap,a.i,Math.min(run.n-1,b.i+1),{t0:a.t,time:b.t-a.t,complete,standing:k===0&&near&&run.c.speed_mps[start]<3}));
   }
   return out;
 }
 /* The feed also has the game's own lap times (race.*). Use them when a CSV carries them. */
 function officialTimes(run,segs){
-  const last=run.c['race.lastLap'];if(!last)return;
+  const last=run.c['lap_time_s'];if(!last)return;
   for(const s of segs){if(!s.complete)continue;const i0=s.i0+s.n-1;
     for(let i=Math.max(1,i0-90);i<Math.min(run.n,i0+180);i++)if(last[i]!==last[i-1]&&last[i]>0&&Math.abs(last[i]-s.time)<6){s.time=last[i];s.official=true;break}}
 }
 function sprintFinish(route){
   const saved=route.runs.find(r=>r.fin)?.fin;if(saved)return saved;
-  const rep=route.rep,len=r=>r.d[r.n-1]-r.d[r.i0],dv=rep.c['events.impactDv'];
-  if(dv)for(let i=rep.i0+1;i<rep.n;i++){const d=rep.d[i]-rep.d[rep.i0];if(d>len(rep)*.9&&dv[i]>30&&rep.c['events.impacts'][i]>rep.c['events.impacts'][i-1])return Math.max(100,d-40)}
+  const rep=route.rep,len=r=>r.d[r.n-1]-r.d[r.i0],dv=rep.c['events_impact_dv'];
+  if(dv)for(let i=rep.i0+1;i<rep.n;i++){const d=rep.d[i]-rep.d[rep.i0];if(d>len(rep)*.9&&dv[i]>30&&rep.c['events_impacts'][i]>rep.c['events_impacts'][i-1])return Math.max(100,d-40)}
   const max=Math.max(...route.runs.map(len));
   return Math.min(...route.runs.map(len).filter(v=>v>max*.95));
 }
 function sprintSeg(run,finish){
   const a=S.crop?run.i0:0;let b=run.n-1;const d0=run.d[a],reach=run.d[run.n-1]-run.d[run.i0]>=finish-8;
-  let time=run.c.time[run.n-1]-run.c.time[a];
-  if(S.crop&&reach){let i=a;while(i<run.n-1&&run.d[i]-d0<finish)i++;b=i;const p=Math.max(a,i-1),f=(finish-(run.d[p]-d0))/((run.d[i]-run.d[p])||1);time=run.c.time[p]+Math.max(0,Math.min(1,f))*(run.c.time[i]-run.c.time[p])-run.c.time[a]}
+  let time=run.c.time_s[run.n-1]-run.c.time_s[a];
+  if(S.crop&&reach){let i=a;while(i<run.n-1&&run.d[i]-d0<finish)i++;b=i;const p=Math.max(a,i-1),f=(finish-(run.d[p]-d0))/((run.d[i]-run.d[p])||1);time=run.c.time_s[p]+Math.max(0,Math.min(1,f))*(run.c.time_s[i]-run.c.time_s[p])-run.c.time_s[a]}
   return makeSeg(run,1,a,Math.max(b,a+1),{time,complete:reach,standing:true});
 }
 /* value of array v of lap s at route distance x */
@@ -130,10 +149,10 @@ function at(s,v,x){
 }
 /* put every lap on the reference lap's distance scale */
 function align(segs,A){
-  const ax=A.c['pos.0'],ay=A.c['pos.1'];
+  const ax=A.c['pos_x'],ay=A.c['pos_y'];
   for(const s of segs){
     if(s===A){s.x=A.d;continue}
-    const bx=s.c['pos.0'],by=s.c['pos.1'];let j=0,best=0;s.x=[];
+    const bx=s.c['pos_x'],by=s.c['pos_y'];let j=0,best=0;s.x=[];
     for(let i=0;i<s.n;i++){let lo=Math.max(j-50,0),hi=Math.min(j+250,A.n),m=1e18;
       for(let k=lo;k<hi;k++){const q=(ax[k]-bx[i])**2+(ay[k]-by[i])**2;if(q<m){m=q;j=k}}
       if(m>1600)for(let k=0;k<A.n;k+=3){const q=(ax[k]-bx[i])**2+(ay[k]-by[i])**2;if(q<m){m=q;j=k}}
@@ -169,7 +188,7 @@ function rebuild(){
   SEGS=[];VALID=[];REF=null;groupRoutes();if(!ROUTES.length)return;
   const newest=ALL.filter(r=>r.d[r.n-1]>=200).reduce((a,b)=>a.id>b.id?a:b);
   const sel=ROUTES.find(g=>g.id===routeId)||ROUTES.find(g=>g.runs.includes(newest));routeId=sel.id;
-  ROUTES.forEach((g,i)=>g.name=g.runs.find(r=>r.routeName)?.routeName||g.runs.map(r=>r.c['race.name']?.find(v=>v)).find(v=>v)||(g.circuit?'Circuit ':'Route ')+(i+1));
+  ROUTES.forEach((g,i)=>g.name=g.runs.find(r=>r.routeName)?.routeName||g.runs.map(r=>r.c['race_name']?.find(v=>v)).find(v=>v)||(g.circuit?'Circuit ':'Route ')+(i+1));
   library=[];
   for(const g of ROUTES){const segs=routeSegs(g);if(g===sel){g.cache=segs;continue}
     for(const car of [...new Set(segs.map(s=>s.car))]){const ok=segs.filter(s=>s.car===car&&s.complete&&!s.excluded).sort((a,b)=>a.time-b.time);library.push({g,car,n:segs.filter(s=>s.car===car).length,best:ok[0]||null})}}
@@ -188,31 +207,31 @@ function events(s){
   if(s.ev)return s.ev;const c=s.c,out=[];
   const inc=(k,lab,info,speed)=>{if(!c[k])return;for(let i=1;i<s.n;i++)if(c[k][i]>c[k][i-1])out.push({i,label:lab,info:info?info(i):'',speed:speed?.(i)})};
   /* impactDir is the push the car received, in car axes: x forward, y left */
-  const side=i=>{if(!c['events.impactDir.0'])return'';const x=c['events.impactDir.0'][i],y=c['events.impactDir.1'][i];return Math.abs(x)>=Math.abs(y)?(x<0?'front':'rear'):(y>0?'right side':'left side')};
-  inc('events.impacts','Impact',i=>[c['events.impactWith']?.[i],side(i),num(+c['events.impactDv']?.[i])+' m/s change'].filter(Boolean).join(', '),c['events.impactSpeed']?i=>c['events.impactSpeed'][i]*3.6:null);
-  inc('events.resets','Reset');inc('events.landings','Landing',i=>c['events.landingAir']?num(c['events.landingAir'][i],2)+' s in the air, '+num(c['events.landingSpeed'][i])+' m/s down':'');inc('events.repairs','Repair');inc('events.nitrousStarts','Nitrous');
+  const side=i=>{if(!c['events_impact_dir_x'])return'';const x=c['events_impact_dir_x'][i],y=c['events_impact_dir_y'][i];return Math.abs(x)>=Math.abs(y)?(x<0?'front':'rear'):(y>0?'right side':'left side')};
+  inc('events_impacts','Impact',i=>[c['events_impact_with']?.[i],side(i),num(+c['events_impact_dv']?.[i])+' m/s change'].filter(Boolean).join(', '),c['events_impact_speed']?i=>c['events_impact_speed'][i]*3.6:null);
+  inc('events_resets','Reset');inc('events_landings','Landing',i=>c['events_landing_air']?num(c['events_landing_air'][i],2)+' s in the air, '+num(c['events_landing_speed'][i])+' m/s down':'');inc('events_repairs','Repair');inc('events_nitrous_starts','Nitrous');
   return s.ev=out.sort((a,b)=>a.i-b.i);
 }
-const isHard=(s,e)=>e.label==='Impact'&&s.c['events.impactDv']&&s.c['events.impactDv'][e.i]>S.hard;
+const isHard=(s,e)=>e.label==='Impact'&&s.c['events_impact_dv']&&s.c['events_impact_dv'][e.i]>S.hard;
 function stats(s){
-  if(s.st)return s.st;const c=s.c,w=c['angVel.2'];
+  if(s.st)return s.st;const c=s.c,w=c['ang_vel_z'];
   let lock=0,nos=0,nosUsed=0,hand=0,limit=0,T=0,thr=0,brk=0,coast=0,spin=0,both=0,rough=0,air=0,apps=0,taps=0,flips=0,sign=0;const slides=[],turn=[],g=[],shift={},full=S.full/100;
   for(let i=1;i<s.n;i++){
     const dt=Math.max(0,s.t[i]-s.t[i-1]),th=c.throttle?c.throttle[i]:0,br=c.brake?c.brake[i]:0;T+=dt;
     if(th>.98)thr+=dt;if(br>.5){brk+=dt;if(c.brake[i-1]<=.5)apps++}if(th<.05&&br<.05)coast+=dt;if(th>.5&&br>.5)both+=dt;
     /* slipLong is m/s: positive spinning, negative locked */
-    if(c['wheels.slipLong.0']){const sl=[0,1,2,3].map(k=>c['wheels.slipLong.'+k][i]);
+    if(c['wheel_slip_long_0']){const sl=[0,1,2,3].map(k=>c['wheel_slip_long_'+k][i]);
       if(th>.5&&s.kmh[i]>3&&Math.max(...sl)>1.5)spin+=dt;
       if((br>.1||c.handbrake?.[i]>.1)&&s.kmh[i]>15&&Math.min(...sl)<-1.5)lock+=dt}
-    if(c.nitrousOn?.[i])nos+=dt;if(c.nitrous)nosUsed+=Math.max(0,c.nitrous[i-1]-c.nitrous[i]);
+    if(c.nitrous_on?.[i])nos+=dt;if(c.nitrous)nosUsed+=Math.max(0,c.nitrous[i-1]-c.nitrous[i]);
     if(c.handbrake?.[i]>.5)hand+=dt;
-    if(c.rpmRedline&&c.gear?.[i]>0&&th>.9&&c.rpm[i]>=c.rpmRedline[i]*.995)limit+=dt;
-    if(c.slipAngle&&s.kmh[i]>40&&!c.airborne?.[i])slides.push(Math.abs(c.slipAngle[i])*180/Math.PI);
-    if(c['wheels.surface.0']&&[0,1,2,3].some(k=>String(c['wheels.surface.'+k][i]).startsWith('ROUGH')))rough+=dt;
+    if(c.rpm_redline&&c.gear?.[i]>0&&th>.9&&c.rpm[i]>=c.rpm_redline[i]*.995)limit+=dt;
+    if(c.slip_deg&&s.kmh[i]>40&&!c.airborne?.[i])slides.push(Math.abs(c.slip_deg[i]));
+    if(c['wheel_surface_0']&&[0,1,2,3].some(k=>String(c['wheel_surface_'+k][i]).startsWith('ROUGH')))rough+=dt;
     if(c.airborne&&c.airborne[i])air+=dt;
     if(c.steer){const v=c.steer[i];if(Math.abs(v)>full&&Math.abs(c.steer[i-1])<=full)taps++;if(Math.abs(v)>.3){const q=Math.sign(v);if(sign&&q!==sign)flips++;sign=q}
       if(s.kmh[i]>60&&Math.abs(v)>.5)turn.push(i)}
-    if(w)g.push(Math.abs(c.speed[i]*w[i])/9.81);
+    if(w)g.push(Math.abs(c.speed_mps[i]*w[i])/9.81);
     if(c.gear&&c.rpm&&c.gear[i]===c.gear[i-1]+1&&c.gear[i-1]>0){let top=0;for(let j=Math.max(0,i-8);j<i;j++)top=Math.max(top,c.rpm[j]);(shift[c.gear[i-1]+'→'+c.gear[i]]||=[]).push(top)}
   }
   const pc=v=>T?100*v/T:0,dist=(s.d[s.n-1]||1)/1000,hard=events(s).filter(e=>isHard(s,e)).length;
@@ -232,7 +251,7 @@ function sections(){const out=[];for(let a=0;a<LEN-S.section*.2;a+=S.section)out
 let cornerCache=null;
 function corners(){
   const A=REF,key=A.key+LEN;if(cornerCache&&cornerCache.key===key)return cornerCache.list;
-  const w=A.c['angVel.2'],raw=[];if(!w)return [];
+  const w=A.c['ang_vel_z'],raw=[];if(!w)return [];
   let start=null,sign=0;
   for(let i=0;i<=A.n;i++){let v=0;if(i<A.n){let t=0,n=0;for(let k=Math.max(0,i-8);k<Math.min(A.n,i+8);k++){t+=w[k];n++}t/=n;v=Math.abs(t)>.3&&A.kmh[i]>30?Math.sign(t):0}
     if(v!==sign){if(sign&&A.d[i-1]-A.d[start]>35)raw.push([A.d[start],A.d[i-1],sign]);start=i;sign=v}}
@@ -273,7 +292,7 @@ function groupSegs(g){return g?SEGS.filter(s=>g.keys.includes(s.key)&&s.complete
 function average(segs,name,color){
   const x=[];for(let v=0;v<LEN;v+=5)x.push(v);x.push(LEN);
   const col=(get)=>x.map(v=>mean(segs.map(s=>{const arr=get(s);return arr?at(s,arr,v):null}).filter(q=>q!=null))??0);
-  const c={};for(const k of ['throttle','brake','steer','rpm','pos.0','pos.1','speed','accel.0','accel.1','angVel.2'])if(segs.every(s=>s.c[k]))c[k]=col(s=>s.c[k]);
+  const c={};for(const k of ['throttle','brake','steer','rpm','pos_x','pos_y','speed_mps','accel_x','accel_y','ang_vel_z'])if(segs.every(s=>s.c[k]))c[k]=col(s=>s.c[k]);
   c.gear=x.map(v=>med(segs.map(s=>s.c.gear?at(s,s.c.gear,v):null).filter(q=>q!=null))??0);
   const t=col(s=>s.t),time=mean(segs.map(s=>s.time));t[0]=0;t[t.length-1]=time;
   return {key:'avg:'+name,avg:true,name,color,x,d:x,n:x.length,c,t,kmh:col(s=>s.kmh),slipF:segs.every(s=>s.slipF)?col(s=>s.slipF):null,slipR:segs.every(s=>s.slipR)?col(s=>s.slipR):null,time,complete:true,car:segs[0].car,run:segs[0].run,lap:0};
@@ -318,7 +337,7 @@ function projector(pts,X,Y,W,H,pad=14){
   const k=Math.min((W-2*pad)/(b-a||1),(H-2*pad)/(d-c||1));
   return (x,y)=>[X+W/2+(x-(a+b)/2)*k,Y+H/2-(y-(c+d)/2)*k];
 }
-const refPoints=()=>{const p=[];for(let i=0;i<REF.n&&REF.d[i]<=LEN;i+=3)p.push([REF.c['pos.0'][i],REF.c['pos.1'][i],i]);return p};
+const refPoints=()=>{const p=[];for(let i=0;i<REF.n&&REF.d[i]<=LEN;i+=3)p.push([REF.c['pos_x'][i],REF.c['pos_y'][i],i]);return p};
 const MODES={speed:'Speed',diff:'Which lap is faster',pedal:'Throttle and brake',gear:'Gear',slip:'Front tyre slip',sect:'Sections',nos:'Nitrous'};
 function drawMap(g,X,Y,W,H,o={}){
   const A=o.lap||REF,pts=refPoints(),P=projector(pts,X,Y,W,H,22),mode=o.mode||'speed';
@@ -335,14 +354,14 @@ function drawMap(g,X,Y,W,H,o={}){
     else if(mode==='gear'&&A.c.gear)col=PAL[Math.max(0,Math.round(v(A.c.gear)))%PAL.length];
     else if(mode==='slip'&&A.slipF)col=hue(v(A.slipF)/sm*1.5);
     else if(mode==='sect')col=PAL[Math.floor(d/S.section)%PAL.length];
-    else if(mode==='nos'&&A.c.nitrousOn)col=v(A.c.nitrousOn)>.5?'#ff4fd8':TH.track;
+    else if(mode==='nos'&&A.c.nitrous_on)col=v(A.c.nitrous_on)>.5?'#ff4fd8':TH.track;
     g.strokeStyle=col;g.beginPath();g.moveTo(...P(pts[k-1][0],pts[k-1][1]));g.lineTo(...P(pts[k][0],pts[k][1]));g.stroke();
   }
   const step=LEN<2500?500:1000;
-  for(let m=0;m<LEN-step*.3;m+=step){const i=Math.max(0,REF.d.findIndex(v=>v>=m)),p=P(REF.c['pos.0'][i],REF.c['pos.1'][i]);const near=p[0]>X+W-(m?40:84);text(g,m?(m/1000)+' km':(isCircuit?'Start / finish':'Start'),p[0]+(near?-7:7),p[1]-7,11,TH.fg,600,near?'right':'left')}
-  for(const s of o.hits||[])for(const e of events(s).filter(e=>isHard(s,e))){const p=P(s.c['pos.0'][e.i],s.c['pos.1'][e.i]);g.strokeStyle=s.color;g.lineWidth=2.5;g.beginPath();g.moveTo(p[0]-5,p[1]-5);g.lineTo(p[0]+5,p[1]+5);g.moveTo(p[0]+5,p[1]-5);g.lineTo(p[0]-5,p[1]+5);g.stroke()}
-  if(mode==='nos')nosBursts(A).forEach((b,n)=>{const p=P(A.c['pos.0'][b.i],A.c['pos.1'][b.i]);g.fillStyle='#ff4fd8';g.beginPath();g.arc(p[0],p[1],9,0,7);g.fill();text(g,String(n+1),p[0],p[1]+4,11,'#111',700,'center')});
-  if(o.cursor!=null){let i=REF.d.findIndex(v=>v>=o.cursor);if(i<0)i=REF.n-1;const p=P(REF.c['pos.0'][i],REF.c['pos.1'][i]);g.beginPath();g.arc(p[0],p[1],7,0,7);g.strokeStyle=TH.fg;g.lineWidth=2;g.stroke()}
+  for(let m=0;m<LEN-step*.3;m+=step){const i=Math.max(0,REF.d.findIndex(v=>v>=m)),p=P(REF.c['pos_x'][i],REF.c['pos_y'][i]);const near=p[0]>X+W-(m?40:84);text(g,m?(m/1000)+' km':(isCircuit?'Start / finish':'Start'),p[0]+(near?-7:7),p[1]-7,11,TH.fg,600,near?'right':'left')}
+  for(const s of o.hits||[])for(const e of events(s).filter(e=>isHard(s,e))){const p=P(s.c['pos_x'][e.i],s.c['pos_y'][e.i]);g.strokeStyle=s.color;g.lineWidth=2.5;g.beginPath();g.moveTo(p[0]-5,p[1]-5);g.lineTo(p[0]+5,p[1]+5);g.moveTo(p[0]+5,p[1]-5);g.lineTo(p[0]-5,p[1]+5);g.stroke()}
+  if(mode==='nos')nosBursts(A).forEach((b,n)=>{const p=P(A.c['pos_x'][b.i],A.c['pos_y'][b.i]);g.fillStyle='#ff4fd8';g.beginPath();g.arc(p[0],p[1],9,0,7);g.fill();text(g,String(n+1),p[0],p[1]+4,11,'#111',700,'center')});
+  if(o.cursor!=null){let i=REF.d.findIndex(v=>v>=o.cursor);if(i<0)i=REF.n-1;const p=P(REF.c['pos_x'][i],REF.c['pos_y'][i]);g.beginPath();g.arc(p[0],p[1],7,0,7);g.strokeStyle=TH.fg;g.lineWidth=2;g.stroke()}
   return {P,pts};
 }
 const MAPKEY={speed:'Blue is slow, red is fast.',diff:'Coloured by the lap that is faster at that spot.',pedal:'Green full throttle, red braking, yellow partial or coasting.',gear:'One colour per gear.',slip:'Warmer means the front tyres slide more.',sect:'One colour per timing section.',nos:'Pink where the nitrous is firing. Numbers mark where each burst starts.'};
@@ -459,7 +478,7 @@ function techTable(list){
 }
 function shiftTable(list){
   const keys=[...new Set(list.flatMap(s=>Object.keys(stats(s).shift)))].sort();
-  return {cols:[isCircuit?'Lap':'Run',...keys.map(k=>'Gear '+k)],rows:list.map(s=>({cells:[who(s),...keys.map(k=>stats(s).shift[k]?Math.round(stats(s).shift[k])+' rpm'+(s.c.rpmRedline?' ('+Math.round(100*stats(s).shift[k]/s.c.rpmRedline[0])+'% of redline)':''):'–')]}))};
+  return {cols:[isCircuit?'Lap':'Run',...keys.map(k=>'Gear '+k)],rows:list.map(s=>({cells:[who(s),...keys.map(k=>stats(s).shift[k]?Math.round(stats(s).shift[k])+' rpm'+(s.c.rpm_redline?' ('+Math.round(100*stats(s).shift[k]/s.c.rpm_redline[0])+'% of redline)':''):'–')]}))};
 }
 function tips(){
   const best=fastest(VALID),last=newest(VALID);
@@ -479,10 +498,10 @@ function handlingTable(list){
   return {cols:['Corner speed',...list.map(label)],rows:BANDS.map(([l,lo,hi])=>({cells:[l,...list.map(s=>{const h=handling(s,lo,hi);return h?h.word+' '+h.q.toFixed(1)+'×':{t:'too little data',dim:true}})]}))};
 }
 function suspensionTable(list){
-  const ok=list.filter(s=>s.c['wheels.susp.0']);
+  const ok=list.filter(s=>s.c['wheel_susp_0']);
   return {cols:[isCircuit?'Lap':'Run','Front travel mm','Rear travel mm','Bumpiness mm/km','Landings'],rows:ok.map(s=>{
-    const range=w=>{const a=s.c['wheels.susp.'+w];return (pctl(a,.95)-pctl(a,.05))*1000};
-    const bump=mean([0,1,2,3].map(w=>{const a=s.c['wheels.susp.'+w];let t=0;for(let i=1;i<a.length;i++)t+=Math.abs(a[i]-a[i-1]);return t*1000/((s.d[s.n-1]||1)/1000)}));
+    const range=w=>{const a=s.c['wheel_susp_'+w];return (pctl(a,.95)-pctl(a,.05))*1000};
+    const bump=mean([0,1,2,3].map(w=>{const a=s.c['wheel_susp_'+w];let t=0;for(let i=1;i<a.length;i++)t+=Math.abs(a[i]-a[i-1]);return t*1000/((s.d[s.n-1]||1)/1000)}));
     return {cells:[who(s),((range(0)+range(1))/2).toFixed(1),((range(2)+range(3))/2).toFixed(1),bump.toFixed(0),String(events(s).filter(e=>e.label==='Landing').length)]}})};
 }
 const setupKey=r=>SETUP.map(k=>r.setup[k]||'').join('|');
@@ -713,7 +732,7 @@ V.groups=()=>{
   add(h3('Setup differences','Entered on the Setups & notes tab.')+htmlTable(groupSetupTable(pair)));
 };
 function closeupDraw(g,X,Y,W,H,c,list){
-  const lines=list.map(s=>{const p=[];for(let x=c.a;x<=c.b;x+=3){const px=at(s,s.c['pos.0'],x),py=at(s,s.c['pos.1'],x);if(px!=null)p.push([px,py,x])}return p});
+  const lines=list.map(s=>{const p=[];for(let x=c.a;x<=c.b;x+=3){const px=at(s,s.c['pos_x'],x),py=at(s,s.c['pos_y'],x);if(px!=null)p.push([px,py,x])}return p});
   const P=projector(lines.flat(),X,Y,W,H,30);
   lines.forEach((l,i)=>{if(!l.length)return;const s=list[i];g.strokeStyle=s.color;g.lineWidth=2;g.beginPath();l.forEach((p,j)=>j?g.lineTo(...P(p[0],p[1])):g.moveTo(...P(p[0],p[1])));g.stroke();
     const d=detail(s,c.a,c.b);if(!d)return;const mark=(x,sq)=>{if(x==null)return;const p=l.find(q=>q[2]>=x);if(!p)return;const [u,v]=P(p[0],p[1]);g.fillStyle=s.color;g.beginPath();sq?g.rect(u-5,v-5,10,10):g.arc(u,v,5,0,7);g.fill()};mark(d.brake,true);mark(d.full,false)});
@@ -742,7 +761,7 @@ V.charts=()=>{
     add(legend(sel));ro=add('<div id="readout" class="dim">Point at a chart to read values.</div>');
     chart('Speed ('+unit()+')',series(sel,s=>s.kmh).map(q=>({...q,f:x=>spd(q.f(x))})),220);
     if(st!=='none'&&(sel.length>1||sel[0]!==REF))chart('Time gap to '+label(REF)+' (s): below 0 is ahead',sel.filter(s=>s!==REF).map(s=>({color:s.color,f:diffChannel(REF,s)})),140,true);
-    for(const [t,get,ht] of [['Throttle',s=>s.c.throttle,90],['Brake',s=>s.c.brake,90],['Steering',s=>s.c.steer,110],['RPM',s=>s.c.rpm,120],['Gear',s=>s.c.gear,90],['Front tyre side slip',s=>s.slipF,110],['Rear tyre side slip',s=>s.slipR,110],['Slide angle (radians)',s=>s.c.slipAngle,110],['Nitrous left (bottles)',s=>s.c.nitrous,90],['Handbrake',s=>s.c.handbrake,70]])if(sel.some(get))chart(t,series(sel,get),ht);
+    for(const [t,get,ht] of [['Throttle',s=>s.c.throttle,90],['Brake',s=>s.c.brake,90],['Steering',s=>s.c.steer,110],['RPM',s=>s.c.rpm,120],['Gear',s=>s.c.gear,90],['Front tyre side slip',s=>s.slipF,110],['Rear tyre side slip',s=>s.slipR,110],['Slide angle (°)',s=>s.c.slip_deg,110],['Nitrous left (bottles)',s=>s.c.nitrous,90],['Handbrake',s=>s.c.handbrake,70]])if(sel.some(get))chart(t,series(sel,get),ht);
     const box=add('<div class="row"><label>Add another chart <select id="extra"><option value="">none</option>'+keys.map(k=>'<option'+(k===extra?' selected':'')+'>'+esc(k)+'</option>').join('')+'</select></label></div>');box.id='extrabox';
     if(extra)chart(extra,series(sel,s=>s.c[extra]),150);
   },()=>{
@@ -758,7 +777,7 @@ V.driving=()=>{
   const nos=nosTable(sel,true);if(nos.rows.length)add(h3('Nitrous use','Every burst on the laps shown. The Charts & map tab draws them on the track.')+htmlTable(nos));
 };
 function gripDraw(g,X,Y,W,H,s){
-  const lat=s.c['accel.1'],lon=s.c['accel.0'],R=Math.min(W,H)/2-14,cx=X+W/2,cy=Y+H/2+6,k=R/3;
+  const lat=s.c['accel_y'],lon=s.c['accel_x'],R=Math.min(W,H)/2-14,cx=X+W/2,cy=Y+H/2+6,k=R/3;
   g.strokeStyle=TH.line;g.lineWidth=1;for(const q of [1,2,3]){g.beginPath();g.arc(cx,cy,k*q,0,7);g.stroke();text(g,q+'g',cx+2,cy-k*q+11,10,TH.dim)}
   g.beginPath();g.moveTo(cx-R,cy);g.lineTo(cx+R,cy);g.moveTo(cx,cy-R);g.lineTo(cx,cy+R);g.stroke();
   g.fillStyle=s.color;g.globalAlpha=.3;for(let i=0;i<s.n;i+=2){const a=lat[i]/9.81,b=lon[i]/9.81;if(Math.hypot(a,b)<3.2)g.fillRect(cx-a*k-1.5,cy-b*k-1.5,3,3)}g.globalAlpha=1;
@@ -769,12 +788,12 @@ V.car=()=>{
   const sel=selected();
   add(h('Car & grip','Handling balance, how much grip gets used, and what the suspension is doing.'));
   add(h3('Balance','From how much the front and rear tyres slide while turning.')+htmlTable(handlingTable(sel)));
-  if(sel.every(s=>s.c['accel.0']&&s.c['accel.1'])){add(h3('Grip circle','Each dot is one moment. A fuller circle means braking and cornering are being combined.'));
+  if(sel.every(s=>s.c['accel_x']&&s.c['accel_y'])){add(h3('Grip circle','Each dot is one moment. A fuller circle means braking and cornering are being combined.'));
     const box=add('<div class="grid">'+sel.map(s=>'<div class="card"><span class="sw" style="background:'+s.color+'"></span>'+esc(label(s))+'<canvas></canvas></div>').join('')+'</div>');
     box.querySelectorAll('canvas').forEach((cv,i)=>{const [g,w]=fit(cv,280);gripDraw(g,0,0,w,280,sel[i])})}
-  if(sel[0].c['wheels.susp.0']){add(h3('Suspension','Travel of each wheel for one '+(isCircuit?'lap':'run')+'. Spikes are bumps or hard landings.')+'<div class="row"><select id="susp">'+opts(SEGS,suspKey&&SEGS.some(s=>s.key===suspKey)?suspKey:sel[0].key)+'</select></div>');
+  if(sel[0].c['wheel_susp_0']){add(h3('Suspension','Travel of each wheel for one '+(isCircuit?'lap':'run')+'. Spikes are bumps or hard landings.')+'<div class="row"><select id="susp">'+opts(SEGS,suspKey&&SEGS.some(s=>s.key===suspKey)?suspKey:sel[0].key)+'</select></div>');
     const R=SEGS.find(s=>s.key===suspKey)||sel[0];
-    for(const [t,w] of [['Front travel (mm)',[0,1]],['Rear travel (mm)',[2,3]]]){const v=w.map(i=>R.c['wheels.susp.'+i].map(x=>x*1000));chart(t+' · '+(w[0]?'rear left orange, rear right pink':'front left blue, front right cyan')+' (up is compressed)',w.map((i,j)=>({color:WHEELS[i][1],f:x=>at(R,v[j],x)})),150)}
+    for(const [t,w] of [['Front travel (mm)',[0,1]],['Rear travel (mm)',[2,3]]]){const v=w.map(i=>R.c['wheel_susp_'+i].map(x=>x*1000));chart(t+' · '+(w[0]?'rear left orange, rear right pink':'front left blue, front right cyan')+' (up is compressed)',w.map((i,j)=>({color:WHEELS[i][1],f:x=>at(R,v[j],x)})),150)}
     add(htmlTable(suspensionTable(SEGS)))}
   add(h3('Events','Hard hits, resets, landings and repairs. Light scrapes are left out.')+htmlTable(eventTable(sel)));
 };
@@ -801,6 +820,7 @@ V.export=()=>{
     box('Ghost replay','A video of the selected laps racing each other, or a small web page anyone can open and scrub through.','<label>Video speed <select id="vspeed2"><option value="1">1× (real time)</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>'+btn('video','Make video')+btn('replay-html','Download replay page'))+
     box('Corner by corner','Every corner on its own: close-up map, speed through it and the numbers, for the laps shown.',btn('pdf-corners','PDF',1)+btn('pngr-corners','PNG pictures')+btn('csv-corners','CSV'))+
     box('Spreadsheets','CSV files for Sheets or Excel.',btn('csv-board','Leaderboard')+btn('csv-sections','Sections')+btn('csv-laps','Lap times'))+
+    box('Other loggers','The runs shown in the charts, written in the site\'s snake_case CSV, the columns the lap recorder file is a subset of.',btn('csv-compat','CSV'))+
     box('Backup and restore','One file with every recording, name, setup, note and group. Restore it here or in the offline copy.',btn('backup','Save backup')+btn('restore','Restore backup'))+'</div>');
   add('<div id="videoout"></div>');
   add('<p class="dim">The PDFs have selectable text, a clickable contents page and bookmarks; corner rows jump to their close-up. In Firefox or Adobe Reader the layers panel can hide single laps in the charts. A PDF cannot animate: use the interactive report or the replay for that.</p>');
@@ -834,13 +854,13 @@ const indexAt=(s,t)=>{let lo=0,hi=s.n-1;while(lo<hi){const m=(lo+hi)>>1;if(s.t[m
 function drawRace(g,X,Y,W,H,list,t,o={}){
   const pts=o.pts||refPoints(),at_=s=>Math.min(t+(o.off?.[s.key]||0),s.time),now=list.map(s=>indexAt(s,at_(s)));
   let P=projector(pts,X,Y,W,H,24);
-  if(o.follow){const s=list.find(q=>q.key===o.leader)||list[0],i=indexAt(s,at_(s)),k=Math.min(W,H)/260,cx=s.c['pos.0'][i],cy=s.c['pos.1'][i];P=(x,y)=>[X+W/2+(x-cx)*k,Y+H/2-(y-cy)*k]}
+  if(o.follow){const s=list.find(q=>q.key===o.leader)||list[0],i=indexAt(s,at_(s)),k=Math.min(W,H)/260,cx=s.c['pos_x'][i],cy=s.c['pos_y'][i];P=(x,y)=>[X+W/2+(x-cx)*k,Y+H/2-(y-cy)*k]}
   g.save();g.beginPath();g.rect(X,Y,W,H);g.clip();g.lineCap='round';g.lineJoin='round';
   g.strokeStyle=TH.track;g.lineWidth=o.follow?22:5;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...P(p[0],p[1])):g.moveTo(...P(p[0],p[1])));g.stroke();
   const s0=P(pts[0][0],pts[0][1]);g.fillStyle=TH.fg;g.fillRect(s0[0]-3,s0[1]-3,6,6);
-  list.forEach((s,n)=>{const i=now[n],px=s.c['pos.0'],py=s.c['pos.1'];
+  list.forEach((s,n)=>{const i=now[n],px=s.c['pos_x'],py=s.c['pos_y'];
     g.strokeStyle=s.color;g.lineWidth=3;g.globalAlpha=.55;g.beginPath();const a=Math.max(0,i-90);for(let j=a;j<=i;j+=2)j===a?g.moveTo(...P(px[j],py[j])):g.lineTo(...P(px[j],py[j]));g.stroke();g.globalAlpha=1;
-    if(s.c.nitrousOn?.[i]>.5){g.fillStyle='#ff4fd8';g.globalAlpha=.6;g.beginPath();g.arc(...P(px[i],py[i]),o.follow?16:12,0,7);g.fill();g.globalAlpha=1}
+    if(s.c.nitrous_on?.[i]>.5){g.fillStyle='#ff4fd8';g.globalAlpha=.6;g.beginPath();g.arc(...P(px[i],py[i]),o.follow?16:12,0,7);g.fill();g.globalAlpha=1}
     g.fillStyle=s.color;g.strokeStyle=TH.bg;g.lineWidth=1.5;g.beginPath();g.arc(...P(px[i],py[i]),o.follow?9:7,0,7);g.fill();g.stroke()});
   g.restore();return now;
 }
@@ -869,7 +889,7 @@ function replayFrame(){
   const now=drawRace(g,0,0,w,H,list,clock,{follow,leader,off:clipOff(list)});
   const meter=(v,col)=>'<div class="meter"><i style="width:'+Math.round(100*Math.max(0,Math.min(1,v||0)))+'%;background:'+col+'"></i></div>';
   $('hud').innerHTML=list.map((s,n)=>{const i=now[n],c=s.c,st=c.steer?c.steer[i]:0;
-    return '<div class="card"><span class="sw" style="background:'+s.color+'"></span>'+esc(label(s))+(c.nitrousOn?.[i]>.5?' <b style="color:#ff4fd8">NOS</b>':'')+'<div style="font-size:24px"><b>'+num(spd(s.kmh[i]),0)+'</b> <span class="dim" style="font-size:13px">'+unit()+' · gear '+gearText(s,i)+(c.rpm?' · '+Math.round(c.rpm[i])+' rpm':'')+gapText(list,s,i)+'</span></div><span class="dim">Throttle</span>'+meter(c.throttle?.[i],'#2fb574')+'<span class="dim">Brake</span>'+meter(c.brake?.[i],'#e5604d')+'<span class="dim">Steering: '+(Math.abs(st)<.05?'straight':Math.round(Math.abs(st)*100)+'% '+(st<0?'left':'right'))+'</span></div>'}).join('');
+    return '<div class="card"><span class="sw" style="background:'+s.color+'"></span>'+esc(label(s))+(c.nitrous_on?.[i]>.5?' <b style="color:#ff4fd8">NOS</b>':'')+'<div style="font-size:24px"><b>'+num(spd(s.kmh[i]),0)+'</b> <span class="dim" style="font-size:13px">'+unit()+' · gear '+gearText(s,i)+(c.rpm?' · '+Math.round(c.rpm[i])+' rpm':'')+gapText(list,s,i)+'</span></div><span class="dim">Throttle</span>'+meter(c.throttle?.[i],'#2fb574')+'<span class="dim">Brake</span>'+meter(c.brake?.[i],'#e5604d')+'<span class="dim">Steering: '+(Math.abs(st)<.05?'straight':Math.round(Math.abs(st)*100)+'% '+(st<0?'left':'right'))+'</span></div>'}).join('');
   $('scrub').max=span(list);$('scrub').value=clock;$('clock').textContent=fmtT(clock);
 }
 function stop(){playing=false;const b=$('play');if(b)b.textContent='Play'}
@@ -983,6 +1003,19 @@ async function saveFile(filename,blob){
   }catch(e){if(e&&e.code!=='declined')msg('Could not save the file'+(e&&e.message?': '+e.message:'.'))}
 }
 const stampName=(what,ext)=>'blackbox-'+what+'-'+new Date().toISOString().slice(0,10)+'.'+ext;
+/* the runs on screen written in another logger's columns (compat-out.js) */
+function saveCompatCsv(){
+  const other=typeof window!=='undefined'&&window.NFSU2CompatOut;
+  if(!other){msg('This build cannot write the other logger format.');return}
+  const list=selected().length?selected():VALID;
+  if(!list.length){msg('Load a recording first.');return}
+  const defaultName=stampName('lap-recorder','csv').replace(/\.csv$/i,'');
+  const entered=window.prompt('Enter a file name for the CSV:',defaultName);
+  if(entered===null)return;
+  const safeName=entered.trim().replace(/\.csv$/i,'').replace(/[\\/:*?\"<>|\x00-\x1f]/g,'-').replace(/[. ]+$/g,'').trim();
+  if(!safeName){msg('Please enter a valid file name.');return}
+  return saveFile(safeName+'.csv',new Blob(['\ufeff'+other.fromRuns(list)],{type:'text/csv'}));
+}
 const toBlob=(cv,type='image/png',q)=>new Promise(ok=>cv.toBlob(ok,type,q));
 /* run fn with the export theme, then put the screen theme back */
 function withTheme(fn){const keepTH=TH;theme(S.pdf==='light'?'light':'dark');try{return fn()}finally{TH=keepTH}}
@@ -1110,16 +1143,16 @@ function fullDoc(kind){
     d.page();d.heading('Charts','Selected laps, against distance.');d.legendRow(sel);
     d.chart('Speed ('+unit()+')',spdSeries(sel),170);
     if(refState()!=='none')d.chart('Time gap to '+label(REF)+' (s), below 0 is ahead',sel.filter(s=>s!==REF).map(s=>({color:s.color,f:diffChannel(REF,s)})),130,true);
-    for(const [t,get,h] of [['Throttle',s=>s.c.throttle,100],['Brake',s=>s.c.brake,100],['Steering',s=>s.c.steer,120],['RPM',s=>s.c.rpm,130],['Gear',s=>s.c.gear,110],['Front tyre side slip',s=>s.slipF,130],['Rear tyre side slip',s=>s.slipR,130],['Slide angle (radians)',s=>s.c.slipAngle,120],['Nitrous left (bottles)',s=>s.c.nitrous,100]])d.chart(t,series(sel,get),h);
+    for(const [t,get,h] of [['Throttle',s=>s.c.throttle,100],['Brake',s=>s.c.brake,100],['Steering',s=>s.c.steer,120],['RPM',s=>s.c.rpm,130],['Gear',s=>s.c.gear,110],['Front tyre side slip',s=>s.slipF,130],['Rear tyre side slip',s=>s.slipR,130],['Slide angle (°)',s=>s.c.slip_deg,120],['Nitrous left (bottles)',s=>s.c.nitrous,100]])d.chart(t,series(sel,get),h);
     const list=corners(),g3=(PW-2*M-24)/3;
     if(list.length){d.page();d.heading('Corner close-ups','Square: braking starts. Circle: back to full throttle.');d.legendRow(sel);
       for(let i=0;i<list.length;i+=3){d.room(230);list.slice(i,i+3).forEach(c=>d.mark('corner:'+c.n));d.block(230,(g,x,y)=>list.slice(i,i+3).forEach((c,k)=>{const px=x+k*(g3+12);g.strokeStyle=TH.line;g.strokeRect(px,y,g3,230);closeupDraw(g,px,y+16,g3,214,c,sel);text(g,cornerName(c),px+8,y+17,12,TH.fg,700)}))}}
     const t=tips();d.heading('Driving','',200);d.lines([t.title,...(t.list.length?t.list:['No clear technique difference in these measures.'])]);d.table(techTable(SEGS),'Technique','',11);d.table(shiftTable(sel),'Shift points','',11);
     d.table(handlingTable(sel),'Handling balance');
-    if(sel.every(s=>s.c['accel.0']&&s.c['accel.1'])){d.heading('Grip circle','Dots near the edge use the most grip.',300);const gl=sel.slice(0,8),w=(PW-2*M-36)/4;
+    if(sel.every(s=>s.c['accel_x']&&s.c['accel_y'])){d.heading('Grip circle','Dots near the edge use the most grip.',300);const gl=sel.slice(0,8),w=(PW-2*M-36)/4;
       for(let i=0;i<gl.length;i+=4)d.block(250,(g,x,y)=>gl.slice(i,i+4).forEach((s,k)=>{text(g,label(s),x+k*(w+12)+w/2,y+12,11,s.color,700,'center');gripDraw(g,x+k*(w+12),y+14,w,230,s)}))}
     d.table(suspensionTable(SEGS),'Suspension');
-    if(sel[0].c['wheels.susp.0'])for(const [n,w] of [['Front',[0,1]],['Rear',[2,3]]]){const s=fastest(sel.filter(q=>q.complete))||sel[0],v=w.map(i=>s.c['wheels.susp.'+i].map(q=>q*1000));d.chart(n+' suspension travel, mm ('+label(s)+')',w.map((i,j)=>({color:WHEELS[i][1],f:x=>at(s,v[j],x)})),110)}
+    if(sel[0].c['wheel_susp_0'])for(const [n,w] of [['Front',[0,1]],['Rear',[2,3]]]){const s=fastest(sel.filter(q=>q.complete))||sel[0],v=w.map(i=>s.c['wheel_susp_'+i].map(q=>q*1000));d.chart(n+' suspension travel, mm ('+label(s)+')',w.map((i,j)=>({color:WHEELS[i][1],f:x=>at(s,v[j],x)})),110)}
     d.table(eventTable(sel),'Events','',11);
     d.table(setupTable(),'Setups and notes','',11);d.table(setupHistory(),'Setup history','',11);
     const pair=groupPair();
@@ -1235,7 +1268,7 @@ async function makeVideo(speed){
 }
 function replayPage(){
   const list=selected().slice(0,8),pts=refPoints().map(p=>[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]);
-  const cars=list.map(s=>{const f=[];for(let t=0;;t+=.1){const q=Math.min(t,s.time),i=indexAt(s,q);f.push([Math.round(s.c['pos.0'][i]*10)/10,Math.round(s.c['pos.1'][i]*10)/10,Math.round(spd(s.kmh[i])),s.c.gear?s.c.gear[i]:0,s.c.throttle?Math.round(s.c.throttle[i]*100):0,s.c.brake?Math.round(s.c.brake[i]*100):0]);if(t>=s.time)break}return {n:label(s),car:s.car,c:s.color,time:s.time,f}});
+  const cars=list.map(s=>{const f=[];for(let t=0;;t+=.1){const q=Math.min(t,s.time),i=indexAt(s,q);f.push([Math.round(s.c['pos_x'][i]*10)/10,Math.round(s.c['pos_y'][i]*10)/10,Math.round(spd(s.kmh[i])),s.c.gear?s.c.gear[i]:0,s.c.throttle?Math.round(s.c.throttle[i]*100):0,s.c.brake?Math.round(s.c.brake[i]*100):0]);if(t>=s.time)break}return {n:label(s),car:s.car,c:s.color,time:s.time,f}});
   const data=JSON.stringify({title:curRoute().name,unit:unit(),pts,cars}).replace(/</g,'\\u003c');
   return '<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ghost replay</title><style>body{margin:0;background:#111215;color:#e9ebef;font:14px system-ui,sans-serif;padding:14px}canvas{width:100%;height:70vh;background:#1a1c21;border-radius:12px}.r{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}input[type=range]{flex:1}button,select{font:inherit;padding:6px 14px}.d{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}</style><h2 id="h"></h2><div class="r"><button id="p">Play</button><input id="s" type="range" min="0" step="0.01" value="0"><b id="t"></b><select id="v"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select><label><input type="checkbox" id="f"> Follow first car</label></div><canvas id="c"></canvas><div id="l"></div><script>const D='+data+';'+
   'const $=id=>document.getElementById(id),c=$("c"),g=c.getContext("2d"),dur=Math.max(...D.cars.map(k=>k.time));let t=0,on=false,last=0;$("h").textContent=D.title+" · ghost replay";$("s").max=dur;'+
@@ -1389,13 +1422,13 @@ function moments(list){
     const worst=[];for(const s of list){if(s===best||!s.complete)continue;for(const [a,b] of gaps){if(a<10&&s.standing)continue;const m=segment(s,a,b),r=segment(best,a,b);if(m&&r&&m.time-r.time>.1)worst.push({s,a,b,loss:m.time-r.time})}}
     for(const w of worst.sort((a,b)=>b.loss-a.loss).slice(0,3))out.push({title:'Straight from '+km(w.a)+' to '+km(w.b)+' km',text:who(w.s).t+' loses '+w.loss.toFixed(2)+' s',btn:watchBtn(w.s.key,best.key,w.a,w.b,'Straight at '+km(w.a)+' km','Watch')})}
   const seen=[];
-  for(const s of list){for(const e of events(s).filter(e=>isHard(s,e)||e.label==='Reset'||(e.label==='Landing'&&s.c['events.landingAir']?.[e.i]>.6)).slice(0,3)){const d=s.x[e.i];if(seen.some(q=>q[0]===e.label&&Math.abs(q[1]-d)<150))continue;seen.push([e.label,d]);out.push({title:(e.label==='Impact'?'Hard hit':e.label)+' at '+km(d)+' km',text:who(s).t,btn:watchBtn(s.key,'',d-90,d+90,(e.label==='Impact'?'Hard hit':e.label)+' at '+km(d)+' km','Watch')})}}
+  for(const s of list){for(const e of events(s).filter(e=>isHard(s,e)||e.label==='Reset'||(e.label==='Landing'&&s.c['events_landing_air']?.[e.i]>.6)).slice(0,3)){const d=s.x[e.i];if(seen.some(q=>q[0]===e.label&&Math.abs(q[1]-d)<150))continue;seen.push([e.label,d]);out.push({title:(e.label==='Impact'?'Hard hit':e.label)+' at '+km(d)+' km',text:who(s).t,btn:watchBtn(s.key,'',d-90,d+90,(e.label==='Impact'?'Hard hit':e.label)+' at '+km(d)+' km','Watch')})}}
   return out.slice(0,14);
 }
 
 /* ================= nitrous ================= */
 function nosBursts(s){
-  if(s.nb)return s.nb;const on=s.c.nitrousOn,out=[];if(!on)return s.nb=out;
+  if(s.nb)return s.nb;const on=s.c.nitrous_on,out=[];if(!on)return s.nb=out;
   for(let i=0;i<s.n;i++){if(!(on[i]>.5))continue;const p=out[out.length-1];if(p&&s.t[i]-s.t[p.j]<.25)p.j=i;else out.push({i,j:i})}
   const left=s.c.nitrous;
   return s.nb=out.filter(b=>s.t[b.j]-s.t[b.i]>.05).map(b=>({...b,dur:s.t[b.j]-s.t[b.i],used:left?Math.max(0,left[Math.max(0,b.i-2)]-left[b.j]):null}));
@@ -1518,6 +1551,7 @@ const ACT={
   play:playPause,video:()=>makeVideo(+($('vspeed2')?.value||rate||1)),'replay-html':saveReplayPage,
   'png-board':()=>busy('Drawing the picture…',()=>savePng('board')),'png-sections':()=>busy('Drawing the picture…',()=>savePng('sections')),'png-laps':()=>busy('Drawing the picture…',()=>savePng('laps')),'png-card':()=>busy('Drawing the picture…',()=>savePng('card')),'png-groups':()=>busy('Drawing the picture…',()=>savePng('groups')),
   'csv-board':()=>saveCsv('board'),'csv-sections':()=>saveCsv('sections'),'csv-laps':()=>saveCsv('laps'),'csv-corners':()=>saveCsv('corners'),
+  'csv-compat':()=>saveCompatCsv(),
   backup:()=>busy('Packing the backup…',saveBackup),restore:()=>$('file').click(),
   'pdf-summary':()=>busy('Making the summary PDF…',()=>savePdf('summary')),'pdf-full':()=>busy('Making the full PDF. This can take a little while…',()=>savePdf('full')),
   'pngr-summary':()=>busy('Drawing the summary picture…',()=>saveReportPng('summary')),'pngr-full':()=>busy('Drawing the report pictures…',()=>saveReportPng('full')),report:()=>busy('Packing the interactive report…',saveReport),

@@ -87,6 +87,48 @@ function readText(file) {
   return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 }
 
+// The interactive report a take exports carries the analyzer's own source in
+// analyzer.html's inert <script id="app"> block. It is a copy of the app plus
+// the two compat files, so a report opens both formats on its own. It drifts
+// the moment the app changes, so it is rebuilt here, and only written when it
+// really differs.
+function syncAnalyzerHtml() {
+  const htmlFile = path.join(ROOT, 'src', 'blackbox', 'analyzer.html');
+  const html = readText(htmlFile);
+  const block = /(<script id="app" type="text\/plain">)([\s\S]*?)(<\/script>)/i;
+  const found = html.match(block);
+  if (!found) throw new Error('postbuild: analyzer.html has no <script id="app"> block');
+
+  const parts = ['compat-in.js', 'compat-out.js', 'analyzer.js']
+    .map((file) => readText(path.join(ROOT, 'src', 'blackbox', file)).trimEnd())
+    .join('\n');
+  if (found[2].trim() === parts.trim()) return;
+
+  fs.writeFileSync(htmlFile, html.replace(block, '$1\n' + parts + '\n$3'));
+  console.log('postbuild: synced the report source in analyzer.html');
+}
+
+// The standalone copy under src/analyzer/ is analyzer.html with the three
+// scripts inlined, so the page works on its own with no folder beside it. It is
+// generated here for the same reason the report source is: a copy that is not
+// checked drifts, and a drifted analyzer reads the wrong CSV.
+function syncStandaloneAnalyzer() {
+  const html = readText(path.join(ROOT, 'src', 'blackbox', 'analyzer.html'));
+  const sources = ['compat-in.js', 'compat-out.js', 'analyzer.js'];
+  let text = html;
+  for (const file of sources) {
+    const tag = `<script src="${file}" defer></script>`;
+    if (!text.includes(tag)) throw new Error(`postbuild: analyzer.html no longer loads ${file}`);
+    const code = readText(path.join(ROOT, 'src', 'blackbox', file));
+    text = text.replace(tag, `<script>\n${code}\n</script>`);
+  }
+  const target = path.join(ROOT, 'src', 'analyzer', 'index.html');
+  if (fs.existsSync(target) && fs.readFileSync(target, 'utf8') === text) return;
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, text);
+  console.log('postbuild: wrote src/analyzer/index.html');
+}
+
 function analyzerParts() {
   const html = readText(path.join(ROOT, 'src', 'blackbox', 'analyzer.html'));
   const js = readText(path.join(ROOT, 'src', 'blackbox', 'analyzer.js'));
@@ -128,6 +170,14 @@ function analyzerParts() {
     analyzer = analyzer.split(from).join(to);
   }
   analyzer += '\nreturn load;\n';
+
+  // The compat layer is two files of its own in the extension build; here they
+  // are prepended to the app source so the readers exist before the analyzer
+  // parses anything (the start block runs the moment the source is evaluated).
+  const compat = ['compat-in.js', 'compat-out.js']
+    .map((file) => readText(path.join(ROOT, 'src', 'blackbox', file)))
+    .join('\n');
+  analyzer = compat + '\n' + analyzer;
 
   return { css, markup, analyzer, app: app[1] };
 }
@@ -479,6 +529,8 @@ function stageFiles() {
 // Patch everything in memory first. A failing check therefore aborts before a
 // single byte is written, and build/ keeps the last known-good userscripts.
 function run() {
+  syncAnalyzerHtml();
+  syncStandaloneAnalyzer();
   const patched = stageFiles().map((name) => {
     const { text } = patch(name, readText(path.join(STAGE, name)));
     return { name, text };

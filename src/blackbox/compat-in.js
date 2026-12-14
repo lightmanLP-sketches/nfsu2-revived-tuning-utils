@@ -1,0 +1,263 @@
+// One reader for the two CSV shapes this project meets, both turned into the
+// same canonical columns:
+//
+//   - a Blackbox take: the game feed's own field names (`time`, `pos.0`,
+//     `wheels.slipLong.2`, radians for angles);
+//   - another logger's file: the site's snake_case session export, of which the
+//     smaller "lap recorder" column set is a subset (`time_s`, `pos_x`,
+//     `slip_deg`, degrees for angles).
+//
+// Units come out fixed: metres, seconds, m/s, radians per second, and degrees
+// for `slip_deg` / `steer_deg`, the way the site's export names them. A source
+// column this table does not know is dropped - nothing is guessed.
+(() => {
+  'use strict';
+
+  // source column -> [canonical column, multiplier]
+  const SOURCE = {
+    // --- the site's own session export, already the canonical spelling ---
+    time_s: ['time_s', 1],
+    dt_s: ['dt_s', 1],
+    frame: ['frame', 1],
+    car_model: ['car_model', 1],
+    car_key: ['car_key', 1],
+    speed_mps: ['speed_mps', 1],
+    speed_kmh: ['speed_mps', 1 / 3.6],
+    rpm: ['rpm', 1],
+    rpm_redline: ['rpm_redline', 1],
+    gear: ['gear', 1],
+    throttle: ['throttle', 1],
+    brake: ['brake', 1],
+    handbrake: ['handbrake', 1],
+    clutch: ['clutch', 1],
+    steer: ['steer', 1],
+    steer_deg: ['steer_deg', 1],
+    boost: ['boost', 1],
+    nitrous: ['nitrous', 1],
+    slip_deg: ['slip_deg', 1],
+    pos_x: ['pos_x', 1],
+    pos_y: ['pos_y', 1],
+    pos_z: ['pos_z', 1],
+    vel_x: ['vel_x', 1],
+    vel_y: ['vel_y', 1],
+    vel_z: ['vel_z', 1],
+    accel_x: ['accel_x', 1],
+    accel_y: ['accel_y', 1],
+    accel_z: ['accel_z', 1],
+    yaw: ['yaw', 1],
+    pitch: ['pitch', 1],
+    roll: ['roll', 1],
+    distance_m: ['distance_m', 1],
+    lap: ['lap', 1],
+    lap_time_s: ['lap_time_s', 1],
+    progress: ['progress', 1],
+    drift_score: ['drift_score', 1],
+    race_kind: ['race_kind', 1],
+
+    // --- a Blackbox take: the feed's own names ---
+    time: ['time_s', 1],
+    dt: ['dt_s', 1],
+    carModel: ['car_model', 1],
+    carKey: ['car_key', 1],
+    speed: ['speed_mps', 1],
+    speedFwd: ['speed_fwd', 1],
+    distance: ['distance_m', 1],
+    rpmIdle: ['rpm_idle', 1],
+    rpmMax: ['rpm_max', 1],
+    manual: ['manual', 1],
+    steerAngle: ['steer_deg', 180 / Math.PI],
+    engineLoad: ['engine_load', 1],
+    nitrousOn: ['nitrous_on', 1],
+    turbo: ['turbo', 1],
+    'pos.0': ['pos_x', 1],
+    'pos.1': ['pos_y', 1],
+    'pos.2': ['pos_z', 1],
+    'vel.0': ['vel_x', 1],
+    'vel.1': ['vel_y', 1],
+    'vel.2': ['vel_z', 1],
+    'accel.0': ['accel_x', 1],
+    'accel.1': ['accel_y', 1],
+    'accel.2': ['accel_z', 1],
+    'angVel.0': ['ang_vel_x', 1],
+    'angVel.1': ['ang_vel_y', 1],
+    'angVel.2': ['ang_vel_z', 1],
+    airborne: ['airborne', 1],
+    slipAngle: ['slip_deg', 180 / Math.PI],
+    'race.lastLap': ['lap_time_s', 1],
+    'race.lap': ['lap', 1],
+    'race.progress': ['progress', 1],
+    'race.driftScore': ['drift_score', 1],
+    'race.kind': ['race_kind', 1],
+    'race.name': ['race_name', 1],
+    'race.laps': ['race_laps', 1],
+    'events.impacts': ['events_impacts', 1],
+    'events.impactDv': ['events_impact_dv', 1],
+    'events.impactSpeed': ['events_impact_speed', 1],
+    'events.impactWith': ['events_impact_with', 1],
+    'events.impactDir.0': ['events_impact_dir_x', 1],
+    'events.impactDir.1': ['events_impact_dir_y', 1],
+    'events.landings': ['events_landings', 1],
+    'events.landingAir': ['events_landing_air', 1],
+    'events.landingSpeed': ['events_landing_speed', 1],
+    'events.resets': ['events_resets', 1],
+    'events.repairs': ['events_repairs', 1],
+    'events.nitrousStarts': ['events_nitrous_starts', 1],
+    'events.shiftsUp': ['events_shifts_up', 1],
+    'events.shiftsDown': ['events_shifts_down', 1],
+    'wheels.slipLong.0': ['wheel_slip_long_0', 1],
+    'wheels.slipLong.1': ['wheel_slip_long_1', 1],
+    'wheels.slipLong.2': ['wheel_slip_long_2', 1],
+    'wheels.slipLong.3': ['wheel_slip_long_3', 1],
+    'wheels.slipLat.0': ['wheel_slip_lat_0', 1],
+    'wheels.slipLat.1': ['wheel_slip_lat_1', 1],
+    'wheels.slipLat.2': ['wheel_slip_lat_2', 1],
+    'wheels.slipLat.3': ['wheel_slip_lat_3', 1],
+    'wheels.susp.0': ['wheel_susp_0', 1],
+    'wheels.susp.1': ['wheel_susp_1', 1],
+    'wheels.susp.2': ['wheel_susp_2', 1],
+    'wheels.susp.3': ['wheel_susp_3', 1],
+    'wheels.surface.0': ['wheel_surface_0', 1],
+    'wheels.surface.1': ['wheel_surface_1', 1],
+    'wheels.surface.2': ['wheel_surface_2', 1],
+    'wheels.surface.3': ['wheel_surface_3', 1],
+  };
+
+  // When a file carries both spellings of one value, the first one wins.
+  const PREFER = { speed_mps: ['speed_mps', 'speed'] };
+
+  // Written in this order, so a converted file reads like a site export.
+  const ORDER = [
+    'time_s', 'dt_s', 'frame', 'car_model', 'car_key', 'speed_mps',
+    'speed_fwd', 'distance_m', 'rpm', 'rpm_idle', 'rpm_redline', 'rpm_max',
+    'gear', 'manual', 'throttle', 'brake', 'handbrake', 'steer', 'steer_deg',
+    'clutch', 'engine_load', 'nitrous', 'nitrous_on', 'turbo', 'boost',
+    'pos_x', 'pos_y', 'pos_z', 'vel_x', 'vel_y', 'vel_z', 'accel_x',
+    'accel_y', 'accel_z', 'ang_vel_x', 'ang_vel_y', 'ang_vel_z', 'yaw',
+    'pitch', 'roll', 'airborne', 'slip_deg',
+    'wheel_slip_long_0', 'wheel_slip_long_1', 'wheel_slip_long_2',
+    'wheel_slip_long_3', 'wheel_slip_lat_0', 'wheel_slip_lat_1',
+    'wheel_slip_lat_2', 'wheel_slip_lat_3', 'wheel_susp_0', 'wheel_susp_1',
+    'wheel_susp_2', 'wheel_susp_3', 'wheel_surface_0', 'wheel_surface_1',
+    'wheel_surface_2', 'wheel_surface_3',
+    'events_impacts', 'events_impact_dv', 'events_impact_speed',
+    'events_impact_with', 'events_impact_dir_x', 'events_impact_dir_y',
+    'events_landings', 'events_landing_air', 'events_landing_speed',
+    'events_resets', 'events_repairs', 'events_nitrous_starts',
+    'events_shifts_up', 'events_shifts_down',
+    'lap', 'lap_time_s', 'progress', 'drift_score', 'race_kind', 'race_name',
+    'race_laps',
+  ];
+
+  const REQUIRED = ['time_s', 'speed_mps', 'pos_x', 'pos_y'];
+
+  // Quote-aware split, so a name with a comma survives.
+  function splitRow(line) {
+    const out = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (quoted) {
+        if (ch === '"' && line[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else if (ch === '"') {
+          quoted = false;
+        } else {
+          cell += ch;
+        }
+      } else if (ch === '"') {
+        quoted = true;
+      } else if (ch === ',') {
+        out.push(cell);
+        cell = '';
+      } else {
+        cell += ch;
+      }
+    }
+    out.push(cell);
+    return out;
+  }
+
+  const numberText = (value) => {
+    const rounded = Math.round(value * 1e6) / 1e6;
+    return String(rounded === 0 ? 0 : rounded);
+  };
+
+  function readColumn(rows, index, source, scale) {
+    return rows.map((row) => {
+      const text = (row[index[source]] ?? '').trim();
+      if (text === '') return '';
+      const value = Number(text);
+      if (!Number.isFinite(value)) return text;
+      return scale === 1 ? text : numberText(value * scale);
+    });
+  }
+
+  function toColumns(text) {
+    const lines = String(text).split(/\r?\n/).filter((line) => line.trim() !== '');
+    if (lines.length < 2) return '';
+
+    const head = splitRow(lines[0]).map((name) => name.trim());
+    const index = {};
+    head.forEach((name, at) => { index[name] = at; });
+
+    const source = {};
+    for (const name of Object.keys(SOURCE)) {
+      if (index[name] === undefined) continue;
+      const target = SOURCE[name][0];
+      if (!source[target]) source[target] = name;
+    }
+    for (const target of Object.keys(PREFER)) {
+      for (const name of PREFER[target]) {
+        if (index[name] !== undefined) {
+          source[target] = name;
+          break;
+        }
+      }
+    }
+
+    if (REQUIRED.some((target) => !source[target])) return '';
+
+    const rows = lines.slice(1).map(splitRow);
+    const values = {};
+    for (const target of Object.keys(source)) {
+      values[target] = readColumn(rows, index, source[target], SOURCE[source[target]][1]);
+    }
+
+    // The two columns a file may omit: both are rebuildable from what it has.
+    if (!values.dt_s && values.time_s) {
+      values.dt_s = values.time_s.map((text, i) => {
+        if (i === 0) return '';
+        const now = Number(text);
+        const before = Number(values.time_s[i - 1]);
+        return Number.isFinite(now) && Number.isFinite(before) ? numberText(now - before) : '';
+      });
+    }
+    if (!values.distance_m && values.pos_x && values.pos_y) {
+      let total = 0;
+      values.distance_m = values.pos_x.map((text, i) => {
+        if (i === 0) return '0';
+        const step = Math.hypot(
+          Number(values.pos_x[i]) - Number(values.pos_x[i - 1]),
+          Number(values.pos_y[i]) - Number(values.pos_y[i - 1])
+        );
+        if (Number.isFinite(step) && step < 25) total += step;
+        return numberText(total);
+      });
+    }
+
+    const columns = ORDER.filter((target) => values[target]);
+    for (const target of Object.keys(values)) {
+      if (!columns.includes(target)) columns.push(target);
+    }
+
+    const out = [columns.join(',')];
+    for (let i = 0; i < rows.length; i++) {
+      out.push(columns.map((target) => String(values[target][i] ?? '').replace(/,/g, ' ')).join(','));
+    }
+    return out.join('\r\n') + '\r\n';
+  }
+
+  window.NFSU2CompatIn = { toColumns, toBlackbox: toColumns, SOURCE };
+})();
