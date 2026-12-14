@@ -66,11 +66,15 @@ can be inspected without leaving the game.
 
 ### Extensions (Chrome / Edge, Manifest V3)
 
-1. Build the unpacked extension folders: `npm install && npm run build`.
+1. Get the unpacked extension folder, either
+   - download and unzip [`nfsu2-blackbox-extension.zip`](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-blackbox-extension.zip)
+     and/or [`nfsu2-accel-meter-extension.zip`](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-accel-meter-extension.zip)
+     from the rolling `latest` release, or
+   - build it yourself: `npm install && npm run build`, then use
+     `build/blackbox/extension` and/or `build/accel-graph/extension`.
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Turn on **Developer mode**.
-4. **Load unpacked** and pick `build/blackbox/extension` and/or
-   `build/accel-graph/extension`.
+4. **Load unpacked** and pick the Blackbox and/or Accel Meter folder.
 5. Reload the game page (`https://nfsu2.xyz/...`).
 
 Each extension's own README has the details (`src/blackbox/README.md`,
@@ -117,13 +121,14 @@ into it, and `.github/workflows/ci.yml` decides where each part goes:
 | Output | Destination |
 |---|---|
 | `build/scripts/*.user.js` | assets of the rolling `latest` release — the install and update URLs |
+| `build/extensions/*.zip` | assets of the rolling `latest` release — the extension folders, zipped |
 | `build/index.html`, `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact |
 | `build/nfsu2-*.user.js` | committed to the repo, as the legacy stubs |
 
 The workflow runs on every pull request (tests, plus `npm run build:check`, which
 fails when the sources changed without the stubs being rebuilt) and on `master`
-(build, upload the userscripts to the `latest` release, deploy Pages). The
-pre-commit hook runs the same check.
+(build, upload the userscripts and extension zips to the `latest` release, deploy
+Pages). The pre-commit hook runs the same check.
 
 One-time repository setup: **Settings → Pages → Build and deployment → Source:
 GitHub Actions**.
