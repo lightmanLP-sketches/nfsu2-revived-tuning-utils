@@ -1,0 +1,69 @@
+field,meaning,blackbox,lap recorder,site_export,analyzer,recommended,comment,suggested
+accel.0,"forward accel, m/s2",accel.0,,accel_x,used,x,,accel_x
+accel.1,"left accel, m/s2",accel.1,,accel_y,used,x,,accel_y
+accel.2,"up accel, m/s2",accel.2,,accel_z,not used,x,,accel_z
+airborne,no wheel on ground,airborne,,,used,x,,airborne
+angVel.2,"yaw rate, rad/s",angVel.2,,,"used, cornering g",x,,ang_vel_z
+body,"hood, trunk, doors open",body.*,,,not used,,,
+boost,"turbo gauge, -1..1",boost,,boost,not used,x,,boost
+brake,0..1,brake,brake,brake,used,x,,brake
+carKey,car identity number,carKey,,,not used,x,"might be useful to identify multiple cars, llm used it to identify and collapse different files into single result for comparison",car_key
+carModel,game's model name,carModel,,car_model,used,x,,car_model
+clutch,"gearbox clutch, 0..1",clutch,,clutch,not used,/,"not used, but with manual clutch fixed, would be useful",clutch
+cruise,cruise control state,cruise.*,,,not used,,,
+damage,"dents, crash damage",damage.*,,,not used,,,
+distance,metres travelled,distance,,distance_m,"not used, recomputed",/,,distance_m
+drift,drift mode state,drift.*,,,not used,x,,
+dt,this frame's world step,dt,,dt_s,not used,x,"helpful for pauses, so we either exclude paused game metrics when recording or when analyzing",dt_s
+engineLoad,"engine pull, 0..1",engineLoad,,,not used,,,engine_load
+events.impactDv,"last hit dv, m/s",present,,,"used, severity",x,,events_impact_dv
+events.impacts,hits counter,present,,,"used, hard hits",x,,events_impacts
+events.impactSpeed,speed before hit,present,,,used,x,,events_impact_speed
+events.impactWith,what was hit,present,,,used,x,,events_impact_with
+events.landingAir,"last air time, s",present,,,used,x,,events_landing_air
+events.landings,landings counter,present,,,used,x,,events_landings
+events.resets,resets counter,present,,,used,x,,events_resets
+frame,game frame counter,frame,frame,frame,not used,x,mixed up listeners in one extension could create double events in the same frame,frame
+gear,"-1 R, 0 N, 1+",gear,gear,gear,used,x,,gear
+handbrake,0..1,handbrake,,handbrake,time and lock only,x,,handbrake
+horn,horn sounding,horn,,,not used,,,
+hydraulics.mode,off / pressurize / bounce,,,,"not recorded, add",x,,
+hydraulics.state,none / locked / ready,,,,"not recorded, add",x,,
+lights,"0 off, 1 on, 2 high",lights,,,not used,,,
+manual,manual gearbox chosen,manual,,,not used,,,manual
+neon,underglow,neon.*,,,not used,,,
+nitrous,"bottles left, 0..2",nitrous,,nitrous,used,x,,nitrous
+nitrousOn,burning,nitrousOn,,,used,x,,nitrous_on
+pitch,"nose down, rad",pitch,,pitch,not used,x,,pitch
+pos.0,"world x, m",pos.0,pos_x,pos_x,required,x,,pos_x
+pos.1,"world y, m",pos.1,pos_y,pos_y,required,x,,pos_y
+pos.2,"world z, m",pos.2,pos_z,pos_z,not used,x,,pos_z
+race.driftScore,drift points,,,drift_score,not recorded,x,,drift_score
+race.kind,event type,,,race_kind,not recorded,x,,race_kind
+race.lap,lap number,,lap,lap,not recorded,x,,lap
+race.lastLap,"last lap time, s",,,lap_time_s,"wanted, absent",x,,lap_time_s
+race.name,track name,,,,"wanted, absent",x,,race_name
+race.progress,progress through race,,,progress,not recorded,x,,progress
+roll,"right down, rad",roll,,roll,not used,x,,roll
+rpm,engine speed,rpm,rpm,rpm,used,x,,rpm
+rpmIdle,idle rpm,rpmIdle,,,not used,x,,rpm_idle
+rpmMax,highest rpm,rpmMax,,,not used,x,,rpm_max
+rpmRedline,red line,rpmRedline,,rpm_redline,used,x,,rpm_redline
+signals,"turn signals, hazards",signals.*,,,not used,,,
+slipAngle,"travel vs heading, rad",slipAngle,slip_deg,slip_deg,used,x,,slip_deg
+speed,"length of velocity, m/s",speed,speed_kmh,speed_mps," speed_kmh, used",x,,speed_mps
+speedFwd,speed along forward axis,speedFwd,,,not used,,,speed_fwd
+steer,-1..1 requested,steer,steer,steer,used,x,,steer
+steerAngle,"front wheel angle, rad",steerAngle,,steer_deg,not used,x,,steer_deg
+throttle,0..1,throttle,throttle,throttle,used,x,,throttle
+time,"game clock, s",time,time_s,time_s,used,x,,time_s
+track,world/track number,,track,,not used,x,,
+turbo,car has turbo,turbo,,,not used,,,turbo
+vel.0,velocity x,vel.0,,vel_x,not used,x,,vel_x
+vel.1,velocity y,vel.1,,vel_y,not used,x,,vel_y
+vel.2,velocity z,vel.2,,vel_z,not used,x,,vel_z
+wheels.slipLat.0,"tyre slide across wheel, m/s",present,,,"used, balance",x,,wheel_slip_lat_0
+wheels.slipLong.0,"tyre slip along wheel, m/s",present,,,"used, spin and lock",x,,wheel_slip_long_0
+wheels.surface.0,ground type,present,,,"used, rough road %",x,,wheel_surface_0
+wheels.susp.0,"suspension travel, m",present,,,"used, travel chart",x,,wheel_susp_0
+yaw,"heading, rad",yaw,,yaw,not used,x,,yaw
