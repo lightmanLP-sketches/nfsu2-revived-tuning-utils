@@ -592,6 +592,7 @@ export function createAnalyzer(scope: any = {}) {
     watchBtn: (...a: any[]) => (watchBtn as any)(...a),
     lead: (...a: any[]) => (lead as any)(...a),
     presets: () => PRESETS,
+    emptyGroups: () => emptyGroups(),
     shareCard: (s) => shareCard(s),
     split: (...a: any[]) => (splitImpl as any)(...a),
     keep,
@@ -632,7 +633,7 @@ export function createAnalyzer(scope: any = {}) {
   /* the host surface the modules reach through */
   const host: Scope = { document, $, h, add, h3, opts, scroll, addEventListener };
   /* the current theme, and the swap the PDF exporter needs */
-  const themeish: Themeish = { theme: (name?: any) => theme(name), look: () => TH, setLook: (v) => (TH = v), accent: () => S.accent };
+  const themeish: Themeish = { theme: (name?: any) => theme(name), look: () => TH, accent: () => S.accent };
 
   /* ================= wiring: what the modules own ================= */
   /* The work moved out of this file: claude.ts for the Ask Claude flow, ui/ for the

@@ -97,7 +97,9 @@ export function createLibrary(deps: CreateLibraryDeps) {
     selState.REF = null;
     groupRoutes();
     if (!selState.ROUTES.length) return;
-    const newest = selState.ALL.filter((r) => r.d[r.n - 1] >= 200).reduce((a, b) => (a.id > b.id ? a : b));
+    const runs = selState.ALL.filter((r) => r.d[r.n - 1] >= 200);
+    if (!runs.length) return;
+    const newest = runs.reduce((a, b) => (a.id > b.id ? a : b));
     const sel = selState.ROUTES.find((g) => g.id === selState.routeId) || selState.ROUTES.find((g) => g.runs.includes(newest));
     selState.routeId = sel.id;
     selState.ROUTES.forEach(
@@ -109,11 +111,7 @@ export function createLibrary(deps: CreateLibraryDeps) {
     );
     selState.library = [];
     for (const g of selState.ROUTES) {
-      const segs = routeSegs(g);
-      if (g === sel) {
-        g.cache = segs;
-        continue;
-      }
+      const segs = g === sel ? (g.cache = routeSegs(g)) : routeSegs(g);
       for (const car of [...new Set(segs.map((s) => s.car))]) {
         const ok = segs.filter((s) => s.car === car && s.complete && !s.excluded).sort((a, b) => a.time - b.time);
         selState.library.push({ g, car, n: segs.filter((s) => s.car === car).length, best: ok[0] || null });
@@ -121,10 +119,6 @@ export function createLibrary(deps: CreateLibraryDeps) {
     }
     const segs = sel.cache;
     selState.isCircuit = sel.circuit;
-    for (const car of [...new Set(segs.map((s) => s.car))]) {
-      const ok = segs.filter((s) => s.car === car && s.complete && !s.excluded).sort((a, b) => a.time - b.time);
-      selState.library.push({ g: sel, car, n: segs.filter((s) => s.car === car).length, best: ok[0] || null });
-    }
     if (selState.carSel !== 'all' && !segs.some((s) => s.car === selState.carSel)) selState.carSel = 'all';
     selState.SEGS = segs.filter((s) => selState.carSel === 'all' || s.car === selState.carSel);
     selState.refKey = selState.S.refs?.[selState.routeId] || null;

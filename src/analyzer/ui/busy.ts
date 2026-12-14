@@ -68,11 +68,14 @@ export function createColumns(deps: CreateColumnsDeps) {
   /* ================= two columns: the thing you control stays in view ================= */
   function split(main: () => void, side: () => void) {
     const wrap = add('<div class="split"><div class="col"></div><div class="side"></div></div>').firstChild;
-    viewState.target = wrap.children[1];
-    side();
-    viewState.target = wrap.children[0];
-    main();
-    viewState.target = null;
+    try {
+      viewState.target = wrap.children[1];
+      side();
+      viewState.target = wrap.children[0];
+      main();
+    } finally {
+      viewState.target = null; // a throw must not send every later add() to one column
+    }
   }
 
   return { split };

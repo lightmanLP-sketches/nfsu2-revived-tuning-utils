@@ -13,8 +13,12 @@ export function createEmit(deps) {
       const d = docs[which]('pdf');
       const keepTH = theme();
       look(pdf() === 'light' ? 'light' : 'dark');
-      const blob = await d.pdf.blob(d.anchors, d.outline, 'Blackbox ' + which + ' - ' + route().name);
-      setTheme(keepTH);
+      let blob;
+      try {
+        blob = await d.pdf.blob(d.anchors, d.outline, 'Blackbox ' + which + ' - ' + route().name);
+      } finally {
+        setTheme(keepTH); // one throw must not leave the screen in the PDF palette
+      }
       await saveFile(stampName(names[which], 'pdf'), blob);
     }
     /* store-only zip, for reports too tall for one picture */

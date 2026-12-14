@@ -348,12 +348,11 @@ export function reasons(me, best, units) {
 
 export const fastest = (list) => [...list].sort((a, b) => a.time - b.time)[0] || null;
 
-export const newest = (list) =>
-  list.length
-    ? list.reduce((a, b) =>
-        a.run.id + String(a.lap).padStart(3, '0') > b.run.id + String(b.lap).padStart(3, '0') ? a : b,
-      )
-    : null;
+/** the recording order key: run id, then the lap number padded to sort with it */
+export const orderKey = (s) => s.run.id + String(s.lap).padStart(3, '0');
+export const byOrder = (a, b) => (orderKey(a) > orderKey(b) ? 1 : orderKey(a) < orderKey(b) ? -1 : 0);
+
+export const newest = (list) => (list.length ? list.reduce((a, b) => (orderKey(a) > orderKey(b) ? a : b)) : null);
 
 export function theoretical(list, secs, len) {
   if (!list.length) return null;

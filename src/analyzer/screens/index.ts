@@ -79,6 +79,8 @@ type CreateScreensDeps = {
   watchBtn: any;
   lead: any;
   presets: () => Record<string, any>;
+  /** the two default tune groups, so tune.ts does not repeat them */
+  emptyGroups: () => any[];
   shareCard: (s: any) => any;
   split: any;
   keep: () => void;
@@ -226,6 +228,7 @@ export function createScreens(deps: CreateScreensDeps) {
     h3,
     esc: deps.esc,
     keep: deps.keep,
+    emptyGroups: deps.emptyGroups,
     label: deps.label,
     fmtT: deps.fmtT,
     circuit: deps.circuit,

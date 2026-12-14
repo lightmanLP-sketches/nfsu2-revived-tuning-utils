@@ -9,15 +9,10 @@ export function createCsv(deps) {
   const { imageTables, msg, askFileName, saveFile, stampName } = deps;
   const { num, km } = deps;
 
-    function saveCompatCsv() {
-      const list = selected().length ? selected() : valid();
-      if (!list.length) {
-        msg('Load a recording first.');
-        return;
-      }
-      const defaultName = stampName('lap-recorder', 'csv').replace(/\.csv$/i, '');
-      const entered = askFileName(defaultName);
-      if (entered === null) return;
+    /* the answer to the name prompt, safe for a download, or null when cancelled */
+    function askName(kind) {
+      const entered = askFileName(stampName(kind, 'csv').replace(/\.csv$/i, ''));
+      if (entered === null) return null; // User cancelled.
       const safeName = entered
         .trim()
         .replace(/\.csv$/i, '')
@@ -26,9 +21,20 @@ export function createCsv(deps) {
         .trim();
       if (!safeName) {
         msg('Please enter a valid file name.');
+        return null;
+      }
+      return safeName + '.csv';
+    }
+
+    function saveCompatCsv() {
+      const list = selected().length ? selected() : valid();
+      if (!list.length) {
+        msg('Load a recording first.');
         return;
       }
-      return saveFile(safeName + '.csv', new Blob(['\ufeff' + fromRuns(list)], { type: 'text/csv' }));
+      const filename = askName('lap-recorder');
+      if (!filename) return;
+      return saveFile(filename, new Blob(['\ufeff' + fromRuns(list)], { type: 'text/csv' }));
     }
 
     function cornerCsvTable() {
@@ -71,20 +77,8 @@ export function createCsv(deps) {
       };
     }
     function saveCsv(kind) {
-      const defaultName = stampName(kind, 'csv').replace(/\.csv$/i, '');
-      const entered = askFileName(defaultName);
-      if (entered === null) return; // User cancelled.
-      const safeName = entered
-        .trim()
-        .replace(/\.csv$/i, '')
-        .replace(/[\\/:*?\"<>|\x00-\x1f]/g, '-')
-        .replace(/[. ]+$/g, '')
-        .trim();
-      if (!safeName) {
-        msg('Please enter a valid file name.');
-        return;
-      }
-      const filename = safeName + '.csv';
+      const filename = askName(kind);
+      if (!filename) return;
       const [title, t] = kind === 'corners' ? ['Corners', cornerCsvTable()] : imageTables()[kind]();
       const q = (v) => {
         v = String(v ?? '');

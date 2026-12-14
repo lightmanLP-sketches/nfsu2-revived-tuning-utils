@@ -7,13 +7,12 @@ export function createSaveHost(deps) {
   // cannot open a prompt) can answer the file name and take the file over.
   function askFileName(suggested) {
     // host hooks the widget sandbox injects; not part of lib.dom
-    const w = window as any;
-    const host = typeof window !== 'undefined' ? w.NFSU2AskFileName : null;
+    const host = (globalThis as any).NFSU2AskFileName;
     return typeof host === 'function' ? host(suggested) : window.prompt('Enter a file name for the CSV:', suggested);
   }
   async function saveFile(filename, blob) {
-    const w = window as any;
-    const host = typeof window !== 'undefined' ? w.NFSU2SaveFile : null;
+    const w = globalThis as any;
+    const host = w.NFSU2SaveFile;
     if (typeof host === 'function') return host(filename, blob);
     try {
       if (w.claude && w.claude.use) {
@@ -36,7 +35,7 @@ export function createSaveHost(deps) {
       }
       msg('Saved ' + filename);
     } catch (e) {
-      if (e && e.code !== 'declined') msg('Could not save the file' + (e && e.message ? ': ' + e.message : '.'));
+      if (e && e.code !== 'declined') msg('Could not save the file: ' + ((e && e.message) || String(e)));
     }
   }
   const stampName = (what, ext) => 'blackbox-' + what + '-' + new Date().toISOString().slice(0, 10) + '.' + ext;

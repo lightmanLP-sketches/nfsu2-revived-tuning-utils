@@ -9,6 +9,7 @@
 // `x = v` became `setX(v)`, which returns the value just like an assignment, so
 // the arrow bodies that used to return it still do.
 import type { Clock, Sel, View } from '../contracts';
+import { byOrder } from '../stats';
 type CreateListenersDeps = {
   $: any;
   ACT: any;
@@ -196,9 +197,7 @@ export function createListeners(deps: CreateListenersDeps) {
                 ? sel.SEGS.map((s) => s.key)
                 : d.pick === 'best'
                   ? by((a, b) => a.time - b.time)
-                  : by((a, b) =>
-                      b.run.id + String(b.lap).padStart(3, '0') > a.run.id + String(a.lap).padStart(3, '0') ? 1 : -1,
-                    ),
+                  : by((a, b) => byOrder(b, a)),
             );
       return render();
     }

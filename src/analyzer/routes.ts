@@ -1,7 +1,7 @@
 // Routes, laps and the geometric work that turns a recording into lap segments.
 // Nothing here reads app state: the few settings it needs (crop, circuit mode,
-// reference key) arrive as arguments, and the one function that writes a global
-// (groupRoutes) returns the route list instead.
+// reference key) arrive as arguments. routeSegs is the one function that writes
+// back to its argument: it records g.finish.
 import { med, pctl } from './format';
 
 /** Two recordings are the same route when their GPS paths line up. */
@@ -86,7 +86,7 @@ export function makeSeg(run, lap, i0, i1, o) {
     time: o.time,
     i0,
   };
-  const avg = (a, b) => (c[a] ? c[a].map((v, i) => (Math.abs(v) + Math.abs(c[b][i])) / 2) : null);
+  const avg = (a, b) => (c[a] && c[b] ? c[a].map((v, i) => (Math.abs(v) + Math.abs(c[b][i])) / 2) : null);
   s.slipF = avg('wheel_slip_lat_0', 'wheel_slip_lat_1');
   s.slipR = avg('wheel_slip_lat_2', 'wheel_slip_lat_3');
   s.excluded = run.excl.includes(lap);

@@ -3,6 +3,7 @@
 // the settings, route length and lap list as `sel`. Only the repaint throttle
 // (`pending`) lives here.
 import type { Sel, View } from '../contracts';
+import { byOrder } from '../stats';
 
 type CreateChartsDeps = {
   document: any;
@@ -127,9 +128,7 @@ export function createCharts(deps: CreateChartsDeps) {
     '</div>';
 
   function barsChart(g, w, H, x = 0, y = 0) {
-    const l = [...sel.VALID].sort((a, b) =>
-      a.run.id + String(a.lap).padStart(3, '0') < b.run.id + String(b.lap).padStart(3, '0') ? -1 : 1,
-    );
+    const l = [...sel.VALID].sort(byOrder);
     if (!l.length) return;
     const lo = Math.min(...l.map((s) => s.time)),
       hi = Math.max(...l.map((s) => s.time)),
@@ -148,7 +147,5 @@ export function createCharts(deps: CreateChartsDeps) {
     });
   }
 
-  const getPending = () => pending;
-
-  return { chart, paint, repaint, barsChart, series, legend, diffChannel, getPending };
+  return { chart, paint, repaint, barsChart, series, legend, diffChannel };
 }

@@ -17,7 +17,9 @@ export function createStorage({ off, onError }: { off: () => boolean; onError: (
         if (!reported) {
           reported = true;
           onError(
-            'This browser would not save the recordings, so they will be gone after a reload. Use Save backup on the Export tab.',
+            'This browser would not save the recordings, so they will be gone after a reload. Use Save backup on the Export tab. (' +
+              why +
+              ')',
           );
         }
         no(new Error('storage unavailable: ' + why));
@@ -62,5 +64,5 @@ export function createStorage({ off, onError }: { off: () => boolean; onError: (
 
   const saveRun = (r) => store('readwrite', (s) => s.put(record(r)));
 
-  return { db, store, saveRun };
+  return { store, saveRun };
 }

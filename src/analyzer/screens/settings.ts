@@ -1,6 +1,6 @@
 // Settings & presets tab: the preset buttons and the customise table. Every
-// control carries data-preset / data-set, which the change handler in app.ts
-// turns into a write to S. The settings travel in as the `sel` struct.
+// control carries data-preset / data-set, which the change handler in
+// ui/listeners.ts turns into a write to S. The settings travel in as the `sel` struct.
 import type { Sel } from '../contracts';
 
 type CreateSettingsDeps = {

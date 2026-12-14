@@ -58,13 +58,16 @@ export function createVideo(deps) {
       const frame = (t) => {
         const k = theme();
         setTheme(shot);
-        g.fillStyle = theme().bg;
-        g.fillRect(0, 0, 1280, 720);
-        const now = drawRace(g, 0, 50, 960, 670, list, t, opt);
-        drawHud(g, 975, 60, 290, list, now);
-        text(g, title, 20, 32, 20, theme().fg, 700);
-        text(g, fmtT(t), 960, 34, 24, theme().fg, 700, 'right');
-        setTheme(k);
+        try {
+          g.fillStyle = theme().bg;
+          g.fillRect(0, 0, 1280, 720);
+          const now = drawRace(g, 0, 50, 960, 670, list, t, opt);
+          drawHud(g, 975, 60, 290, list, now);
+          text(g, title, 20, 32, 20, theme().fg, 700);
+          text(g, fmtT(t), 960, 34, 24, theme().fg, 700, 'right');
+        } finally {
+          setTheme(k); // one bad frame must not leave the rest of the recording in the shot palette
+        }
       };
       frame(0);
       const stream = cv.captureStream(30),

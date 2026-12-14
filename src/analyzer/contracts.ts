@@ -53,7 +53,6 @@ export interface Fmt {
 export interface Themeish {
   theme: (name?: any) => any;
   look: () => any;
-  setLook: (v: any) => void;
   accent: () => string;
 }
 
@@ -83,7 +82,7 @@ export interface Sel {
   carSel: string;
   refKey: string | null;
   library: any[];
-  /** bumped whenever the reference lap changes, so corner detection recomputes */
+  /** set to null (or to the fresh {key, list}) when the reference lap changes, so corner detection recomputes */
   cornerCache: any;
 }
 

@@ -1,6 +1,6 @@
 // Export & backup tab: the report, image, CSV and backup buttons plus the share
 // card. The buttons only carry data-act values; the work is done by the handlers
-// in app.ts. The settings and the lap lists travel in as the `sel` struct.
+// in ui/listeners.ts. The settings and the lap lists travel in as the `sel` struct.
 import type { Sel } from '../contracts';
 
 type CreateShareDeps = {

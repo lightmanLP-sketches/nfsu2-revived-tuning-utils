@@ -1,5 +1,4 @@
 // Tune vs tune: groups of recordings compared by their best and average.
-// The only screen that writes S.groups (seeding the two default groups) and so calls keep().
 // The settings and the laps travel in as the `sel` struct, the cursor hook as `viewState`.
 import type { Sel, View } from '../contracts';
 
@@ -13,6 +12,7 @@ type CreateTuneDeps = {
   h3: any;
   esc: (v: any) => string;
   keep: () => void;
+  emptyGroups: () => any[];
   label: any;
   fmtT: any;
   circuit: () => boolean;
@@ -34,7 +34,7 @@ type CreateTuneDeps = {
 
 export function createTune(deps: CreateTuneDeps) {
   const { sel, viewState } = deps;
-  const { add, h, h3, esc, keep, label, fmtT, circuit, groupPair, groupVerdict, groupStatTable, unit, chart, series, spd, getTheme, diffChannel, mapCard, versusTable, groupSectionTable, groupSetupTable, htmlTable } = deps;
+  const { add, h, h3, esc, keep, emptyGroups, label, fmtT, circuit, groupPair, groupVerdict, groupStatTable, unit, chart, series, spd, getTheme, diffChannel, mapCard, versusTable, groupSectionTable, groupSetupTable, htmlTable } = deps;
   const view = () => {
     add(
       h(
@@ -43,10 +43,7 @@ export function createTune(deps: CreateTuneDeps) {
       ),
     );
     if (!sel.S.groups.length) {
-      sel.S.groups = [
-        { id: 'g1', name: 'Tune A', keys: [] },
-        { id: 'g2', name: 'Tune B', keys: [] },
-      ];
+      sel.S.groups = emptyGroups();
       keep();
     }
     add(

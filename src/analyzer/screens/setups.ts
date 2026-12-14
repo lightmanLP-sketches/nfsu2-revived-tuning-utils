@@ -1,6 +1,6 @@
 // Setups & notes tab: a card per recording for its name, setup values and notes,
 // plus the setup history table. The values it writes are picked up by the
-// change handler in app.ts through data-name / data-setup / data-notes.
+// change handler in ui/listeners.ts through data-name / data-setup / data-notes.
 // The laps travel in as the `sel` struct.
 import type { Sel } from '../contracts';
 

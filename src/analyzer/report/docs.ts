@@ -215,8 +215,7 @@ export function createDocs(deps) {
       return withTheme(() => {
         const d = document_(kind),
           list = only || corners(),
-          sel = selected().slice(0, 8),
-          fastestFirst = [...sel];
+          sel = selected().slice(0, 8);
         const toc = only ? null : d.contents();
         d.page();
         d.heading(

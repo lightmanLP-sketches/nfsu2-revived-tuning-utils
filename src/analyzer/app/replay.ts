@@ -50,11 +50,6 @@ export function createReplay(deps: CreateReplayDeps) {
   });
   const { duration, indexAt, drawRace, drawHud, gearText, clipOff, span, gapText } = replayGraphics;
 
-  /* one frame of the race: used on screen, in the video and in the PDF snapshots */
-
-  /* when a clip is on, every lap's clock starts where it reaches the clip */
-
-  /* seconds each car is behind the car it is measured against, at the same spot */
   function replayFrame() {
     const cv = $('ghost');
     if (!cv) return;
