@@ -28,15 +28,33 @@ const MARK = '// ==/UserScript==';
 const RAW_BASE =
   'https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/raw/refs/heads/master/build';
 
+// The site hosts user-made mods ("widgets") in iframes that load
+// https://nfsu2.xyz/widget-sandbox.html with sandbox="allow-scripts". That URL
+// matches `*://nfsu2.xyz/*`, so a userscript manager injects these scripts into
+// every widget frame too. The sandbox page deliberately rewrites
+// Node.prototype.appendChild/insertBefore (and more) as non-writable,
+// non-configurable functions so widget code cannot tamper with them, and it
+// reports the resulting error as a widget crash. Both scripts only belong in
+// the game page, so the sandbox is excluded from injection.
+const SANDBOX_EXCLUDES = [
+  '*://nfsu2.xyz/widget-sandbox.html*',
+  '*://*.nfsu2.xyz/widget-sandbox.html*',
+];
+
 const STYLE_SHIM = `// --- CSP: adopt <style> elements as constructable stylesheets ---------------
 // nfsu2.xyz's style-src does not allow inline styles, which blocks <style>
 // elements. Constructable stylesheets are not affected by CSP, so they are used
 // instead. This is added by the packaging step, not by the extension sources.
 (() => {
   'use strict';
+  // Only the game page needs this. The widget sandbox frames live on the same
+  // origin but lock down the DOM prototypes (see SANDBOX_EXCLUDES above); a
+  // write there throws and surfaces as a widget error, so stay out.
+  if (window !== window.top) return;
   if (typeof CSSStyleSheet !== 'function') return;
-  const appendChild = Node.prototype.appendChild;
-  const insertBefore = Node.prototype.insertBefore;
+  const proto = Node.prototype;
+  const appendChild = proto.appendChild;
+  const insertBefore = proto.insertBefore;
 
   // The site appends <style> elements as it renders, often with the same CSS
   // again. Adopting on every append would grow adoptedStyleSheets (and copy the
@@ -69,12 +87,24 @@ const STYLE_SHIM = `// --- CSP: adopt <style> elements as constructable styleshe
     }
   }
 
-  Node.prototype.appendChild = function (node) {
+  // Plain assignment throws wherever a page (or sandbox) made the property
+  // read-only, so this never assumes the patch is allowed.
+  function patch(name, original, wrapper) {
+    const desc = Object.getOwnPropertyDescriptor(proto, name);
+    if (!desc || desc.writable === false || desc.configurable === false) return;
+    try {
+      Object.defineProperty(proto, name, { ...desc, value: wrapper });
+    } catch (_) {
+      // Read-only prototypes only cost the styling, so this is not fatal.
+    }
+  }
+
+  patch('appendChild', appendChild, function (node) {
     return adopt(node) ? node : appendChild.call(this, node);
-  };
-  Node.prototype.insertBefore = function (node, reference) {
+  });
+  patch('insertBefore', insertBefore, function (node, reference) {
     return adopt(node) ? node : insertBefore.call(this, node, reference);
-  };
+  });
 })();
 // --- end CSP shim -----------------------------------------------------------
 
@@ -473,6 +503,15 @@ const BLOB_PROBE_PATCH =
 
 function patch(name, text) {
   let changed = false;
+
+  const missing = SANDBOX_EXCLUDES.filter((pattern) => !text.includes(`// @exclude    ${pattern}`));
+  if (missing.length) {
+    const at = text.indexOf(MARK);
+    if (at === -1) throw new Error(`postbuild: no userscript metadata in ${name}`);
+    const meta = missing.map((pattern) => `// @exclude    ${pattern}\n`).join('');
+    text = text.slice(0, at) + meta + text.slice(at);
+    changed = true;
+  }
 
   if (!text.includes('// @downloadURL')) {
     const at = text.indexOf(MARK);

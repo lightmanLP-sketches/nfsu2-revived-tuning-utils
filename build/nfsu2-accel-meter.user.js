@@ -14,6 +14,8 @@
 // @grant       GM_registerMenuCommand
 // @grant       GM_openInTab
 // @run-at      document-idle
+// @exclude    *://nfsu2.xyz/widget-sandbox.html*
+// @exclude    *://*.nfsu2.xyz/widget-sandbox.html*
 // @downloadURL https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/raw/refs/heads/master/build/nfsu2-accel-meter.user.js
 // @updateURL   https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/raw/refs/heads/master/build/nfsu2-accel-meter.user.js
 // ==/UserScript==
@@ -23,9 +25,14 @@
 // instead. This is added by the packaging step, not by the extension sources.
 (() => {
   'use strict';
+  // Only the game page needs this. The widget sandbox frames live on the same
+  // origin but lock down the DOM prototypes (see SANDBOX_EXCLUDES above); a
+  // write there throws and surfaces as a widget error, so stay out.
+  if (window !== window.top) return;
   if (typeof CSSStyleSheet !== 'function') return;
-  const appendChild = Node.prototype.appendChild;
-  const insertBefore = Node.prototype.insertBefore;
+  const proto = Node.prototype;
+  const appendChild = proto.appendChild;
+  const insertBefore = proto.insertBefore;
 
   // The site appends <style> elements as it renders, often with the same CSS
   // again. Adopting on every append would grow adoptedStyleSheets (and copy the
@@ -58,12 +65,24 @@
     }
   }
 
-  Node.prototype.appendChild = function (node) {
+  // Plain assignment throws wherever a page (or sandbox) made the property
+  // read-only, so this never assumes the patch is allowed.
+  function patch(name, original, wrapper) {
+    const desc = Object.getOwnPropertyDescriptor(proto, name);
+    if (!desc || desc.writable === false || desc.configurable === false) return;
+    try {
+      Object.defineProperty(proto, name, { ...desc, value: wrapper });
+    } catch (_) {
+      // Read-only prototypes only cost the styling, so this is not fatal.
+    }
+  }
+
+  patch('appendChild', appendChild, function (node) {
     return adopt(node) ? node : appendChild.call(this, node);
-  };
-  Node.prototype.insertBefore = function (node, reference) {
+  });
+  patch('insertBefore', insertBefore, function (node, reference) {
     return adopt(node) ? node : insertBefore.call(this, node, reference);
-  };
+  });
 })();
 // --- end CSP shim -----------------------------------------------------------
 
