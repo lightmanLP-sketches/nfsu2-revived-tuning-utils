@@ -1,9 +1,6 @@
 // Flattens a feed message into plain CSV cells: no derived values, no comment
 // lines, no quoting. Nested objects become dotted names and arrays become
 // dotted indexes, so `wheels.spin[2]` is the column `wheels.spin.2`.
-(() => {
-  'use strict';
-
   function flattenInto(value, prefix, out) {
     if (Array.isArray(value)) {
       value.forEach((item, index) => {
@@ -56,5 +53,4 @@
     return lines.join('\r\n') + '\r\n';
   }
 
-  window.NFSU2CSV = { columnsOf, rowFrom, makeCsv };
-})();
+export { columnsOf, rowFrom, makeCsv };

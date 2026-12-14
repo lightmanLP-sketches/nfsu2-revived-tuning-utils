@@ -1,0 +1,7 @@
+{
+  "id": "lightmanlp.nfsu2-accel-meter",
+  "layer": "overlay",
+  "feeds": ["car"],
+  "rateHz": 60,
+  "showWhenHudHidden": true
+}

@@ -1,5 +1,18 @@
-// NFSU2 Blackbox Analyzer. Shared by standalone and embedded modes.
+// NFSU2 Blackbox Analyzer. One app, run by the extension page, the userscript
+// shadow window and the widget dock. Everything it reaches through `document`
+// comes from the scope, so the shadow host can give it its own root.
 'use strict';
+import { toColumns } from '../lib/compat-in';
+import { fromRuns } from '../lib/compat-out';
+
+export function createAnalyzer(scope: any = {}) {
+  const document = scope.document || globalThis.document;
+  const scroll = scope.scroll || {
+    get y() { return globalThis.scrollY; },
+    to: (...args: any[]) => (globalThis as any).scrollTo(...args),
+  };
+  const addEventListener = scope.addEventListener ||
+    ((...args: any[]) => (globalThis as any).addEventListener(...args));
 /* ================= basics ================= */
 const PAL=['#6f8cf0','#f0a04b','#4cc38a','#e5668a','#b48cf0','#d8c84a','#4fc3d9','#e5604d','#8fc652','#d98ad6','#c9a27a','#8b97ad'];
 const SETUP=['Front lowering','Rear lowering','Front spring','Rear spring','Front shock','Rear shock','Front sway','Rear sway','Steering ratio'];
@@ -29,8 +42,7 @@ const NEED=['time_s','speed_mps','pos_x','pos_y'];
 // A file from another logger (compat-in.js) is converted to Blackbox columns
 // first, so one reader handles both and the conversion stays in its own file.
 function compatText(text){
-  const convert=typeof window!=='undefined'&&window.NFSU2CompatIn&&window.NFSU2CompatIn.toColumns;
-  return convert?convert(text):'';
+  return toColumns(text);
 }
 function parse(text,name,seen){
   try{return readColumns(text,name)}
@@ -69,7 +81,7 @@ const record=r=>({id:r.id,name:r.name,text:r.text,setup:r.setup,notes:r.notes,ro
 /* ================= storage ================= */
 let dbp=null;
 const db=()=>dbp||(dbp=new Promise((ok,no)=>{const q=indexedDB.open('blackbox-analyzer',1);q.onupgradeneeded=()=>q.result.createObjectStore('runs',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
-async function store(mode,fn){if(REPORT||EMBED)return;try{const d=await db();return await new Promise((ok,no)=>{const tx=d.transaction('runs',mode),q=fn(tx.objectStore('runs'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=tx.onabort=()=>no(tx.error)})}catch(e){toast('This browser would not save the recordings, so they will be gone after a reload. Use Save backup on the Export tab.')}}
+async function store(mode,fn){if(REPORT||EMBED||(typeof window!=='undefined'&&window.NFSU2_NO_STORE))return;try{const d=await db();return await new Promise((ok,no)=>{const tx=d.transaction('runs',mode),q=fn(tx.objectStore('runs'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=tx.onabort=()=>no(tx.error)})}catch(e){toast('This browser would not save the recordings, so they will be gone after a reload. Use Save backup on the Export tab.')}}
 const saveRun=r=>store('readwrite',s=>s.put(record(r)));
 
 /* ================= routes and laps ================= */
@@ -885,7 +897,7 @@ function gapText(list,s,i){
   const gap=(s.t[i]-(off[s.key]||0))-(a-a0);return ' · '+(gap>=0?'+':'−')+Math.abs(gap).toFixed(2)+' s';
 }
 function replayFrame(){
-  const cv=$('ghost');if(!cv)return;const list=selected(),H=Math.max(230,Math.min(620,innerHeight-(cv.getBoundingClientRect().top+scrollY)-($('playbar')?.offsetHeight||100)-10)),[g,w]=fit(cv,H);
+  const cv=$('ghost');if(!cv)return;const list=selected(),H=Math.max(230,Math.min(620,innerHeight-(cv.getBoundingClientRect().top+scroll.y)-($('playbar')?.offsetHeight||100)-10)),[g,w]=fit(cv,H);
   const now=drawRace(g,0,0,w,H,list,clock,{follow,leader,off:clipOff(list)});
   const meter=(v,col)=>'<div class="meter"><i style="width:'+Math.round(100*Math.max(0,Math.min(1,v||0)))+'%;background:'+col+'"></i></div>';
   $('hud').innerHTML=list.map((s,n)=>{const i=now[n],c=s.c,st=c.steer?c.steer[i]:0;
@@ -992,7 +1004,15 @@ function pdfDoc(){
 }
 /* ================= saving files ================= */
 let dl=null;
+// A host without downloads (the in-app widget sandbox stages files instead, and
+// cannot open a prompt) can answer the file name and take the file over.
+function askFileName(suggested){
+  const host=typeof window!=='undefined'?window.NFSU2AskFileName:null;
+  return typeof host==='function'?host(suggested):window.prompt('Enter a file name for the CSV:',suggested);
+}
 async function saveFile(filename,blob){
+  const host=typeof window!=='undefined'?window.NFSU2SaveFile:null;
+  if(typeof host==='function')return host(filename,blob);
   try{
     if(window.claude&&window.claude.use){
       dl=dl||await window.claude.use('downloads');
@@ -1005,16 +1025,14 @@ async function saveFile(filename,blob){
 const stampName=(what,ext)=>'blackbox-'+what+'-'+new Date().toISOString().slice(0,10)+'.'+ext;
 /* the runs on screen written in another logger's columns (compat-out.js) */
 function saveCompatCsv(){
-  const other=typeof window!=='undefined'&&window.NFSU2CompatOut;
-  if(!other){msg('This build cannot write the other logger format.');return}
   const list=selected().length?selected():VALID;
   if(!list.length){msg('Load a recording first.');return}
   const defaultName=stampName('lap-recorder','csv').replace(/\.csv$/i,'');
-  const entered=window.prompt('Enter a file name for the CSV:',defaultName);
+  const entered=askFileName(defaultName);
   if(entered===null)return;
   const safeName=entered.trim().replace(/\.csv$/i,'').replace(/[\\/:*?\"<>|\x00-\x1f]/g,'-').replace(/[. ]+$/g,'').trim();
   if(!safeName){msg('Please enter a valid file name.');return}
-  return saveFile(safeName+'.csv',new Blob(['\ufeff'+other.fromRuns(list)],{type:'text/csv'}));
+  return saveFile(safeName+'.csv',new Blob(['\ufeff'+fromRuns(list)],{type:'text/csv'}));
 }
 const toBlob=(cv,type='image/png',q)=>new Promise(ok=>cv.toBlob(ok,type,q));
 /* run fn with the export theme, then put the screen theme back */
@@ -1057,7 +1075,7 @@ function cornerCsvTable(){
 }
 function saveCsv(kind){
   const defaultName=stampName(kind,'csv').replace(/\.csv$/i,'');
-  const entered=window.prompt('Enter a file name for the CSV:',defaultName);
+  const entered=askFileName(defaultName);
   if(entered===null)return; // User cancelled.
   const safeName=entered.trim().replace(/\.csv$/i,'').replace(/[\\/:*?\"<>|\x00-\x1f]/g,'-').replace(/[. ]+$/g,'').trim();
   if(!safeName){msg('Please enter a valid file name.');return}
@@ -1392,7 +1410,7 @@ function measure(){
   const root=document.documentElement.style,nav=$('nav'),top=innerWidth<=760?nav.offsetHeight:0,h=$('dock').offsetHeight;
   root.setProperty('--navh',top+'px');root.setProperty('--dockh',(top+h+8)+'px');
 }
-const jumpTo=el=>{if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-(parseFloat(document.documentElement.style.getPropertyValue('--dockh'))||60)-4,behavior:'smooth'})};
+const jumpTo=el=>{if(el)scroll.to({top:el.getBoundingClientRect().top+scroll.y-(parseFloat(document.documentElement.style.getPropertyValue('--dockh'))||60)-4,behavior:'smooth'})};
 
 /* ================= two columns: the thing you control stays in view ================= */
 let target=null;
@@ -1486,11 +1504,11 @@ function refresh(reset){
   stop();cornerCache=null;if(reset){clip=null;mapLap='';picked=null;zoom=null;cursor=null;va=vb=null;cornerSel=0;clock=0;refKey=null;leader=null;suspKey=null}
   if(ALL.length)rebuild();else{ROUTES=[];SEGS=[];VALID=[];library=[]}
 }
-function showTab(t){if(t!=='replay')clip=null;lapsOpen=false;tab=t;S.tab=t;keep();render();scrollTo(0,0)}
+function showTab(t){if(t!=='replay')clip=null;lapsOpen=false;tab=t;S.tab=t;keep();render();scroll.to(0,0)}
 function render(){
   if(torn)return;
   stop();applyLook();
-  const y=scrollY,have=SEGS.length>0,focus=document.activeElement,fid=focus?.id,fkey=focus&&Object.entries(focus.dataset||{})[0];
+  const y=scroll.y,have=SEGS.length>0,focus=document.activeElement,fid=focus?.id,fkey=focus&&Object.entries(focus.dataset||{})[0];
   if(have&&!REPORT&&(S.tab!==tab||S.route!==routeId)){S.tab=tab;S.route=routeId;keep()}
   $('loading').hidden=true;$('drop').hidden=have;$('layout').hidden=!have;$('clearall').hidden=!ALL.length;$('add').hidden=!have;$('preset').hidden=!have;
   $('preset').innerHTML='<option value="">Preset: custom</option>'+Object.entries(PRESETS).map(([k,p])=>'<option value="'+k+'"'+(S.preset===k?' selected':'')+'>'+p.name+'</option>').join('');
@@ -1505,7 +1523,7 @@ function render(){
   $('finbox').hidden=isCircuit||!S.crop;if(!isCircuit)$('finish').value=(g.finish/1000).toFixed(2);
   linked=[];onCursor=null;target=null;$('dock').innerHTML='';view().innerHTML='';
   measure();V[tab]();renderDock();measure();renderVideo();
-  scrollTo(0,y);
+  scroll.to(0,y);
   /* keep keyboard focus where it was, and the current tab in sight on narrow screens */
   if(fid&&$(fid)&&document.activeElement!==$(fid))$(fid).focus({preventScroll:true});
   else if(fkey&&!focus.isConnected){const el=[...document.querySelectorAll('#layout button,#layout input,#layout select')].find(e=>Object.entries(e.dataset)[0]?.join()===fkey.join()&&e.value===focus.value);el?.focus({preventScroll:true})}
@@ -1626,8 +1644,8 @@ async function restoreRecordings(list,groups,route,talk){
 $('undo').onclick=()=>{const f=undoFn;toast('');f?.()};
 $('toastx').onclick=()=>toast('');
 $('jobstop').onclick=()=>jobStop?.();
-$('topbtn').onclick=()=>scrollTo({top:0,behavior:'smooth'});
-addEventListener('scroll',()=>{$('topbtn').hidden=scrollY<500||$('layout').hidden},{passive:true});
+$('topbtn').onclick=()=>scroll.to({top:0,behavior:'smooth'});
+addEventListener('scroll',()=>{$('topbtn').hidden=scroll.y<500||$('layout').hidden},{passive:true});
 $('helpbtn').onclick=()=>$('help').showModal();$('helpclose').onclick=()=>$('help').close();
 $('help').onclick=e=>{if(e.target===$('help'))$('help').close()};
 $('themebtn').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';keep();if(SEGS.length)render();else applyLook()};
@@ -1704,4 +1722,7 @@ if(EMBED){
     }catch(error){toast(error&&error.message?error.message:'Could not load the recording.');}
   });
   document.addEventListener('keydown',event=>{if(event.key==='Escape')embedPost({type:EMBED_MESSAGE.CLOSE});});
+}
+
+  return load;
 }

@@ -1,23 +1,8 @@
 // Drag the panel by its header, minimize it, and keep it in view in full screen.
 // The panel is [data-panel], its header [data-panel-head]; the position and the
 // minimized state are remembered per panel in localStorage.
-//
-// Two extensions of this repository can be installed at once, and each one only
-// sees its own scripts: this file therefore names its own panel by id. Set
-// PANEL_ID to the panel this copy belongs to (it is the only line that differs
-// between the folders).
-//
-// Full screen: the game puts #stage in the browser's top layer, which no z-index
-// can reach over, so the panel is moved inside whatever element is fullscreen
-// (and back to the page when full screen ends). If that element cannot hold
-// children (canvas, video, iframe...), the panel is put in the top layer itself
-// with the Popover API instead. Nothing here reads or changes the game.
-(() => {
-  'use strict';
+export function startPanelDrag(panel: HTMLElement): void {
 
-  const PANEL_ID = 'nfsu2-accel';
-
-  function start(panel) {
     const head = panel.querySelector('[data-panel-head]');
     if (!head || head.querySelector('.p-btn')) return;
 
@@ -150,13 +135,5 @@
     document.addEventListener('fullscreenchange', reparent);
     reparent(); // the game may already be fullscreen when this loads
 
-    minimize(!!saved.min);
-  }
-
-  const panel = document.getElementById(PANEL_ID);
-  if (panel) start(panel);
-  else document.addEventListener('DOMContentLoaded', () => {
-    const late = document.getElementById(PANEL_ID);
-    if (late) start(late);
-  }, { once: true });
-})();
+  minimize(!!saved.min);
+}

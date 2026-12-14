@@ -1,0 +1,7 @@
+{
+  "id": "lightmanlp.nfsu2-blackbox",
+  "layer": "dock",
+  "feeds": ["car"],
+  "rateHz": 60,
+  "capabilities": ["download"]
+}

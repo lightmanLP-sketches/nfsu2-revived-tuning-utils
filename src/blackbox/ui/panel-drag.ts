@@ -1,10 +1,7 @@
 // Panel extras: drag the BLACKBOX window by its title bar, or minimize it.
 // Recording is not touched. Only the window position and state are remembered.
-(() => {
-  'use strict';
-
-  const panel = document.getElementById('nfsu2-blackbox');
-  const titleBar = panel && panel.querySelector('.bx-head');
+export function installBlackboxPanelDrag(panel: HTMLElement): void {
+  const titleBar = panel.querySelector('.bx-head');
   if (!titleBar || titleBar.querySelector('.bx-min-btn')) return;
 
   const STORAGE_KEY = 'nfsu2-blackbox-panel';
@@ -158,4 +155,4 @@
   followFullscreenHost(); // the game may already be fullscreen when this loads
 
   setMinimized(Boolean(panelState.min));
-})();
+}

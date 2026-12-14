@@ -1,37 +1,14 @@
 // Accel meter: the three components of the car feed's acceleration vector.
 // Nothing is modelled: the values are the feed's own `accel` (car axes:
 // x forward, y left, z up, gravity left out).
-(() => {
-  'use strict';
+export const FEED_EVENT = 'nfsu2-accel-feed';
+const SMOOTH_MS = 90; // smoothing of the three numbers
 
-  const PANEL_ID = 'nfsu2-accel';
-  const RELAY = 'nfsu2-accel-feed';
-  const SMOOTH_MS = 90; // smoothing of the three numbers
-
-  if (document.getElementById(PANEL_ID)) return;
-
-  const panel = document.createElement('div');
-  panel.id = PANEL_ID;
-  panel.dataset.panel = 'accel';
-  panel.title = 'accel vector (x forward, y left, z up), m/s²';
-
-  function cell(label) {
-    return '<div class="na-cell"><span class="na-val na-' + label + '">--</span>' +
-      '<span class="na-lbl">' + label + '</span></div>';
-  }
-
-  panel.innerHTML =
-    '<div class="na-head" data-panel-head>accel · m/s²</div>' +
-    '<div class="na-row">' + cell('x') + cell('y') + cell('z') + '</div>';
-
-  const xEl = panel.querySelector('.na-x');
-  const yEl = panel.querySelector('.na-y');
-  const zEl = panel.querySelector('.na-z');
-
+export function createMeter() {
   const st = {
     disp: [0, 0, 0],
     dispAt: 0,
-    lastSpeed: null,
+    lastSpeed: null as number | null,
     haveCar: false,
     lastCarAt: 0,
     seenFeed: false,
@@ -39,7 +16,7 @@
 
   // The feed's acceleration vector. accel[0] alone is only the forward
   // component; the vector also has lateral (y) and vertical (z) ones.
-  function accelVector(m, dt) {
+  function accelVector(m: any, dt: number): number[] {
     const a = m.accel;
     if (Array.isArray(a)) {
       const v = [
@@ -57,7 +34,7 @@
     return [dv, 0, 0];
   }
 
-  function onCar(m) {
+  function handleCarMessage(m: any): void {
     const now = performance.now();
     st.seenFeed = true;
     st.lastCarAt = now;
@@ -80,38 +57,11 @@
     for (let i = 0; i < 3; i++) st.disp[i] += ((vec[i] || 0) - st.disp[i]) * k;
   }
 
-  function fmt(v) {
-    return (v >= 0 ? '+' : '') + v.toFixed(1);
-  }
-
-  function render() {
+  function read() {
     const idle = !st.haveCar && performance.now() - st.lastCarAt > 1000;
     const show = st.haveCar && st.seenFeed;
-
-    if (show) {
-      xEl.textContent = fmt(st.disp[0]);
-      yEl.textContent = fmt(st.disp[1]);
-      zEl.textContent = fmt(st.disp[2]);
-    } else {
-      xEl.textContent = '--';
-      yEl.textContent = '--';
-      zEl.textContent = '--';
-    }
-    panel.classList.toggle('na-idle', !show || idle);
+    return { show, idle, values: st.disp };
   }
 
-  window.addEventListener(RELAY, (e) => {
-    const m = e.detail;
-    if (!m || m.nfsu2 !== 'car') return;
-    onCar(m);
-  });
-
-  function mount() {
-    (document.body || document.documentElement).appendChild(panel);
-    setInterval(render, 66);
-    render();
-  }
-
-  if (document.body) mount();
-  else document.addEventListener('DOMContentLoaded', mount, { once: true });
-})();
+  return { handleCarMessage, read };
+}

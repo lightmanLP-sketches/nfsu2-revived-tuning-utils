@@ -1,0 +1,6 @@
+html, body { margin: 0; padding: 0; background: transparent; color-scheme: dark; }
+#nfsu2-blackbox { position: static; width: auto; margin: 10px; z-index: auto; box-shadow: none; }
+#nfsu2-blackbox[hidden] { display: none; }
+body.bx-analyzing { overflow: auto; }
+.bx-back { position: fixed; top: 6px; right: 6px; z-index: 5; padding: 4px 8px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 6px; background: rgba(8, 10, 14, 0.85); color: #e5e7eb; font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor: pointer; }
+.bx-back[hidden] { display: none; }
