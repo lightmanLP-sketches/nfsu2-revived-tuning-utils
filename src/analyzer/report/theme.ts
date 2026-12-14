@@ -12,5 +12,8 @@ export function createThemeSwap(deps) {
       setTheme(keepTH);
     }
   }
-  return { withTheme };
+  // the function itself, not an object around it: callers read
+  // `const { withTheme } = ...` from the swap in some places and `withTheme(fn)`
+  // in others, and the object shape silently made every share card and PDF throw
+  return withTheme;
 }

@@ -47,6 +47,7 @@ type CreateScreensDeps = {
   lapTimeTable: any;
   libraryTable: any;
   cornerRows: any;
+  shared: any;
   versusTable: any;
   lossRows: any;
   lossTable: any;
@@ -200,6 +201,7 @@ export function createScreens(deps: CreateScreensDeps) {
     refState: deps.refState,
     newest: deps.newest,
     cornerRows: deps.cornerRows,
+    shared: deps.shared,
     diffChannel,
     segment: deps.segment,
     cornerName: deps.cornerName,

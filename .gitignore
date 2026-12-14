@@ -392,3 +392,6 @@ vite.config.ts.timestamp-*
 !/build.next/
 !/src/lib/
 !/src/lib/**
+
+# Scratch output from scripts/test.mjs
+/.tmp/

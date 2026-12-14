@@ -260,6 +260,13 @@ export function createListeners(deps: CreateListenersDeps) {
       refresh(true);
       return render();
     }
+    if (t.id === 'startmode') {
+      sel.S.startMode = v === 'outer' ? 'outer' : 'inner';
+      custom();
+      // no reset: the alignment only moves the clock inside the same route
+      refresh();
+      return render();
+    }
     if (t.id === 'finish') {
       const m = +v * 1000;
       if (!(m > 50)) return render();

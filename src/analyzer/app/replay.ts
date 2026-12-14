@@ -48,7 +48,7 @@ export function createReplay(deps: CreateReplayDeps) {
     fastest,
     getClock: () => clockState.clock,
   });
-  const { duration, indexAt, drawRace, drawHud, gearText, clipOff, span, gapText } = replayGraphics;
+  const { duration, indexAt, drawRace, drawHud, gearText, clipOff, span, gapText, stateAt } = replayGraphics;
 
   function replayFrame() {
     const cv = $('ghost');
@@ -73,13 +73,26 @@ export function createReplay(deps: CreateReplayDeps) {
       .map((s, n) => {
         const i = now[n],
           c = s.c,
-          st = c.steer ? c.steer[i] : 0;
+          st = c.steer ? c.steer[i] : 0,
+          // the clock is inside this recording's own window, or the card says why not
+          state = stateAt(s, clockState.clock + (clipOff(list)?.[s.key] || 0)),
+          head =
+            '<div class="card"><span class="sw" style="background:' +
+            s.color +
+            '"></span>' +
+            esc(label(s)) +
+            (state === 'live' && c.nitrous_on?.[i] > 0.5 ? ' <b style="color:#ff4fd8">NOS</b>' : '');
+        if (state !== 'live')
+          return (
+            head +
+            '<div class="dim" style="margin-top:6px">' +
+            (state === 'ended'
+              ? 'recording ended at ' + fmtT(s.end == null ? s.time : s.end)
+              : 'first sample at ' + fmtT(s.t[0]) + ', waiting') +
+            '</div></div>'
+          );
         return (
-          '<div class="card"><span class="sw" style="background:' +
-          s.color +
-          '"></span>' +
-          esc(label(s)) +
-          (c.nitrous_on?.[i] > 0.5 ? ' <b style="color:#ff4fd8">NOS</b>' : '') +
+          head +
           '<div style="font-size:24px"><b>' +
           num(spd(s.kmh[i]), 0) +
           '</b> <span class="dim" style="font-size:13px">' +
@@ -127,7 +140,19 @@ export function createReplay(deps: CreateReplayDeps) {
   V.replay = () => {
     const list = selected();
     clockState.clock = Math.min(clockState.clock, span(list));
-    add(h('Replay', viewState.clip ? '' : 'The selected laps start together and race each other.'));
+    add(
+      h(
+        'Replay',
+        viewState.clip
+          ? ''
+          : [
+              sel.S.startMode === 'outer'
+                ? 'track drawn from the earliest first sample'
+                : 'track drawn from where every recording is present, to the finish line',
+            ].join(', ') +
+            ' — the race still plays to the last recorded moment, and a car that runs out of data holds its last sample and says so. Same point of the route, same clock, so nothing drifts.',
+      ),
+    );
     if (viewState.clip)
       add(
         '<div class="card clipbar"><span>Showing <b>' +
