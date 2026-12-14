@@ -1,11 +1,50 @@
 // The Corners tab: where the time goes, corner by corner, and the close-up map of
 // the selected corner. closeupDraw paints the same picture in the PNG and PDF
-// exports, so it is returned as well as the view.
-export function createCorners(deps) {
+// exports, so it is returned as well as the view. The lap list and the corner pick
+// travel in as `sel` and `viewState`.
+import type { Sel, View } from '../contracts';
+
+type CreateCornersDeps = {
+  /** the lap list */
+  sel: Sel;
+  /** the selected corner */
+  viewState: View;
+  corners: any;
+  selected: () => any[];
+  add: any;
+  h: any;
+  h3: any;
+  lossRows: any;
+  lossTable: any;
+  consistencyTable: any;
+  htmlTable: any;
+  legend: any;
+  card: any;
+  fit: any;
+  text: any;
+  split: any;
+  cornerName: any;
+  detail: any;
+  segment: any;
+  startAffected: any;
+  who: any;
+  num: any;
+  spd: any;
+  km: any;
+  unit: any;
+  at: any;
+  projector: any;
+  watchBtn: any;
+  getTheme: () => any;
+  circuit: () => boolean;
+};
+
+export function createCorners(deps: CreateCornersDeps) {
+  const { sel, viewState } = deps;
   const { corners, selected, add, h, h3, lossRows, lossTable, consistencyTable, htmlTable } = deps;
   const { legend, card, fit, text, split, cornerName, detail, segment, startAffected, who } = deps;
   const { num, spd, km, unit, at, projector, watchBtn } = deps;
-  const { getVALID, getTheme, getCornerSel, circuit } = deps;
+  const { getTheme, circuit } = deps;
 
   function closeupDraw(g, X, Y, W, H, c, list) {
     const lines = list.map((s) => {
@@ -48,7 +87,7 @@ export function createCorners(deps) {
   }
   const view = () => {
     const list = corners(),
-      sel = selected();
+      shown = selected();
     add(h('Corners', "Where time is being lost, and why. Corners are found from the car's turning on the reference."));
     if (!list.length) {
       add('<p class="card">No corners found in this recording.</p>');
@@ -58,11 +97,11 @@ export function createCorners(deps) {
       () => {
         add(
           h3('Biggest losses among the selected', 'Click a row for the close-up, or ▶ to watch it.') +
-            (lossRows(sel).length
-              ? htmlTable(lossTable(sel, 10, true))
+            (lossRows(shown).length
+              ? htmlTable(lossTable(shown, 10, true))
               : '<p class="card">Nothing over 0.05 s. Select a slower one above, or add more.</p>'),
         );
-        if (getVALID().length > 2)
+        if (sel.VALID.length > 2)
           add(
             h3(
               'Consistency',
@@ -76,7 +115,7 @@ export function createCorners(deps) {
             htmlTable({
               cols: ['Corner', 'Fastest s', 'By'],
               rows: list.map((k) => {
-                const best = getVALID().filter((s) => !startAffected(s, k))
+                const best = sel.VALID.filter((s) => !startAffected(s, k))
                   .map((s) => ({ s, d: detail(s, k.a, k.b) }))
                   .filter((x) => x.d)
                   .sort((x, y) => x.d.time - y.d.time)[0];
@@ -89,7 +128,7 @@ export function createCorners(deps) {
         );
       },
       () => {
-        const c = list[getCornerSel()] || list[0];
+        const c = list[viewState.cornerSel] || list[0];
         add(
           '<div id="closeup">' +
             h3('Close-up', 'Square: braking starts. Circle: back to full throttle.') +
@@ -101,13 +140,13 @@ export function createCorners(deps) {
               )
               .join('') +
             '</select><button data-act="cnext" title="Next corner (→)">›</button>' +
-            (sel.length
+            (shown.length
               ? watchBtn(
                   (
-                    sel
+                    shown
                       .filter((x) => !startAffected(x, c))
                       .sort((x, y) => (segment(y, c.a, c.b)?.time || 0) - (segment(x, c.a, c.b)?.time || 0))[0] ||
-                    sel[0]
+                    shown[0]
                   ).key,
                   '',
                   c.a - 80,
@@ -118,11 +157,11 @@ export function createCorners(deps) {
               : '') +
             '<button data-act="png-corner" title="Save this corner as a picture">PNG</button></div></div>',
         );
-        add(legend(sel));
+        add(legend(shown));
         const cv = card('');
         const H = Math.max(200, Math.min(330, innerHeight - 420)),
           [g, w] = fit(cv, H);
-        closeupDraw(g, 0, 0, w, H, c, sel);
+        closeupDraw(g, 0, 0, w, H, c, shown);
         add(
           htmlTable({
             cols: [
@@ -134,7 +173,7 @@ export function createCorners(deps) {
               'Brakes at',
               'Full throttle at',
             ],
-            rows: sel.map((s) => {
+            rows: shown.map((s) => {
               const d = detail(s, c.a, c.b);
               return {
                 cells: [

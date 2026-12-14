@@ -1,10 +1,38 @@
 // The Car & grip tab: handling balance, the grip circle of every lap, the suspension
 // traces and the events list. gripDraw and WHEELS paint the same pictures in the PNG
-// and PDF exports, so they are returned as well as the view.
-export function createCar(deps) {
+// and PDF exports, so they are returned as well as the view. The laps and the
+// suspension pick travel in as `sel` and `viewState`.
+import type { Sel, View } from '../contracts';
+
+type CreateCarDeps = {
+  /** the lap list */
+  sel: Sel;
+  /** the suspension pick */
+  viewState: View;
+  selected: () => any[];
+  add: any;
+  h: any;
+  h3: any;
+  esc: (v: any) => string;
+  label: any;
+  fit: any;
+  chart: any;
+  at: any;
+  opts: any;
+  htmlTable: any;
+  handlingTable: any;
+  suspensionTable: any;
+  eventTable: any;
+  text: any;
+  getTheme: () => any;
+  circuit: () => boolean;
+};
+
+export function createCar(deps: CreateCarDeps) {
+  const { sel, viewState } = deps;
   const { selected, add, h, h3, esc, label, fit, chart, at, opts, htmlTable } = deps;
   const { handlingTable, suspensionTable, eventTable, text } = deps;
-  const { getSEGS, getSuspKey, getTheme, circuit } = deps;
+  const { getTheme, circuit } = deps;
 
   function gripDraw(g, X, Y, W, H, s) {
     const lat = s.c['accel_y'],
@@ -45,14 +73,14 @@ export function createCar(deps) {
     ['rear right', '#e5668a'],
   ];
   const view = () => {
-    const sel = selected();
+    const shown = selected();
     add(h('Car & grip', 'Handling balance, how much grip gets used, and what the suspension is doing.'));
-    add(h3('Balance', 'From how much the front and rear tyres slide while turning.') + htmlTable(handlingTable(sel)));
-    if (sel.every((s) => s.c['accel_x'] && s.c['accel_y'])) {
+    add(h3('Balance', 'From how much the front and rear tyres slide while turning.') + htmlTable(handlingTable(shown)));
+    if (shown.every((s) => s.c['accel_x'] && s.c['accel_y'])) {
       add(h3('Grip circle', 'Each dot is one moment. A fuller circle means braking and cornering are being combined.'));
       const box = add(
         '<div class="grid">' +
-          sel
+          shown
             .map(
               (s) =>
                 '<div class="card"><span class="sw" style="background:' +
@@ -66,20 +94,20 @@ export function createCar(deps) {
       );
       box.querySelectorAll('canvas').forEach((cv, i) => {
         const [g, w] = fit(cv, 280);
-        gripDraw(g, 0, 0, w, 280, sel[i]);
+        gripDraw(g, 0, 0, w, 280, shown[i]);
       });
     }
-    if (sel[0].c['wheel_susp_0']) {
+    if (shown[0].c['wheel_susp_0']) {
       add(
         h3(
           'Suspension',
           'Travel of each wheel for one ' + (circuit() ? 'lap' : 'run') + '. Spikes are bumps or hard landings.',
         ) +
           '<div class="row"><select id="susp">' +
-          opts(getSEGS(), getSuspKey() && getSEGS().some((s) => s.key === getSuspKey()) ? getSuspKey() : sel[0].key) +
+          opts(sel.SEGS, viewState.suspKey && sel.SEGS.some((s) => s.key === viewState.suspKey) ? viewState.suspKey : shown[0].key) +
           '</select></div>',
       );
-      const R = getSEGS().find((s) => s.key === getSuspKey()) || sel[0];
+      const R = sel.SEGS.find((s) => s.key === viewState.suspKey) || shown[0];
       for (const [t, w] of [
         ['Front travel (mm)', [0, 1]],
         ['Rear travel (mm)', [2, 3]],
@@ -94,10 +122,10 @@ export function createCar(deps) {
           150,
         );
       }
-      add(htmlTable(suspensionTable(getSEGS())));
+      add(htmlTable(suspensionTable(sel.SEGS)));
     }
     add(
-      h3('Events', 'Hard hits, resets, landings and repairs. Light scrapes are left out.') + htmlTable(eventTable(sel)),
+      h3('Events', 'Hard hits, resets, landings and repairs. Light scrapes are left out.') + htmlTable(eventTable(shown)),
     );
   };
 

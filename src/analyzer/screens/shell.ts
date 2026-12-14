@@ -1,27 +1,30 @@
 // The screen shell every tab draws into: the view element, the toast line, the
 // picked-lap rule, and the heading / select / card / tile string helpers. The state
-// it reads (S, SEGS, VALID, REF, isCircuit, picked, target) is owned by app.ts
-// because it is reassigned rather than mutated, so it arrives as deps.
-export function createShell(deps) {
-  const {
-    document,
-    $,
-    getTarget,
-    getS,
-    getSEGS,
-    getVALID,
-    getREF,
-    circuit,
-    getPicked,
-    refState,
-    esc,
-    label,
-    fmtT,
-    med,
-    newest,
-    fastest,
-    theoretical,
-  } = deps;
+// it reads (S, SEGS, VALID, REF, isCircuit) travels in as the `sel` struct and the
+// picked laps and card target as `viewState`; both are owned by app.ts.
+import type { Sel, View } from '../contracts';
+
+type CreateShellDeps = {
+  document: any;
+  $: (id: string) => any;
+  /** the settings, the lap lists and the reference lap */
+  sel: Sel;
+  /** the picked laps and the element a card is appended to */
+  viewState: View;
+  circuit: () => boolean;
+  refState: () => any;
+  esc: (v: any) => string;
+  label: (s: any) => string;
+  fmtT: (v: any) => string;
+  med: (list: any[]) => number;
+  newest: (list: any[]) => any;
+  fastest: (list: any[]) => any;
+  theoretical: (list: any[]) => any;
+};
+
+export function createShell(deps: CreateShellDeps) {
+  const { sel, viewState } = deps;
+  const { document, $, circuit, refState, esc, label, fmtT, med, newest, fastest, theoretical } = deps;
 
   const view = () => $('view');
   let toastTimer = 0,
@@ -37,26 +40,26 @@ export function createShell(deps) {
     if (t && !/…$/.test(t)) toastTimer = setTimeout(() => toast(''), undo ? 10000 : Math.max(4000, t.length * 70));
   }
   function selected() {
-    if (getPicked()) {
-      const l = getSEGS().filter((s) => getPicked().has(s.key));
+    if (viewState.picked) {
+      const l = sel.SEGS.filter((s) => viewState.picked.has(s.key));
       if (l.length) return l;
     }
-    const n = Math.max(1, getS().charted),
-      top = [...getVALID()].sort((a, b) => a.time - b.time).slice(0, Math.max(1, n - 1)),
-      set = new Set([...top, newest(getVALID()), getREF()].filter(Boolean));
-    if (refState() === 'none' && set.size > n) set.delete(getREF());
-    return getSEGS().filter((s) => set.has(s)).slice(0, n + 1);
+    const n = Math.max(1, sel.S.charted),
+      top = [...sel.VALID].sort((a, b) => a.time - b.time).slice(0, Math.max(1, n - 1)),
+      set = new Set([...top, newest(sel.VALID), sel.REF].filter(Boolean));
+    if (refState() === 'none' && set.size > n) set.delete(sel.REF);
+    return sel.SEGS.filter((s) => set.has(s)).slice(0, n + 1);
   }
   const h = (title, sub) => '<h2>' + title + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '');
   const h3 = (title, sub) => '<h3>' + title + '</h3>' + (sub ? '<p class="sub">' + sub + '</p>' : '');
-  const opts = (list, sel) =>
+  const opts = (list, cur) =>
     list
       .map(
         (s) =>
           '<option value="' +
           esc(s.key) +
           '"' +
-          (s.key === sel ? ' selected' : '') +
+          (s.key === cur ? ' selected' : '') +
           '>' +
           esc(label(s)) +
           ' (' +
@@ -67,7 +70,7 @@ export function createShell(deps) {
   const add = (html) => {
     const d = document.createElement('div');
     d.innerHTML = html;
-    (getTarget() || view()).appendChild(d);
+    (viewState.target || view()).appendChild(d);
     return d;
   };
   const tiles = (list) =>
@@ -86,9 +89,9 @@ export function createShell(deps) {
       .join('') +
     '</div>';
   function summaryTiles() {
-    const best = fastest(getVALID()),
-      last = newest(getVALID()),
-      theory = theoretical(getVALID()),
+    const best = fastest(sel.VALID),
+      last = newest(sel.VALID),
+      theory = theoretical(sel.VALID),
       word = circuit() ? 'lap' : 'run';
     return [
       ['Fastest ' + word, best ? fmtT(best.time) : '–', best ? label(best) : 'nothing complete yet'],
@@ -103,8 +106,8 @@ export function createShell(deps) {
       ],
       [
         'Typical ' + word,
-        getVALID().length ? fmtT(med(getVALID().map((s) => s.time))) : '–',
-        'middle of ' + getVALID().length + ' complete',
+        sel.VALID.length ? fmtT(med(sel.VALID.map((s) => s.time))) : '–',
+        'middle of ' + sel.VALID.length + ' complete',
       ],
       [
         'Best possible',

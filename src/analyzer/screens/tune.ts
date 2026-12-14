@@ -1,11 +1,40 @@
 // Tune vs tune: groups of recordings compared by their best and average.
 // The only screen that writes S.groups (seeding the two default groups) and so calls keep().
-export function createTune(deps) {
-  const {
-    add, h, h3, esc, getS, keep, getSEGS, label, fmtT, circuit, groupPair, groupVerdict, groupStatTable, unit,
-    chart, series, spd, getTheme, diffChannel, setOnCursor, mapCard, versusTable, groupSectionTable,
-    groupSetupTable, htmlTable,
-  } = deps;
+// The settings and the laps travel in as the `sel` struct, the cursor hook as `viewState`.
+import type { Sel, View } from '../contracts';
+
+type CreateTuneDeps = {
+  /** the settings (the groups) and the lap list */
+  sel: Sel;
+  /** the cursor hook the map installs */
+  viewState: View;
+  add: any;
+  h: any;
+  h3: any;
+  esc: (v: any) => string;
+  keep: () => void;
+  label: any;
+  fmtT: any;
+  circuit: () => boolean;
+  groupPair: any;
+  groupVerdict: any;
+  groupStatTable: any;
+  unit: any;
+  chart: any;
+  series: any;
+  spd: any;
+  getTheme: () => any;
+  diffChannel: any;
+  mapCard: any;
+  versusTable: any;
+  groupSectionTable: any;
+  groupSetupTable: any;
+  htmlTable: any;
+};
+
+export function createTune(deps: CreateTuneDeps) {
+  const { sel, viewState } = deps;
+  const { add, h, h3, esc, keep, label, fmtT, circuit, groupPair, groupVerdict, groupStatTable, unit, chart, series, spd, getTheme, diffChannel, mapCard, versusTable, groupSectionTable, groupSetupTable, htmlTable } = deps;
   const view = () => {
     add(
       h(
@@ -13,8 +42,8 @@ export function createTune(deps) {
         'Put several recordings of one tune or car in group A and several of another in group B. Each group is boiled down to its BEST (fastest) and AVERAGE, then compared.',
       ),
     );
-    if (!getS().groups.length) {
-      getS().groups = [
+    if (!sel.S.groups.length) {
+      sel.S.groups = [
         { id: 'g1', name: 'Tune A', keys: [] },
         { id: 'g2', name: 'Tune B', keys: [] },
       ];
@@ -24,10 +53,10 @@ export function createTune(deps) {
       '<div class="row"><button data-act="gadd">+ New group</button><span class="dim">Or fill groups automatically:</span><button data-auto="car">One per car</button><button data-auto="setup">One per setup</button><button data-auto="file">One per recording</button></div>',
     );
     const pair = groupPair(),
-      all = new Set(getSEGS().map((s) => s.key));
+      all = new Set(sel.SEGS.map((s) => s.key));
     add(
       '<div class="grid">' +
-        getS().groups
+        sel.S.groups
           .map((g) => {
             const n = g.keys.filter((k) => all.has(k)).length,
               other = g.keys.length - n;
@@ -45,7 +74,7 @@ export function createTune(deps) {
               g.id +
               '">Empty</button></div>' +
               '<div style="max-height:200px;overflow:auto">' +
-              getSEGS().map(
+              sel.SEGS.map(
                 (s) =>
                   '<label style="display:block"><input type="checkbox" data-gkey="' +
                   g.id +
@@ -124,7 +153,7 @@ export function createTune(deps) {
       ['Rear tyre side slip', (s) => s.slipR, 110],
     ])
       chart(t, series(l, get), ht);
-    setOnCursor(mapCard(() => ({ mode: 'diff', lap: A.best, other: B.best }), 'Which group is faster where (bests)'));
+    viewState.onCursor = mapCard(() => ({ mode: 'diff', lap: A.best, other: B.best }), 'Which group is faster where (bests)');
     add(h3('Sections') + htmlTable(groupSectionTable(pair)));
     add(h3('Corners, average against average') + htmlTable(versusTable(A.avg, B.avg)));
     add(h3('Setup differences', 'Entered on the Setups & notes tab.') + htmlTable(groupSetupTable(pair)));

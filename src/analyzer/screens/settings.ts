@@ -1,17 +1,29 @@
 // Settings & presets tab: the preset buttons and the customise table. Every
 // control carries data-preset / data-set, which the change handler in app.ts
-// turns into a write to S.
-export function createSettings(deps) {
-  const { getS, add, h, h3, presets } = deps;
+// turns into a write to S. The settings travel in as the `sel` struct.
+import type { Sel } from '../contracts';
+
+type CreateSettingsDeps = {
+  /** the settings and the presets */
+  sel: Sel;
+  add: any;
+  h: any;
+  h3: any;
+  presets: () => Record<string, any>;
+};
+
+export function createSettings(deps: CreateSettingsDeps) {
+  const { sel } = deps;
+  const { add, h, h3, presets } = deps;
   const view = () => {
-    const sel = (k, list) =>
+    const pick = (k, list) =>
       '<select data-set="' +
       k +
       '">' +
       list
         .map(
           ([v, t]) =>
-            '<option value="' + v + '"' + (String(getS()[k]) === String(v) ? ' selected' : '') + '>' + t + '</option>',
+            '<option value="' + v + '"' + (String(sel.S[k]) === String(v) ? ' selected' : '') + '>' + t + '</option>',
         )
         .join('') +
       '</select>';
@@ -19,7 +31,7 @@ export function createSettings(deps) {
       '<input type="number" data-set="' +
       k +
       '" value="' +
-      getS()[k] +
+      sel.S[k] +
       '" step="' +
       step +
       '" min="' +
@@ -37,7 +49,7 @@ export function createSettings(deps) {
               '<button data-preset="' +
               k +
               '" class="' +
-              (getS().preset === k ? 'on' : '') +
+              (sel.S.preset === k ? 'on' : '') +
               '"><b>' +
               p.name +
               '</b><br><span class="dim">' +
@@ -52,7 +64,7 @@ export function createSettings(deps) {
         '<div class="card tw"><table>' +
         row(
           'Speed unit',
-          sel('units', [
+          pick('units', [
             ['kmh', 'km/h'],
             ['mph', 'mph'],
           ]),
@@ -60,7 +72,7 @@ export function createSettings(deps) {
         ) +
         row(
           'Theme',
-          sel('theme', [
+          pick('theme', [
             ['dark', 'Dark'],
             ['light', 'Light'],
           ]),
@@ -68,7 +80,7 @@ export function createSettings(deps) {
         ) +
         row(
           'Accent colour',
-          '<input type="color" data-set="accent" value="' + getS().accent + '">',
+          '<input type="color" data-set="accent" value="' + sel.S.accent + '">',
           'Buttons and best times.',
         ) +
         row('Section length (m)', inp('section', 50, 100), 'For section by section times.') +
@@ -79,7 +91,7 @@ export function createSettings(deps) {
         row('Oversteer below (front ÷ rear)', inp('over', 0.05, 0), '') +
         row(
           'Simple view',
-          sel('simple', [
+          pick('simple', [
             ['false', 'Off'],
             ['true', 'On'],
           ]),

@@ -1,7 +1,8 @@
 // The screen half of the analyzer, assembled from its parts: the shell that owns
 // the view and the toast, the chart engine and the map card, then one module per
-// tab. Nothing here touches app state directly — every binding that app.ts
-// reassigns comes in as a getter, and late `const`s come in as thunks.
+// tab. Nothing here touches app state directly — the selection and the view state
+// travel as the `sel` and `viewState` structs, and late `const`s come in as thunks.
+import type { Sel, View } from '../contracts';
 import { createShell } from './shell';
 import { createCharts } from './charts';
 import { createMaps } from './map';
@@ -17,17 +18,87 @@ import { createSetups } from './setups';
 import { createShare } from './share';
 import { createSettings } from './settings';
 
-export function createScreens(deps) {
+type CreateScreensDeps = {
+  document: any;
+  $: (id: string) => any;
+  /** the settings, the loaded laps, the reference lap, the route length and the library */
+  sel: Sel;
+  /** the tab, the picks, the cursor, the map mode, the zoom and the suspension pick */
+  viewState: View;
+  esc: any;
+  fmtT: any;
+  km: any;
+  num: any;
+  med: any;
+  label: any;
+  at: any;
+  segment: any;
+  detail: any;
+  reasons: any;
+  cornerName: any;
+  corners: any;
+  fastest: any;
+  newest: any;
+  theoretical: any;
+  startAffected: any;
+  who: any;
+  boardTable: any;
+  sectionTable: any;
+  lapTimeTable: any;
+  libraryTable: any;
+  cornerRows: any;
+  versusTable: any;
+  lossRows: any;
+  lossTable: any;
+  consistencyTable: any;
+  techTable: any;
+  shiftTable: any;
+  tips: any;
+  handlingTable: any;
+  suspensionTable: any;
+  setupHistory: any;
+  eventTable: any;
+  groupPair: any;
+  groupStatTable: any;
+  groupSectionTable: any;
+  groupSetupTable: any;
+  groupVerdict: any;
+  htmlTable: any;
+  fit: any;
+  text: any;
+  drawLines: any;
+  drawMap: any;
+  projector: any;
+  refPoints: any;
+  MODES: any;
+  MAPKEY: any;
+  SETUP: string[];
+  unit: any;
+  spd: any;
+  refState: () => string;
+  watchBtn: any;
+  lead: any;
+  presets: () => Record<string, any>;
+  shareCard: (s: any) => any;
+  split: any;
+  keep: () => void;
+  curRoute: () => any;
+  nosBursts: any;
+  nosTable: any;
+  circuit: () => boolean;
+  /** the current theme object */
+  getTheme: () => any;
+  onZoom: () => void;
+};
+
+export function createScreens(deps: CreateScreensDeps) {
+  const { sel, viewState } = deps;
   const shell = createShell({
     document: deps.document,
     $: deps.$,
-    getTarget: deps.getTarget,
-    getS: deps.getS,
-    getSEGS: deps.getSEGS,
-    getVALID: deps.getVALID,
-    getREF: deps.getREF,
+    sel,
+    viewState,
     circuit: deps.circuit,
-    getPicked: deps.getPicked,
     refState: deps.refState,
     esc: deps.esc,
     label: deps.label,
@@ -41,6 +112,8 @@ export function createScreens(deps) {
 
   const charts = createCharts({
     document: deps.document,
+    sel,
+    viewState,
     esc: deps.esc,
     fmtT: deps.fmtT,
     at: deps.at,
@@ -50,16 +123,7 @@ export function createScreens(deps) {
     drawLines: deps.drawLines,
     text: deps.text,
     circuit: deps.circuit,
-    getS: deps.getS,
     getTheme: deps.getTheme,
-    getLEN: deps.getLEN,
-    getVALID: deps.getVALID,
-    getLinked: deps.getLinked,
-    getZoom: deps.getZoom,
-    setZoom: deps.setZoom,
-    getCursor: deps.getCursor,
-    setCursor: deps.setCursor,
-    getOnCursor: deps.getOnCursor,
     onZoom: deps.onZoom,
   });
   const { chart, paint, repaint, barsChart, series, legend, diffChannel } = charts;
@@ -67,6 +131,8 @@ export function createScreens(deps) {
   const { mapCard } = createMaps({
     document: deps.document,
     add,
+    sel,
+    viewState,
     esc: deps.esc,
     label: deps.label,
     htmlTable: deps.htmlTable,
@@ -80,19 +146,10 @@ export function createScreens(deps) {
     selected,
     circuit: deps.circuit,
     repaint,
-    getSEGS: deps.getSEGS,
-    getREF: deps.getREF,
-    getTab: deps.getTab,
-    getMapMode: deps.getMapMode,
-    setMapMode: deps.setMapMode,
-    getCursor: deps.getCursor,
-    setCursor: deps.setCursor,
-    getLinked: deps.getLinked,
-    getMapLap: deps.getMapLap,
-    setMapLap: deps.setMapLap,
   });
 
   const overview = createOverview({
+    sel,
     add,
     h,
     h3,
@@ -113,14 +170,10 @@ export function createScreens(deps) {
     curRoute: deps.curRoute,
     km: deps.km,
     circuit: deps.circuit,
-    getSEGS: deps.getSEGS,
-    getVALID: deps.getVALID,
-    getREF: deps.getREF,
-    getLEN: deps.getLEN,
-    getLibrary: deps.getLibrary,
   });
 
   const laps = createLaps({
+    sel,
     add,
     h,
     h3,
@@ -132,27 +185,19 @@ export function createScreens(deps) {
     label: deps.label,
     fmtT: deps.fmtT,
     circuit: deps.circuit,
-    getSEGS: deps.getSEGS,
-    getS: deps.getS,
   });
 
   const versus = createVersus({
+    sel,
+    viewState,
     add,
     h,
     h3,
     esc: deps.esc,
     circuit: deps.circuit,
-    getSEGS: deps.getSEGS,
-    getVALID: deps.getVALID,
-    getVA: deps.getVA,
-    getVB: deps.getVB,
-    setVA: deps.setVA,
-    setVB: deps.setVB,
     refState: deps.refState,
-    getREF: deps.getREF,
     newest: deps.newest,
     cornerRows: deps.cornerRows,
-    getLEN: deps.getLEN,
     diffChannel,
     segment: deps.segment,
     cornerName: deps.cornerName,
@@ -170,18 +215,17 @@ export function createScreens(deps) {
     lead: deps.lead,
     htmlTable: deps.htmlTable,
     mapCard,
-    setOnCursor: deps.setOnCursor,
     km: deps.km,
   });
 
   const tune = createTune({
+    sel,
+    viewState,
     add,
     h,
     h3,
     esc: deps.esc,
-    getS: deps.getS,
     keep: deps.keep,
-    getSEGS: deps.getSEGS,
     label: deps.label,
     fmtT: deps.fmtT,
     circuit: deps.circuit,
@@ -194,7 +238,6 @@ export function createScreens(deps) {
     spd: deps.spd,
     getTheme: deps.getTheme,
     diffChannel,
-    setOnCursor: deps.setOnCursor,
     mapCard,
     versusTable: deps.versusTable,
     groupSectionTable: deps.groupSectionTable,
@@ -203,6 +246,8 @@ export function createScreens(deps) {
   });
 
   const cornersModule = createCorners({
+    sel,
+    viewState,
     corners: deps.corners,
     selected,
     add,
@@ -229,13 +274,13 @@ export function createScreens(deps) {
     at: deps.at,
     projector: deps.projector,
     watchBtn: deps.watchBtn,
-    getVALID: deps.getVALID,
     getTheme: deps.getTheme,
-    getCornerSel: deps.getCornerSel,
     circuit: deps.circuit,
   });
 
   const chartmap = createChartMap({
+    sel,
+    viewState,
     selected,
     refState: deps.refState,
     add,
@@ -254,14 +299,10 @@ export function createScreens(deps) {
     fmtT: deps.fmtT,
     at: deps.at,
     split: deps.split,
-    setOnCursor: deps.setOnCursor,
-    getREF: deps.getREF,
-    getMapMode: deps.getMapMode,
-    getExtra: deps.getExtra,
-    getCursor: deps.getCursor,
   });
 
   const driving = createDriving({
+    sel,
     add,
     h,
     h3,
@@ -273,10 +314,11 @@ export function createScreens(deps) {
     selected,
     tips: deps.tips,
     circuit: deps.circuit,
-    getSEGS: deps.getSEGS,
   });
 
   const carModule = createCar({
+    sel,
+    viewState,
     selected,
     add,
     h,
@@ -292,14 +334,12 @@ export function createScreens(deps) {
     suspensionTable: deps.suspensionTable,
     eventTable: deps.eventTable,
     text: deps.text,
-    getSEGS: deps.getSEGS,
-    getSuspKey: deps.getSuspKey,
     getTheme: deps.getTheme,
     circuit: deps.circuit,
   });
 
   const setups = createSetups({
-    getSEGS: deps.getSEGS,
+    sel,
     add,
     h,
     h3,
@@ -312,9 +352,7 @@ export function createScreens(deps) {
   });
 
   const share = createShare({
-    getS: deps.getS,
-    getVALID: deps.getVALID,
-    getSEGS: deps.getSEGS,
+    sel,
     add,
     h,
     h3,
@@ -326,7 +364,7 @@ export function createScreens(deps) {
   });
 
   const settings = createSettings({
-    getS: deps.getS,
+    sel,
     add,
     h,
     h3,

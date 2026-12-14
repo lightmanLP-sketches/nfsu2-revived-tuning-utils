@@ -1,30 +1,63 @@
 // Head to head: any two laps or runs of one route, corner by corner.
 // The only screen that installs the map's cursor hook from inside split's side() callback.
-export function createVersus(deps) {
-  const {
-    add, h, h3, esc, circuit, getSEGS, getVALID, getVA, getVB, setVA, setVB, refState, getREF, newest, cornerRows,
-    getLEN, diffChannel, segment, cornerName, reasons, watchBtn, label, split, legend, chart, unit, series, spd,
-    getTheme, versusTable, lead, htmlTable, mapCard, setOnCursor, km,
-  } = deps;
+// The laps travel in as `sel` and the two picks and the cursor hook as `viewState`.
+import type { Sel, View } from '../contracts';
+
+type CreateVersusDeps = {
+  /** the lap lists and the route length */
+  sel: Sel;
+  /** the two picks and the cursor hook */
+  viewState: View;
+  add: any;
+  h: any;
+  h3: any;
+  esc: (v: any) => string;
+  circuit: () => boolean;
+  refState: () => string;
+  newest: any;
+  cornerRows: any;
+  diffChannel: any;
+  segment: any;
+  cornerName: any;
+  reasons: any;
+  watchBtn: any;
+  label: any;
+  split: any;
+  legend: any;
+  chart: any;
+  unit: any;
+  series: any;
+  spd: any;
+  getTheme: () => any;
+  versusTable: any;
+  lead: any;
+  htmlTable: any;
+  mapCard: any;
+  km: any;
+};
+
+export function createVersus(deps: CreateVersusDeps) {
+  const { sel, viewState } = deps;
+  const { add, h, h3, esc, circuit, refState, newest, cornerRows, diffChannel, segment, cornerName, reasons, watchBtn, label, split, legend, chart, unit, series, spd, getTheme, versusTable, lead, htmlTable, mapCard, km } = deps;
   const view = () => {
     add(h('Head to head', 'Any two ' + (circuit() ? 'laps' : 'runs') + ', corner by corner.'));
-    if (getSEGS().length < 2) {
+    if (sel.SEGS.length < 2) {
       add('<p class="card">Add a second ' + (circuit() ? 'lap' : 'run') + ' of this route to compare two.</p>');
       return;
     }
-    const fast = [...getVALID()].sort((a, b) => a.time - b.time);
-    const A = getSEGS().find((s) => s.key === getVA()) || (refState() === 'lap' ? getREF() : fast[0]) || getSEGS()[0];
-    let B = getSEGS().find((s) => s.key === getVB());
+    const fast = [...sel.VALID].sort((a, b) => a.time - b.time);
+    const A = sel.SEGS.find((s) => s.key === viewState.va) || (refState() === 'lap' ? sel.REF : fast[0]) || sel.SEGS[0];
+    let B = sel.SEGS.find((s) => s.key === viewState.vb);
     if (!B || B === A) {
-      const n = newest(getVALID());
-      B = n && n !== A ? n : fast.find((s) => s !== A) || getSEGS().find((s) => s !== A);
+      const n = newest(sel.VALID);
+      B = n && n !== A ? n : fast.find((s) => s !== A) || sel.SEGS.find((s) => s !== A);
     }
-    setVA(A.key);
-    setVB(B.key);
+    viewState.va = A.key;
+    viewState.vb = B.key;
     const a = { ...A },
       b = { ...B, color: B.color === A.color ? '#f0a04b' : B.color };
     const rows = cornerRows(a, b),
-      end = Math.min(getLEN(), A.x[A.n - 1], B.x[B.n - 1]),
+      end = Math.min(sel.LEN, A.x[A.n - 1], B.x[B.n - 1]),
       gap = diffChannel(a, b),
       g0 = segment(a, 0, end),
       g1 = segment(b, 0, end),
@@ -55,7 +88,7 @@ export function createVersus(deps) {
             Math.abs(total).toFixed(2) +
             ' s faster</b> than ' +
             esc(label(L)) +
-            (end < getLEN() - 5 ? ' over the first ' + km(end) + ' km' : '') +
+            (end < sel.LEN - 5 ? ' over the first ' + km(end) + ' km' : '') +
             '.') +
         '<ul>' +
         top
@@ -123,7 +156,7 @@ export function createVersus(deps) {
       },
       () => {
         const remap = mapCard(() => ({ mode: 'diff', lap: a, other: b }), 'Track map');
-        setOnCursor(remap);
+        viewState.onCursor = remap;
       },
     );
   };

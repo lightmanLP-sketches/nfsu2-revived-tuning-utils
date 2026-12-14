@@ -1,32 +1,61 @@
 // The Charts & map tab: the speed and channel charts in the main column, the track
-// map in the side column, and the readout they share one cursor through.
-export function createChartMap(deps) {
+// map in the side column, and the readout they share one cursor through. The
+// reference lap travels in as `sel`, the map mode, extra channel, cursor and its
+// hook as `viewState`.
+import type { Sel, View } from '../contracts';
+
+type CreateChartMapDeps = {
+  /** the reference lap */
+  sel: Sel;
+  /** the map mode, the extra chart channel, the cursor and its hook */
+  viewState: View;
+  selected: () => any;
+  refState: () => string;
+  add: any;
+  h: any;
+  legend: any;
+  chart: any;
+  unit: any;
+  series: any;
+  spd: any;
+  diffChannel: any;
+  label: any;
+  mapCard: any;
+  esc: (v: any) => string;
+  km: any;
+  num: any;
+  fmtT: any;
+  at: any;
+  split: any;
+};
+
+export function createChartMap(deps: CreateChartMapDeps) {
+  const { sel, viewState } = deps;
   const { selected, refState, add, h, legend, chart, unit, series, spd, diffChannel, label, mapCard } = deps;
-  const { esc, km, num, fmtT, at, split, setOnCursor } = deps;
-  const { getREF, getMapMode, getExtra, getCursor } = deps;
+  const { esc, km, num, fmtT, at, split } = deps;
 
   const view = () => {
-    const sel = selected(),
+    const shown = selected(),
       st = refState(),
-      keys = Object.keys(getREF().c)
-        .filter((k) => typeof getREF().c[k][0] === 'number')
+      keys = Object.keys(sel.REF.c)
+        .filter((k) => typeof sel.REF.c[k][0] === 'number')
         .sort();
     add(h('Charts & map', 'Drag across a chart to zoom, double-click to zoom out. Charts and map share one cursor.'));
     let ro,
       remap = () => {};
     split(
       () => {
-        add(legend(sel));
+        add(legend(shown));
         ro = add('<div id="readout" class="dim">Point at a chart to read values.</div>');
         chart(
           'Speed (' + unit() + ')',
-          series(sel, (s) => s.kmh).map((q) => ({ ...q, f: (x) => spd(q.f(x)) })),
+          series(shown, (s) => s.kmh).map((q) => ({ ...q, f: (x) => spd(q.f(x)) })),
           220,
         );
-        if (st !== 'none' && (sel.length > 1 || sel[0] !== getREF()))
+        if (st !== 'none' && (shown.length > 1 || shown[0] !== sel.REF))
           chart(
-            'Time gap to ' + label(getREF()) + ' (s): below 0 is ahead',
-            sel.filter((s) => s !== getREF()).map((s) => ({ color: s.color, f: diffChannel(getREF(), s) })),
+            'Time gap to ' + label(sel.REF) + ' (s): below 0 is ahead',
+            shown.filter((s) => s !== sel.REF).map((s) => ({ color: s.color, f: diffChannel(sel.REF, s) })),
             140,
             true,
           );
@@ -42,45 +71,45 @@ export function createChartMap(deps) {
           ['Nitrous left (bottles)', (s) => s.c.nitrous, 90],
           ['Handbrake', (s) => s.c.handbrake, 70],
         ])
-          if (sel.some(get)) chart(t, series(sel, get), ht);
+          if (shown.some(get)) chart(t, series(shown, get), ht);
         const box = add(
           '<div class="row"><label>Add another chart <select id="extra"><option value="">none</option>' +
-            keys.map((k) => '<option' + (k === getExtra() ? ' selected' : '') + '>' + esc(k) + '</option>').join('') +
+            keys.map((k) => '<option' + (k === viewState.extra ? ' selected' : '') + '>' + esc(k) + '</option>').join('') +
             '</select></label></div>',
         );
         box.id = 'extrabox';
-        if (getExtra())
+        if (viewState.extra)
           chart(
-            getExtra(),
-            series(sel, (s) => s.c[getExtra()]),
+            viewState.extra,
+            series(shown, (s) => s.c[viewState.extra]),
             150,
           );
       },
       () => {
         remap = mapCard(
           () => ({
-            mode: getMapMode(),
-            lap: sel.find((s) => s === getREF()) || sel[0],
-            other: sel.find((s) => s !== getREF()),
-            hits: sel,
+            mode: viewState.mapMode,
+            lap: shown.find((s) => s === sel.REF) || shown[0],
+            other: shown.find((s) => s !== sel.REF),
+            hits: shown,
           }),
           'Track map',
         );
       },
     );
-    setOnCursor(() => {
+    viewState.onCursor = () => {
       remap();
-      if (getCursor() == null) return;
+      if (viewState.cursor == null) return;
       ro.firstChild.innerHTML =
         '<b>' +
-        km(getCursor()) +
+        km(viewState.cursor) +
         ' km</b>' +
-        sel
+        shown
           .slice(0, 6)
           .map((s) => {
-            const v = at(s, s.kmh, getCursor());
+            const v = at(s, s.kmh, viewState.cursor);
             if (v == null) return '';
-            const f = (a, d) => (a ? num(+at(s, a, getCursor()), d) : '–');
+            const f = (a, d) => (a ? num(+at(s, a, viewState.cursor), d) : '–');
             return (
               '<span style="margin-left:14px;color:' +
               s.color +
@@ -97,12 +126,12 @@ export function createChartMap(deps) {
               ', brake ' +
               f(s.c.brake, 1) +
               ', ' +
-              fmtT(at(s, s.t, getCursor())) +
+              fmtT(at(s, s.t, viewState.cursor)) +
               '</span>'
             );
           })
           .join('');
-    });
+    };
   };
 
   return { view };

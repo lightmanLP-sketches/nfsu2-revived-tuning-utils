@@ -1,19 +1,35 @@
 // Export & backup tab: the report, image, CSV and backup buttons plus the share
 // card. The buttons only carry data-act values; the work is done by the handlers
-// in app.ts.
-export function createShare(deps) {
-  const { getS, getVALID, getSEGS, add, h, h3, esc, fastest, groupPair, label, shareCard } = deps;
+// in app.ts. The settings and the lap lists travel in as the `sel` struct.
+import type { Sel } from '../contracts';
+
+type CreateShareDeps = {
+  /** the settings and the lap lists */
+  sel: Sel;
+  add: any;
+  h: any;
+  h3: any;
+  esc: (v: any) => string;
+  fastest: any;
+  groupPair: any;
+  label: any;
+  shareCard: (s: any) => any;
+};
+
+export function createShare(deps: CreateShareDeps) {
+  const { sel } = deps;
+  const { add, h, h3, esc, fastest, groupPair, label, shareCard } = deps;
   const view = () => {
-    const s = fastest(getVALID()) || getSEGS()[0];
+    const s = fastest(sel.VALID) || sel.SEGS[0];
     const box = (t, d, b) =>
       '<div class="card"><b>' + t + '</b><p class="sub">' + d + '</p><div class="row">' + b + '</div></div>';
     const btn = (a, t, p?: any) => '<button data-act="' + a + '"' + (p ? ' class="primary"' : '') + '>' + t + '</button>';
     add(h('Export & backup', 'Everything here is made in your browser from what is loaded now.'));
     add(
       '<div class="row"><label>Image and PDF style <select id="pdfstyle"><option value="dark"' +
-        (getS().pdf !== 'light' ? ' selected' : '') +
+        (sel.S.pdf !== 'light' ? ' selected' : '') +
         '>Dark</option><option value="light"' +
-        (getS().pdf === 'light' ? ' selected' : '') +
+        (sel.S.pdf === 'light' ? ' selected' : '') +
         '>Light (for printing)</option></select></label></div>',
     );
     add(

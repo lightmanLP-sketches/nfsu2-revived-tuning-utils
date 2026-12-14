@@ -1,34 +1,34 @@
 // The track map card. It carries its own mode buttons, its own lap select and its
-// own pin, so `mapModes` (per tab) and `pinned` live here; the selected lap and the
-// shared cursor are owned by app.ts and reach this module as accessors.
-export function createMaps(deps) {
-  const {
-    document,
-    add,
-    esc,
-    label,
-    htmlTable,
-    refPoints,
-    drawMap,
-    fit,
-    MODES,
-    MAPKEY,
-    nosBursts,
-    nosTable,
-    selected,
-    circuit,
-    repaint,
-    getSEGS,
-    getREF,
-    getTab,
-    getMapMode,
-    setMapMode,
-    getCursor,
-    setCursor,
-    getLinked,
-    getMapLap,
-    setMapLap,
-  } = deps;
+// own pin, so `mapModes` (per tab) and `pinned` live here; the current tab, the map
+// mode, the map lap and the shared cursor travel in as `viewState` and the laps and
+// reference lap as `sel`.
+import type { Sel, View } from '../contracts';
+
+type CreateMapsDeps = {
+  document: any;
+  add: any;
+  /** the laps and the reference lap */
+  sel: Sel;
+  /** the current tab, the map mode, the map lap, the cursor and the linked charts */
+  viewState: View;
+  esc: (v: any) => string;
+  label: any;
+  htmlTable: any;
+  refPoints: any;
+  drawMap: any;
+  fit: any;
+  MODES: any;
+  MAPKEY: any;
+  nosBursts: any;
+  nosTable: any;
+  selected: () => any[];
+  circuit: () => boolean;
+  repaint: () => void;
+};
+
+export function createMaps(deps: CreateMapsDeps) {
+  const { sel, viewState } = deps;
+  const { document, add, esc, label, htmlTable, refPoints, drawMap, fit, MODES, MAPKEY, nosBursts, nosTable, selected, circuit, repaint } = deps;
 
   /* every map carries its own controls */
   function mapCard(o, title) {
@@ -36,7 +36,7 @@ export function createMaps(deps) {
       '<div class="card mapcard" style="margin-top:10px"><div class="maphead"><b>' +
         (title || 'Track map') +
         '</b><label class="pin"><input type="checkbox" class="pinmap"> Pin</label><select class="maplap" aria-label="Lap on the map">' +
-        getSEGS().map((s) => '<option value="' + esc(s.key) + '">' + esc(label(s)) + '</option>').join('') +
+        sel.SEGS.map((s) => '<option value="' + esc(s.key) + '">' + esc(label(s)) + '</option>').join('') +
         '</select></div><div class="seg"></div><canvas></canvas><div class="dim mapkey"></div><div class="mapextra"></div></div>',
     ).firstChild;
     const cv = d.querySelector('canvas'),
@@ -44,12 +44,12 @@ export function createMaps(deps) {
       pick = d.querySelector('.maplap'),
       first = o();
     let mode = first.mode || 'speed',
-      chosen = getTab() === 'charts' ? getMapMode() : mode,
+      chosen = viewState.tab === 'charts' ? viewState.mapMode : mode,
       m;
-    if (mapModes[getTab()]) chosen = mapModes[getTab()];
-    const lapOf = (base) => getSEGS().find((s) => s.key === getMapLap()) || base.lap || getREF();
+    if (mapModes[viewState.tab]) chosen = mapModes[viewState.tab];
+    const lapOf = (base) => sel.SEGS.find((s) => s.key === viewState.mapLap) || base.lap || sel.REF;
     const otherOf = (base, lap) =>
-      base.other && base.other !== lap ? base.other : selected().find((s) => s !== lap) || getSEGS().find((s) => s !== lap);
+      base.other && base.other !== lap ? base.other : selected().find((s) => s !== lap) || sel.SEGS.find((s) => s !== lap);
     const height = () => {
       const pts = refPoints(),
         span = (i) => {
@@ -73,12 +73,12 @@ export function createMaps(deps) {
         other = otherOf(base, lap),
         H = height(),
         [g, w] = fit(cv, H);
-      m = drawMap(g, 0, 0, w, H, { ...base, mode: chosen, lap, other, cursor: getCursor() });
+      m = drawMap(g, 0, 0, w, H, { ...base, mode: chosen, lap, other, cursor: viewState.cursor });
     };
     const chrome = () => {
       const base = o();
       seg.innerHTML = Object.entries(MODES)
-        .filter(([k]) => k !== 'diff' || getSEGS().length > 1)
+        .filter(([k]) => k !== 'diff' || sel.SEGS.length > 1)
         .map(
           ([k, v]) =>
             '<button data-mm="' +
@@ -118,14 +118,14 @@ export function createMaps(deps) {
       if (!b) return;
       e.stopPropagation();
       chosen = b.dataset.mm;
-      mapModes[getTab()] = chosen;
-      if (getTab() === 'charts') setMapMode(chosen);
+      mapModes[viewState.tab] = chosen;
+      if (viewState.tab === 'charts') viewState.mapMode = chosen;
       chrome();
       paintMap();
     };
     pick.onchange = (e) => {
       e.stopPropagation();
-      setMapLap(pick.value);
+      viewState.mapLap = pick.value;
       chrome();
       paintMap();
     };
@@ -155,8 +155,8 @@ export function createMaps(deps) {
         }
       }
       if (bi >= 0) {
-        setCursor(getREF().d[bi]);
-        if (getLinked().length) repaint();
+        viewState.cursor = sel.REF.d[bi];
+        if (viewState.linked.length) repaint();
         else paintMap();
       }
     };

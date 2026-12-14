@@ -1,10 +1,28 @@
 // Setups & notes tab: a card per recording for its name, setup values and notes,
 // plus the setup history table. The values it writes are picked up by the
 // change handler in app.ts through data-name / data-setup / data-notes.
-export function createSetups(deps) {
-  const { getSEGS, add, h, h3, esc, fastest, fmtT, SETUP, htmlTable, setupHistory } = deps;
+// The laps travel in as the `sel` struct.
+import type { Sel } from '../contracts';
+
+type CreateSetupsDeps = {
+  /** the lap list */
+  sel: Sel;
+  add: any;
+  h: any;
+  h3: any;
+  esc: (v: any) => string;
+  fastest: any;
+  fmtT: any;
+  SETUP: string[];
+  htmlTable: any;
+  setupHistory: any;
+};
+
+export function createSetups(deps: CreateSetupsDeps) {
+  const { sel } = deps;
+  const { add, h, h3, esc, fastest, fmtT, SETUP, htmlTable, setupHistory } = deps;
   const view = () => {
-    const runs = [...new Set<any>(getSEGS().map((s) => s.run))];
+    const runs = [...new Set<any>(sel.SEGS.map((s) => s.run))];
     add(
       h(
         'Setups & notes',
@@ -12,7 +30,7 @@ export function createSetups(deps) {
       ),
     );
     for (const r of runs) {
-      const laps = getSEGS().filter((q) => q.run === r),
+      const laps = sel.SEGS.filter((q) => q.run === r),
         best = fastest(laps.filter((q) => q.complete && !q.excluded));
       add(
         '<div class="card" style="margin-top:10px"><div class="row" style="margin-top:0"><input data-name="' +

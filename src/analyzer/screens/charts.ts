@@ -1,37 +1,38 @@
 // The linked chart engine: every canvas on a tab shares one zoom window and one
-// cursor, so `linked`, `zoom` and `cursor` are owned by app.ts and reach this module
-// as accessors. Only the repaint throttle (`pending`) lives here.
-export function createCharts(deps) {
-  const {
-    document,
-    esc,
-    fmtT,
-    at,
-    label,
-    card,
-    fit,
-    drawLines,
-    text,
-    circuit,
-    getS,
-    getTheme,
-    getLEN,
-    getVALID,
-    getLinked,
-    getZoom,
-    setZoom,
-    getCursor,
-    setCursor,
-    getOnCursor,
-    onZoom,
-  } = deps;
+// cursor, so `linked`, `zoom`, `cursor` and `onCursor` travel in as `viewState` and
+// the settings, route length and lap list as `sel`. Only the repaint throttle
+// (`pending`) lives here.
+import type { Sel, View } from '../contracts';
+
+type CreateChartsDeps = {
+  document: any;
+  /** the settings, the route length and the lap list */
+  sel: Sel;
+  /** the linked charts, the zoom window, the cursor and its hook */
+  viewState: View;
+  esc: (v: any) => string;
+  fmtT: (v: any) => string;
+  at: any;
+  label: any;
+  card: any;
+  fit: any;
+  drawLines: any;
+  text: any;
+  circuit: () => boolean;
+  getTheme: () => any;
+  onZoom: () => void;
+};
+
+export function createCharts(deps: CreateChartsDeps) {
+  const { sel, viewState } = deps;
+  const { document, esc, fmtT, at, label, card, fit, drawLines, text, circuit, getTheme, onZoom } = deps;
 
   /* linked charts: shared zoom and cursor */
   function chart(title, series, height, zero) {
     const cv = card(esc(title)),
       it: any = { cv, series, height, zero };
-    getLinked().push(it);
-    const span = () => getZoom() || [0, getLEN()],
+    viewState.linked.push(it);
+    const span = () => viewState.zoom || [0, sel.LEN],
       toX = (e) => {
         const b = cv.getBoundingClientRect(),
           [a, c] = span();
@@ -43,16 +44,16 @@ export function createCharts(deps) {
       cv.setPointerCapture(e.pointerId);
     };
     cv.onpointermove = (e) => {
-      setCursor(toX(e));
-      if (start != null) it.drag = [start, getCursor()];
+      viewState.cursor = toX(e);
+      if (start != null) it.drag = [start, viewState.cursor];
       repaint();
     };
     cv.onpointerup = (e) => {
       const end = toX(e);
       it.drag = null;
       if (start != null && Math.abs(end - start) > 15) {
-        setZoom([Math.min(start, end), Math.max(start, end)]);
-        getLinked().forEach(paint);
+        viewState.zoom = [Math.min(start, end), Math.max(start, end)];
+        viewState.linked.forEach(paint);
         onZoom();
       }
       start = null;
@@ -63,8 +64,8 @@ export function createCharts(deps) {
       it.drag = null;
     };
     cv.ondblclick = () => {
-      setZoom(null);
-      getLinked().forEach(paint);
+      viewState.zoom = null;
+      viewState.linked.forEach(paint);
       repaint();
       onZoom();
     };
@@ -72,7 +73,7 @@ export function createCharts(deps) {
   }
   function paint(it) {
     const [g, w] = fit(it.cv, it.height),
-      [x0, x1] = getZoom() || [0, getLEN()];
+      [x0, x1] = viewState.zoom || [0, sel.LEN];
     drawLines(g, 0, 0, w, it.height, it.series, x0, x1, it.zero);
     it.base = document.createElement('canvas');
     it.base.width = it.cv.width;
@@ -85,9 +86,9 @@ export function createCharts(deps) {
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
-      const [x0, x1] = getZoom() || [0, getLEN()],
-        cursor = getCursor();
-      for (const it of getLinked()) {
+      const [x0, x1] = viewState.zoom || [0, sel.LEN],
+        cursor = viewState.cursor;
+      for (const it of viewState.linked) {
         const g = it.cv.getContext('2d');
         g.save();
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -102,9 +103,9 @@ export function createCharts(deps) {
             g.fillRect(p, 0, 1, it.height - 16);
           };
         if (cursor != null) mark(cursor, getTheme().fg);
-        if (it.drag) it.drag.forEach((x) => mark(x, getS().accent));
+        if (it.drag) it.drag.forEach((x) => mark(x, sel.S.accent));
       }
-      const onCursor = getOnCursor();
+      const onCursor = viewState.onCursor;
       onCursor && onCursor();
     });
   }
@@ -126,7 +127,7 @@ export function createCharts(deps) {
     '</div>';
 
   function barsChart(g, w, H, x = 0, y = 0) {
-    const l = [...getVALID()].sort((a, b) =>
+    const l = [...sel.VALID].sort((a, b) =>
       a.run.id + String(a.lap).padStart(3, '0') < b.run.id + String(b.lap).padStart(3, '0') ? -1 : 1,
     );
     if (!l.length) return;
