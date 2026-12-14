@@ -3,41 +3,8 @@
 // comes from the scope, so the shadow host can give it its own root.
 'use strict';
 import { fromRuns } from '../../lib/compat-out';
-import { esc, fmtT, km, mean, med, num, pctl, spd as spdOf, unit as unitOf } from '../format';
-import { average as averageOf, groupSegs as groupSegsOf } from '../groups';
+import { esc, fmtT, km, med, num, spd as spdOf, unit as unitOf } from '../format';
 import { makeRun, parse, readColumns, record } from '../parse';
-import {
-  align as alignOf,
-  at as atOf,
-  chooseRef as chooseRefOf,
-  crossings as crossingsOf,
-  groupRoutes as groupRoutesOf,
-  label as labelOf,
-  lapSegs as lapSegsOf,
-  makeSeg as makeSegOf,
-  officialTimes as officialTimesOf,
-  routeSegs as routeSegsOf,
-  sameRoute as sameRouteOf,
-  sprintFinish as sprintFinishOf,
-  sprintSeg as sprintSegOf,
-  startLine as startLineOf,
-} from '../routes';
-import { PdfCtx, createPdf } from '../pdf';
-import {
-  cornerName as cornerNameOf,
-  corners as cornersOf,
-  detail as detailOf,
-  events as eventsOf,
-  fastest as fastestOf,
-  isHard as isHardOf,
-  newest as newestOf,
-  reasons as reasonsOf,
-  sections as sectionsOf,
-  segment as segmentOf,
-  spread as spreadOf,
-  stats as statsOf,
-  theoretical as theoreticalOf,
-} from '../stats';
 import { createDraw } from '../draw';
 import { createReplayGraphics } from '../replay';
 import { createLayout } from '../report/layout';
@@ -70,6 +37,7 @@ import { createAskActions, createFileActions, createViewActions } from '../ui/ac
 import { createRuns } from '../ui/runs';
 import { createListeners } from '../ui/listeners';
 import { createStart } from '../ui/start';
+import { createLibrary } from './library';
 
 export function createAnalyzer(scope: any = {}) {
   const document = scope.document || globalThis.document;
@@ -175,135 +143,73 @@ export function createAnalyzer(scope: any = {}) {
     refKey = null,
     library = [];
   /* ================= routes, laps and statistics ================= */
-  /* The algorithms live in routes.ts, stats.ts and groups.ts. The adapters below
-     read the current settings and route so the rest of the file stays terse. */
-  const sameRoute = sameRouteOf,
-    startLine = startLineOf,
-    crossings = crossingsOf,
-    makeSeg = makeSegOf,
-    officialTimes = officialTimesOf,
-    align = alignOf,
-    at = atOf,
-    sprintFinish = sprintFinishOf,
-    cornerName = cornerNameOf,
-    events = eventsOf,
-    fastest = fastestOf,
-    newest = newestOf,
-    spread = spreadOf;
-  const lapSegs = (run, line) => lapSegsOf(run, line, S.crop),
-    sprintSeg = (run, finish) => sprintSegOf(run, finish, S.crop),
-    routeSegs = (g) => routeSegsOf(g, S.crop),
-    chooseRef = (g, segs) => chooseRefOf(g, segs, refKey, S.crop),
-    label = (s) => labelOf(s, isCircuit),
-    isHard = (s, e) => isHardOf(s, e, S.hard),
-    stats = (s) => statsOf(s, S),
-    segment = (s, a, b) => segmentOf(s, a, b, LEN),
-    sections = () => sectionsOf(LEN, S.section),
-    detail = (s, a, b) => detailOf(s, a, b, LEN, S.hard),
-    reasons = (me, best) => reasonsOf(me, best, S.units),
-    theoretical = (list) => theoreticalOf(list, sections(), LEN),
-    groupSegs = (g) => groupSegsOf(SEGS, g),
-    average = (segs, name, color) => averageOf(segs, name, color, LEN);
-  function groupRoutes() {
-    ROUTES = groupRoutesOf(ALL, S.circuit);
-  }
-  /* Corner detection is the one result worth caching across renders. */
+  /* The algorithms live in routes.ts, stats.ts and groups.ts; library.ts binds them
+     to the current settings, route and reference lap. Everything it writes stays
+     owned here and travels in as accessors. */
   let cornerCache = null;
-  function corners() {
-    const A = REF,
-      key = A.key + LEN;
-    if (cornerCache && cornerCache.key === key) return cornerCache.list;
-    const list = cornersOf(A, LEN);
-    cornerCache = { key, list };
-    return list;
-  }
-
-  /* rebuild everything derived from the recordings */
-  function rebuild() {
-    SEGS = [];
-    VALID = [];
-    REF = null;
-    groupRoutes();
-    if (!ROUTES.length) return;
-    const newest = ALL.filter((r) => r.d[r.n - 1] >= 200).reduce((a, b) => (a.id > b.id ? a : b));
-    const sel = ROUTES.find((g) => g.id === routeId) || ROUTES.find((g) => g.runs.includes(newest));
-    routeId = sel.id;
-    ROUTES.forEach(
-      (g, i) =>
-        (g.name =
-          g.runs.find((r) => r.routeName)?.routeName ||
-          g.runs.map((r) => r.c['race_name']?.find((v) => v)).find((v) => v) ||
-          (g.circuit ? 'Circuit ' : 'Route ') + (i + 1)),
-    );
-    library = [];
-    for (const g of ROUTES) {
-      const segs = routeSegs(g);
-      if (g === sel) {
-        g.cache = segs;
-        continue;
-      }
-      for (const car of [...new Set(segs.map((s) => s.car))]) {
-        const ok = segs.filter((s) => s.car === car && s.complete && !s.excluded).sort((a, b) => a.time - b.time);
-        library.push({ g, car, n: segs.filter((s) => s.car === car).length, best: ok[0] || null });
-      }
-    }
-    const segs = sel.cache;
-    isCircuit = sel.circuit;
-    for (const car of [...new Set(segs.map((s) => s.car))]) {
-      const ok = segs.filter((s) => s.car === car && s.complete && !s.excluded).sort((a, b) => a.time - b.time);
-      library.push({ g: sel, car, n: segs.filter((s) => s.car === car).length, best: ok[0] || null });
-    }
-    if (carSel !== 'all' && !segs.some((s) => s.car === carSel)) carSel = 'all';
-    SEGS = segs.filter((s) => carSel === 'all' || s.car === carSel);
-    refKey = S.refs?.[routeId] || null;
-    const r = chooseRef(sel, SEGS);
-    REF = r.A;
-    LEN = r.len;
-    SEGS.forEach((s, i) => (s.color = PAL[i % PAL.length]));
-    VALID = SEGS.filter((s) => s.complete && !s.excluded);
-  }
-  const curRoute = () => ROUTES.find((g) => g.id === routeId);
-
-  /* ================= groups: best and average of many laps ================= */
-  const STATS = [
-    ['time', 'Lap time', (v) => fmtT(v), -1],
-    ['top', 'Top speed', (v) => num(spd(v), 0), 1],
-    ['avg', 'Average speed', (v) => num(spd(v), 0), 1],
-    ['thr', 'Full throttle %', (v) => num(v), 1],
-    ['brk', 'Braking %', (v) => num(v), 0],
-    ['coast', 'Coasting s', (v) => num(v, 2), -1],
-    ['spin', 'Wheelspin s', (v) => num(v, 2), -1],
-    ['lock', 'Wheels locked s', (v) => num(v, 2), -1],
-    ['nos', 'Nitrous burning s', (v) => num(v, 2), 0],
-    ['nosUsed', 'Nitrous used (bottles)', (v) => num(v, 2), 0],
-    ['hand', 'Handbrake s', (v) => num(v, 2), 0],
-    ['limit', 'On the rev limit s', (v) => num(v, 2), -1],
-    ['slide', 'Biggest slide angle °', (v) => num(v), 0],
-    ['apps', 'Brake presses', (v) => (Number.isInteger(v) ? String(v) : num(v)), 0],
-    ['taps', 'Full-lock presses /km', (v) => num(v), -1],
-    ['flips', 'Left-right changes /km', (v) => num(v), -1],
-    ['hits', 'Hard hits', (v) => (Number.isInteger(v) ? String(v) : num(v)), -1],
-    ['rough', 'Rough road %', (v) => num(v), -1],
-    ['g', 'Cornering g (95%)', (v) => num(v, 2), 1],
-    ['us', 'Front/rear slip', (v) => (v == null ? '–' : v.toFixed(1) + '×'), 0],
-  ];
-  function aggregate(segs) {
-    const st = segs.map(stats),
-      best = fastest(segs),
-      avg = {};
-    for (const [k] of STATS) {
-      const v = st.map((x) => (x as any)[k as any]).filter((q) => q != null);
-      avg[k as any] = mean(v);
-    }
-    return {
-      best,
-      bestStats: best && stats(best),
-      avg,
-      theory: theoretical(segs),
-      sd: spread(segs.map((s) => s.time)),
-      n: segs.length,
-    };
-  }
+  const laps = createLibrary({
+    getS: () => S,
+    spd,
+    PAL,
+    getALL: () => ALL,
+    getROUTES: () => ROUTES,
+    setROUTES: (v) => (ROUTES = v),
+    getSEGS: () => SEGS,
+    setSEGS: (v) => (SEGS = v),
+    getVALID: () => VALID,
+    setVALID: (v) => (VALID = v),
+    getREF: () => REF,
+    setREF: (v) => (REF = v),
+    getLEN: () => LEN,
+    setLEN: (v) => (LEN = v),
+    getIsCircuit: () => isCircuit,
+    setIsCircuit: (v) => (isCircuit = v),
+    getRouteId: () => routeId,
+    setRouteId: (v) => (routeId = v),
+    getCarSel: () => carSel,
+    setCarSel: (v) => (carSel = v),
+    getRefKey: () => refKey,
+    setRefKey: (v) => (refKey = v),
+    getLibrary: () => library,
+    setLibrary: (v) => (library = v),
+    getCornerCache: () => cornerCache,
+    setCornerCache: (v) => (cornerCache = v),
+  });
+  const {
+    sameRoute,
+    startLine,
+    crossings,
+    makeSeg,
+    officialTimes,
+    align,
+    at,
+    sprintFinish,
+    cornerName,
+    events,
+    fastest,
+    newest,
+    spread,
+    lapSegs,
+    sprintSeg,
+    routeSegs,
+    chooseRef,
+    label,
+    isHard,
+    stats,
+    segment,
+    sections,
+    detail,
+    reasons,
+    theoretical,
+    groupSegs,
+    average,
+    groupRoutes,
+    corners,
+    rebuild,
+    curRoute,
+    STATS,
+    aggregate,
+  } = laps;
   /* ================= drawing ================= */
   let TH;
   /* The canvas primitives live in draw.ts; the palette, the reference lap and the
