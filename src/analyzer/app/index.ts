@@ -4,7 +4,7 @@
 'use strict';
 import { fromRuns } from '../../lib/compat-out';
 import { esc, fmtT, km, med, num, spd as spdOf, unit as unitOf } from '../format';
-import { makeRun, parse, readColumns, record } from '../parse';
+import { makeRun, makeRunInSlices, parse, readColumns, record } from '../parse';
 import { createDraw } from '../draw';
 import { createLayout } from '../report/layout';
 import { createParts } from '../report/parts';
@@ -639,6 +639,7 @@ export function createAnalyzer(scope: any = {}) {
     mapCard,
     closeupDraw,
     gripDraw,
+    screenCache,
     WHEELS,
     V,
   } = screens;
@@ -656,7 +657,7 @@ export function createAnalyzer(scope: any = {}) {
   let jobStop = null,
     target = null,
     lapsOpen = false;
-  const { job, painted, busy } = createBusy({ $, view: viewState, msg });
+  const { job, painted, breathe, busy } = createBusy({ $, view: viewState, msg });
   const { split: splitImpl } = createColumns({ add, view: viewState });
   const { refState, setRef, refSelect } = createReferenceLap({
     sel,
@@ -728,6 +729,7 @@ export function createAnalyzer(scope: any = {}) {
     msg,
     applyLook,
     view,
+    screens: screenCache,
     measure,
     renderDock,
     renderVideo: () => renderVideo(),
@@ -738,7 +740,8 @@ export function createAnalyzer(scope: any = {}) {
   const { load, getPendingGroup, setPendingGroup } = createLoading({
     torn: () => isTorn(),
     sel,
-    makeRun,
+    makeRun: makeRunInSlices,
+    breathe,
     saveRun,
     job,
     painted,
@@ -1194,6 +1197,7 @@ export function createAnalyzer(scope: any = {}) {
     keep,
     refresh: (...a: any[]) => (refresh as any)(...a),
     playPause,
+    forgetScreen: () => screenCache.forget(),
     paint,
     repaint,
     zoomUI,
@@ -1283,7 +1287,8 @@ export function createAnalyzer(scope: any = {}) {
     embedPost,
     setEmbedParentOrigin: (v) => (embedParentOrigin = v),
     store,
-    makeRun,
+    makeRun: makeRunInSlices,
+    breathe,
     refresh: (...a: any[]) => (refresh as any)(...a),
     render: (...a: any[]) => (render as any)(...a),
     REPORT,

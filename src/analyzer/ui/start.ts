@@ -17,7 +17,10 @@ type CreateStartDeps = {
   embedPost: any;
   setEmbedParentOrigin: any;
   store: any;
-  makeRun: any;
+  /** read one take into a run, in slices, pausing between them */
+  makeRun: (rec: any, pause: () => Promise<void>) => Promise<any>;
+  /** hand the thread back between slices */
+  breathe: () => Promise<void>;
   refresh: any;
   render: any;
   REPORT: any;
@@ -33,7 +36,7 @@ type CreateStartDeps = {
 export function createStart(deps: CreateStartDeps) {
   const { sel, viewState } = deps;
   const { applyLook, readEmbedded, msg, $, document, EMBED, EMBED_MESSAGE, embedPost } = deps;
-  const { setEmbedParentOrigin, store, makeRun, refresh, render, REPORT, load, toast, getTorn } = deps;
+  const { setEmbedParentOrigin, store, makeRun, breathe, refresh, render, REPORT, load, toast, getTorn } = deps;
 
   /* ================= start ================= */
   (async () => {
@@ -71,11 +74,11 @@ export function createStart(deps: CreateStartDeps) {
     for (const rec of recs.sort((a, b) => (a.id < b.id ? -1 : 1))) {
       if (getTorn()) return;
       try {
-        sel.ALL.push(makeRun(rec));
+        sel.ALL.push(await makeRun(rec, breathe));
       } catch (e) {
         msg('One saved recording could not be read and was skipped.');
       }
-      await new Promise((r) => setTimeout(r));
+      await breathe();
     }
     if (getTorn()) return;
     if (!REPORT) sel.routeId = sel.S.route || null;

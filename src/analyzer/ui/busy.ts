@@ -38,6 +38,9 @@ export function createBusy(deps: CreateBusyDeps) {
       setTimeout(go, 120);
     });
 
+  /* hand the thread back for a moment, so what is already on screen can paint */
+  const breathe = () => new Promise<void>((ok) => setTimeout(ok, 0));
+
   /* run fn behind the spinner and the veil, and report whatever it throws */
   async function busy(text, fn) {
     job(text, { block: true });
@@ -50,7 +53,7 @@ export function createBusy(deps: CreateBusyDeps) {
     job('');
   }
 
-  return { job, painted, busy };
+  return { job, painted, breathe, busy };
 }
 
 // The two-column helper: the thing you control (side) is drawn first and stays in
