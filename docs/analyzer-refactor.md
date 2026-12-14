@@ -288,3 +288,39 @@ maps to `clock`.
   creation/mod dates).
 - `NFSU2_NO_STORE` short-circuits storage per call, so the userscript view never rewrites
   the library.
+
+## 6. After the refactor: the defects the two-logger comparison found
+
+`dataset/tests/telemetry.csv` (the site's session export) and `dataset/tests/blackbox.csv`
+(our recorder) are the same run. Running both through the analyzer exposed defects that no
+amount of code reading had caught, because each logger carries a different subset of the
+channels:
+
+- corners and lateral g read only `ang_vel_z`, which the site export does not carry, so an
+  export got zero corners and a null g. `yawRateOf()` rebuilds the rate from unwrapped `yaw`
+  (0.93 correlation with the measured channel), and a corner found that way is labelled
+  `derived`.
+- a channel absent from the file was reported as a measured zero: "no wheelspin, no lockup, no
+  impacts". Absent is `null` now, which `format.num` already drew as `–`.
+- a recording that starts mid-launch was scored as a standing start, and `chooseRef` sorts by
+  time, so a clipped lap became the reference and poisoned every delta.
+- the corner merge rule (`gap < 90 && span < 450`) fused four corners into one 340 m blob.
+- `impactDv` is latched, so `dv > 5` matched hundreds of frames; a hit is a counter increment.
+- theoretical best with a single recording restated that lap as a gain.
+
+Committed in `b0be73a`. The junction check for those corners was rebuilt from the raw CSV
+columns only, not from the analyzer. The parity harness in `.cache/parity/` keeps its
+"old vs new" data comparison, so its `DIFFERENT` output now means "these are the intended
+changes"; the post-fix numbers live in `.cache/parity/baseline/`.
+
+## 7. The code review
+
+`docs/analyzer-code-review-2026-12-14.md` is the post-refactor quality pass: 26 findings over
+`src/analyzer/**` plus a correctness-suspects section. The small ones landed in `3f2bca7`
+(theme restores in a `finally`, one CSV filename helper, one order key, one per-route loop,
+guards instead of ducking, dead code, typed anchors, honest error text, comments that no longer
+point at `app.ts`). The structural ones are still open and each needs its own commit: one
+channel table instead of four, a declared contract for `RouteGroup.finish`/`.cache`, one owner
+for the `V` tab registry, typed row attributes instead of regexing HTML strings, the
+`PAGE` constants, `Scope` covering window size/raf/now, teardown for the document handlers,
+and the whitespace-only reindent of the modules that still carry the extraction indent.
