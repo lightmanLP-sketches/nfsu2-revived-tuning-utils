@@ -87,6 +87,7 @@ export function createAnalyzer(scope: any = {}) {
     over: 0.75,
     charted: 5,
     crop: true,
+    startMode: 'inner',
     circuit: 'auto',
     simple: false,
     groups: [],
@@ -138,6 +139,7 @@ export function createAnalyzer(scope: any = {}) {
     VALID = [],
     REF = null,
     LEN = 0,
+    WIN = { a: 0, b: 0 },
     isCircuit = false,
     routeId = null,
     carSel = 'all',
@@ -190,6 +192,12 @@ export function createAnalyzer(scope: any = {}) {
     },
     set LEN(v) {
       LEN = v;
+    },
+    get WIN() {
+      return WIN;
+    },
+    set WIN(v) {
+      WIN = v;
     },
     get isCircuit() {
       return isCircuit;
@@ -392,6 +400,7 @@ export function createAnalyzer(scope: any = {}) {
     isHard,
     stats,
     segment,
+    shared,
     sections,
     detail,
     reasons,
@@ -458,6 +467,7 @@ export function createAnalyzer(scope: any = {}) {
     VALID,
     REF,
     LEN,
+    WIN,
     isCircuit,
     library,
     STATS,
@@ -471,6 +481,7 @@ export function createAnalyzer(scope: any = {}) {
     stats,
     label,
     segment,
+    shared,
     sections,
     detail,
     reasons,
@@ -546,6 +557,7 @@ export function createAnalyzer(scope: any = {}) {
     label,
     at,
     segment,
+    shared,
     detail,
     reasons,
     cornerName,
@@ -1064,7 +1076,7 @@ export function createAnalyzer(scope: any = {}) {
     picked = new Set([key, ref?.key].filter(Boolean));
     leader = key;
     follow = true;
-    clip = { a: Math.max(0, a), b: Math.min(LEN, b), title, ref: ref?.key };
+    clip = { a: Math.max(WIN.a, a), b: Math.min(WIN.b, b), title, ref: ref?.key };
     clock = 0;
     showTab('replay');
     playPause();

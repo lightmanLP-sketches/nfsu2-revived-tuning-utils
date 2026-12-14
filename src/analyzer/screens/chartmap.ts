@@ -126,7 +126,7 @@ export function createChartMap(deps: CreateChartMapDeps) {
               ', brake ' +
               f(s.c.brake, 1) +
               ', ' +
-              fmtT(at(s, s.t, viewState.cursor)) +
+              fmtT(Math.max(0, at(s, s.t, viewState.cursor))) +
               '</span>'
             );
           })

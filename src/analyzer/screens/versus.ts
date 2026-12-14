@@ -16,6 +16,7 @@ type CreateVersusDeps = {
   refState: () => string;
   newest: any;
   cornerRows: any;
+  shared: any;
   diffChannel: any;
   segment: any;
   cornerName: any;
@@ -37,8 +38,10 @@ type CreateVersusDeps = {
 };
 
 export function createVersus(deps: CreateVersusDeps) {
-  const { sel, viewState } = deps;
+  const { sel, viewState, shared } = deps;
   const { add, h, h3, esc, circuit, refState, newest, cornerRows, diffChannel, segment, cornerName, reasons, watchBtn, label, split, legend, chart, unit, series, spd, getTheme, versusTable, lead, htmlTable, mapCard, km } = deps;
+  /* -0.00 is not a number anyone wants to read */
+  const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
   const view = () => {
     add(h('Head to head', 'Any two ' + (circuit() ? 'laps' : 'runs') + ', corner by corner.'));
     if (sel.SEGS.length < 2) {
@@ -57,10 +60,13 @@ export function createVersus(deps: CreateVersusDeps) {
     const a = { ...A },
       b = { ...B, color: B.color === A.color ? '#f0a04b' : B.color };
     const rows = cornerRows(a, b),
-      end = Math.min(sel.LEN, A.x[A.n - 1], B.x[B.n - 1]),
+      // two recordings can only be compared over the road they both drove, so the
+      // range here is their own shared stretch, not the screen's track window
+      end = shared([a, b]).b,
       gap = diffChannel(a, b),
-      g0 = segment(a, 0, end),
-      g1 = segment(b, 0, end),
+      start = shared([a, b]).a,
+      g0 = segment(a, start, end),
+      g1 = segment(b, start, end),
       total = g0 && g1 ? g1.time - g0.time : 0,
       sign = total >= 0 ? 1 : -1,
       W = sign > 0 ? a : b,
@@ -120,9 +126,9 @@ export function createVersus(deps: CreateVersusDeps) {
           )
           .join('') +
         '<li>Corners account for ' +
-        (inC * sign).toFixed(2) +
+        f2(inC * sign) +
         ' s of the difference, the stretches between them for ' +
-        ((total - inC) * sign).toFixed(2) +
+        f2((total - inC) * sign) +
         ' s.</li></ul></div>',
     );
     split(

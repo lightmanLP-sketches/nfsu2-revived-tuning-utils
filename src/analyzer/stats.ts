@@ -182,10 +182,16 @@ export function stats(s, settings) {
   });
 }
 
-export function segment(s, a, b, len) {
-  const t0 = a <= 1 ? 0 : at_(s, s.t, a);
-  let t1 = at_(s, s.t, b);
-  if (b >= len - 1 && s.complete && !s.avg) t1 = s.time;
+export function segment(s, a, b) {
+  // The value at a distance is the sample there, nothing else. There used to be
+  // two shortcuts: a section starting at the route start took the segment's first
+  // clock, and one ending at the last metre took its recording end. Both turned a
+  // distance into 'some clock this file has', so a recording that stopped earlier
+  // reported a shorter time at the *same* road position and looked faster. at()
+  // now refuses anything outside the clamp window, and the window is what keeps
+  // every caller inside its recording.
+  const t0 = at_(s, s.t, a),
+    t1 = at_(s, s.t, b);
   if (t0 == null || t1 == null) return null;
   let min = 1e9;
   for (let x = a; x <= b; x += 4) {
@@ -195,15 +201,19 @@ export function segment(s, a, b, len) {
   return { time: t1 - t0, in: at_(s, s.kmh, a), min, out: at_(s, s.kmh, b) };
 }
 
-/** Fixed-length sections used for the "best possible lap" sum. */
-export function sections(len, step) {
-  const out = [];
-  for (let a = 0; a < len - step * 0.2; a += step) out.push([a, a + step > len - step * 0.2 ? len : a + step]);
+/** Fixed-length sections used for the "best possible lap" sum, inside the window. */
+export function sections(win, step) {
+  const lo = win.a,
+    hi = win.b,
+    out = [];
+  for (let a = lo; a < hi - step * 0.2; a += step) out.push([a, a + step > hi - step * 0.2 ? hi : a + step]);
   return out;
 }
 
 /** Corners on the reference lap: steering changes that hold for more than 35 m. */
 export function corners(A, len) {
+  // corners live inside the clamp window like every other measurement
+  const win = A.win || { a: 0, b: len };
   // FIX 7 (stats): derive the rate when ang_vel_z is missing instead of
   // returning no corners at all, and say that the corners are derived.
   const derived = !A.c['ang_vel_z'];
@@ -287,10 +297,13 @@ export function corners(A, len) {
     return false;
   };
   for (const c of m) {
-    if (c.a >= len) break;
+    if (c.a >= win.b) break;
     if (!hold(c) || crash(c)) continue;
-    const prev = list.length ? list[list.length - 1].b : 0;
-    list.push({ a: Math.max(prev, c.a - 90), b: Math.min(len, c.b + 40), dir: dirOf(c), n: list.length, derived });
+    const prev = list.length ? list[list.length - 1].b : win.a;
+    const a = Math.max(prev, c.a - 90, win.a),
+      b = Math.min(len, win.b, c.b + 40);
+    if (b <= a) continue;
+    list.push({ a, b, dir: dirOf(c), n: list.length, derived });
   }
   const res = list.filter((c) => c.b - c.a > 30);
   res.forEach((c, i) => (c.n = i));
@@ -299,8 +312,8 @@ export function corners(A, len) {
 
 export const cornerName = (c) => 'T' + (c.n + 1) + ' ' + c.dir + ' · ' + km(c.a) + ' km';
 
-export function detail(s, a, b, len, hard) {
-  const r = segment(s, a, b, len);
+export function detail(s, a, b, hard) {
+  const r = segment(s, a, b);
   if (!r) return null;
   let brake = null,
     apex = a,
@@ -354,7 +367,7 @@ export const byOrder = (a, b) => (orderKey(a) > orderKey(b) ? 1 : orderKey(a) < 
 
 export const newest = (list) => (list.length ? list.reduce((a, b) => (orderKey(a) > orderKey(b) ? a : b)) : null);
 
-export function theoretical(list, secs, len) {
+export function theoretical(list, secs) {
   if (!list.length) return null;
   // FIX 10 (stats): with a single recording the "best possible" sum is that very
   // lap, so it silently restates the lap time (and any window difference in it).
@@ -363,7 +376,7 @@ export function theoretical(list, secs, len) {
   let sum = 0;
   for (const [a, b] of secs) {
     const t = list
-      .map((s) => segment(s, a, b, len))
+      .map((s) => segment(s, a, b))
       .filter(Boolean)
       .map((r) => r.time);
     if (!t.length) return null;
