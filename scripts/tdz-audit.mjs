@@ -9,13 +9,18 @@
 // Usage: node scripts/tdz-audit.mjs [file]   (default: src/analyzer/app.ts)
 import fs from 'node:fs';
 const L = fs.readFileSync(process.argv[2] || 'src/analyzer/app.ts', 'utf8').split(/\r?\n/);
+// name -> { line, hoisted }. Function declarations are hoisted to the top of the
+// closure, so passing one by value is safe even when it is written further down;
+// const/let/var are not.
 const decl = {};
-const declare = (n, i) => { if (!(n in decl)) decl[n] = i + 1; };
+const declare = (n, i, hoisted) => { if (!(n in decl)) decl[n] = { line: i + 1, hoisted }; };
 L.forEach((l, i) => {
-  let m = l.match(/^  (?:const|let|var)\s+([A-Za-z_$][\w$]*)/) || l.match(/^  (?:async\s+)?function\s+([A-Za-z_$][\w$]*)/);
-  if (m) declare(m[1], i);
+  const m = l.match(/^  (?:const|let|var)\s+([A-Za-z_$][\w$]*)/);
+  if (m) declare(m[1], i, false);
+  const f = l.match(/^  (?:async\s+)?function\s+([A-Za-z_$][\w$]*)/);
+  if (f) declare(f[1], i, true);
   const m2 = l.match(/^    ([A-Za-z_$][\w$]*)\s*=/);
-  if (m2) declare(m2[1], i);
+  if (m2) declare(m2[1], i, false);
 });
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const issues = [];
@@ -31,7 +36,8 @@ L.forEach((l, i) => {
     const id = val === '' ? key : IDENT.test(val) ? val : null;
     if (!id || !decl[id]) continue;
     if (/^(get|set)[A-Z]/.test(key)) continue;
-    if (decl[id] > start) issues.push([start, key, id, decl[id]]);
+    const where = decl[id];
+    if (where.line > start && !where.hoisted) issues.push([start, key, id, where.line]);
   }
 });
 if (!issues.length) console.log('no TDZ-risky deps');
