@@ -63,6 +63,7 @@
     speedFwd: ['speed_fwd', 1],
     distance: ['distance_m', 1],
     rpmIdle: ['rpm_idle', 1],
+    rpmRedline: ['rpm_redline', 1],
     rpmMax: ['rpm_max', 1],
     manual: ['manual', 1],
     steerAngle: ['steer_deg', 180 / Math.PI],
