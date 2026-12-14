@@ -17,6 +17,7 @@ import { createCar } from './car';
 import { createSetups } from './setups';
 import { createShare } from './share';
 import { createSettings } from './settings';
+import { createScreenCache } from '../ui/screen-cache';
 
 type CreateScreensDeps = {
   document: any;
@@ -112,6 +113,8 @@ export function createScreens(deps: CreateScreensDeps) {
     theoretical: deps.theoretical,
   });
   const { view, toast, msg, selected, h, h3, opts, add, tiles, summaryTiles, card } = shell;
+  /** the built screen per tab, so a tab switch does not rebuild what it shows */
+  const screenCache = createScreenCache();
 
   const charts = createCharts({
     document: deps.document,
@@ -393,6 +396,7 @@ export function createScreens(deps: CreateScreensDeps) {
 
   return {
     view,
+    screenCache,
     toast,
     msg,
     selected,

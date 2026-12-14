@@ -5,6 +5,7 @@
 // thunk, so nothing here is captured before it exists.
 import type { Clock, Sel, View } from '../contracts';
 import { esc } from '../format';
+import type { ScreenCache } from './screen-cache';
 
 type CreateFrameDeps = {
   document: any;
@@ -27,6 +28,8 @@ type CreateFrameDeps = {
   msg: (t: string) => void;
   applyLook: () => void;
   view: () => any;
+  /** the built screen of each tab, kept across a switch */
+  screens: ScreenCache;
   measure: () => void;
   renderDock: () => void;
   renderVideo: () => void;
@@ -36,8 +39,10 @@ type CreateFrameDeps = {
 };
 
 export function createFrame(deps: CreateFrameDeps) {
+  /** true only while a tab switch is rendering: the one render that may reuse */
+  let switching = false;
   const { sel, viewState, clock: clockState } = deps;
-  const { document, scroll, $, REPORT, V } = deps;
+  const { document, scroll, $, REPORT, V, screens } = deps;
   const { keep, msg, applyLook, view, measure, renderDock, renderVideo, visibleTabs, navHtml, curRoute } = deps;
   const { presets, circuit, torn, stop, rebuild } = deps;
 
@@ -45,6 +50,7 @@ export function createFrame(deps: CreateFrameDeps) {
   /* recompute laps and routes; reset selections that depend on them */
   function refresh(reset) {
     stop();
+    screens.forget();
     sel.cornerCache = null;
     if (reset) {
       viewState.clip = null;
@@ -74,12 +80,20 @@ export function createFrame(deps: CreateFrameDeps) {
     viewState.tab = t;
     sel.S.tab = t;
     keep();
-    render();
+    // the only switch that keeps what the other tabs built: nothing a screen
+    // shows has changed, so the one we are leaving is still good
+    switching = true;
+    try {
+      render();
+    } finally {
+      switching = false;
+    }
     scroll.to(0, 0);
   }
   function render() {
     if (torn()) return;
     stop();
+    if (!switching) screens.forget();
     applyLook();
     const y = scroll.y,
       have = sel.SEGS.length > 0,
@@ -137,9 +151,15 @@ export function createFrame(deps: CreateFrameDeps) {
     viewState.onCursor = null;
     viewState.target = null;
     $('dock').innerHTML = '';
-    view().innerHTML = '';
-    measure();
-    V[viewState.tab]();
+    // a switch puts back what that tab built; anything else draws it again
+    if (switching && screens.reuse(viewState.tab, view(), viewState)) {
+      measure();
+    } else {
+      view().innerHTML = '';
+      measure();
+      V[viewState.tab]();
+      screens.keep(viewState.tab, view(), viewState);
+    }
     renderDock();
     measure();
     renderVideo();

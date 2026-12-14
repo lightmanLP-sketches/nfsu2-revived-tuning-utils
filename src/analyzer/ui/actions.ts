@@ -74,6 +74,8 @@ type CreateViewActionsDeps = {
   paint: any;
   repaint: any;
   zoomUI: any;
+  /** drop the kept screens when a control changes one without a render */
+  forgetScreen: () => void;
   corners: any;
   handGroups: any;
   /** the loaded routes, laps and route length */
@@ -86,7 +88,8 @@ type CreateViewActionsDeps = {
 };
 export function createViewActions(deps: CreateViewActionsDeps) {
   const { sel, viewState, clockState } = deps;
-  const { $, render, keep, refresh, playPause, paint, repaint, zoomUI, corners, handGroups, DEF } = deps;
+  const { $, render, keep, refresh, playPause, paint, repaint, zoomUI, forgetScreen, corners, handGroups, DEF } =
+    deps;
   return {
     swap: () => {
       const a = viewState.va,
@@ -104,6 +107,8 @@ export function createViewActions(deps: CreateViewActionsDeps) {
     laps: () => {
       viewState.lapsOpen = !viewState.lapsOpen;
       $('chips').hidden = !viewState.lapsOpen;
+      // the chips live inside the screen, so the kept copy is now behind
+      forgetScreen();
     },
     fullrace: () => {
       viewState.clip = null;

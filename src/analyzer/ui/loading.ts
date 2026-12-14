@@ -9,7 +9,10 @@ type CreateLoadingDeps = {
   torn: () => boolean;
   /** the loaded runs, the derived laps, the settings and the current route/car */
   sel: Sel;
-  makeRun: (rec: any) => any;
+  /** read one take into a run, in slices, pausing between them */
+  makeRun: (rec: any, pause: () => Promise<void>) => Promise<any>;
+  /** hand the thread back between slices */
+  breathe: () => Promise<void>;
   saveRun: (r: any) => any;
   job: (t: string, o?: any) => void;
   painted: () => Promise<void>;
@@ -22,7 +25,8 @@ type CreateLoadingDeps = {
 };
 
 export function createLoading(deps: CreateLoadingDeps) {
-  const { sel, torn, makeRun, saveRun, job, painted, unzipText, fromBackup, refresh, render, msg, keep } = deps;
+  const { sel, torn, makeRun, breathe, saveRun, job, painted, unzipText, fromBackup, refresh, render, msg, keep } =
+    deps;
   let pendingGroup = null;
   async function load(files) {
     const errors = [],
@@ -42,7 +46,7 @@ export function createLoading(deps: CreateLoadingDeps) {
         touched.push(dup);
         return false;
       }
-      const r = makeRun(rec);
+      const r = await makeRun(rec, breathe);
       if (torn()) return false;
       while (sel.ALL.some((q) => q.id === r.id)) r.id += 'b';
       sel.ALL.push(r);
