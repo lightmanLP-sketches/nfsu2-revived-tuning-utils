@@ -69,6 +69,7 @@ import { createPresets } from './ui/presets';
 import { createAskActions, createFileActions, createViewActions } from './ui/actions';
 import { createRuns } from './ui/runs';
 import { createListeners } from './ui/listeners';
+import { createStart } from './ui/start';
 
 export function createAnalyzer(scope: any = {}) {
   const document = scope.document || globalThis.document;
@@ -1393,84 +1394,34 @@ export function createAnalyzer(scope: any = {}) {
   });  window.__nfsu2AnalyzerTeardown = teardown;
 
   /* ================= start ================= */
-  (async () => {
-    applyLook();
-    let recs;
-    if (REPORT) {
-      try {
-        const data = await readEmbedded();
-        if (isTorn()) return;
-        Object.assign(S, data.settings);
-        recs = data.runs;
-        routeId = data.route;
-      } catch (e) {
-        if (isTorn()) return;
-        msg('This report could not be opened in this browser.');
-        return;
-      }
-      applyLook();
-      for (const id of ['add', 'clearall', 'preset']) $(id).style.display = 'none';
-      document.head.insertAdjacentHTML(
-        'beforeend',
-        '<style>[data-del],[data-gfiles],[data-act=restore]{display:none}</style>',
-      );
-      document
-        .querySelector('header h1')
-        .insertAdjacentHTML('beforeend', ' <span style="font-size:12px">shared report</span>');
-    } else if (EMBED) {
-      recs = [];
-      tab = 'overview';
-    } else {
-      recs = (await store('readonly', (s) => s.getAll())) || [];
-      if (isTorn()) return;
-      tab = S.tab || 'overview';
-    }
-    for (const rec of recs.sort((a, b) => (a.id < b.id ? -1 : 1))) {
-      if (isTorn()) return;
-      try {
-        ALL.push(makeRun(rec));
-      } catch (e) {
-        msg('One saved recording could not be read and was skipped.');
-      }
-      await new Promise((r) => setTimeout(r));
-    }
-    if (isTorn()) return;
-    if (!REPORT) routeId = S.route || null;
-    refresh();
-    render();
-    if (EMBED) embedPost({ type: EMBED_MESSAGE.READY });
-  })();
-
-  /* ---------- Blackbox iframe bridge ---------- */
-  if (EMBED) {
-    window.addEventListener('message', async (event) => {
-      if (event.source !== window.parent) return;
-      if (!/^https:\/\/(?:[a-z0-9-]+\.)*nfsu2\.xyz(?::\d+)?$/i.test(event.origin)) return;
-      const message = event.data;
-      if (!message || typeof message !== 'object' || message.type !== EMBED_MESSAGE.TAKE) return;
-      if (typeof message.csv !== 'string' || !message.csv.trim()) return;
-      embedParentOrigin = event.origin;
-      const name = String(message.name || 'blackbox.csv').slice(0, 180);
-      if (ALL.some((run) => run.text === message.csv)) {
-        embedPost({ type: EMBED_MESSAGE.LOADED, name });
-        return;
-      }
-      embedPost({ type: EMBED_MESSAGE.LOADING, name });
-      ALL = [];
-      routeId = null;
-      carSel = 'all';
-      try {
-        await load([{ name, text: async () => message.csv }]);
-        if (ALL.some((run) => run.text === message.csv)) embedPost({ type: EMBED_MESSAGE.LOADED, name });
-        else toast('The supplied CSV could not be loaded. Check that it is a Blackbox recording.');
-      } catch (error) {
-        toast(error && error.message ? error.message : 'Could not load the recording.');
-      }
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') embedPost({ type: EMBED_MESSAGE.CLOSE });
-    });
-  }
-
+  /* The boot and the Blackbox iframe bridge live in ui/start.ts. It runs as soon
+     as it is built, exactly where the old IIFE sat. */
+  createStart({
+    applyLook,
+    readEmbedded,
+    msg,
+    getS: () => S,
+    getRouteId: () => routeId,
+    setRouteId: (v) => (routeId = v),
+    $,
+    document,
+    EMBED,
+    EMBED_MESSAGE,
+    embedPost,
+    setEmbedParentOrigin: (v) => (embedParentOrigin = v),
+    store,
+    getALL: () => ALL,
+    setALL: (v) => (ALL = v),
+    makeRun,
+    refresh: (...a) => refresh(...a),
+    render: (...a) => render(...a),
+    getTab: () => tab,
+    setTab: (v) => (tab = v),
+    REPORT,
+    load,
+    toast,
+    setCarSel: (v) => (carSel = v),
+    getTorn: () => isTorn(),
+  });
   return load;
 }
