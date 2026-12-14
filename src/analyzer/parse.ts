@@ -1,15 +1,25 @@
 // Reading a take into columns, and turning one into the run object everything
 // else works on. Two input shapes are accepted: the Blackbox feed's own columns
-// and another logger's session export, which lib/compat-in converts first.
-import { toColumns } from '../lib/compat-in';
+// and another logger's session export. Both are read straight from the file —
+// `lib/compat-in` resolves the header names and their scales, so a feed take no
+// longer has to be rewritten into a site export first. `toColumns` is still
+// there for the export button, where a converted *file* is what is wanted.
+import { resolveColumns, REQUIRED_COLUMNS, toColumns } from '../lib/compat-in';
 
-export const NEED = ['time_s', 'speed_mps', 'pos_x', 'pos_y'];
+export const NEED = REQUIRED_COLUMNS;
+
+/** One CSV cell, as the rest of the analyzer reads it: number, 1/0, or text. */
+function cell(s: string) {
+  if (s === 'true') return 1;
+  if (s === 'false') return 0;
+  return s !== '' && !isNaN(+s) ? +s : s;
+}
 
 export function compatText(text) {
   return toColumns(text);
 }
 
-/** Parse, and if that fails try the compat conversion once. */
+/** Parse, and if that fails try the quote-aware compat reader once. */
 export function parse(text: string, name: string, seen?: any): any {
   try {
     return readColumns(text, name);
@@ -24,26 +34,42 @@ export function parse(text: string, name: string, seen?: any): any {
 export function readColumns(text: string, name: string): any {
   const rows = text.split(/\r?\n/).filter((l) => l);
   const head = (rows[0] || '').split(',');
-  const miss = NEED.filter((c) => !head.includes(c));
+  // The one place the two CSV shapes are reconciled: canonical name, the cell it
+  // lives in, and the scale that turns it into metres, seconds, m/s, radians.
+  const { columns } = resolveColumns(head);
+  const known = new Set(columns.map((c) => c.name));
+  const miss = NEED.filter((c) => !known.has(c));
   if (miss.length) throw new Error(name + ' is not a telemetry CSV (missing ' + miss.join(', ') + ')');
-  const cols: any[] = head.map(() => []);
+  const c: any = {};
+  for (const column of columns) c[column.name] = [];
+  // A header no shape knows is kept by its own name with the plain cell
+  // conversion, which is how a file that is already canonical has always read.
+  const used = new Set(columns.map((column) => column.index));
+  const extra: number[] = [];
+  head.forEach((h, j) => {
+    const key = h.trim();
+    if (used.has(j) || c[key] !== undefined || key === '') return;
+    c[key] = [];
+    extra.push(j);
+  });
+  const keep = head.length;
   for (let i = 1; i < rows.length; i++) {
     const v = rows[i].split(',');
-    if (v.length !== head.length) continue;
-    for (let j = 0; j < head.length; j++) {
-      const s = v[j];
-      cols[j].push(s === 'true' ? 1 : s === 'false' ? 0 : s !== '' && !isNaN(+s) ? +s : s);
+    if (v.length !== keep) continue;
+    for (const column of columns) {
+      const x = cell(v[column.index]);
+      c[column.name].push(column.scale === 1 || typeof x !== 'number' ? x : x * column.scale);
     }
+    for (const j of extra) c[head[j].trim()].push(cell(v[j]));
   }
-  const c: any = {};
-  head.forEach((h, j) => (c[h] = cols[j]));
   if (c.time_s.length < 2) throw new Error(name + ' has no driving data');
   return c;
 }
 
 export function makeRun(rec: any): any {
-  // A file from another logger is converted once, and the converted text is
-  // what gets kept: a saved backup or shared report must not need the loader.
+  // A file in a shape the plain reader cannot follow is converted once, and the
+  // converted text is what gets kept: a saved backup or shared report must not
+  // need the loader. A feed take is read as it is, so its own text is kept.
   const seen: any = {};
   const c = parse(rec.text, rec.name, seen),
     n = c.time_s.length;

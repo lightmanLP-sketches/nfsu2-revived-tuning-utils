@@ -148,6 +148,47 @@
 
   const REQUIRED = ['time_s', 'speed_mps', 'pos_x', 'pos_y'];
 
+  /**
+   * A file's header names read into canonical terms: which cell of a row holds
+   * which canonical column, and what to multiply it by.
+   *
+   * This is the one place the two shapes are reconciled, so the reader in
+   * parse.ts (which converts the cells it needs, straight from the file) and
+   * toColumns (which writes a converted file for export) cannot disagree about
+   * a column, a scale or which of two spellings wins.
+   */
+  function resolveColumns(head) {
+    const index = {};
+    head.forEach((name, at) => {
+      index[name.trim()] = at;
+    });
+
+    const source = {};
+    for (const name of Object.keys(SOURCE)) {
+      if (index[name] === undefined) continue;
+      const target = SOURCE[name][0];
+      if (source[target] === undefined) source[target] = name;
+    }
+    for (const target of Object.keys(PREFER)) {
+      for (const name of PREFER[target]) {
+        if (index[name] !== undefined) {
+          source[target] = name;
+          break;
+        }
+      }
+    }
+
+    // ORDER first so a converted file reads like a site export, then the rest
+    const names = ORDER.filter((target) => source[target] !== undefined);
+    for (const target of Object.keys(source)) if (!names.includes(target)) names.push(target);
+    const columns = names.map((target) => ({
+      name: target,
+      index: index[source[target]],
+      scale: SOURCE[source[target]][1],
+    }));
+    return { index, source, columns };
+  }
+
   // Quote-aware split, so a name with a comma survives.
   function splitRow(line) {
     const out = [];
@@ -197,30 +238,14 @@
     if (lines.length < 2) return '';
 
     const head = splitRow(lines[0]).map((name) => name.trim());
-    const index = {};
-    head.forEach((name, at) => { index[name] = at; });
-
-    const source = {};
-    for (const name of Object.keys(SOURCE)) {
-      if (index[name] === undefined) continue;
-      const target = SOURCE[name][0];
-      if (!source[target]) source[target] = name;
-    }
-    for (const target of Object.keys(PREFER)) {
-      for (const name of PREFER[target]) {
-        if (index[name] !== undefined) {
-          source[target] = name;
-          break;
-        }
-      }
-    }
+    const { index, source, columns: mapped } = resolveColumns(head);
 
     if (REQUIRED.some((target) => !source[target])) return '';
 
     const rows = lines.slice(1).map(splitRow);
     const values = {};
-    for (const target of Object.keys(source)) {
-      values[target] = readColumn(rows, index, source[target], SOURCE[source[target]][1]);
+    for (const column of mapped) {
+      values[column.name] = readColumn(rows, index, source[column.name], column.scale);
     }
 
     // The two columns a file may omit: both are rebuildable from what it has.
@@ -245,7 +270,7 @@
       });
     }
 
-    const columns = ORDER.filter((target) => values[target]);
+    const columns = mapped.map((column) => column.name).filter((target) => values[target]);
     for (const target of Object.keys(values)) {
       if (!columns.includes(target)) columns.push(target);
     }
@@ -258,4 +283,4 @@
   }
 
 const toBlackbox = toColumns;
-export { toColumns, toBlackbox, SOURCE };
+export { toColumns, toBlackbox, resolveColumns, SOURCE, REQUIRED as REQUIRED_COLUMNS };
