@@ -1,6 +1,6 @@
-// One build stage for every host: extension folders, the two legacy userscript
-// stubs, the published userscripts, the in-app widget zips, the standalone
-// analyzer page and the Pages landing page. esbuild does all bundling and
+// One build stage for every host: extension folders and their release zips, the
+// two legacy userscript stubs, the published userscripts, the in-app widget zips,
+// the standalone analyzer page and the Pages landing page. esbuild does all bundling and
 // minification; this file only wires targets to outputs.
 //
 // `build/` is a CI artifact, not a source tree. The only files committed from it
@@ -282,7 +282,11 @@ function landingPage(entries) {
     row(`./${e.dir}/widget/${e.id}.zip`, `${e.name} widget`, 'In-app widget bundle for nfsu2.xyz.')
   );
   const extensions = entries.map((e) =>
-    row(`${REPO_URL}/tree/master/src/${e.dir}`, `${e.name} extension`, 'Manifest V3 source; load it unpacked.')
+    row(
+      `${RELEASE_BASE}/${e.extension}`,
+      `${e.name} extension`,
+      'Manifest V3 zip; unzip it and load the folder unpacked.'
+    )
   );
   const table = (rows) => `<table>\n      ${rows.join('\n      ')}\n</table>`;
 
@@ -334,6 +338,41 @@ function sameFile(a, b) {
   }
 }
 
+// Release asset name for the packed extension folder. A download has to unzip
+// into the folder Chrome loads unpacked, so the archive keeps the files at its
+// root and the name only says which tool it belongs to.
+function extensionAsset(tool) {
+  return tool.userScript.replace(/\.user\.js$/, '') + '-extension.zip';
+}
+
+// Sorted, deflated entries with a fixed timestamp, so a rebuild is
+// byte-identical.
+function zipDirectory(dir, target) {
+  const entries = {};
+  const walk = (current) => {
+    const items = fs
+      .readdirSync(current, { withFileTypes: true })
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const item of items) {
+      const full = path.join(current, item.name);
+      if (item.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      const name = path.relative(dir, full).split(path.sep).join('/');
+      const data = fs.readFileSync(full);
+      entries[name] = [
+        new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
+        { level: 9, mtime: ZIP_DATE },
+      ];
+    }
+  };
+  walk(dir);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, zipSync(entries));
+  return target;
+}
+
 // --- host builds -----------------------------------------------------------
 
 async function buildExtension(tool, manifest, appBundle) {
@@ -354,6 +393,11 @@ async function buildExtension(tool, manifest, appBundle) {
     writeText(path.join(dir, 'analyzer.js'), appBundle);
     writeText(path.join(dir, 'analyzer.html'), analyzerPage(appBundle, { inline: false }));
   }
+
+  // The same folder is published as a release asset: CI never commits it, so
+  // this zip is how someone installs the extension without a local build.
+  const target = zipDirectory(dir, path.join(NEXT, 'extensions', extensionAsset(tool)));
+  return { dir, target };
 }
 
 // Published scripts are staged flat so that a plain
@@ -453,7 +497,7 @@ async function run() {
   const entries = [];
   for (const tool of TOOLS) {
     const manifest = JSON.parse(readText(src(tool.dir, 'manifest.json')));
-    await buildExtension(tool, manifest, appBundle);
+    const extension = await buildExtension(tool, manifest, appBundle);
     const scripts = await buildUserScript(tool, manifest, appBundle);
     const widget = await buildWidget(tool, manifest, appBundle);
     entries.push({
@@ -461,12 +505,13 @@ async function run() {
       name: manifest.name,
       description: manifest.description,
       userScript: tool.userScript,
+      extension: extensionAsset(tool),
       id: widget.manifest.id,
     });
     console.log(
       `build: ${rel(scripts.legacy)} (stub ${tool.legacyVersion}), ` +
         `${rel(scripts.current)} (${manifest.version}), ` +
-        `${tool.dir}/extension/, ${rel(widget.target)} ` +
+        `${rel(extension.target)}, ${rel(widget.target)} ` +
         `(${(widget.total / 1024).toFixed(1)} kB)`
     );
   }
