@@ -54,7 +54,9 @@ memoised caches, fixing stale-state quirks) were left for later.
 
 | File | Lines | Responsibility |
 |---|---|---|
-| `src/analyzer/app.ts` | 1428 | `createAnalyzer(scope)`: closure state, the factory wiring blocks and the replay clock. `events` and `start` are gone too. Was 6598 (prettified) / ~3300 (hand-compacted). |
+| `src/analyzer/app/index.ts` | 1225 | `createAnalyzer(scope)`: closure state and the factory wiring blocks, in dependency order, ending in `return load`. Was 5026 when the split began, 6598 prettified. |
+| `src/analyzer/app/library.ts` | 263 | `createLibrary(deps)` → the routes/stats/groups adapters, `rebuild`, `groupRoutes`, the corner cache, `STATS` and `aggregate`. `ALL`/`ROUTES`/`SEGS`/`VALID`/`REF`/`LEN`/`isCircuit`/`routeId`/`carSel`/`refKey`/`library`/`cornerCache` stay in `index.ts` behind accessors (`cornerCache` because `createReferenceLap` and `createToolbar` reset it from outside). |
+| `src/analyzer/app/replay.ts` | 191 | `createReplay(deps)` → the playback loop, `tick`, the HUD frame, the scrubber and the replay tab's view (assigns `V.replay`); owns `playing`/`last`. `clock`/`follow`/`leader`/`rate` stay in `index.ts` for the video exporter, the scrubber and the keyboard. |
 | `src/analyzer/format.ts` | 38 | `esc`, `num`, `fmtT`, `km`, `mean`, `med`, `pctl`, `spd`, `unit` (pure; units passed in). |
 | `src/analyzer/parse.ts` | 87 | `NEED`, `compatText`, `readColumns`, `parse`, `makeRun`, `record`. |
 | `src/analyzer/storage.ts` | 38 | `createStorage({off,onError})` → IndexedDB `runs` store, `saveRun`. |
@@ -196,8 +198,10 @@ Tooling note: `prettier` and `typescript` are installed with `--no-save`. A late
 
 ## 4. What is left
 
-`app.ts` is 1428 lines and holds the closure state (settings, `S`, `SEGS`, `sort`, the
-replay clock), the factory wiring blocks and `return load`. Nothing else.
+The app lives in `src/analyzer/app/`: `index.ts` (1225) is closure state plus the factory
+wiring blocks in dependency order, `library.ts` (263) the routes/laps/statistics adapters,
+`replay.ts` (191) the playback loop. Importers have to name `app/index` explicitly, because
+`./app` resolves to `app.css` before the directory.
 
 Done, in order:
 
