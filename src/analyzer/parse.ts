@@ -67,10 +67,16 @@ export function makeRun(rec: any): any {
     const s = Math.hypot(c['pos_x'][i] - c['pos_x'][i - 1], c['pos_y'][i] - c['pos_y'][i - 1]);
     r.d[i] = r.d[i - 1] + (s < 25 ? s : 0);
   }
-  r.i0 = Math.max(
-    0,
-    c.speed_mps.findIndex((v) => v > 0.5),
-  );
+  // FIX 1 (parse): a recorder that starts mid-launch has no standstill prefix.
+  // The old findIndex() then returns 0 and the run looks like a standing start,
+  // so a clipped lap is scored as the fastest lap of the route.
+  const sp = c.speed_mps;
+  let at = 0;
+  while (at < n && !(sp[at] > 0.5)) at++;
+  r.i0 = Math.min(at, n - 1);
+  r.restSamples = r.i0; // samples spent at a standstill before the run
+  r.partialStart = r.i0 === 0 && sp[0] > 1.5; // already rolling on the first sample
+  r.standing = !r.partialStart && r.restSamples >= 5;
   return r;
 }
 

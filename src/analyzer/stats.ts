@@ -45,11 +45,40 @@ export function events(s) {
 export const isHard = (s, e, hard) =>
   e.label === 'Impact' && s.c['events_impact_dv'] && s.c['events_impact_dv'][e.i] > hard;
 
+/**
+ * FIX 5 (stats): yaw is exported by every logger, ang_vel_z is not. Rebuild the
+ * yaw rate from yaw so corner detection and lateral g survive an export that
+ * drops angVel. yaw wraps at +-PI, so the difference must be unwrapped first:
+ * on wrapped yaw the raw derivative correlates with ang_vel_z at -0.06, on
+ * unwrapped yaw at 0.93.
+ */
+const YAW_G = 0.82; // ang_vel_z / d(yaw)/dt, measured on this game build
+
+export function yawRateOf(seg) {
+  const y = seg.c.yaw;
+  if (!y) return null;
+  // The derivative needs no rescaling to find corners: unscaled it reproduces
+  // every measured corner within 2 m. The 0.82 gain only matches the physical
+  // magnitude (lateral g), and it is a property of the game build, so it should
+  // be fitted once from any recording that carries both channels.
+  const out = new Array(seg.n).fill(0);
+  let prev = y[0];
+  for (let i = 1; i < seg.n; i++) {
+    let v = y[i];
+    const d = v - prev;
+    if (d > Math.PI) v -= 2 * Math.PI;
+    else if (d < -Math.PI) v += 2 * Math.PI;
+    out[i] = (v - prev) / Math.max(1e-4, seg.t[i] - seg.t[i - 1]);
+    prev = v;
+  }
+  return out;
+}
+
 /** The stat block for one lap. Memoised on the segment, as before. */
 export function stats(s, settings) {
   if (s.st) return s.st;
   const c = s.c,
-    w = c['ang_vel_z'];
+    w = c['ang_vel_z'] || yawRateOf(s);
   let lock = 0,
     nos = 0,
     nosUsed = 0,
@@ -108,7 +137,8 @@ export function stats(s, settings) {
       }
       if (s.kmh[i] > 60 && Math.abs(v) > 0.5) turn.push(i);
     }
-    if (w) g.push(Math.abs(c.speed_mps[i] * w[i]) / 9.81);
+    // FIX 5b: calibrate the derived rate when it comes from yaw
+    if (w) g.push(Math.abs(c.speed_mps[i] * w[i] * (c['ang_vel_z'] ? 1 : YAW_G)) / 9.81);
     if (c.gear && c.rpm && c.gear[i] === c.gear[i - 1] + 1 && c.gear[i - 1] > 0) {
       let top = 0;
       for (let j = Math.max(0, i - 8); j < i; j++) top = Math.max(top, c.rpm[j]);
@@ -120,6 +150,9 @@ export function stats(s, settings) {
     hard = events(s).filter((e) => isHard(s, e, settings.hard)).length;
   const us =
     s.slipF && turn.length > 30 ? med(turn.map((i) => s.slipF[i])) / (med(turn.map((i) => s.slipR[i])) || 1) : null;
+  // FIX 6 (stats): a channel that is not in the file was reported as a measured
+  // zero, which reads as "no wheelspin, no lockup, no impacts". Absent is null.
+  const has = (k) => !!c[k];
   return (s.st = {
     time: s.time,
     top: Math.max(...s.kmh),
@@ -127,9 +160,9 @@ export function stats(s, settings) {
     thr: pc(thr),
     brk: pc(brk),
     coast,
-    spin,
-    lock,
-    nos,
+    spin: has('wheel_slip_long_0') ? spin : null,
+    lock: has('wheel_slip_long_0') ? lock : null,
+    nos: has('nitrous_on') ? nos : null,
     nosUsed,
     hand,
     limit,
@@ -138,10 +171,10 @@ export function stats(s, settings) {
     apps,
     taps: taps / dist,
     flips: flips / dist,
-    hits: hard,
-    impacts: events(s).filter((e) => e.label === 'Impact').length,
-    rough: pc(rough),
-    air,
+    hits: has('events_impacts') ? hard : null,
+    impacts: has('events_impacts') ? events(s).filter((e) => e.label === 'Impact').length : null,
+    rough: has('wheel_surface_0') ? pc(rough) : null,
+    air: has('airborne') ? air : null,
     g: g.length ? pctl(g, 0.95) : null,
     rpm: c.rpm ? Math.max(...c.rpm) : null,
     us,
@@ -171,7 +204,10 @@ export function sections(len, step) {
 
 /** Corners on the reference lap: steering changes that hold for more than 35 m. */
 export function corners(A, len) {
-  const w = A.c['ang_vel_z'],
+  // FIX 7 (stats): derive the rate when ang_vel_z is missing instead of
+  // returning no corners at all, and say that the corners are derived.
+  const derived = !A.c['ang_vel_z'];
+  const w = A.c['ang_vel_z'] || yawRateOf(A),
     raw = [];
   if (!w) return [];
   let start = null,
@@ -197,16 +233,64 @@ export function corners(A, len) {
   const m = [];
   for (const [a, b, dir] of raw) {
     const p = m[m.length - 1];
-    if (p && a - p.b < 90 && b - p.a < 450) {
+    const same = p && dir > 0 === p.votes[0] > p.votes[1];
+    // FIX 8 (stats): the merge existed to rejoin one corner whose smoothed rate
+    // dips below the threshold, but a 90 m gap / 450 m span also swallowed four
+    // separate corners (98-438 m) and chained unrelated ones. Rejoin only the
+    // same sign across a short gap.
+    if (p && same && a - p.b < 25 && b - p.a < 250) {
       p.b = b;
-      if (p.dir !== (dir > 0 ? 'left' : 'right')) p.dir = 'S-bend';
-    } else m.push({ a, b, dir: dir > 0 ? 'left' : 'right' });
+      p.votes[dir > 0 ? 0 : 1] += b - a;
+    } else m.push({ a, b, votes: dir > 0 ? [b - a, 0] : [0, b - a] });
   }
+  // FIX 8 (stats): the old merge kept the last raw sign and flipped the label to
+  // 'S-bend' on the first disagreement. A 150 m window with 59 left samples and
+  // 42 right ones was being called 'right'.
+  const dirOf = (q) =>
+    q.votes[0] === q.votes[1] ? 'S-bend' : q.votes[0] > q.votes[1] ? 'left' : 'right';
   const list = [];
+  // FIX 11 (stats): a real corner holds its sign; a noisier signal (yaw rate
+  // from quantised yaw) drops in and out. Requiring the rate to stay above
+  // threshold for 85% of the raw window removed the one false corner a derived
+  // rate produced while every measured corner sat at 97-100%. The test runs on
+  // the raw extent, before the +-90 m display padding is added.
+  const hold = (c) => {
+    let on = 0,
+      n = 0;
+    for (let i = 0; i < A.n; i++) {
+      if (A.d[i] < c.a || A.d[i] > c.b) continue;
+      n++;
+      if (Math.abs(w[i]) > 0.3) on++;
+    }
+    return n ? on / n >= 0.85 : false;
+  };
+  const dv = A.c['events_impact_dv'],
+    cnt = A.c['events_impacts'];
+  // FIX 9b (stats): impactDv is latched - it holds the last hit's value on every
+  // later sample - so "dv > 5" matches hundreds of frames. A hit is a counter
+  // increment, the rule events() already uses. The test also has to run on the
+  // raw extent plus a small margin: the wall hit sat 1.4 m past the raw end of
+  // the last corner window.
+  // A wall hit ends a corner as often as it fakes one, so the hit only
+  // disqualifies the window when it is what started the yaw: within the first
+  // 10 m. A corner the driver crashes out of at its exit is still a corner -
+  // 1230-1267 m was held at full lock with the yaw rate at -1 rad/s for 36 m,
+  // and the car only met the wall at 1267 m.
+  const crash = (c) => {
+    if (!cnt && !dv) return false;
+    const lo = Math.max(0, c.a - 10),
+      hi = c.a + 10;
+    for (let i = 1; i < A.n; i++) {
+      const hit = cnt ? cnt[i] > cnt[i - 1] : dv[i] > 5 && dv[i] !== dv[i - 1];
+      if (hit && (!dv || dv[i] > 5) && A.d[i] >= lo && A.d[i] <= hi) return true;
+    }
+    return false;
+  };
   for (const c of m) {
     if (c.a >= len) break;
+    if (!hold(c) || crash(c)) continue;
     const prev = list.length ? list[list.length - 1].b : 0;
-    list.push({ a: Math.max(prev, c.a - 90), b: Math.min(len, c.b + 40), dir: c.dir, n: list.length });
+    list.push({ a: Math.max(prev, c.a - 90), b: Math.min(len, c.b + 40), dir: dirOf(c), n: list.length, derived });
   }
   const res = list.filter((c) => c.b - c.a > 30);
   res.forEach((c, i) => (c.n = i));
@@ -273,6 +357,10 @@ export const newest = (list) =>
 
 export function theoretical(list, secs, len) {
   if (!list.length) return null;
+  // FIX 10 (stats): with a single recording the "best possible" sum is that very
+  // lap, so it silently restates the lap time (and any window difference in it).
+  // Two copies of the same file are not two laps either.
+  if (new Set(list.map((s) => Math.round(s.time * 1000))).size < 2) return null;
   let sum = 0;
   for (const [a, b] of secs) {
     const t = list

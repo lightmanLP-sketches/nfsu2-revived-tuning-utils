@@ -121,7 +121,8 @@ export function lapSegs(run, line, crop) {
         t0: a.t,
         time: b.t - a.t,
         complete,
-        standing: k === 0 && near && run.c.speed_mps[start] < 3,
+        // FIX 2 (routes): never claim a standing start for a clipped recording.
+        standing: k === 0 && !run.partialStart && near && run.c.speed_mps[start] < 3,
       }),
     );
   }
@@ -175,7 +176,10 @@ export function sprintSeg(run, finish, crop) {
       f = (finish - (run.d[p] - d0)) / (run.d[i] - run.d[p] || 1);
     time = run.c.time_s[p] + Math.max(0, Math.min(1, f)) * (run.c.time_s[i] - run.c.time_s[p]) - run.c.time_s[a];
   }
-  return makeSeg(run, 1, a, Math.max(b, a + 1), { time, complete: reach, standing: true });
+  // FIX 3 (routes): the sprint segment was hardcoded standing:true.
+  const seg = makeSeg(run, 1, a, Math.max(b, a + 1), { time, complete: reach, standing: !run.partialStart });
+  seg.partialStart = run.partialStart;
+  return seg;
 }
 
 /** Value of channel v of segment s at route distance x. */
@@ -271,7 +275,11 @@ export function routeSegs(g, crop) {
  * distance scale, and report the route length used for chart axes.
  */
 export function chooseRef(g, segs, refKey, crop) {
-  const ok = segs.filter((s) => s.complete && !s.excluded).sort((a, b) => a.time - b.time);
+  // FIX 4 (routes): a run whose start was clipped is systematically faster than
+  // the same lap recorded whole, so it must not become the reference by default.
+  const eligible = segs.filter((s) => s.complete && !s.excluded);
+  const whole = eligible.filter((s) => !s.run.partialStart);
+  const ok = (whole.length ? whole : eligible).sort((a, b) => a.time - b.time);
   const A = segs.find((s) => s.key === refKey) || ok[0] || [...segs].sort((a, b) => b.d[b.n - 1] - a.d[a.n - 1])[0];
   align(segs, A);
   const len = g.circuit ? A.d[A.n - 1] : crop ? g.finish : A.d[A.n - 1];
