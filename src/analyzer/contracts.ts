@@ -26,8 +26,8 @@ export interface Scope {
   document: any;
   /** one element by id inside the host root */
   $: (id: string) => any;
-  /** a DOM node from an HTML string */
-  h: (html: string) => any;
+  /** an h2 heading, with an optional standfirst under it */
+  h: (title: string, said?: string) => any;
   /** append HTML to the screen */
   add: (html: string) => any;
   /** an h2 with an optional standfirst */
@@ -51,7 +51,7 @@ export interface Fmt {
 
 /** The current theme and the way the exporter swaps it for the PDF one. */
 export interface Themeish {
-  theme: () => any;
+  theme: (name?: any) => any;
   look: () => any;
   setLook: (v: any) => void;
   accent: () => string;

@@ -1,8 +1,10 @@
 // The pinned toolbar: the dock above the scrolling view (reference picker, lap
 // chips, versus and group pickers, corner exports, jump list), the zoom readout,
 // the height measurement that keeps the view clear of it, and the smooth jump to
-// a section. Nothing here touches app state directly — every binding that app.ts
-// reassigns rather than mutates comes in as a getter.
+// a section. Nothing here touches app state directly: the selection and the view
+// state travel in as the `sel` and `viewState` structs, while the host root (`view`)
+// and the helpers stay plain deps.
+import type { Sel, View } from '../contracts';
 export function createToolbar(deps: {
   document: any;
   $: (id: string) => any;
@@ -17,54 +19,29 @@ export function createToolbar(deps: {
   groupPair: () => any[];
   refSelect: () => string;
   PICKS: string[];
-  getS: () => any;
-  getSEGS: () => any[];
-  getTab: () => string;
-  getVA: () => any;
-  getVB: () => any;
-  getZoom: () => any;
-  getLinked: () => any[];
-  getLapsOpen: () => boolean;
+  /** the loaded routes, laps and route length */
+  sel: Sel;
+  /** the tab, the zoom, the versus pair and the rest of the screen state */
+  viewState: View;
 }) {
-  const {
-    document,
-    $,
-    scroll,
-    view,
-    selected,
-    opts,
-    esc,
-    label,
-    fmtT,
-    km,
-    groupPair,
-    refSelect,
-    PICKS,
-    getS,
-    getSEGS,
-    getTab,
-    getVA,
-    getVB,
-    getZoom,
-    getLinked,
-    getLapsOpen,
-  } = deps;
+  const { sel, viewState } = deps;
+  const { document, $, scroll, view, selected, opts, esc, label, fmtT, km, groupPair, refSelect, PICKS } = deps;
 
   /* ================= pinned toolbar ================= */
   function renderDock() {
-    const sel = selected(),
-      shown = new Set(sel.map((s) => s.key));
+    const chosen = selected(),
+      shown = new Set(chosen.map((s) => s.key));
     let h = refSelect();
-    if (PICKS.includes(getTab()))
+    if (PICKS.includes(viewState.tab))
       h +=
         '<div class="lapsbox"><button data-act="laps" aria-expanded="' +
-        getLapsOpen() +
+        viewState.lapsOpen +
         '">Laps shown: ' +
-        sel.length +
+        chosen.length +
         ' ▾</button><div id="chips" class="pop"' +
-        (getLapsOpen() ? '' : ' hidden') +
+        (viewState.lapsOpen ? '' : ' hidden') +
         '><div class="row"><button data-pick="auto">Auto</button><button data-pick="best">Best 3</button><button data-pick="latest">Latest 3</button><button data-pick="all">All</button></div>' +
-        getSEGS()
+        sel.SEGS
           .map(
             (s) =>
               '<label class="chip"><input type="checkbox" data-chip="' +
@@ -81,14 +58,14 @@ export function createToolbar(deps: {
           )
           .join('') +
         '</div></div>';
-    if (getTab() === 'versus' && getSEGS().length > 1)
+    if (viewState.tab === 'versus' && sel.SEGS.length > 1)
       h +=
         '<select id="va" aria-label="First">' +
-        opts(getSEGS(), getVA()) +
+        opts(sel.SEGS, viewState.va) +
         '</select><button data-act="swap" title="Swap the two">⇄</button><select id="vb" aria-label="Second">' +
-        opts(getSEGS(), getVB()) +
+        opts(sel.SEGS, viewState.vb) +
         '</select>';
-    if (getTab() === 'groups') {
+    if (viewState.tab === 'groups') {
       const p = groupPair();
       if (p)
         h += ['ga', 'gb']
@@ -99,7 +76,7 @@ export function createToolbar(deps: {
               ' <select id="' +
               id +
               '">' +
-              getS()
+              sel.S
                 .groups.map(
                   (g) =>
                     '<option value="' +
@@ -115,7 +92,7 @@ export function createToolbar(deps: {
           )
           .join('');
     }
-    if (getTab() === 'corners')
+    if (viewState.tab === 'corners')
       h +=
         '<button data-act="pdf-corners">Corners PDF</button><button data-act="pngr-corners">PNG</button><button data-act="csv-corners">CSV</button>';
     const heads = [...view().querySelectorAll('h3,.card>b')];
@@ -131,9 +108,9 @@ export function createToolbar(deps: {
   function zoomUI() {
     const b = $('dockzoom');
     if (!b) return;
-    const on = getZoom() && getLinked().length;
+    const on = viewState.zoom && viewState.linked.length;
     b.hidden = !on;
-    if (on) b.textContent = '⤢ Zoom out (' + km(getZoom()[0]) + '–' + km(getZoom()[1]) + ' km)';
+    if (on) b.textContent = '⤢ Zoom out (' + km(viewState.zoom[0]) + '–' + km(viewState.zoom[1]) + ' km)';
   }
   /* where the pinned things sit, so nothing hides behind them */
   function measure() {

@@ -3,8 +3,9 @@
 // three back into one dispatch table, so every `data-act=` name in the HTML keeps
 // pointing at the same handler it always did.
 //
-// Each handler is the original body, character for character; the only changes
-// are the bindings app.ts still owns, which arrive as get/set accessors.
+// Each handler is the original body, character for character; the bindings that
+// app.ts still owns arrive as the `sel`, `viewState` and `clockState` structs.
+import type { Clock, Sel, View } from '../contracts';
 
 /* ---------- files: save, export, pack ---------- */
 type CreateFileActionsDeps = {
@@ -14,7 +15,6 @@ type CreateFileActionsDeps = {
   stampName: any;
   vid: any;
   makeVideo: any;
-  getRate: any;
   dropVideo: any;
   saveReplayPage: any;
   savePdf: any;
@@ -25,27 +25,14 @@ type CreateFileActionsDeps = {
   saveCompatCsv: any;
   saveBackup: any;
   saveReport: any;
+  /** the replay clock, read for the video speed */
+  clockState: Clock;
 };
 export function createFileActions(deps: CreateFileActionsDeps) {
-  const {
-    $,
-    busy,
-    saveFile,
-    stampName,
-    vid,
-    makeVideo,
-    getRate,
-    dropVideo,
-    saveReplayPage,
-    savePdf,
-    saveReportPng,
-    saveCornerPicture,
-    savePng,
-    saveCsv,
-    saveCompatCsv,
-    saveBackup,
-    saveReport,
-  } = deps;
+  const { clockState } = deps;
+  const { $, busy, saveFile, stampName, vid, makeVideo, dropVideo } = deps;
+  const { saveReplayPage, savePdf, saveReportPng, saveCornerPicture } = deps;
+  const { savePng, saveCsv, saveCompatCsv, saveBackup, saveReport } = deps;
   return {
     vclose: dropVideo,
     vsave: () => {
@@ -55,7 +42,7 @@ export function createFileActions(deps: CreateFileActionsDeps) {
     'pdf-corners': () => busy('Making the corner PDF…', () => savePdf('corners')),
     'pngr-corners': () => busy('Drawing the corner pictures…', () => saveReportPng('corners')),
     'png-corner': () => busy('Drawing the corner…', saveCornerPicture),
-    video: () => makeVideo(+($('vspeed2')?.value || getRate() || 1)),
+    video: () => makeVideo(+($('vspeed2')?.value || clockState.rate || 1)),
     'replay-html': saveReplayPage,
     'png-board': () => busy('Drawing the picture…', () => savePng('board')),
     'png-sections': () => busy('Drawing the picture…', () => savePng('sections')),
@@ -89,99 +76,62 @@ type CreateViewActionsDeps = {
   zoomUI: any;
   corners: any;
   handGroups: any;
-  getVA: any;
-  setVA: any;
-  getVB: any;
-  setVB: any;
-  setZoom: any;
-  getLinked: any;
-  getLapsOpen: any;
-  setLapsOpen: any;
-  setClip: any;
-  setPicked: any;
-  setFollow: any;
-  setClock: any;
-  getCornerSel: any;
-  setCornerSel: any;
-  getS: any;
-  setS: any;
+  /** the loaded routes, laps and route length */
+  sel: Sel;
+  /** the tab, the zoom, the versus pair and the rest of the screen state */
+  viewState: View;
+  /** the replay clock and camera */
+  clockState: Clock;
   DEF: any;
 };
 export function createViewActions(deps: CreateViewActionsDeps) {
-  const {
-    $,
-    render,
-    keep,
-    refresh,
-    playPause,
-    paint,
-    repaint,
-    zoomUI,
-    corners,
-    handGroups,
-    getVA,
-    setVA,
-    getVB,
-    setVB,
-    setZoom,
-    getLinked,
-    getLapsOpen,
-    setLapsOpen,
-    setClip,
-    setPicked,
-    setFollow,
-    setClock,
-    getCornerSel,
-    setCornerSel,
-    getS,
-    setS,
-    DEF,
-  } = deps;
+  const { sel, viewState, clockState } = deps;
+  const { $, render, keep, refresh, playPause, paint, repaint, zoomUI, corners, handGroups, DEF } = deps;
   return {
     swap: () => {
-      const a = getVA(),
-        b = getVB();
-      setVA(b);
-      setVB(a);
+      const a = viewState.va,
+        b = viewState.vb;
+      viewState.va = b;
+      viewState.vb = a;
       render();
     },
     unzoom: () => {
-      setZoom(null);
-      getLinked().forEach(paint);
+      viewState.zoom = null;
+      viewState.linked.forEach(paint);
       repaint();
       zoomUI();
     },
     laps: () => {
-      setLapsOpen(!getLapsOpen());
-      $('chips').hidden = !getLapsOpen();
+      viewState.lapsOpen = !viewState.lapsOpen;
+      $('chips').hidden = !viewState.lapsOpen;
     },
     fullrace: () => {
-      setClip(null);
-      setPicked(null);
-      setFollow(false);
-      setClock(0);
+      viewState.clip = null;
+      viewState.picked = null;
+      clockState.follow = false;
+      clockState.clock = 0;
       render();
     },
     play: playPause,
     gadd: () => {
       handGroups();
-      getS().groups.push({ id: 'g' + Date.now(), name: 'Group ' + (getS().groups.length + 1), keys: [] });
+      sel.S.groups.push({ id: 'g' + Date.now(), name: 'Group ' + (sel.S.groups.length + 1), keys: [] });
       keep();
       render();
     },
     cprev: () => {
-      setCornerSel((getCornerSel() + corners().length - 1) % corners().length);
+      viewState.cornerSel = (viewState.cornerSel + corners().length - 1) % corners().length;
       render();
     },
     cnext: () => {
-      setCornerSel((getCornerSel() + 1) % corners().length);
+      viewState.cornerSel = (viewState.cornerSel + 1) % corners().length;
       render();
     },
     defaults: () => {
-      const S = getS(),
+      const S = sel.S,
         groups = S.groups,
         groupsAuto = S.groupsAuto;
-      setS({ ...DEF, groups, groupsAuto });
+      sel.S = { ...DEF, groups, groupsAuto };
       keep();
       refresh(true);
       render();

@@ -2,10 +2,13 @@
 // keydown handlers, the per-control onclick/onchange assignments, drag and drop,
 // the resize timer, and teardown. app.ts owns the state they read, and the state
 // that belongs to this module (the drag timer, the resize timer, the torn flag)
-// stays here.
+// stays here. The route/lap selection, the view state and the replay clock come
+// in as the sel, view and clock structs; the screens surface is reached through
+// the screens object, so the `view` key stays free for the view struct.
 //
 // `x = v` became `setX(v)`, which returns the value just like an assignment, so
 // the arrow bodies that used to return it still do.
+import type { Clock, Sel, View } from '../contracts';
 type CreateListenersDeps = {
   $: any;
   ACT: any;
@@ -50,43 +53,18 @@ type CreateListenersDeps = {
   stop: any;
   store: any;
   toast: any;
-  view: any;
   visibleTabs: any;
   watch: any;
-  getALL: any;
   getREPORT: any;
-  getS: any;
-  getSEGS: any;
-  getVALID: any;
-  getClock: any;
-  getIsCircuit: any;
-  getJobStop: any;
-  getLapsOpen: any;
-  getLibrary: any;
-  getRouteId: any;
-  getSort: any;
-  getTab: any;
-  setALL: any;
-  setCarSel: any;
-  setClip: any;
-  setClock: any;
-  setCornerSel: any;
-  setExtra: any;
-  setFollow: any;
-  setJobStop: any;
-  setLapsOpen: any;
-  setLeader: any;
-  setPicked: any;
-  setRate: any;
-  setRouteId: any;
-  setSort: any;
-  setSuspKey: any;
-  setTab: any;
-  setVa: any;
-  setVb: any;
+  view: View;
+  sel: Sel;
+  clock: Clock;
 };
 export function createListeners(deps: CreateListenersDeps) {
   const {
+    clock: clockState,
+    sel,
+    view: viewState,
     $,
     ACT,
     PKEYS,
@@ -130,49 +108,16 @@ export function createListeners(deps: CreateListenersDeps) {
     stop,
     store,
     toast,
-    view,
     visibleTabs,
     watch,
   } = deps;
 
-  // app.ts still owns these bindings, so they arrive as accessors.
-  const {
-    getALL,
-    getREPORT,
-    getS,
-    getSEGS,
-    getVALID,
-    getClock,
-    getIsCircuit,
-    getJobStop,
-    getLapsOpen,
-    getLibrary,
-    getRouteId,
-    getSort,
-    getTab,
-    setALL,
-    setCarSel,
-    setClip,
-    setClock,
-    setCornerSel,
-    setExtra,
-    setFollow,
-    setJobStop,
-    setLapsOpen,
-    setLeader,
-    setPicked,
-    setRate,
-    setRouteId,
-    setSort,
-    setSuspKey,
-    setTab,
-    setVa,
-    setVb,
-  } = deps;
+  // REPORT stays a binding of app.ts, so it arrives as an accessor.
+  const { getREPORT } = deps;
 
   document.addEventListener('click', async (e) => {
-    if (getLapsOpen() && !e.target.closest('.lapsbox') && e.target.isConnected) {
-      setLapsOpen(false);
+    if (viewState.lapsOpen && !e.target.closest('.lapsbox') && e.target.isConnected) {
+      viewState.lapsOpen = false;
       const c = $('chips');
       if (c) c.hidden = true;
     }
@@ -187,22 +132,22 @@ export function createListeners(deps: CreateListenersDeps) {
     if (d.tab) return showTab(d.tab);
     if (d.act) return ACT[d.act]?.();
     if (d.sort) {
-      setSort({
+      viewState.sort = {
         k: d.sort,
-        dir: getSort().k === d.sort ? -getSort().dir : d.sort === 'top' || d.sort === 'avg' || d.sort === 'thr' ? -1 : 1,
-      });
+        dir: viewState.sort.k === d.sort ? -viewState.sort.dir : d.sort === 'top' || d.sort === 'avg' || d.sort === 'thr' ? -1 : 1,
+      };
       return render();
     }
     if (d.lib != null) {
-      const x = getLibrary()[+d.lib];
-      setRouteId(x.g.id);
-      setCarSel(x.car);
+      const x = sel.library[+d.lib];
+      sel.routeId = x.g.id;
+      sel.carSel = x.car;
       refresh(true);
       return showTab('overview');
     }
     if (d.corner != null) {
-      setCornerSel(+d.corner);
-      if (getTab() !== 'corners') showTab('corners');
+      viewState.cornerSel = +d.corner;
+      if (viewState.tab !== 'corners') showTab('corners');
       else render();
       if (innerWidth < 1000) jumpTo($('closeup'));
       return;
@@ -225,42 +170,43 @@ export function createListeners(deps: CreateListenersDeps) {
     }
     if (d.gclear) {
       handGroups();
-      getS().groups.find((g) => g.id === d.gclear).keys = [];
+      sel.S.groups.find((g) => g.id === d.gclear).keys = [];
       keep();
       return render();
     }
     if (d.gdel) {
       handGroups();
-      getS().groups = getS().groups.filter((g) => g.id !== d.gdel);
+      sel.S.groups = sel.S.groups.filter((g) => g.id !== d.gdel);
       keep();
       return render();
     }
     if (d.preset) return applyPreset(d.preset);
     if (d.pick) {
       const by = (a) =>
-        [...getVALID()]
+        [...sel.VALID]
           .sort(a)
           .slice(0, 3)
           .map((s) => s.key);
-      setClip(null);
-      setPicked(d.pick === 'auto'
+      viewState.clip = null;
+      viewState.picked =
+        d.pick === 'auto'
           ? null
           : new Set(
               d.pick === 'all'
-                ? getSEGS().map((s) => s.key)
+                ? sel.SEGS.map((s) => s.key)
                 : d.pick === 'best'
                   ? by((a, b) => a.time - b.time)
                   : by((a, b) =>
                       b.run.id + String(b.lap).padStart(3, '0') > a.run.id + String(a.lap).padStart(3, '0') ? 1 : -1,
                     ),
-            ));
+            );
       return render();
     }
     if (d.del) return armed(t, 'Click again to delete', () => removeRecording(d.del));
     if (d.copy) {
       const src = run(d.copy);
       let n = 0;
-      for (const r of new Set<any>(getSEGS().map((s) => s.run)))
+      for (const r of new Set<any>(sel.SEGS.map((s) => s.run)))
         if (r !== src && !SETUP.some((k) => r.setup[k])) {
           r.setup = { ...src.setup };
           await saveRun(r);
@@ -283,34 +229,34 @@ export function createListeners(deps: CreateListenersDeps) {
     if (t.id === 'preset') return applyPreset(v);
     if (t.id === 'refsel') return setRef(v);
     if (t.id === 'jump') {
-      const el = view().querySelectorAll('h3,.card>b')[+v];
+      const el = screens.view().querySelectorAll('h3,.card>b')[+v];
       t.value = '';
       return jumpTo(el);
     }
     if (t.id === 'route') {
-      setRouteId(v);
-      setCarSel('all');
+      sel.routeId = v;
+      sel.carSel = 'all';
       refresh(true);
       return render();
     }
     if (t.id === 'car') {
-      setCarSel(v);
+      sel.carSel = v;
       refresh(true);
       return render();
     }
     if (t.id === 'circuit') {
-      getS().circuit = v;
+      sel.S.circuit = v;
       custom();
       refresh(true);
       msg(
-        v === 'on' && !getIsCircuit()
+        v === 'on' && !sel.isCircuit
           ? 'No lap found on this route (the car never passed its start again), so it is shown as a point-to-point run.'
           : '',
       );
       return render();
     }
     if (t.id === 'crop') {
-      getS().crop = t.checked;
+      sel.S.crop = t.checked;
       custom();
       refresh(true);
       return render();
@@ -326,7 +272,7 @@ export function createListeners(deps: CreateListenersDeps) {
       return render();
     }
     if (d.incl) {
-      const s = getSEGS().find((q) => q.key === d.incl),
+      const s = sel.SEGS.find((q) => q.key === d.incl),
         r = s.run;
       r.excl = t.checked ? r.excl.filter((x) => x !== s.lap) : [...r.excl, s.lap];
       saveRun(r);
@@ -340,13 +286,13 @@ export function createListeners(deps: CreateListenersDeps) {
         t.checked = true;
         return;
       }
-      setPicked(set);
-      setClip(null);
+      viewState.picked = set;
+      viewState.clip = null;
       return render();
     }
     if (d.gkey) {
       handGroups();
-      const g = getS().groups.find((x) => x.id === d.gkey);
+      const g = sel.S.groups.find((x) => x.id === d.gkey);
       g.keys = t.checked ? [...g.keys, v] : g.keys.filter((k) => k !== v);
       keep();
       const box = t.closest('div').scrollTop;
@@ -357,7 +303,7 @@ export function createListeners(deps: CreateListenersDeps) {
     }
     if (d.gname) {
       handGroups();
-      getS().groups.find((x) => x.id === d.gname).name = v || 'Group';
+      sel.S.groups.find((x) => x.id === d.gname).name = v || 'Group';
       keep();
       return render();
     }
@@ -387,28 +333,28 @@ export function createListeners(deps: CreateListenersDeps) {
         val = +v;
         if (!isFinite(val) || v === '' || val < +t.min) return render();
       }
-      getS()[k] = val;
+      sel.S[k] = val;
       if (PKEYS.includes(k)) custom();
       else keep();
       refresh();
       return render();
     }
     const simple = {
-      va: () => (setVa(v)),
-      vb: () => (setVb(v)),
+      va: () => (viewState.va = v),
+      vb: () => (viewState.vb = v),
       ga: () => {
-        getS().ga = v;
+        sel.S.ga = v;
         keep();
       },
       gb: () => {
-        getS().gb = v;
+        sel.S.gb = v;
         keep();
       },
-      cornersel: () => (setCornerSel(+v)),
-      susp: () => (setSuspKey(v)),
-      extra: () => (setExtra(v)),
+      cornersel: () => (viewState.cornerSel = +v),
+      susp: () => (viewState.suspKey = v),
+      extra: () => (viewState.extra = v),
       pdfstyle: () => {
-        getS().pdf = v;
+        sel.S.pdf = v;
         keep();
       },
     };
@@ -416,13 +362,13 @@ export function createListeners(deps: CreateListenersDeps) {
       simple[t.id]();
       return render();
     }
-    if (t.id === 'rate') setRate(+v);
+    if (t.id === 'rate') clockState.rate = +v;
     if (t.id === 'follow') {
-      setFollow(t.checked);
+      clockState.follow = t.checked;
       replayFrame();
     }
     if (t.id === 'leader') {
-      setLeader(v);
+      clockState.leader = v;
       replayFrame();
     }
   });
@@ -431,7 +377,7 @@ export function createListeners(deps: CreateListenersDeps) {
     if (e.target.id === 'question') setDraft(e.target.value);
     if (e.target.id === 'scrub') {
       stop();
-      setClock(+e.target.value);
+      clockState.clock = +e.target.value;
       replayFrame();
     }
   });
@@ -442,19 +388,19 @@ export function createListeners(deps: CreateListenersDeps) {
   };
 
   $('clearall').onclick = () =>
-    armed($('clearall'), 'Click again: delete all ' + getALL().length, async () => {
-      const gone = getALL(),
-        groups = getS().groups,
+    armed($('clearall'), 'Click again: delete all ' + sel.ALL.length, async () => {
+      const gone = sel.ALL,
+        groups = sel.S.groups,
         talk = getAnswers(),
-        back = getRouteId();
-      setALL([]);
+        back = sel.routeId;
+      sel.ALL = [];
       setAnswers([]);
-      getS().groups = [];
+      sel.S.groups = [];
       keep();
       await store('readwrite', (s) => s.clear());
-      setRouteId(null);
-      setCarSel('all');
-      setTab('overview');
+      sel.routeId = null;
+      sel.carSel = 'all';
+      viewState.tab = 'overview';
       refresh(true);
       render();
       toast('Removed all ' + gone.length + ' recordings.', () => restoreRecordings(gone, groups, back, talk));
@@ -468,7 +414,7 @@ export function createListeners(deps: CreateListenersDeps) {
 
   $('toastx').onclick = () => toast('');
 
-  $('jobstop').onclick = () => getJobStop()?.();
+  $('jobstop').onclick = () => viewState.jobStop?.();
 
   $('topbtn').onclick = () => scroll.to({ top: 0, behavior: 'smooth' });
 
@@ -489,9 +435,9 @@ export function createListeners(deps: CreateListenersDeps) {
   };
 
   $('themebtn').onclick = () => {
-    getS().theme = getS().theme === 'dark' ? 'light' : 'dark';
+    sel.S.theme = sel.S.theme === 'dark' ? 'light' : 'dark';
     keep();
-    if (getSEGS().length) render();
+    if (sel.SEGS.length) render();
     else applyLook();
   };
 
@@ -545,30 +491,30 @@ export function createListeners(deps: CreateListenersDeps) {
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('help').open) return;
     if (e.key === '?') return $('help').showModal();
-    if (e.key === 'Escape' && getLapsOpen()) {
-      setLapsOpen(false);
+    if (e.key === 'Escape' && viewState.lapsOpen) {
+      viewState.lapsOpen = false;
       const c = $('chips');
       if (c) c.hidden = true;
       return;
     }
-    if (!getSEGS().length) return;
+    if (!sel.SEGS.length) return;
     const list = visibleTabs(),
-      i = list.findIndex((t) => t[0] === getTab());
+      i = list.findIndex((t) => t[0] === viewState.tab);
     if (e.key >= '1' && e.key <= '9' && list[e.key - 1]) showTab(list[e.key - 1][0]);
     else if (e.key === '[' || e.key === ']')
       showTab(list[(i + (e.key === ']' ? 1 : list.length - 1)) % list.length][0]);
     else if (e.key === 'z') {
       ACT.unzoom();
-    } else if (getTab() === 'corners' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && corners().length) {
+    } else if (viewState.tab === 'corners' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && corners().length) {
       e.preventDefault();
       ACT[e.key === 'ArrowLeft' ? 'cprev' : 'cnext']();
-    } else if (getTab() === 'replay' && e.key === ' ' && e.target.tagName !== 'BUTTON') {
+    } else if (viewState.tab === 'replay' && e.key === ' ' && e.target.tagName !== 'BUTTON') {
       e.preventDefault();
       playPause();
-    } else if (getTab() === 'replay' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    } else if (viewState.tab === 'replay' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       stop();
-      setClock(Math.max(0, Math.min(span(selected()), getClock() + (e.key === 'ArrowRight' ? 1 : -1))));
+      clockState.clock = Math.max(0, Math.min(span(selected()), clockState.clock + (e.key === 'ArrowRight' ? 1 : -1)));
       replayFrame();
     }
   });
@@ -616,8 +562,8 @@ export function createListeners(deps: CreateListenersDeps) {
     screens.clearTimer();
     clearTimeout(dragTimer);
     clearTimeout(rt);
-    const stopping = getJobStop();
-    setJobStop(null);
+    const stopping = viewState.jobStop;
+    viewState.jobStop = null;
     if (stopping)
       try {
         stopping();

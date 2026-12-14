@@ -1,14 +1,14 @@
 // Taking files in: sorting them by their stamp, unpacking backups, parsing each
 // take into a run and then working out laps and routes for the whole library.
 // State that only this flow owns (the group awaited by the next load) lives here;
-// everything it touches in the app comes in through the deps below.
-export function createLoading(deps: {
+// everything it touches in the app comes in through the deps below, and the runs,
+// laps and current route it feeds arrive as the `sel` struct.
+import type { Sel } from '../contracts';
+
+type CreateLoadingDeps = {
   torn: () => boolean;
-  getALL: () => any[];
-  getSEGS: () => any[];
-  getS: () => any;
-  setRouteId: (v: any) => void;
-  setCarSel: (v: any) => void;
+  /** the loaded runs, the derived laps, the settings and the current route/car */
+  sel: Sel;
   makeRun: (rec: any) => any;
   saveRun: (r: any) => any;
   job: (t: string, o?: any) => void;
@@ -19,9 +19,10 @@ export function createLoading(deps: {
   render: () => void;
   msg: (t: string) => void;
   keep: () => void;
-}) {
-  const { torn, getALL, getSEGS, getS, setRouteId, setCarSel, makeRun, saveRun, job, painted, unzipText, fromBackup, refresh, render, msg, keep } =
-    deps;
+};
+
+export function createLoading(deps: CreateLoadingDeps) {
+  const { sel, torn, makeRun, saveRun, job, painted, unzipText, fromBackup, refresh, render, msg, keep } = deps;
   let pendingGroup = null;
   async function load(files) {
     const errors = [],
@@ -36,15 +37,15 @@ export function createLoading(deps: {
     // closed View must not keep parsing a take or drawing a screen behind the game.
     const take = async (rec) => {
       if (torn()) return false;
-      const dup = getALL().find((r) => r.text === rec.text);
+      const dup = sel.ALL.find((r) => r.text === rec.text);
       if (dup) {
         touched.push(dup);
         return false;
       }
       const r = makeRun(rec);
       if (torn()) return false;
-      while (getALL().some((q) => q.id === r.id)) r.id += 'b';
-      getALL().push(r);
+      while (sel.ALL.some((q) => q.id === r.id)) r.id += 'b';
+      sel.ALL.push(r);
       added.push(r);
       touched.push(r);
       await saveRun(r);
@@ -82,21 +83,21 @@ export function createLoading(deps: {
       }
     }
     if (torn()) return;
-    getALL().sort((a, b) => (a.id < b.id ? -1 : 1));
+    sel.ALL.sort((a, b) => (a.id < b.id ? -1 : 1));
     if (touched.length) {
       if (!group) {
-        setRouteId(null);
-        setCarSel('all');
-      } else setCarSel('all');
+        sel.routeId = null;
+        sel.carSel = 'all';
+      } else sel.carSel = 'all';
       refresh(true);
       if (group) {
         const ids = new Set(touched.map((r) => r.id));
-        if (!getSEGS().some((s) => ids.has(s.run.id))) {
-          setRouteId(null);
+        if (!sel.SEGS.some((s) => ids.has(s.run.id))) {
+          sel.routeId = null;
           refresh(true);
         }
-        const G = getS().groups.find((x) => x.id === group),
-          keys = getSEGS()
+        const G = sel.S.groups.find((x) => x.id === group),
+          keys = sel.SEGS
             .filter((s) => ids.has(s.run.id) && s.complete)
             .map((s) => s.key);
         if (G) {

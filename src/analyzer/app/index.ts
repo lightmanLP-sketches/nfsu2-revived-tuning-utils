@@ -36,7 +36,7 @@ import { createAskActions, createFileActions, createViewActions } from '../ui/ac
 import { createRuns } from '../ui/runs';
 import { createListeners } from '../ui/listeners';
 import { createStart } from '../ui/start';
-import type { Clock, Notice, Scope, Sel, View } from '../contracts';
+import type { Clock, Notice, Scope, Sel, Themeish, View } from '../contracts';
 import { createLibrary } from './library';
 import { createReplay } from './replay';
 
@@ -654,6 +654,10 @@ export function createAnalyzer(scope: any = {}) {
     WHEELS,
     V,
   } = screens;
+  /* the host surface the modules reach through */
+  const host: Scope = { document, $, h, add, h3, opts, scroll, addEventListener };
+  /* the current theme, and the swap the PDF exporter needs */
+  const themeish: Themeish = { theme: (name?: any) => theme(name), look: () => TH, setLook: (v) => (TH = v), accent: () => S.accent };
 
   /* ================= wiring: what the modules own ================= */
   /* The work moved out of this file: claude.ts for the Ask Claude flow, ui/ for the
@@ -664,24 +668,12 @@ export function createAnalyzer(scope: any = {}) {
   let jobStop = null,
     target = null,
     lapsOpen = false;
-  const { job, painted, busy } = createBusy({
-    $,
-    getJobStop: () => jobStop,
-    setJobStop: (v) => (jobStop = v),
-    msg,
-  });
-  const { split: splitImpl } = createColumns({ add, setTarget: (v) => (target = v) });
+  const { job, painted, busy } = createBusy({ $, view: viewState, msg });
+  const { split: splitImpl } = createColumns({ add, view: viewState });
   const { refState, setRef, refSelect } = createReferenceLap({
-    getS: () => S,
-    getRouteId: () => routeId,
-    getSEGS: () => SEGS,
-    getREF: () => REF,
-    getVALID: () => VALID,
+    sel,
+    viewState,
     keep,
-    setCornerCache: (v) => (cornerCache = v),
-    setZoom: (v) => (zoom = v),
-    setCursor: (v) => (cursor = v),
-    setClip: (v) => (clip = v),
     rebuild,
     render: (...a: any[]) => (render as any)(...a),
     toast,
@@ -704,14 +696,8 @@ export function createAnalyzer(scope: any = {}) {
     groupPair,
     refSelect,
     PICKS,
-    getS: () => S,
-    getSEGS: () => SEGS,
-    getTab: () => tab,
-    getVA: () => va,
-    getVB: () => vb,
-    getZoom: () => zoom,
-    getLinked: () => linked,
-    getLapsOpen: () => lapsOpen,
+    sel,
+    viewState,
   });
   const { nosBursts, nosTable } = createNitrous({
     circuit: () => isCircuit,
@@ -723,9 +709,6 @@ export function createAnalyzer(scope: any = {}) {
     spd,
   });
   const { PRESETS, PKEYS, snapshot, emptyGroups, custom, applyPreset, autoFill, handGroups } = createPresets({
-    getS: () => S,
-    getALL: () => ALL,
-    getVALID: () => VALID,
     DEF,
     SETUP,
     setupKey,
@@ -735,10 +718,9 @@ export function createAnalyzer(scope: any = {}) {
     showTab: (...a: any[]) => (showTab as any)(...a),
     toast,
     msg,
-    getCarSel: () => carSel,
-    setCarSel: (v) => (carSel = v),
-    setMapMode: (v) => (mapMode = v),
-    setFollow: (v) => (follow = v),
+    sel,
+    viewState,
+    clockState,
   });
   const { refresh, showTab, render } = createFrame({
     document,
@@ -746,35 +728,9 @@ export function createAnalyzer(scope: any = {}) {
     $,
     REPORT,
     V,
-    getS: () => S,
-    getTab: () => tab,
-    setTab: (v) => (tab = v),
-    setPicked: (v) => (picked = v),
-    setZoom: (v) => (zoom = v),
-    setCursor: (v) => (cursor = v),
-    setLinked: (v) => (linked = v),
-    setTarget: (v) => (target = v),
-    setMapLap: (v) => (mapLap = v),
-    setSEGS: (v) => (SEGS = v),
-    setVALID: (v) => (VALID = v),
-    setROUTES: (v) => (ROUTES = v),
-    setLibrary: (v) => (library = v),
-    setCornerCache: (v) => (cornerCache = v),
-    setClip: (v) => (clip = v),
-    setVA: (v) => (va = v),
-    setVB: (v) => (vb = v),
-    setCornerSel: (v) => (cornerSel = v),
-    setClock: (v) => (clock = v),
-    setRefKey: (v) => (refKey = v),
-    setLeader: (v) => (leader = v),
-    setSuspKey: (v) => (suspKey = v),
-    setLapsOpen: (v) => (lapsOpen = v),
-    setOnCursor: (v) => (onCursor = v),
-    getSEGS: () => SEGS,
-    getROUTES: () => ROUTES,
-    getALL: () => ALL,
-    getRouteId: () => routeId,
-    getCarSel: () => carSel,
+    sel,
+    viewState,
+    clock: clockState,
     circuit: () => isCircuit,
     torn: () => isTorn(),
     presets: () => PRESETS,
@@ -793,11 +749,7 @@ export function createAnalyzer(scope: any = {}) {
   });
   const { load, getPendingGroup, setPendingGroup } = createLoading({
     torn: () => isTorn(),
-    getALL: () => ALL,
-    getSEGS: () => SEGS,
-    getS: () => S,
-    setRouteId: (v) => (routeId = v),
-    setCarSel: (v) => (carSel = v),
+    sel,
     makeRun,
     saveRun,
     job,
@@ -857,14 +809,10 @@ export function createAnalyzer(scope: any = {}) {
     leader = null,
     rate = 1;
   const replay = createReplay({
-    $,
-    add,
-    h,
-    h3,
-    opts,
+    scope: host,
+    themeish,
     V,
     selected,
-    scroll,
     fit,
     text,
     projector,
@@ -876,17 +824,9 @@ export function createAnalyzer(scope: any = {}) {
     refState,
     moments: (...a: any[]) => (moments as any)(...a),
     isTorn: (...a: any[]) => (isTorn as any)(...a),
-    getTH: () => TH,
-    getClip: () => clip,
-    getLEN: () => LEN,
-    getREF: () => REF,
-    getSEGS: () => SEGS,
-    getVALID: () => VALID,
-    getClock: () => clock,
-    setClock: (v) => (clock = v),
-    getFollow: () => follow,
-    getLeader: () => leader,
-    getRate: () => rate,
+    view: viewState,
+    sel,
+    clock: clockState,
   });
   const { duration, indexAt, drawRace, drawHud, gearText, clipOff, span, gapText, replayFrame, stop, playPause } = replay;
   /* ================= saving files ================= */
@@ -1228,11 +1168,7 @@ export function createAnalyzer(scope: any = {}) {
   /* Run/record bookkeeping. The two delete/undo handlers and the arm helper live
      in ui/runs.ts; the state they rewrite stays here behind accessors. */
   const { armed, run, removeRecording, restoreRecordings } = createRuns({
-    getALL: () => ALL,
-    setALL: (v) => (ALL = v),
-    getS: () => S,
-    getRouteId: () => routeId,
-    setRouteId: (v) => (routeId = v),
+    sel,
     curRoute,
     store,
     keep,
@@ -1252,7 +1188,7 @@ export function createAnalyzer(scope: any = {}) {
     stampName,
     vid,
     makeVideo,
-    getRate: () => rate,
+    clockState,
     dropVideo,
     saveReplayPage,
     savePdf,
@@ -1275,23 +1211,10 @@ export function createAnalyzer(scope: any = {}) {
     zoomUI,
     corners,
     handGroups,
-    getVA: () => va,
-    setVA: (v) => (va = v),
-    getVB: () => vb,
-    setVB: (v) => (vb = v),
-    setZoom: (v) => (zoom = v),
-    getLinked: () => linked,
-    getLapsOpen: () => lapsOpen,
-    setLapsOpen: (v) => (lapsOpen = v),
-    setClip: (v) => (clip = v),
-    setPicked: (v) => (picked = v),
-    setFollow: (v) => (follow = v),
-    setClock: (v) => (clock = v),
-    getCornerSel: () => cornerSel,
-    setCornerSel: (v) => (cornerSel = v),
-    getS: () => S,
-    setS: (v) => (S = v),
     DEF,
+    sel,
+    viewState,
+    clockState,
   });
   const actAsk = createAskActions({
     $,
@@ -1350,40 +1273,12 @@ export function createAnalyzer(scope: any = {}) {
     stop,
     store,
     toast,
-    view,
+    view: viewState,
+    sel,
+    clock: clockState,
     visibleTabs,
     watch,
-    getALL: () => ALL,
     getREPORT: () => REPORT,
-    getS: () => S,
-    getSEGS: () => SEGS,
-    getVALID: () => VALID,
-    getClock: () => clock,
-    getIsCircuit: () => isCircuit,
-    getJobStop: () => jobStop,
-    getLapsOpen: () => lapsOpen,
-    getLibrary: () => library,
-    getRouteId: () => routeId,
-    getSort: () => sort,
-    getTab: () => tab,
-    setALL: (v) => (ALL = v),
-    setCarSel: (v) => (carSel = v),
-    setClip: (v) => (clip = v),
-    setClock: (v) => (clock = v),
-    setCornerSel: (v) => (cornerSel = v),
-    setExtra: (v) => (extra = v),
-    setFollow: (v) => (follow = v),
-    setJobStop: (v) => (jobStop = v),
-    setLapsOpen: (v) => (lapsOpen = v),
-    setLeader: (v) => (leader = v),
-    setPicked: (v) => (picked = v),
-    setRate: (v) => (rate = v),
-    setRouteId: (v) => (routeId = v),
-    setSort: (v) => (sort = v),
-    setSuspKey: (v) => (suspKey = v),
-    setTab: (v) => (tab = v),
-    setVa: (v) => (va = v),
-    setVb: (v) => (vb = v),
   });  (window as any).__nfsu2AnalyzerTeardown = teardown;
 
   /* ================= start ================= */
@@ -1393,9 +1288,6 @@ export function createAnalyzer(scope: any = {}) {
     applyLook,
     readEmbedded,
     msg,
-    getS: () => S,
-    getRouteId: () => routeId,
-    setRouteId: (v) => (routeId = v),
     $,
     document,
     EMBED,
@@ -1403,18 +1295,15 @@ export function createAnalyzer(scope: any = {}) {
     embedPost,
     setEmbedParentOrigin: (v) => (embedParentOrigin = v),
     store,
-    getALL: () => ALL,
-    setALL: (v) => (ALL = v),
     makeRun,
     refresh: (...a: any[]) => (refresh as any)(...a),
     render: (...a: any[]) => (render as any)(...a),
-    getTab: () => tab,
-    setTab: (v) => (tab = v),
     REPORT,
     load,
     toast,
-    setCarSel: (v) => (carSel = v),
     getTorn: () => isTorn(),
+    sel,
+    viewState,
   });
   return load;
 }

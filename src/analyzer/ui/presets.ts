@@ -1,11 +1,9 @@
-// The presets: one click sets the app up for a job. The settings object, the
-// loaded recordings and the screen frame stay owned by app.ts, so every binding
-// that app.ts reassigns comes in as an accessor.
+// The presets: one click sets the app up for a job. The settings, the loaded
+// recordings and the route selection travel in as `sel`, what the screen shows as
+// `viewState` and the replay camera as `clockState`.
+import type { Clock, Sel, View } from '../contracts';
 
 type CreatePresetsDeps = {
-  getS: any;
-  getALL: any;
-  getVALID: any;
   DEF: any;
   SETUP: any;
   setupKey: any;
@@ -15,30 +13,15 @@ type CreatePresetsDeps = {
   showTab: any;
   toast: any;
   msg: any;
-  getCarSel: any;
-  setCarSel: any;
-  setMapMode: any;
-  setFollow: any;
+  /** the settings, the recordings and the route/car selection */
+  sel: Sel;
+  /** the map mode the preset switches */
+  viewState: View;
+  /** the replay camera the preset resets */
+  clockState: Clock;
 };
 export function createPresets(deps: CreatePresetsDeps) {
-  const {
-    getS,
-    getALL,
-    getVALID,
-    DEF,
-    SETUP,
-    setupKey,
-    keep,
-    render,
-    refresh,
-    showTab,
-    toast,
-    msg,
-    getCarSel,
-    setCarSel,
-    setMapMode,
-    setFollow,
-  } = deps;
+  const { clockState, viewState, sel, DEF, SETUP, setupKey, keep, render, refresh, showTab, toast, msg } = deps;
 
   const PRESETS = {
     mine: {
@@ -101,20 +84,20 @@ export function createPresets(deps: CreatePresetsDeps) {
     },
   };
   const PKEYS = ['circuit', 'crop', 'charted', 'section', 'simple'];
-  const snapshot = () => Object.fromEntries(PKEYS.map((k) => [k, getS()[k]]));
+  const snapshot = () => Object.fromEntries(PKEYS.map((k) => [k, sel.S[k]]));
   const emptyGroups = () => [
     { id: 'g1', name: 'Tune A', keys: [] },
     { id: 'g2', name: 'Tune B', keys: [] },
   ];
   /* a hand-made change turns the preset back into "custom" */
   function custom() {
-    const S = getS();
+    const S = sel.S;
     S.preset = '';
     S.custom = snapshot();
     keep();
   }
   function applyPreset(k) {
-    const S = getS();
+    const S = sel.S;
     const p = PRESETS[k];
     if (!S.preset) S.custom = snapshot();
     /* every preset starts from the same base, so nothing carries over from the last one */
@@ -127,10 +110,10 @@ export function createPresets(deps: CreatePresetsDeps) {
       { preset: p ? k : '' },
     );
     keep();
-    if (!getALL().length) return render();
-    setCarSel('all');
-    setMapMode('speed');
-    setFollow(false);
+    if (!sel.ALL.length) return render();
+    sel.carSel = 'all';
+    viewState.mapMode = 'speed';
+    clockState.follow = false;
     refresh(true);
     /* groups a preset made itself are replaced; groups you made are kept */
     if (p?.fill && (S.groupsAuto || !S.groups.some((g) => g.keys.length))) {
@@ -144,12 +127,12 @@ export function createPresets(deps: CreatePresetsDeps) {
     toast(p ? 'Preset: ' + p.name : 'Back to your own settings');
   }
   function autoFill(by, quiet) {
-    if (getCarSel() !== 'all') {
-      setCarSel('all');
+    if (sel.carSel !== 'all') {
+      sel.carSel = 'all';
       refresh(true);
     }
     const map = new Map();
-    for (const s of getVALID()) {
+    for (const s of sel.VALID) {
       const k = by === 'car' ? s.car : by === 'file' ? s.run.id : s.car + '|' + setupKey(s.run);
       if (!map.has(k)) map.set(k, []);
       map.get(k).push(s);
@@ -163,7 +146,7 @@ export function createPresets(deps: CreatePresetsDeps) {
         );
       return;
     }
-    const S = getS();
+    const S = sel.S;
     S.groups = [...map.values()].slice(0, 12).map((l, i) => {
       const set = SETUP.filter((k) => l[0].run.setup[k])
         .slice(0, 2)
@@ -187,7 +170,7 @@ export function createPresets(deps: CreatePresetsDeps) {
     if (!quiet) render();
   }
   const handGroups = () => {
-    getS().groupsAuto = false;
+    sel.S.groupsAuto = false;
     keep();
   };
 

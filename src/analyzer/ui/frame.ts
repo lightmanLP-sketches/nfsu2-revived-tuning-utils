@@ -1,45 +1,23 @@
 // The screen frame: recompute the laps and routes, switch tabs and paint the
-// current one. The frame owns no state of its own — every binding app.ts
-// reassigns comes in as an accessor (getX/setX) and every helper or `const`
-// that is still declared later in app.ts comes in as a thunk, so nothing here
-// is captured before it exists.
+// current one. The frame owns no state of its own — the selection, view and clock
+// state it resets and reads arrive as the `sel`, `viewState` and `clock` structs,
+// and every helper or `const` that is still declared later in app.ts comes in as a
+// thunk, so nothing here is captured before it exists.
+import type { Clock, Sel, View } from '../contracts';
 import { esc } from '../format';
 
-export function createFrame(deps: {
+type CreateFrameDeps = {
   document: any;
   scroll: any;
   $: (id: string) => any;
   REPORT: any;
   V: any;
-  getS: () => any;
-  getTab: () => string;
-  setTab: (v: string) => void;
-  setPicked: (v: any) => void;
-  setZoom: (v: any) => void;
-  setCursor: (v: any) => void;
-  setLinked: (v: any[]) => void;
-  setTarget: (v: any) => void;
-  setMapLap: (v: string) => void;
-  setSEGS: (v: any[]) => void;
-  setVALID: (v: any[]) => void;
-  setROUTES: (v: any[]) => void;
-  setLibrary: (v: any[]) => void;
-  setCornerCache: (v: any) => void;
-  setClip: (v: any) => void;
-  setVA: (v: any) => void;
-  setVB: (v: any) => void;
-  setCornerSel: (v: number) => void;
-  setClock: (v: number) => void;
-  setRefKey: (v: any) => void;
-  setLeader: (v: any) => void;
-  setSuspKey: (v: any) => void;
-  setLapsOpen: (v: boolean) => void;
-  setOnCursor: (v: any) => void;
-  getSEGS: () => any[];
-  getROUTES: () => any[];
-  getALL: () => any[];
-  getRouteId: () => any;
-  getCarSel: () => any;
+  /** the loaded routes, laps, reference lap, route length and current run/car */
+  sel: Sel;
+  /** the tab, the selections a reset clears, and the column target */
+  viewState: View;
+  /** the replay position and camera a reset clears */
+  clock: Clock;
   circuit: () => boolean;
   torn: () => boolean;
   presets: () => Record<string, any>;
@@ -55,47 +33,46 @@ export function createFrame(deps: {
   visibleTabs: () => any[];
   navHtml: (list: any, tab: string) => string;
   curRoute: () => any;
-}) {
+};
+
+export function createFrame(deps: CreateFrameDeps) {
+  const { sel, viewState, clock: clockState } = deps;
   const { document, scroll, $, REPORT, V } = deps;
-  const { getS, keep, msg, applyLook, view, measure, renderDock, renderVideo, visibleTabs, navHtml, curRoute } = deps;
+  const { keep, msg, applyLook, view, measure, renderDock, renderVideo, visibleTabs, navHtml, curRoute } = deps;
   const { presets, circuit, torn, stop, rebuild } = deps;
-  const { getTab, setTab, getSEGS, setSEGS, getROUTES, setROUTES, getALL, getRouteId, getCarSel } = deps;
-  const { setPicked, setZoom, setCursor, setLinked, setTarget, setMapLap, setVALID, setLibrary } = deps;
-  const { setCornerCache, setClip, setVA, setVB, setCornerSel, setClock, setRefKey, setLeader, setSuspKey } = deps;
-  const { setLapsOpen, setOnCursor } = deps;
 
   /* ================= screen frame ================= */
   /* recompute laps and routes; reset selections that depend on them */
   function refresh(reset) {
     stop();
-    setCornerCache(null);
+    sel.cornerCache = null;
     if (reset) {
-      setClip(null);
-      setMapLap('');
-      setPicked(null);
-      setZoom(null);
-      setCursor(null);
-      setVA(null);
-      setVB(null);
-      setCornerSel(0);
-      setClock(0);
-      setRefKey(null);
-      setLeader(null);
-      setSuspKey(null);
+      viewState.clip = null;
+      viewState.mapLap = '';
+      viewState.picked = null;
+      viewState.zoom = null;
+      viewState.cursor = null;
+      viewState.va = null;
+      viewState.vb = null;
+      viewState.cornerSel = 0;
+      clockState.clock = 0;
+      sel.refKey = null;
+      clockState.leader = null;
+      viewState.suspKey = null;
     }
-    if (getALL().length) rebuild();
+    if (sel.ALL.length) rebuild();
     else {
-      setROUTES([]);
-      setSEGS([]);
-      setVALID([]);
-      setLibrary([]);
+      sel.ROUTES = [];
+      sel.SEGS = [];
+      sel.VALID = [];
+      sel.library = [];
     }
   }
   function showTab(t) {
-    if (t !== 'replay') setClip(null);
-    setLapsOpen(false);
-    setTab(t);
-    getS().tab = t;
+    if (t !== 'replay') viewState.clip = null;
+    viewState.lapsOpen = false;
+    viewState.tab = t;
+    sel.S.tab = t;
     keep();
     render();
     scroll.to(0, 0);
@@ -105,40 +82,40 @@ export function createFrame(deps: {
     stop();
     applyLook();
     const y = scroll.y,
-      have = getSEGS().length > 0,
+      have = sel.SEGS.length > 0,
       focus = document.activeElement,
       fid = focus?.id,
       fkey = focus && Object.entries(focus.dataset || {})[0];
-    if (have && !REPORT && (getS().tab !== getTab() || getS().route !== getRouteId())) {
-      getS().tab = getTab();
-      getS().route = getRouteId();
+    if (have && !REPORT && (sel.S.tab !== viewState.tab || sel.S.route !== sel.routeId)) {
+      sel.S.tab = viewState.tab;
+      sel.S.route = sel.routeId;
       keep();
     }
     $('loading').hidden = true;
     $('drop').hidden = have;
     $('layout').hidden = !have;
-    $('clearall').hidden = !getALL().length;
+    $('clearall').hidden = !sel.ALL.length;
     $('add').hidden = !have;
     $('preset').hidden = !have;
     $('preset').innerHTML =
       '<option value="">Preset: custom</option>' +
       Object.entries(presets())
-        .map(([k, p]) => '<option value="' + k + '"' + (getS().preset === k ? ' selected' : '') + '>' + p.name + '</option>')
+        .map(([k, p]) => '<option value="' + k + '"' + (sel.S.preset === k ? ' selected' : '') + '>' + p.name + '</option>')
         .join('');
     if (!have) {
-      if (getALL().length) msg('The loaded recordings are too short to analyze (under 200 m). Add a longer one.');
+      if (sel.ALL.length) msg('The loaded recordings are too short to analyze (under 200 m). Add a longer one.');
       return;
     }
     const list = visibleTabs();
-    if (!list.some((t) => t[0] === getTab())) setTab('overview');
-    $('nav').innerHTML = navHtml(list, getTab());
+    if (!list.some((t) => t[0] === viewState.tab)) viewState.tab = 'overview';
+    $('nav').innerHTML = navHtml(list, viewState.tab);
     const g = curRoute();
-    $('route').innerHTML = getROUTES().map(
+    $('route').innerHTML = sel.ROUTES.map(
       (r) =>
         '<option value="' +
         r.id +
         '"' +
-        (r.id === getRouteId() ? ' selected' : '') +
+        (r.id === sel.routeId ? ' selected' : '') +
         '>' +
         esc(r.name) +
         ' (' +
@@ -150,18 +127,18 @@ export function createFrame(deps: {
     const cars = [...new Set((g.cache || []).map((s) => s.car))];
     $('car').innerHTML =
       '<option value="all">All cars</option>' +
-      cars.map((c) => '<option' + (c === getCarSel() ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
-    $('circuit').value = getS().circuit;
-    $('crop').checked = getS().crop;
-    $('finbox').hidden = circuit() || !getS().crop;
+      cars.map((c) => '<option' + (c === sel.carSel ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+    $('circuit').value = sel.S.circuit;
+    $('crop').checked = sel.S.crop;
+    $('finbox').hidden = circuit() || !sel.S.crop;
     if (!circuit()) $('finish').value = (g.finish / 1000).toFixed(2);
-    setLinked([]);
-    setOnCursor(null);
-    setTarget(null);
+    viewState.linked = [];
+    viewState.onCursor = null;
+    viewState.target = null;
     $('dock').innerHTML = '';
     view().innerHTML = '';
     measure();
-    V[getTab()]();
+    V[viewState.tab]();
     renderDock();
     measure();
     renderVideo();
