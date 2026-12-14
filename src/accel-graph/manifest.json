@@ -1,6 +1,6 @@
 {
   "name": "NFSU2 Accel Meter",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The car feed's acceleration vector (x forward, y left, z up) in a small overlay above the speedometer.",
   "matches": [
     "*://nfsu2.xyz/*",
