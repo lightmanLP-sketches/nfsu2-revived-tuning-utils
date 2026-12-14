@@ -59,45 +59,87 @@ lap/sprint breakdown: leaderboard, seconds lost per 500 m section, a route map
 coloured by speed, corner-by-corner tables, charts over distance, consistency
 and a theoretical-best pace. Everything is local.
 
-The same page is bundled in Blackbox as the **View** overlay
-(`src/blackbox/analyzer.html`), so a finished take can be inspected without
-leaving the game.
+The same page is bundled in Blackbox as the **View** overlay, so a finished take
+can be inspected without leaving the game.
 
 ## Installation
 
 ### Extensions (Chrome / Edge, Manifest V3)
 
-1. Open `chrome://extensions` (or `edge://extensions`).
-2. Turn on **Developer mode**.
-3. **Load unpacked** and pick `src/blackbox` and/or `src/accel-graph`.
-4. Reload the game page (`https://nfsu2.xyz/...`).
+1. Build the unpacked extension folders: `npm install && npm run build`.
+2. Open `chrome://extensions` (or `edge://extensions`).
+3. Turn on **Developer mode**.
+4. **Load unpacked** and pick `build/blackbox/extension` and/or
+   `build/accel-graph/extension`.
+5. Reload the game page (`https://nfsu2.xyz/...`).
 
 Each extension's own README has the details (`src/blackbox/README.md`,
 `src/accel-graph/README.md`).
 
 ### Userscripts
 
-`build/` holds both extensions converted into single `.user.js` files with
-[`to-userscript`](https://github.com/Explosion-Scratch/to-userscript), for
-Tampermonkey / Violentmonkey / Greasemonkey. In a userscript manager, open the
-install link and accept it:
+Both tools also ship as single `.user.js` files for Tampermonkey / Violentmonkey /
+Greasemonkey, built from the same sources. They are CI output, not files in the
+repo: each build is attached to the rolling [`latest`
+release](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/tag/latest)
+and managers follow those asset URLs, so an installed script keeps updating by
+itself.
 
 | Userscript | Extension | Install |
 |---|---|---|
-| `nfsu2-blackbox.user.js` | Blackbox | [install](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/raw/refs/heads/master/build/nfsu2-blackbox.user.js) |
-| `nfsu2-accel-meter.user.js` | Accel Meter | [install](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/raw/refs/heads/master/build/nfsu2-accel-meter.user.js) |
+| `nfsu2-blackbox.user.js` | Blackbox | [install](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-blackbox.user.js) |
+| `nfsu2-accel-meter.user.js` | Accel Meter | [install](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-accel-meter.user.js) |
 
-They are rebuilt from source with:
+Open an install link in a browser that has the manager installed and accept the
+prompt.
 
-```sh
-npm install
-npm run build
-```
+The only build output under version control is a pair of stubs,
+`build/nfsu2-blackbox.user.js` and `build/nfsu2-accel-meter.user.js`. They exist
+because installs made before the move to releases still poll their old raw URL;
+they carry the previous patch version and send those installs on to the release
+assets.
 
 ### Analyzer
 
-Open `src/analyzer.html` in a browser (works offline), or use Blackbox **View**.
+Open the standalone page in a browser (works offline), or use Blackbox **View**:
 
+- built locally: `build/analyzer/index.html` (source: `src/analyzer/`)
+- hosted: <https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/analyzer/index.html>
+
+GitHub Pages serves the whole build output, with a landing page at
+<https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/>.
+
+## Publishing
+
+`build/` is a CI artifact, not a source tree. `npm run build` writes every host
+into it, and `.github/workflows/ci.yml` decides where each part goes:
+
+| Output | Destination |
+|---|---|
+| `build/scripts/*.user.js` | assets of the rolling `latest` release — the install and update URLs |
+| `build/index.html`, `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact |
+| `build/nfsu2-*.user.js` | committed to the repo, as the legacy stubs |
+
+The workflow runs on every pull request (tests, plus `npm run build:check`, which
+fails when the sources changed without the stubs being rebuilt) and on `master`
+(build, upload the userscripts to the `latest` release, deploy Pages). The
+pre-commit hook runs the same check.
+
+One-time repository setup: **Settings → Pages → Build and deployment → Source:
+GitHub Actions**.
+
+### Releasing a version
+
+1. Bump `version` in `src/<tool>/manifest.json`.
+2. `npm run build`, then commit the sources together with the rebuilt
+   `build/nfsu2-*.user.js` stubs.
+3. Push to `master`; CI attaches the new scripts to the `latest` release and
+   redeploys Pages.
+
+The `@version` in the published header is what makes a manager install the new
+build. `legacyVersion` in `scripts/build.mjs` is separate: it is the header
+version of the committed stubs, and it only needs bumping when an update has to
+reach installs that are still on the pre-release raw URLs.
 
 ## Maintenance
 
@@ -106,21 +148,18 @@ Open `src/analyzer.html` in a browser (works offline), or use Blackbox **View**.
 The site sends `frame-src https://challenges.cloudflare.com`, so an iframe to
 the Analyzer page cannot be shown, and `style-src 'self'` blocks `<style>`
 elements. That is why the packaged userscripts do not embed the Analyzer the way
-the extension does: `scripts/postbuild.mjs` renders the same `analyzer.html` and
-`analyzer.js` into a **Shadow DOM** window inside the page, and adopts the CSS as
-constructable stylesheets (which CSP does not restrict).
+the extension does: the script target renders the same analyzer page into a
+**Shadow DOM** window inside the page, and adopts the CSS as constructable
+stylesheets (which CSP does not restrict).
 
 The extension build is unaffected and still uses a normal iframe.
 
-For maintainers: the shim lives in `scripts/postbuild.mjs` (`shadowDocument()`),
-not in `src/blackbox/`, so the extension sources stay clean. It gives the
-analyzer a `document`-shaped proxy for the shadow root, so the analyzer code
+For maintainers: the shim lives in
+`src/blackbox/targets/script/shadow-document.ts` (`createShadowDocument()`) and is
+imported by the script target only, so the extension sources stay clean. It gives
+the analyzer a `document`-shaped proxy for the shadow root, so the analyzer code
 itself needs no edits. If the analyzer starts using something the proxy does not
 cover, the build fails with a message instead of shipping a broken overlay.
 Because the analyzer's own app source is embedded twice (the running copy plus
 the copy it exports inside saved reports), `nfsu2-blackbox.user.js` is a few
 hundred kB larger than the extension folder.
-
-The packaging step also removes `to-userscript`'s blob-script probe: it appends a
-`blob:` script on every page load to test for support, which this CSP can only
-block, so it would log a blocked-script error in the console each time.

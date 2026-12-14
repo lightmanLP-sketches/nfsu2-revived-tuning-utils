@@ -1,0 +1,111 @@
+# Checks every pull request, and publishes master.
+#
+# Published outputs are never committed: the build lands in a Pages artifact and
+# the userscripts in a rolling GitHub release. The only files the build owns in
+# the repo are the two legacy stubs (`build/nfsu2-*.user.js`), which stay put
+# because older installs still poll their raw URL.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Test and check the committed userscripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true # dataset/ is LFS content, and the tests read it
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # Fails when the sources changed without the stubs being rebuilt, so a
+      # stale stub is never merged.
+      - run: npm run build:check
+
+  build:
+    name: Build and publish
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # rolling release with the userscripts
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true # dataset/ is LFS content; a missing take fails the tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - name: Fail if the build disagrees with the committed stubs
+        run: git diff --exit-code -- build/
+
+      # The asset name is the last segment of the update URL, so the build stages
+      # the published scripts flat in build/scripts/.
+      - name: Attach the userscripts to the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest \
+              --target "$GITHUB_SHA" \
+              --title "Latest build" \
+              --notes "Rolling build of the userscripts. The install and update URLs point here."
+          fi
+          gh release upload latest build/scripts/*.user.js --clobber
+          # Keeps this the release that `releases/latest/download` resolves to,
+          # even after a versioned release is published.
+          gh release edit latest --latest
+
+      - name: Report the published versions
+        run: |
+          {
+            echo "### Published"
+            echo
+            for file in build/scripts/*.user.js; do
+              version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
+              echo "- \`$(basename "$file")\` $version"
+            done
+            echo
+            echo "Release: ${{ github.server_url }}/${{ github.repository }}/releases/tag/latest"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stage the Pages site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+
+  deploy:
+    name: Deploy the Pages site
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

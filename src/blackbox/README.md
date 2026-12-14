@@ -10,10 +10,11 @@ Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
 
 ## Install (Chrome / Edge, Manifest V3)
 
-1. Open `chrome://extensions` (or `edge://extensions`).
-2. Turn on **Developer mode**.
-3. **Load unpacked** → pick this `blackbox` folder.
-4. Reload the game page (`https://nfsu2.xyz/...`).
+1. Build the unpacked extension: `npm install && npm run build` at the repo root.
+2. Open `chrome://extensions` (or `edge://extensions`).
+3. Turn on **Developer mode**.
+4. **Load unpacked** → pick `build/blackbox/extension`.
+5. Reload the game page (`https://nfsu2.xyz/...`).
 5. Wait for Play, then press **Record**. Press **Stop** to save the CSV.
 
 When you click the CSV button, Blackbox asks for a file name (with a suggested
