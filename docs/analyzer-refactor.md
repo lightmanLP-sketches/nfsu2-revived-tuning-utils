@@ -105,6 +105,27 @@ memoised caches, fixing stale-state quirks) were left for later.
 | ~~`src/analyzer/report/layout.ts`~~ | `createLayout(deps)` → `PW`/`PH`/`M` + `document_`: page cursor, `page`/`room`/`mark`/`heading`/`table`/`block`/`lines`/`legendRow`/`chart`/`contents`. Theme, accent, route line and `LEN` come in as accessors. |
 | `src/analyzer/standalone.ts` | 4 | entry point, unchanged. |
 
+### The structs
+
+`src/analyzer/contracts.ts` declares the shapes a factory takes, and a factory
+asks for the structs it needs instead of thirty loose keys:
+
+| Struct | Members |
+|---|---|
+| `Sel` | `S, ALL, ROUTES, SEGS, VALID, REF, LEN, isCircuit, routeId, carSel, refKey, library, cornerCache` |
+| `View` | `tab, sort, picked, extra, cornerSel, suspKey, lapsOpen, jobStop, clip, zoom, linked, cursor, mapLap, mapMode, onCursor, target, va, vb` |
+| `Clock` | `clock, follow, leader, rate` |
+| `Scope` | `document, $, h, add, h3, opts, scroll, addEventListener` |
+| `Fmt`, `Themeish`, `Notice` | the formatters, the theme and its export swap, the busy line and the toast |
+
+`app/index.ts` builds each one once, as **accessor properties over the bindings it
+already owns** (`get SEGS() { return SEGS; }, set SEGS(v) { SEGS = v; }`). So the
+state keeps exactly one owner, there is no second copy to drift, and modules read
+and write plain fields — `sel.SEGS`, `view.tab`, `clock.rate` — rather than calling
+`getSEGS()` at every use. Anything that is just a value (`spd`, `PAL`, `esc`,
+`circuit`) stays a plain key: a module that formats a speed has no business holding
+the whole selection.
+
 `app.ts` wiring pattern (kept for the remaining extractions):
 
 ```ts
