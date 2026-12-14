@@ -122,7 +122,7 @@ module cannot capture them. Accessors (`getS`, `setTheme`, `len`) keep every rea
 
 ## 3. Verification
 
-Three gates, all run after each extraction:
+Five gates, all run after each extraction:
 
 1. **Typecheck delta** — `tsc --noEmit` over `src/analyzer` + `src/lib`
    (`.cache/tsconfig.analyzer.json`). The file is loosely typed, so ~370 pre-existing
@@ -143,24 +143,31 @@ Three gates, all run after each extraction:
    Result: **IDENTICAL** on `telemetry.csv`, `blackbox.csv` (circuit, multiple laps),
    `clutch-and-brake.csv`, and `fullclutch.csv` (no usable runs — empty case).
 
+4. **TDZ audit** — `node scripts/tdz-audit.mjs` lists every factory call whose deps pass a
+   bare identifier declared *later* in the same closure. Those compile fine and throw
+   `ReferenceError` only at startup, so tsc cannot see them. It caught
+   `nosBursts`/`nosTable`/`split`/`stop` after the `ui/*` integration; all four are now
+   forwarding thunks.
+5. **Bundle owner string** — after every move, grep a string literal the new module owns
+   in `build/blackbox/extension/analyzer.js`. esbuild treats an undeclared name as a global
+   and tree-shakes a module nobody imports, so a move can "pass" tsc and build while the
+   code is silently absent from the bundle. This happened once: `tables/data.ts` vanished
+   until `tables.ts` re-exported it.
+
 Build: `npm run build` passes; output stays minified (analyzer bundle 162 KB, userscript
 369 KB, widget zip 345 KB). Every extraction costs ~1 KB of minified adapters; the
 baseline before the splits was 139 KB / 323 KB / 296 KB. Typecheck is down to 207 loose
 type errors with `Cannot find name` still 0.
 
-A fourth gate is cheap and catches what tsc cannot: **TDZ audit**
-(`node .cache/tdz-audit.mjs`). It lists every factory call whose deps pass a bare
-identifier that is declared *later* in the same closure — those compile fine and throw
-`ReferenceError` only at startup. It found `nosBursts`/`nosTable`/`split`/`stop` after the
-`ui/*` integration; all four are now passed as forwarding thunks. The earlier 139/323/296 numbers predate the table
-producers gaining their `d` bag, which costs ~2 KB of prefixes in the minified bundle.
-
 Repro:
 
 ```sh
 npx esbuild .cache/parity/harness.ts --bundle --format=esm --platform=node --outfile=.cache/parity/out.mjs && node .cache/parity/out.mjs
-npx --no-install tsc -p .cache/tsconfig.analyzer.json
-npm run build
+npx esbuild .cache/parity/data.ts --bundle --format=esm --platform=node --outfile=.cache/parity/data.mjs
+for f in dataset/tests/{telemetry,blackbox,clutch-and-brake,fullclutch}.csv; do node .cache/parity/data.mjs "$f"; done
+npx --no-install tsc -p .cache/tsconfig.analyzer.json          # Cannot find name must be 0
+node scripts/tdz-audit.mjs                                     # must print "no TDZ-risky deps"
+npm run build && grep -c "Corner by corner" build/blackbox/extension/analyzer.js
 ```
 
 Tooling note: `prettier` and `typescript` are installed with `--no-save`. A later
@@ -171,35 +178,50 @@ Tooling note: `prettier` and `typescript` are installed with `--no-save`. A late
 
 ## 4. What is left
 
-`app.ts` is 1888 lines: settings/primitives, routing state, the factory wiring blocks,
-the replay section, and the two sections still inline — `/* events */` (the ACT table,
-~580 lines) and `/* start */` (boot/teardown, ~80 lines). Table producers, `save/*`,
-`report/*`, `screens/*`, `claude.ts` and `ui/*` are all done.
+`app.ts` is 1888 lines and holds: settings/primitives, routing state, the factory wiring
+blocks, the replay section, and the two sections still inline — `/* events */` (the ACT
+table, ~580 lines) and `/* start */` (boot/teardown, ~80 lines). Everything else now lives
+in a module: `format`, `parse`, `storage`, `routes`, `stats`, `groups`, `draw`, `tables` (+
+`tables/data`), `replay`, `pdf/*`, `save/*`, `report/*`, `screens/*`, `claude`, `ui/*`.
 
-Seven read-only analyses were produced for the remaining blocks; each contains the
-definition inventory, the exact free identifiers, a proposed module split with exported
-signatures, the adapter lines needed, and the hazards. Specs live under
-`C:\Users\lightmanLP\.pi\agent\sessions\--D--desk-projs-nfsu2-tuning--\subagent-artifacts\outputs\29608bb3-a77f-4fc0-b761-c0afcd55f732\`:
+Done, in order:
 
-| Spec | Range | Proposal |
-|---|---|---|
-| `task-1.md` | drawing (now extracted) | `draw.ts` factory — done |
-| `task-2.md` | tables | `tables/data.ts` — done: `TD()` bag rebuilt per call, `sort` stays in `app.ts` behind a getter |
-| `task-3.md` | screen shell | `screens/shell.ts` (DOM, `add`, tiles, toast) + `screens/charts.ts` (`chart`/`paint`/`repaint`, single `onCursor` slot) |
-| `task-4.md` | per-tab views | one file per tab, `registerScreens(ctx)`; watch order of `V` registration and `target`/`split` rebinding |
-| `task-5.md` | replay (partly done) | pure helpers extracted; a `createReplay` factory owning `clock/playing/follow/leader/rate` remains optional |
-| `task-6.md` | saving/report | `save.ts` (naming + delivery) and `report.ts` (pagination + doc builders, factory over a drawing/data deps bag) |
-| `task-7.md` | UI/boot | `ui.ts`, `claude.ts`, `start.ts`; keep init order and extend `teardown` |
+1. PDF writer → `pdf/*`, byte-identical output.
+2. Table producers → `tables/data.ts` behind the `TD()` bag; `sort` stays in `app.ts`
+   behind a getter.
+3. `saving files` → `save/*` + `report/*` (layout, parts, docs, images, emit, page).
+4. Tab bar → `screens/nav.ts`; the whole screen half → `screens/*` (shell, charts, map and
+   one module per tab) assembled by `screens/index.ts`.
+5. `ask Claude` → `claude.ts`; busy line, two columns, pinned toolbar, reference lap,
+   nitrous, presets, screen frame, loading → `ui/*`.
 
-Suggested order: ~~table producers~~ → ~~saving/report (`save/*` + `report/*`)~~ → ~~screens~~ →
-`claude.ts` + `ui/*` are wired. Only `/* events */` and `/* start */` remain inline, then
-the optional `createReplay` factory.
+Remaining work:
 
-Two things to decide during that work, because they change behaviour:
+| Block | Proposal |
+|---|---|
+| `/* events */` (~580 l) | the ACT dispatch table plus the global listeners. Two viable shapes: keep it as one `ui/events.ts` factory that receives the same deps bag style as `ui/frame.ts`, or split the ACT table into `ui/actions.ts` (name → handler map, one exported object) and keep the listeners with `start.ts`. Every handler reaches a different module, so this block is the integration point rather than a leaf. |
+| `/* start */` (~80 l) | `start.ts`: the startup IIFE, the embed bridge, `teardown()` and the `torn` flag. Must keep the boot order and `window.__nfsu2AnalyzerTeardown`. |
+| `createReplay` (optional) | the clock (`clock/playing/follow/leader/rate`) still lives in `app.ts` because the video exporter, the scrubber and the keyboard all read it. Task-5 spec keeps this deliberate; only do it if the win is worth the churn. |
 
-1. **`TH` ownership** — it is reassigned by `theme()` and by `withTheme()`'s save/restore.
-   Either keep it in `app.ts` (current) or make it a stable object mutated in place, which
-   makes the other modules simpler but changes the temporary-swap pattern.
+Specs from the original analysis round are still valid as inventories (they list every
+free identifier per block), but their line numbers are stale — locate code by its
+`/* ================= X ================= */` comment:
+
+```
+C:\Users\lightmanLP\.pi\agent\sessions\--D--desk-projs-nfsu2-tuning--\subagent-artifacts\outputs\29608bb3-a77f-4fc0-b761-c0afcd55f732\
+  task-6.md  saving/report (done)
+  task-7.md  UI/boot      (partly done; the ui/* modules now exist)
+```
+
+Commits so far: `09529d5` "Split the analyzer into modules, behaviour unchanged"
+(5026 → 2512), `9662dcc` "Move Ask Claude and the UI chrome out of app.ts"
+(2512 → 1888).
+
+Two decisions still open, both behaviour-changing (do not "fix" them while moving):
+
+1. **`TH` ownership** — reassigned by `theme()` and by `withTheme()`'s save/restore. Keep it
+   in `app.ts` (current) or make it a stable object mutated in place; the latter simplifies
+   modules but changes the temporary-swap pattern.
 2. **`S` rebound on settings reset** (`S = { ...DEF, groups }`) intentionally drops extra
    keys (`refs`, `tab`, `route`). Any state module must preserve that.
 
