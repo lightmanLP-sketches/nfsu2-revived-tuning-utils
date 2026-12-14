@@ -311,20 +311,28 @@ p.lead{color:#9a9aa4}
 <h1>NFSU2 tuning utils</h1>
 <p class="lead">Everything here is built from
 <a href="${REPO_URL}">the repository</a> by CI.</p>
-<h2>Userscripts</h2>
-${table(scripts)}
-<p class="lead">The install links point at the newest
-<a href="${REPO_URL}/releases">release</a>; userscript managers update
-themselves from the same URL.</p>
 <h2>Analyzer</h2>
 ${table([
     row('./analyzer/index.html', 'Analyzer page', 'Drop CSVs or telemetry JSONL and compare runs. Runs entirely in the browser.'),
   ])}
+<h2>Userscripts</h2>
+<p class="lead">The userscripts run inside the game page. To install one, first add a
+userscript manager to your browser:
+<a href="https://www.tampermonkey.net/index.php?browser=chrome">Tampermonkey for Chrome</a>,
+<a href="https://www.tampermonkey.net/index.php?browser=edge">Edge</a>,
+<a href="https://www.tampermonkey.net/index.php?browser=firefox">Firefox</a> or
+<a href="https://www.tampermonkey.net/index.php?browser=safari">Safari</a>.
+Then open an install link below in that browser and accept the prompt.
+Violentmonkey and Greasemonkey work too.</p>
+${table(scripts)}
+<p class="lead">The install links point at the newest
+<a href="${REPO_URL}/releases">release</a>; userscript managers update
+themselves from the same URL.</p>
+<h2>Extensions</h2>
+${table(extensions)}
 <h2>Widgets (experimental)</h2>
 <p class="lead">In-app widget bundles. Experimental.</p>
 ${table(widgets)}
-<h2>Extensions</h2>
-${table(extensions)}
 </body>
 </html>
 `;
