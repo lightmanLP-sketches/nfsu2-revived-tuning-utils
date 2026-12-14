@@ -2,10 +2,10 @@
 // shadow window and the widget dock. Everything it reaches through `document`
 // comes from the scope, so the shadow host can give it its own root.
 'use strict';
-import { fromRuns } from '../lib/compat-out';
-import { esc, fmtT, km, mean, med, num, pctl, spd as spdOf, unit as unitOf } from './format';
-import { average as averageOf, groupSegs as groupSegsOf } from './groups';
-import { makeRun, parse, readColumns, record } from './parse';
+import { fromRuns } from '../../lib/compat-out';
+import { esc, fmtT, km, mean, med, num, pctl, spd as spdOf, unit as unitOf } from '../format';
+import { average as averageOf, groupSegs as groupSegsOf } from '../groups';
+import { makeRun, parse, readColumns, record } from '../parse';
 import {
   align as alignOf,
   at as atOf,
@@ -21,8 +21,8 @@ import {
   sprintFinish as sprintFinishOf,
   sprintSeg as sprintSegOf,
   startLine as startLineOf,
-} from './routes';
-import { PdfCtx, createPdf } from './pdf';
+} from '../routes';
+import { PdfCtx, createPdf } from '../pdf';
 import {
   cornerName as cornerNameOf,
   corners as cornersOf,
@@ -37,39 +37,39 @@ import {
   spread as spreadOf,
   stats as statsOf,
   theoretical as theoreticalOf,
-} from './stats';
-import { createDraw } from './draw';
-import { createReplayGraphics } from './replay';
-import { createLayout } from './report/layout';
-import { createParts } from './report/parts';
-import { createImages } from './report/images';
-import { createDocs } from './report/docs';
-import { createEmit } from './report/emit';
-import * as tables from './tables';
-import { createStorage } from './storage';
-import { createSaveHost } from './save/host';
-import { makeZip, toBlob } from './save/blob';
-import { createThemeSwap } from './report/theme';
-import { createRouteLine } from './report/route';
-import { createCsv } from './save/csv';
-import { createReportPage } from './save/report-page';
-import { createVideo } from './save/video';
-import { createReplayPage } from './save/replay-page';
-import { createBackup } from './save/backup';
-import * as nav from './screens/nav';
-import { createScreens } from './screens';
-import { createClaude } from './claude';
-import { createBusy, createColumns } from './ui/busy';
-import { createFrame } from './ui/frame';
-import { createToolbar } from './ui/toolbar';
-import { createLoading } from './ui/loading';
-import { createNitrous } from './ui/nitrous';
-import { createReferenceLap } from './ui/reference';
-import { createPresets } from './ui/presets';
-import { createAskActions, createFileActions, createViewActions } from './ui/actions';
-import { createRuns } from './ui/runs';
-import { createListeners } from './ui/listeners';
-import { createStart } from './ui/start';
+} from '../stats';
+import { createDraw } from '../draw';
+import { createReplayGraphics } from '../replay';
+import { createLayout } from '../report/layout';
+import { createParts } from '../report/parts';
+import { createImages } from '../report/images';
+import { createDocs } from '../report/docs';
+import { createEmit } from '../report/emit';
+import * as tables from '../tables';
+import { createStorage } from '../storage';
+import { createSaveHost } from '../save/host';
+import { makeZip, toBlob } from '../save/blob';
+import { createThemeSwap } from '../report/theme';
+import { createRouteLine } from '../report/route';
+import { createCsv } from '../save/csv';
+import { createReportPage } from '../save/report-page';
+import { createVideo } from '../save/video';
+import { createReplayPage } from '../save/replay-page';
+import { createBackup } from '../save/backup';
+import * as nav from '../screens/nav';
+import { createScreens } from '../screens';
+import { createClaude } from '../claude';
+import { createBusy, createColumns } from '../ui/busy';
+import { createFrame } from '../ui/frame';
+import { createToolbar } from '../ui/toolbar';
+import { createLoading } from '../ui/loading';
+import { createNitrous } from '../ui/nitrous';
+import { createReferenceLap } from '../ui/reference';
+import { createPresets } from '../ui/presets';
+import { createAskActions, createFileActions, createViewActions } from '../ui/actions';
+import { createRuns } from '../ui/runs';
+import { createListeners } from '../ui/listeners';
+import { createStart } from '../ui/start';
 
 export function createAnalyzer(scope: any = {}) {
   const document = scope.document || globalThis.document;
