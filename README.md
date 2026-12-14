@@ -52,10 +52,11 @@ screen. Source: `src/accel-graph/`.
 
 ![Analyzer report](assets/analyzer.png)
 
-A standalone single-page telemetry viewer (`src/analyzer.html`). Drop one or more
-Blackbox CSVs and it shows a lap/sprint breakdown: leaderboard, seconds lost per
-500 m section, a route map coloured by speed, corner-by-corner tables, charts
-over distance, consistency and a theoretical-best pace. Everything is local.
+A standalone single-page telemetry viewer (`src/analyzer/index.html`). Drop one or more
+CSVs - Blackbox takes, or the site's own session export - and it shows a
+lap/sprint breakdown: leaderboard, seconds lost per 500 m section, a route map
+coloured by speed, corner-by-corner tables, charts over distance, consistency
+and a theoretical-best pace. Everything is local.
 
 The same page is bundled in Blackbox as the **View** overlay
 (`src/blackbox/analyzer.html`), so a finished take can be inspected without
