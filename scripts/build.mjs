@@ -275,67 +275,44 @@ function row(href, label, note) {
 }
 
 // The Pages site is the build output itself: analyzer page, widget bundles and
-// extension folders, behind a page that says where each one goes.
+// extension folders, behind a page that says where each one goes. The page lives
+// in src/landing/index.html and its stylesheet in src/landing/landing.css; the
+// build fills the link tables and emits both files next to each other.
 function landingPage(entries) {
-  const scripts = entries.map((e) => row(`${RELEASE_BASE}/${e.userScript}`, e.name, e.description));
-  const widgets = entries.map((e) =>
-    row(`./${e.dir}/widget/${e.id}.zip`, `${e.name} widget`, 'In-app widget bundle for nfsu2.xyz.')
-  );
-  const extensions = entries.map((e) =>
-    row(
-      `${RELEASE_BASE}/${e.extension}`,
-      `${e.name} extension`,
-      'Manifest V3 zip; unzip it and load the folder unpacked.'
-    )
-  );
-  const table = (rows) => `<table>\n      ${rows.join('\n      ')}\n</table>`;
+  const shell = readText(src('landing', 'index.html'));
+  if (!shell.includes('<link rel="stylesheet" href="landing.css">')) {
+    throw new Error('src/landing/index.html: missing the landing.css link');
+  }
 
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NFSU2 tuning utils</title>
-<style>
-body{font:16px/1.5 system-ui,sans-serif;margin:0 auto;max-width:52rem;padding:2rem 1.25rem;color:#e8e8ea;background:#101014}
-h1{font-size:1.5rem;margin:0 0 .5rem}
-h2{font-size:1.1rem;margin:2rem 0 .5rem}
-a{color:#7cc4ff}
-table{border-collapse:collapse;width:100%}
-td{border-top:1px solid #26262e;padding:.5rem .5rem .5rem 0;vertical-align:top}
-td:first-child{white-space:nowrap}
-p.lead{color:#9a9aa4}
-</style>
-</head>
-<body>
-<h1>NFSU2 tuning utils</h1>
-<p class="lead">Everything here is built from
-<a href="${REPO_URL}">the repository</a> by CI.</p>
-<h2>Analyzer</h2>
-${table([
-    row('./analyzer/index.html', 'Analyzer page', 'Drop CSVs or telemetry JSONL and compare runs. Runs entirely in the browser.'),
-  ])}
-<h2>Userscripts</h2>
-<p class="lead">The userscripts run inside the game page. To install one, first add a
-userscript manager to your browser:
-<a href="https://www.tampermonkey.net/index.php?browser=chrome">Tampermonkey for Chrome</a>,
-<a href="https://www.tampermonkey.net/index.php?browser=edge">Edge</a>,
-<a href="https://www.tampermonkey.net/index.php?browser=firefox">Firefox</a> or
-<a href="https://www.tampermonkey.net/index.php?browser=safari">Safari</a>.
-Then open an install link below in that browser and accept the prompt.
-Violentmonkey and Greasemonkey work too.</p>
-${table(scripts)}
-<p class="lead">The install links point at the newest
-<a href="${REPO_URL}/releases">release</a>; userscript managers update
-themselves from the same URL.</p>
-<h2>Extensions</h2>
-${table(extensions)}
-<h2>Widgets (experimental)</h2>
-<p class="lead">In-app widget bundles. Experimental.</p>
-${table(widgets)}
-</body>
-</html>
-`;
+  const slots = {
+    userscripts: entries.map((e) => row(`${RELEASE_BASE}/${e.userScript}`, e.name, e.description)),
+    extensions: entries.map((e) =>
+      row(
+        `${RELEASE_BASE}/${e.extension}`,
+        `${e.name} extension`,
+        'Manifest V3 zip; unzip it and load the folder unpacked.'
+      )
+    ),
+    widgets: entries.map((e) =>
+      row(`./${e.dir}/widget/${e.id}.zip`, `${e.name} widget`, 'In-app widget bundle for nfsu2.xyz.')
+    ),
+  };
+
+  return Object.entries(slots).reduce((page, [name, rows]) => {
+    const marker = `<!-- build:${name} -->`;
+    if (!page.includes(marker)) throw new Error(`src/landing/index.html: missing ${marker}`);
+    // Replace with a function: the manifest text may contain `$` sequences.
+    return page.replace(marker, () => rows.join('\n      '));
+  }, shell);
+}
+
+async function landingCss() {
+  const result = await esbuild.transform(readText(src('landing', 'landing.css')), {
+    loader: 'css',
+    minify: true,
+    legalComments: 'none',
+  });
+  return result.code;
 }
 
 function sameFile(a, b) {
@@ -524,6 +501,7 @@ async function run() {
     );
   }
   writeText(path.join(NEXT, 'index.html'), landingPage(entries));
+  writeText(path.join(NEXT, 'landing.css'), await landingCss());
 
   // `--check` proves the committed stubs still match the sources, which is what
   // CI runs on pull requests. Every other output is a throwaway artifact, so it
