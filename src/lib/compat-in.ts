@@ -10,8 +10,26 @@
 // Units come out fixed: metres, seconds, m/s, radians per second, and degrees
 // for `slip_deg` / `steer_deg`, the way the site's export names them. A source
 // column this table does not know is dropped - nothing is guessed.
+
+/** A canonical column: its name, the cell it lives in, and its multiplier. */
+export interface Column {
+  name: string;
+  index: number;
+  scale: number;
+}
+
+/** A file's header, read into canonical terms. */
+export interface ResolvedColumns {
+  /** header name -> cell index */
+  index: Record<string, number>;
+  /** canonical name -> the header name that supplies it */
+  source: Record<string, string>;
+  /** the columns the file carries, in export order */
+  columns: Column[];
+}
+
   // source column -> [canonical column, multiplier]
-  const SOURCE = {
+  const SOURCE: Record<string, [string, number]> = {
     // --- the site's own session export, already the canonical spelling ---
     time_s: ['time_s', 1],
     dt_s: ['dt_s', 1],
@@ -157,13 +175,13 @@
    * toColumns (which writes a converted file for export) cannot disagree about
    * a column, a scale or which of two spellings wins.
    */
-  function resolveColumns(head) {
-    const index = {};
+  function resolveColumns(head: string[]): ResolvedColumns {
+    const index: Record<string, number> = {};
     head.forEach((name, at) => {
       index[name.trim()] = at;
     });
 
-    const source = {};
+    const source: Record<string, string> = {};
     for (const name of Object.keys(SOURCE)) {
       if (index[name] === undefined) continue;
       const target = SOURCE[name][0];
@@ -181,7 +199,7 @@
     // ORDER first so a converted file reads like a site export, then the rest
     const names = ORDER.filter((target) => source[target] !== undefined);
     for (const target of Object.keys(source)) if (!names.includes(target)) names.push(target);
-    const columns = names.map((target) => ({
+    const columns: Column[] = names.map((target) => ({
       name: target,
       index: index[source[target]],
       scale: SOURCE[source[target]][1],
@@ -190,8 +208,8 @@
   }
 
   // Quote-aware split, so a name with a comma survives.
-  function splitRow(line) {
-    const out = [];
+  function splitRow(line: string): string[] {
+    const out: string[] = [];
     let cell = '';
     let quoted = false;
     for (let i = 0; i < line.length; i++) {
@@ -218,12 +236,17 @@
     return out;
   }
 
-  const numberText = (value) => {
+  const numberText = (value: number): string => {
     const rounded = Math.round(value * 1e6) / 1e6;
     return String(rounded === 0 ? 0 : rounded);
   };
 
-  function readColumn(rows, index, source, scale) {
+  function readColumn(
+    rows: string[][],
+    index: Record<string, number>,
+    source: string,
+    scale: number,
+  ): string[] {
     return rows.map((row) => {
       const text = (row[index[source]] ?? '').trim();
       if (text === '') return '';
@@ -233,7 +256,7 @@
     });
   }
 
-  function toColumns(text) {
+  function toColumns(text: string): string {
     const lines = String(text).split(/\r?\n/).filter((line) => line.trim() !== '');
     if (lines.length < 2) return '';
 
@@ -243,7 +266,7 @@
     if (REQUIRED.some((target) => !source[target])) return '';
 
     const rows = lines.slice(1).map(splitRow);
-    const values = {};
+    const values: Record<string, string[]> = {};
     for (const column of mapped) {
       values[column.name] = readColumn(rows, index, source[column.name], column.scale);
     }
@@ -275,12 +298,21 @@
       if (!columns.includes(target)) columns.push(target);
     }
 
-    const out = [columns.join(',')];
-    for (let i = 0; i < rows.length; i++) {
+    const out = [columns.join(',')];    for (let i = 0; i < rows.length; i++) {
       out.push(columns.map((target) => String(values[target][i] ?? '').replace(/,/g, ' ')).join(','));
     }
     return out.join('\r\n') + '\r\n';
   }
 
 const toBlackbox = toColumns;
-export { toColumns, toBlackbox, resolveColumns, SOURCE, REQUIRED as REQUIRED_COLUMNS };
+// What a converted file carries: the canonical columns, in export order. The
+// reader keeps these and nothing else.
+const CANONICAL_COLUMNS = ORDER;
+export {
+  toColumns,
+  toBlackbox,
+  resolveColumns,
+  SOURCE,
+  CANONICAL_COLUMNS,
+  REQUIRED as REQUIRED_COLUMNS,
+};

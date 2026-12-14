@@ -4,23 +4,44 @@
 // `lib/compat-in` resolves the header names and their scales, so a feed take no
 // longer has to be rewritten into a site export first. `toColumns` is still
 // there for the export button, where a converted *file* is what is wanted.
-import { resolveColumns, REQUIRED_COLUMNS, toColumns } from '../lib/compat-in';
+import { CANONICAL_COLUMNS, resolveColumns, REQUIRED_COLUMNS, toColumns } from '../lib/compat-in';
 
 export const NEED = REQUIRED_COLUMNS;
 
-/** One CSV cell, as the rest of the analyzer reads it: number, 1/0, or text. */
-function cell(s: string) {
-  if (s === 'true') return 1;
-  if (s === 'false') return 0;
-  return s !== '' && !isNaN(+s) ? +s : s;
+/** The columns the analyzer keeps: the canonical set a converted file carries. */
+const KEEP = new Set(CANONICAL_COLUMNS);
+
+/** One value in a column: a number, a flag as 1/0, or the cell's text. */
+export type Cell = number | string;
+/** A take, by canonical column name. */
+export type Columns = Record<string, Cell[]>;
+
+/** Where one kept column's values go, resolved once per file. */
+interface Sink {
+  values: Cell[];
+  /** multiplier into canonical units; 1 for most columns */
+  scale: number;
 }
 
-export function compatText(text) {
+/**
+ * One CSV cell in canonical units. `Number()` is the test as well as the
+ * conversion: a cell that is not numeric comes back as NaN, and the flag and
+ * text cases are only looked at then.
+ */
+function value(s: string, scale: number): Cell {
+  if (s === '') return '';
+  const n = Number(s);
+  if (n === n) return scale === 1 ? n : n * scale;
+  return s === 'true' ? 1 : s === 'false' ? 0 : s;
+}
+
+/** A take rewritten as the site's session export, for the export button. */
+export function compatText(text: string): string {
   return toColumns(text);
 }
 
 /** Parse, and if that fails try the quote-aware compat reader once. */
-export function parse(text: string, name: string, seen?: any): any {
+export function parse(text: string, name: string, seen?: { text?: string }): Columns {
   try {
     return readColumns(text, name);
   } catch (error) {
@@ -31,47 +52,83 @@ export function parse(text: string, name: string, seen?: any): any {
   }
 }
 
-export function readColumns(text: string, name: string): any {
-  const rows = text.split(/\r?\n/).filter((l) => l);
-  const head = (rows[0] || '').split(',');
+/**
+ * One pass over the file, straight into column arrays.
+ *
+ * A row is walked by commas and only a cell of a kept column is ever turned
+ * into a string, so the ~30 feed columns the analyzer has no use for cost
+ * nothing. Each value is converted once (`Number`, not `isNaN(+s)` and then
+ * `+s`, which parsed every cell twice), and it is pushed through a
+ * pre-resolved handle rather than looked up by name per cell.
+ */
+export function readColumns(text: string, name: string): Columns {
+  const head = text.slice(0, text.indexOf('\n')).split(',');
+  const width = head.length;
   // The one place the two CSV shapes are reconciled: canonical name, the cell it
   // lives in, and the scale that turns it into metres, seconds, m/s, radians.
   const { columns } = resolveColumns(head);
-  const known = new Set(columns.map((c) => c.name));
-  const miss = NEED.filter((c) => !known.has(c));
+  const known = new Set(columns.map((column) => column.name));
+  const miss = NEED.filter((column) => !known.has(column));
   if (miss.length) throw new Error(name + ' is not a telemetry CSV (missing ' + miss.join(', ') + ')');
-  const c: any = {};
-  for (const column of columns) c[column.name] = [];
-  // A header no shape knows is kept by its own name with the plain cell
-  // conversion, which is how a file that is already canonical has always read.
-  const used = new Set(columns.map((column) => column.index));
-  const extra: number[] = [];
-  head.forEach((h, j) => {
-    const key = h.trim();
-    if (used.has(j) || c[key] !== undefined || key === '') return;
-    c[key] = [];
-    extra.push(j);
-  });
-  const keep = head.length;
-  for (let i = 1; i < rows.length; i++) {
-    const v = rows[i].split(',');
-    if (v.length !== keep) continue;
-    for (const column of columns) {
-      const x = cell(v[column.index]);
-      c[column.name].push(column.scale === 1 || typeof x !== 'number' ? x : x * column.scale);
-    }
-    for (const j of extra) c[head[j].trim()].push(cell(v[j]));
+
+  const take: Columns = {};
+  const sinks: (Sink | null)[] = new Array(width).fill(null);
+  for (const column of columns) {
+    if (!KEEP.has(column.name)) continue;
+    take[column.name] = [];
+    sinks[column.index] = {
+      values: take[column.name],
+      scale: column.scale,
+    };
   }
-  if (c.time_s.length < 2) throw new Error(name + ' has no driving data');
-  return c;
+
+  const rows = text.split('\n');
+  const times = take.time_s;
+  for (let i = 1; i < rows.length; i++) {
+    let line = rows[i];
+    const len = line.length;
+    if (!len) continue;
+    // the reader splits on \n, so a \r\n file leaves the \r on every line
+    if (line.charCodeAt(len - 1) === 13) line = line.slice(0, len - 1);
+
+    const base = times.length;
+    let from = 0;
+    let complete = false;
+    for (let j = 0; j < width; j++) {
+      const comma = line.indexOf(',', from);
+      const end = comma < 0 ? len : comma;
+      const sink = sinks[j];
+      if (sink !== null) {
+        sink.values.push(value(end === from ? '' : line.slice(from, end), sink.scale));
+      }
+      if (comma < 0) {
+        // the line ended on this cell: the row is whole only if it was the last one
+        complete = j === width - 1;
+        break;
+      }
+      from = comma + 1;
+    }
+    // A row with a cell missing or a cell too many is not a sample: drop what it
+    // pushed, which leaves every column the same length, as the reader relied on.
+    if (!complete)
+      for (const column of columns) {
+        const values = take[column.name];
+        if (values && values.length > base) values.length = base;
+      }
+  }
+
+  if (times.length < 2) throw new Error(name + ' has no driving data');
+  return take;
 }
 
 export function makeRun(rec: any): any {
   // A file in a shape the plain reader cannot follow is converted once, and the
   // converted text is what gets kept: a saved backup or shared report must not
   // need the loader. A feed take is read as it is, so its own text is kept.
-  const seen: any = {};
-  const c = parse(rec.text, rec.name, seen),
+  const seen: { text?: string } = {};
+  // The reader keeps a few text columns (surfaces, names) beside the numbers;
+  // everything that computes reads a numeric column.
+  const c = parse(rec.text, rec.name, seen) as Record<string, number[]>,
     n = c.time_s.length;
   if (seen.text) rec = Object.assign({}, rec, { text: seen.text });
   const r: any = {
