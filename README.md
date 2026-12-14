@@ -122,7 +122,7 @@ into it, and `.github/workflows/ci.yml` decides where each part goes:
 |---|---|
 | `build/scripts/*.user.js` | assets of the rolling `latest` release — the install and update URLs |
 | `build/extensions/*.zip` | assets of the rolling `latest` release — the extension folders, zipped |
-| `build/index.html`, `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact |
+| `build/index.html`, `build/landing.css`, `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact |
 | `build/nfsu2-*.user.js` | committed to the repo, as the legacy stubs |
 
 The workflow runs on every pull request (tests, plus `npm run build:check`, which
