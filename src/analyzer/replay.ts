@@ -39,7 +39,7 @@ export function createReplayGraphics(deps: {
   };
 
   /* one frame of the race: used on screen, in the video and in the PDF snapshots */
-  function drawRace(g, X, Y, W, H, list, t, o = {}) {
+  function drawRace(g, X, Y, W, H, list, t, o: any = {}) {
     const pts = o.pts || refPoints(),
       at_ = (s) => Math.min(t + (o.off?.[s.key] || 0), s.time),
       now = list.map((s) => indexAt(s, at_(s)));

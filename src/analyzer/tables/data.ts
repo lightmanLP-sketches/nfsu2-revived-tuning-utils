@@ -119,8 +119,8 @@ export function sectionTableOf(d, list = d.VALID) {
 }
 
 export function lapTimeTableOf(d) {
-  const runs = [...new Set(d.SEGS.map((s) => s.run))],
-    max = Math.max(0, ...d.SEGS.map((s) => s.lap)),
+  const runs: any[] = [...new Set(d.SEGS.map((s: any) => s.run))],
+    max = Math.max(0, ...d.SEGS.map((s: any) => s.lap)),
     fast = d.fastest(d.VALID);
   return {
     cols: ['Recording', 'Car', ...Array.from({ length: max }, (_, i) => 'Lap ' + (i + 1)), 'Best', 'Average', 'Total'],
@@ -267,7 +267,8 @@ export function consistencyTableOf(d) {
   };
 }
 
-export const TECH = [
+// cells are read as [key, label, decimals, what, advice, threshold]; keep them loose
+export const TECH: any[][] = [
   ['spin', 'Wheelspin (s)', 2, 'spends more time spinning the wheels', 'ease onto the throttle out of slow corners', 0.3],
   [
     'lock',
@@ -294,7 +295,7 @@ export function techTableOf(d, list) {
   };
 }
 export function shiftTableOf(d, list) {
-  const keys = [...new Set(list.flatMap((s) => Object.keys(d.stats(s).shift)))].sort();
+  const keys: any[] = [...new Set(list.flatMap((s: any) => Object.keys(d.stats(s).shift)))].sort();
   return {
     cols: [d.isCircuit ? 'Lap' : 'Run', ...keys.map((k) => 'Gear ' + k)],
     rows: list.map((s) => ({
@@ -338,7 +339,7 @@ export function tipsOf(d) {
   };
 }
 
-export const BANDS = [
+export const BANDS: any[][] = [
   ['Slow corners (40 to 120 km/h)', 40, 120],
   ['Medium (120 to 200 km/h)', 120, 200],
   ['Fast (over 200 km/h)', 200, 1e9],
@@ -436,7 +437,7 @@ export function setupHistoryOf(d) {
   };
 }
 export function setupTableOf(d) {
-  const runs = [...new Set(d.SEGS.map((s) => s.run))];
+  const runs: any[] = [...new Set(d.SEGS.map((s: any) => s.run))];
   return {
     cols: ['Setting', ...runs.map((r) => r.name)],
     rows: d.SETUP.map((k) => {

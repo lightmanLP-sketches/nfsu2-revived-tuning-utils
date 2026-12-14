@@ -148,7 +148,7 @@ export function createDocs(deps) {
           for (const [n, w] of [
             ['Front', [0, 1]],
             ['Rear', [2, 3]],
-          ]) {
+          ] as [string, number[]][]) {
             const s = fastest(sel.filter((q) => q.complete)) || sel[0],
               v = w.map((i) => s.c['wheel_susp_' + i].map((q) => q * 1000));
             d.chart(

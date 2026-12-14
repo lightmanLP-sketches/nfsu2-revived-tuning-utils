@@ -6,15 +6,18 @@ export function createSaveHost(deps) {
   // A host without downloads (the in-app widget sandbox stages files instead, and
   // cannot open a prompt) can answer the file name and take the file over.
   function askFileName(suggested) {
-    const host = typeof window !== 'undefined' ? window.NFSU2AskFileName : null;
+    // host hooks the widget sandbox injects; not part of lib.dom
+    const w = window as any;
+    const host = typeof window !== 'undefined' ? w.NFSU2AskFileName : null;
     return typeof host === 'function' ? host(suggested) : window.prompt('Enter a file name for the CSV:', suggested);
   }
   async function saveFile(filename, blob) {
-    const host = typeof window !== 'undefined' ? window.NFSU2SaveFile : null;
+    const w = window as any;
+    const host = typeof window !== 'undefined' ? w.NFSU2SaveFile : null;
     if (typeof host === 'function') return host(filename, blob);
     try {
-      if (window.claude && window.claude.use) {
-        dl = dl || (await window.claude.use('downloads'));
+      if (w.claude && w.claude.use) {
+        dl = dl || (await w.claude.use('downloads'));
         if (!dl) {
           msg('This view cannot save files. Use the offline copy for that.');
           return;

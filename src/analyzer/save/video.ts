@@ -50,7 +50,7 @@ export function createVideo(deps) {
         opt = { follow: getFollow(), leader: getLeader(), pts: refPoints(), off: clipOff(list) },
         title = route().name + (clip() ? ' · ' + clip().title : '');
       let cancelled = false;
-      const me = (video = { pct: 0, title });
+      const me: any = (video = { pct: 0, title });
       const show = () => job('Recording video… ' + me.pct + '%', { stop: () => (cancelled = true) });
       show();
       renderVideo();
@@ -71,10 +71,10 @@ export function createVideo(deps) {
         rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 5e6 }),
         chunks = [];
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      const done = new Promise((ok) => (rec.onstop = ok));
+      const done = new Promise<void>((ok) => (rec.onstop = () => ok()));
       rec.start(500);
       const start = performance.now();
-      await new Promise((ok) => {
+      await new Promise<void>((ok) => {
         const step = () => {
           const t = Math.max(0, (performance.now() - start) / 1000 - 0.5) * speed;
           frame(Math.min(t, dur));

@@ -128,10 +128,12 @@ module cannot capture them. Accessors (`getS`, `setTheme`, `len`) keep every rea
 
 Five gates, all run after each extraction:
 
-1. **Typecheck delta** — `tsc --noEmit` over `src/analyzer` + `src/lib`
-   (`.cache/tsconfig.analyzer.json`). The file is loosely typed, so ~370 pre-existing
-   errors remain (fewer each time a region moves into a module with a typed `deps`
-   parameter); the useful signal is `Cannot find name`, which was **0** after every step.
+1. **Typecheck** — `tsc --noEmit` over `src/analyzer` + `src/lib`
+   (`.cache/tsconfig.analyzer.json`). During the moves the useful signal was
+   `Cannot find name`, which was **0** after every step; the ~370 pre-existing loose-type
+   errors have since been cleaned up too (object literals that grow members, option bags,
+   host globals), so the only remaining ones are the 14 in `src/lib/compat-in.ts`, which
+   is deliberately left alone.
    esbuild alone would not catch a missed identifier — and a module nobody imports is
    silently tree-shaken out of the bundle, so each move also gets a grep of a string
    literal it owns in `build/blackbox/extension/analyzer.js`.
@@ -162,8 +164,8 @@ Five gates, all run after each extraction:
 
 Build: `npm run build` passes; output stays minified (analyzer bundle 167 KB, userscript
 378 KB, widget zip 355 KB). Every extraction costs ~1 KB of minified adapters; the
-baseline before the splits was 139 KB / 323 KB / 296 KB. Typecheck is down to 199 loose
-type errors with `Cannot find name` still 0.
+baseline before the splits was 139 KB / 323 KB / 296 KB. Typecheck is at 14 errors, all
+of them in `src/lib/compat-in.ts`; everything the refactor produced or touched is clean.
 
 6. **Boot check in a real browser** — `playwright open --channel chrome
    file:///…/build/blackbox/extension/analyzer.html` (the installed Chrome, no browser
@@ -180,7 +182,7 @@ Repro:
 npx esbuild .cache/parity/harness.ts --bundle --format=esm --platform=node --outfile=.cache/parity/out.mjs && node .cache/parity/out.mjs
 npx esbuild .cache/parity/data.ts --bundle --format=esm --platform=node --outfile=.cache/parity/data.mjs
 for f in dataset/tests/{telemetry,blackbox,clutch-and-brake,fullclutch}.csv; do node .cache/parity/data.mjs "$f"; done
-npx --no-install tsc -p .cache/tsconfig.analyzer.json          # Cannot find name must be 0
+npx --no-install tsc -p .cache/tsconfig.analyzer.json   # only compat-in.ts may report errors
 npm run build && grep -c "Corner by corner" build/blackbox/extension/analyzer.js
 playwright screenshot --channel chrome --wait-for-timeout 1500 \
   "file:///$PWD/build/blackbox/extension/analyzer.html" .cache/boot.png
@@ -223,7 +225,7 @@ Optional leftovers, none of them required:
 | Candidate | Why it is still there |
 |---|---|
 | `createReplay` | the clock (`clock/playing/follow/leader/rate`) is read by the video exporter, the scrubber and the keyboard, so a factory would need ~40 accessors to save ~100 lines. |
-| Typing the deps bags further | the keys are typed now (presence is checked by tsc), but every value is `any`; giving them real types is where the remaining 198 loose-type errors would go. That is a typing task, not a moving task. |
+| Typing the deps bags further | the keys are typed now (presence is checked by tsc), but every value is `any`; the remaining work is giving those values real types, which is a typing task, not a moving task. |
 | `S` as a class | the settings object is mutated in place and rebound on reset (`S = { ...DEF, groups }`, which drops `refs`/`tab`/`route` on purpose). Changing that shape changes behaviour. |
 
 Two decisions left open, both behaviour-changing (do not "fix" them while moving):

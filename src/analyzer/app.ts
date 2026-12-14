@@ -124,7 +124,9 @@ export function createAnalyzer(scope: any = {}) {
     ga: null,
     gb: null,
   };
-  let S = { ...DEF };
+  // The settings object grows members the screens attach (`refs`, `pdf`, `tab`) and
+  // is rebuilt from DEF on reset, which is deliberate, so it stays untyped.
+  let S: any = { ...DEF };
   const REPORT = document.getElementById('embedded');
   const EMBED = new URLSearchParams(location.search).get('embed') === '1';
   const EMBED_MESSAGE = {
@@ -290,8 +292,8 @@ export function createAnalyzer(scope: any = {}) {
       best = fastest(segs),
       avg = {};
     for (const [k] of STATS) {
-      const v = st.map((x) => x[k]).filter((q) => q != null);
-      avg[k] = mean(v);
+      const v = st.map((x) => (x as any)[k as any]).filter((q) => q != null);
+      avg[k as any] = mean(v);
     }
     return {
       best,
@@ -319,7 +321,7 @@ export function createAnalyzer(scope: any = {}) {
     segment,
     events,
     isHard,
-    nosBursts: (...a) => nosBursts(...a),
+    nosBursts: (...a: any[]) => (nosBursts as any)(...a),
     pal: () => PAL,
   });
   const {
@@ -486,15 +488,15 @@ export function createAnalyzer(scope: any = {}) {
     unit,
     spd,
     refState: () => refState(),
-    watchBtn: (...a) => watchBtn(...a),
-    lead: (...a) => lead(...a),
+    watchBtn: (...a: any[]) => (watchBtn as any)(...a),
+    lead: (...a: any[]) => (lead as any)(...a),
     presets: () => PRESETS,
     shareCard: (s) => shareCard(s),
-    split: (...a) => splitImpl(...a),
+    split: (...a: any[]) => (splitImpl as any)(...a),
     keep,
     curRoute,
-    nosBursts: (...a) => nosBursts(...a),
-    nosTable: (...a) => nosTable(...a),
+    nosBursts: (...a: any[]) => (nosBursts as any)(...a),
+    nosTable: (...a: any[]) => (nosTable as any)(...a),
     circuit: () => isCircuit,
     getS: () => S,
     getTheme: () => TH,
@@ -580,7 +582,7 @@ export function createAnalyzer(scope: any = {}) {
     setCursor: (v) => (cursor = v),
     setClip: (v) => (clip = v),
     rebuild,
-    render: (...a) => render(...a),
+    render: (...a: any[]) => (render as any)(...a),
     toast,
     label,
     fastest,
@@ -613,8 +615,8 @@ export function createAnalyzer(scope: any = {}) {
   const { nosBursts, nosTable } = createNitrous({
     circuit: () => isCircuit,
     who,
-    lead: (...a) => lead(...a),
-    watchBtn: (...a) => watchBtn(...a),
+    lead: (...a: any[]) => (lead as any)(...a),
+    watchBtn: (...a: any[]) => (watchBtn as any)(...a),
     km,
     num,
     spd,
@@ -627,9 +629,9 @@ export function createAnalyzer(scope: any = {}) {
     SETUP,
     setupKey,
     keep,
-    render: (...a) => render(...a),
-    refresh: (...a) => refresh(...a),
-    showTab: (...a) => showTab(...a),
+    render: (...a: any[]) => (render as any)(...a),
+    refresh: (...a: any[]) => (refresh as any)(...a),
+    showTab: (...a: any[]) => (showTab as any)(...a),
     toast,
     msg,
     getCarSel: () => carSel,
@@ -675,7 +677,7 @@ export function createAnalyzer(scope: any = {}) {
     circuit: () => isCircuit,
     torn: () => isTorn(),
     presets: () => PRESETS,
-    stop: (...a) => stop(...a),
+    stop: (...a: any[]) => (stop as any)(...a),
     rebuild,
     keep,
     msg,
@@ -699,10 +701,10 @@ export function createAnalyzer(scope: any = {}) {
     saveRun,
     job,
     painted,
-    unzipText: (...a) => unzipText(...a),
-    fromBackup: (...a) => fromBackup(...a),
-    refresh: (...a) => refresh(...a),
-    render: (...a) => render(...a),
+    unzipText: (...a: any[]) => (unzipText as any)(...a),
+    fromBackup: (...a: any[]) => (fromBackup as any)(...a),
+    refresh: (...a: any[]) => (refresh as any)(...a),
+    render: (...a: any[]) => (render as any)(...a),
     msg,
     keep,
   });
@@ -950,7 +952,7 @@ export function createAnalyzer(scope: any = {}) {
     spd,
     unit,
     fmtT,
-    routeLine: (...a) => routeLine(...a),
+    routeLine: (...a: any[]) => (routeLine as any)(...a),
     tables: { boardTable, sectionTable, lapTimeTable, groupPair, groupStatTable },
     saveFile,
     stampName,
@@ -1041,7 +1043,6 @@ export function createAnalyzer(scope: any = {}) {
     cover,
     lapBars,
     snapshots,
-    tips,
     tables: {
       boardTable,
       lapTimeTable,
@@ -1244,8 +1245,8 @@ export function createAnalyzer(scope: any = {}) {
     curRoute,
     store,
     keep,
-    refresh: (...x) => refresh(...x),
-    render: (...x) => render(...x),
+    refresh: (...x: any[]) => (refresh as any)(...x),
+    render: (...x: any[]) => (render as any)(...x),
     toast,
     getAnswers: () => getAnswers(),
     setAnswers: (v) => setAnswers(v),
@@ -1274,9 +1275,9 @@ export function createAnalyzer(scope: any = {}) {
   });
   const actView = createViewActions({
     $,
-    render: (...a) => render(...a),
+    render: (...a: any[]) => (render as any)(...a),
     keep,
-    refresh: (...a) => refresh(...a),
+    refresh: (...a: any[]) => (refresh as any)(...a),
     playPause,
     paint,
     repaint,
@@ -1392,7 +1393,7 @@ export function createAnalyzer(scope: any = {}) {
     setTab: (v) => (tab = v),
     setVa: (v) => (va = v),
     setVb: (v) => (vb = v),
-  });  window.__nfsu2AnalyzerTeardown = teardown;
+  });  (window as any).__nfsu2AnalyzerTeardown = teardown;
 
   /* ================= start ================= */
   /* The boot and the Blackbox iframe bridge live in ui/start.ts. It runs as soon
@@ -1414,8 +1415,8 @@ export function createAnalyzer(scope: any = {}) {
     getALL: () => ALL,
     setALL: (v) => (ALL = v),
     makeRun,
-    refresh: (...a) => refresh(...a),
-    render: (...a) => render(...a),
+    refresh: (...a: any[]) => (refresh as any)(...a),
+    render: (...a: any[]) => (render as any)(...a),
     getTab: () => tab,
     setTab: (v) => (tab = v),
     REPORT,

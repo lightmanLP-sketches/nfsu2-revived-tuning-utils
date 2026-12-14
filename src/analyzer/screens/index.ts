@@ -334,7 +334,7 @@ export function createScreens(deps) {
   });
 
   /* the tab registry, in the order the tab bar lists them */
-  const V = {
+  const V: any = {
     overview: overview.view,
     laps: laps.view,
     versus: versus.view,

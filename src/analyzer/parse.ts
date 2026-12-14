@@ -26,16 +26,16 @@ export function readColumns(text: string, name: string): any {
   const head = (rows[0] || '').split(',');
   const miss = NEED.filter((c) => !head.includes(c));
   if (miss.length) throw new Error(name + ' is not a telemetry CSV (missing ' + miss.join(', ') + ')');
-  const cols = head.map(() => []);
+  const cols: any[] = head.map(() => []);
   for (let i = 1; i < rows.length; i++) {
     const v = rows[i].split(',');
     if (v.length !== head.length) continue;
     for (let j = 0; j < head.length; j++) {
       const s = v[j];
-      cols[j].push(s === 'true' ? 1 : s === 'false' ? 0 : s !== '' && !isNaN(s) ? +s : s);
+      cols[j].push(s === 'true' ? 1 : s === 'false' ? 0 : s !== '' && !isNaN(+s) ? +s : s);
     }
   }
-  const c = {};
+  const c: any = {};
   head.forEach((h, j) => (c[h] = cols[j]));
   if (c.time_s.length < 2) throw new Error(name + ' has no driving data');
   return c;
@@ -44,11 +44,11 @@ export function readColumns(text: string, name: string): any {
 export function makeRun(rec: any): any {
   // A file from another logger is converted once, and the converted text is
   // what gets kept: a saved backup or shared report must not need the loader.
-  const seen = {};
+  const seen: any = {};
   const c = parse(rec.text, rec.name, seen),
     n = c.time_s.length;
   if (seen.text) rec = Object.assign({}, rec, { text: seen.text });
-  const r = {
+  const r: any = {
     id: rec.id,
     name: rec.name,
     text: rec.text,

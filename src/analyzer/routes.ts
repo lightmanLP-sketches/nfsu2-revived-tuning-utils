@@ -67,11 +67,11 @@ export function crossings(r, line) {
 
 /** A slice of a run that behaves like a lap: own channels, own clock, own distance. */
 export function makeSeg(run, lap, i0, i1, o) {
-  const c = {};
+  const c: any = {};
   for (const k in run.c) c[k] = run.c[k].slice(i0, i1 + 1);
   const n = i1 - i0 + 1,
     t0 = o.t0 ?? c.time_s[0];
-  const s = {
+  const s: any = {
     key: run.id + ':' + lap,
     run,
     lap,

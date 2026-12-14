@@ -71,7 +71,7 @@ export function createDraw(deps: {
     }
     return [c, g];
   }
-  function text(g, t, x, y, size, col, weight, align) {
+  function text(g, t, x, y, size, col?, weight?, align?) {
     g.font = (weight || 400) + ' ' + size + 'px system-ui,sans-serif';
     g.fillStyle = col || theme().fg;
     g.textAlign = align || 'left';
@@ -177,7 +177,7 @@ export function createDraw(deps: {
     sect: 'Sections',
     nos: 'Nitrous',
   };
-  function drawMap(g, X, Y, W, H, o = {}) {
+  function drawMap(g, X, Y, W, H, o: any = {}) {
     const A = o.lap || ref(),
       pts = refPoints(),
       P = projector(pts, X, Y, W, H, 22),
@@ -308,7 +308,7 @@ export function createDraw(deps: {
       }
     }
   }
-  function drawTable(g, t, X, Y, W, o = {}) {
+  function drawTable(g, t, X, Y, W, o: any = {}) {
     const L = tableLayout(g, t, W, o.size || 13),
       { widths, size } = L,
       A = textCols(t),

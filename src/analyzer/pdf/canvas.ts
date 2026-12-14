@@ -15,14 +15,31 @@ export const rgb = (col) => {
   const probe = canvas2d();
   probe.fillStyle = '#000';
   probe.fillStyle = col;
-  const v = probe.fillStyle;
+  // fillStyle is typed as string | CanvasGradient | CanvasPattern; writing a CSS
+  // colour and reading it back always yields the normalised string form.
+  const v = probe.fillStyle as string;
   if (v[0] === '#') return [1, 3, 5].map((i) => parseInt(v.substr(i, 2), 16) / 255).concat(1);
-  const p = v.match(/[\d.]+/g).map(Number);
+  const p = (v.match(/[\d.]+/g) as RegExpMatchArray).map(Number);
   return [p[0] / 255, p[1] / 255, p[2] / 255, p[3] ?? 1];
 };
 
 export class PdfCtx {
-  constructor(doc) {
+  doc: any;
+  ops: any[];
+  path: any[];
+  links: any[];
+  fillStyle: string;
+  strokeStyle: string;
+  lineWidth: number;
+  globalAlpha: number;
+  font: string;
+  textAlign: string;
+  lineCap: string;
+  lineJoin: string;
+  dash: number[];
+  stack: any[];
+
+  constructor(doc: any) {
     this.doc = doc;
     this.ops = [];
     this.path = [];
@@ -112,7 +129,7 @@ export class PdfCtx {
   clip() {
     this.ops.push(...this.path, 'W n');
   }
-  paint(col, stroke) {
+  paint(col: any, stroke?: boolean) {
     const [r, g, b, a] = rgb(col);
     return this.doc.alpha(a * this.globalAlpha) + ' ' + n2(r) + ' ' + n2(g) + ' ' + n2(b) + (stroke ? ' RG' : ' rg');
   }

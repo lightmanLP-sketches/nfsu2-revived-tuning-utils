@@ -12,7 +12,7 @@ export function createLayout(deps) {
   function document_(kind) {
       const pdf = kind === 'pdf' ? createPdf() : null,
         pages = [],
-        anchors = {},
+        anchors: any = {},
         outline = [];
       let g, y;
       const page = () => {

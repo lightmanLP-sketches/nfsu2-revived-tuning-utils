@@ -10,7 +10,7 @@ export function events(s) {
   if (s.ev) return s.ev;
   const c = s.c,
     out = [];
-  const inc = (k, lab, info, speed) => {
+  const inc = (k, lab, info?, speed?) => {
     if (!c[k]) return;
     for (let i = 1; i < s.n; i++)
       if (c[k][i] > c[k][i - 1]) out.push({ i, label: lab, info: info ? info(i) : '', speed: speed?.(i) });

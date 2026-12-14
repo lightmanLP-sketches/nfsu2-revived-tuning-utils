@@ -24,7 +24,7 @@ export function average(segs, name, color, len) {
             .filter((q) => q != null),
         ) ?? 0,
     );
-  const c = {};
+  const c: any = {};
   for (const k of [
     'throttle',
     'brake',

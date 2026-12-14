@@ -57,7 +57,7 @@ export function createPdf() {
       const enc = new TextEncoder(),
         objs = [],
         res = () => objs.push(null),
-        set = (id, dict, stream) => (objs[id - 1] = { dict, stream });
+        set = (id, dict, stream?) => (objs[id - 1] = { dict, stream });
       const zip = async (data) =>
         window.CompressionStream
           ? [

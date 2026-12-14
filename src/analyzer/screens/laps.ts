@@ -19,7 +19,7 @@ export function createLaps(deps) {
         '<div class="row">' +
         [...new Set(getSEGS().map((q) => q.run))]
           .map(
-            (r) =>
+            (r: any) =>
               '<span class="card" style="padding:6px 8px;display:flex;gap:6px"><input data-name="' +
               r.id +
               '" value="' +

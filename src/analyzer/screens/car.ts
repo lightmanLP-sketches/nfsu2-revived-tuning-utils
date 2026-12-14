@@ -83,7 +83,7 @@ export function createCar(deps) {
       for (const [t, w] of [
         ['Front travel (mm)', [0, 1]],
         ['Rear travel (mm)', [2, 3]],
-      ]) {
+      ] as [string, number[]][]) {
         const v = w.map((i) => R.c['wheel_susp_' + i].map((x) => x * 1000));
         chart(
           t +
