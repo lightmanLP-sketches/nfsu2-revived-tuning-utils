@@ -66,6 +66,9 @@ import { createLoading } from './ui/loading';
 import { createNitrous } from './ui/nitrous';
 import { createReferenceLap } from './ui/reference';
 import { createPresets } from './ui/presets';
+import { createAskActions, createFileActions, createViewActions } from './ui/actions';
+import { createRuns } from './ui/runs';
+import { createListeners } from './ui/listeners';
 
 export function createAnalyzer(scope: any = {}) {
   const document = scope.document || globalThis.document;
@@ -557,10 +560,11 @@ export function createAnalyzer(scope: any = {}) {
   let jobStop = null,
     target = null,
     lapsOpen = false;
-  const { job, painted } = createBusy({
+  const { job, painted, busy } = createBusy({
     $,
     getJobStop: () => jobStop,
     setJobStop: (v) => (jobStop = v),
+    msg,
   });
   const { split: splitImpl } = createColumns({ add, setTarget: (v) => (target = v) });
   const { refState, setRef, refSelect } = createReferenceLap({
@@ -668,7 +672,7 @@ export function createAnalyzer(scope: any = {}) {
     getRouteId: () => routeId,
     getCarSel: () => carSel,
     circuit: () => isCircuit,
-    torn: () => torn,
+    torn: () => isTorn(),
     presets: () => PRESETS,
     stop: (...a) => stop(...a),
     rebuild,
@@ -684,7 +688,7 @@ export function createAnalyzer(scope: any = {}) {
     curRoute,
   });
   const { load, getPendingGroup, setPendingGroup } = createLoading({
-    torn: () => torn,
+    torn: () => isTorn(),
     getALL: () => ALL,
     getSEGS: () => SEGS,
     getS: () => S,
@@ -829,7 +833,7 @@ export function createAnalyzer(scope: any = {}) {
     if (b) b.textContent = 'Play';
   }
   function tick(now) {
-    if (!playing || torn) return;
+    if (!playing || isTorn()) return;
     const d = span(selected());
     clock = Math.min(d, clock + (Math.max(0, now - last) / 1000) * rate);
     last = now;
@@ -1228,581 +1232,165 @@ export function createAnalyzer(scope: any = {}) {
   }
 
   /* ================= events ================= */
-  const armed = (btn, label, fn) => {
-    if (btn.dataset.armed) {
-      fn();
-      return;
-    }
-    const old = btn.textContent;
-    btn.dataset.armed = 1;
-    btn.textContent = label;
-    setTimeout(() => {
-      delete btn.dataset.armed;
-      btn.textContent = old;
-    }, 4000);
-  };
-  const run = (id) => ALL.find((r) => r.id === id);
-  const ACT = {
-    swap: () => {
-      [va, vb] = [vb, va];
-      render();
-    },
-    unzoom: () => {
-      zoom = null;
-      linked.forEach(paint);
-      repaint();
-      zoomUI();
-    },
-    laps: () => {
-      lapsOpen = !lapsOpen;
-      $('chips').hidden = !lapsOpen;
-    },
-    fullrace: () => {
-      clip = null;
-      picked = null;
-      follow = false;
-      clock = 0;
-      render();
-    },
-    vclose: dropVideo,
-    vsave: () => {
-      const v = vid.state();
-      return v?.blob && saveFile(stampName('ghost', v.ext), v.blob);
-    },
-    'pdf-corners': () => busy('Making the corner PDF…', () => savePdf('corners')),
-    'pngr-corners': () => busy('Drawing the corner pictures…', () => saveReportPng('corners')),
-    'png-corner': () => busy('Drawing the corner…', saveCornerPicture),
-    play: playPause,
-    video: () => makeVideo(+($('vspeed2')?.value || rate || 1)),
-    'replay-html': saveReplayPage,
-    'png-board': () => busy('Drawing the picture…', () => savePng('board')),
-    'png-sections': () => busy('Drawing the picture…', () => savePng('sections')),
-    'png-laps': () => busy('Drawing the picture…', () => savePng('laps')),
-    'png-card': () => busy('Drawing the picture…', () => savePng('card')),
-    'png-groups': () => busy('Drawing the picture…', () => savePng('groups')),
-    'csv-board': () => saveCsv('board'),
-    'csv-sections': () => saveCsv('sections'),
-    'csv-laps': () => saveCsv('laps'),
-    'csv-corners': () => saveCsv('corners'),
-    'csv-compat': () => saveCompatCsv(),
-    backup: () => busy('Packing the backup…', saveBackup),
-    restore: () => $('file').click(),
-    'pdf-summary': () => busy('Making the summary PDF…', () => savePdf('summary')),
-    'pdf-full': () => busy('Making the full PDF. This can take a little while…', () => savePdf('full')),
-    'pngr-summary': () => busy('Drawing the summary picture…', () => saveReportPng('summary')),
-    'pngr-full': () => busy('Drawing the report pictures…', () => saveReportPng('full')),
-    report: () => busy('Packing the interactive report…', saveReport),
-    gadd: () => {
-      handGroups();
-      S.groups.push({ id: 'g' + Date.now(), name: 'Group ' + (S.groups.length + 1), keys: [] });
-      keep();
-      render();
-    },
-    cprev: () => {
-      cornerSel = (cornerSel + corners().length - 1) % corners().length;
-      render();
-    },
-    cnext: () => {
-      cornerSel = (cornerSel + 1) % corners().length;
-      render();
-    },
-    ask: () => {
-      const q = $('question').value.trim() || QUESTIONS[0][1];
-      ask(q);
-    },
-    copyask: () => copyBrief($('question').value.trim() || QUESTIONS[0][1]),
-    askstop: () => stopAsk(),
-    savebrief: () =>
-      saveFile(
-        stampName('data-for-claude', 'txt'),
-        new Blob([buildPrompt($('question').value.trim() || QUESTIONS[0][1])], { type: 'text/plain' }),
-      ),
-    defaults: () => {
-      const groups = S.groups,
-        groupsAuto = S.groupsAuto;
-      S = { ...DEF, groups, groupsAuto };
-      keep();
-      refresh(true);
-      render();
-    },
-  };
-  async function busy(text, fn) {
-    job(text, { block: true });
-    await painted();
-    try {
-      await fn();
-    } catch (e) {
-      msg('That did not work: ' + ((e && e.message) || e));
-    }
-    job('');
-  }
-  document.addEventListener('click', async (e) => {
-    if (lapsOpen && !e.target.closest('.lapsbox') && e.target.isConnected) {
-      lapsOpen = false;
-      const c = $('chips');
-      if (c) c.hidden = true;
-    }
-    const t = e.target.closest('button,tr[data-lib],tr[data-corner],th[data-sort]');
-    if (!t) return;
-    const d = t.dataset;
-    if (d.watch) {
-      const [k, o, a, b, title] = d.watch.split('|');
-      return watch(k, o, +a, +b, title);
-    }
-    if (d.ref != null) return setRef(d.ref);
-    if (d.tab) return showTab(d.tab);
-    if (d.act) return ACT[d.act]?.();
-    if (d.sort) {
-      sort = {
-        k: d.sort,
-        dir: sort.k === d.sort ? -sort.dir : d.sort === 'top' || d.sort === 'avg' || d.sort === 'thr' ? -1 : 1,
-      };
-      return render();
-    }
-    if (d.lib != null) {
-      const x = library[+d.lib];
-      routeId = x.g.id;
-      carSel = x.car;
-      refresh(true);
-      return showTab('overview');
-    }
-    if (d.corner != null) {
-      cornerSel = +d.corner;
-      if (tab !== 'corners') showTab('corners');
-      else render();
-      if (innerWidth < 1000) jumpTo($('closeup'));
-      return;
-    }
-    if (d.q != null) {
-      $('question').value = QUESTIONS[+d.q][1];
-      if (canAsk()) ask(QUESTIONS[+d.q][1]);
-      else copyBrief(QUESTIONS[+d.q][1]);
-      return;
-    }
-    if (d.auto) {
-      autoFill(d.auto);
-      return handGroups();
-    }
-    if (d.gfiles) {
-      handGroups();
-      setPendingGroup(d.gfiles);
-      $('file').click();
-      return;
-    }
-    if (d.gclear) {
-      handGroups();
-      S.groups.find((g) => g.id === d.gclear).keys = [];
-      keep();
-      return render();
-    }
-    if (d.gdel) {
-      handGroups();
-      S.groups = S.groups.filter((g) => g.id !== d.gdel);
-      keep();
-      return render();
-    }
-    if (d.preset) return applyPreset(d.preset);
-    if (d.pick) {
-      const by = (a) =>
-        [...VALID]
-          .sort(a)
-          .slice(0, 3)
-          .map((s) => s.key);
-      clip = null;
-      picked =
-        d.pick === 'auto'
-          ? null
-          : new Set(
-              d.pick === 'all'
-                ? SEGS.map((s) => s.key)
-                : d.pick === 'best'
-                  ? by((a, b) => a.time - b.time)
-                  : by((a, b) =>
-                      b.run.id + String(b.lap).padStart(3, '0') > a.run.id + String(a.lap).padStart(3, '0') ? 1 : -1,
-                    ),
-            );
-      return render();
-    }
-    if (d.del) return armed(t, 'Click again to delete', () => removeRecording(d.del));
-    if (d.copy) {
-      const src = run(d.copy);
-      let n = 0;
-      for (const r of new Set(SEGS.map((s) => s.run)))
-        if (r !== src && !SETUP.some((k) => r.setup[k])) {
-          r.setup = { ...src.setup };
-          await saveRun(r);
-          n++;
-        }
-      render();
-      msg('Setup copied to ' + n + ' recording' + (n === 1 ? '' : 's') + '.');
-    }
+  /* Run/record bookkeeping. The two delete/undo handlers and the arm helper live
+     in ui/runs.ts; the state they rewrite stays here behind accessors. */
+  const { armed, run, removeRecording, restoreRecordings } = createRuns({
+    getALL: () => ALL,
+    setALL: (v) => (ALL = v),
+    getS: () => S,
+    getRouteId: () => routeId,
+    setRouteId: (v) => (routeId = v),
+    curRoute,
+    store,
+    keep,
+    refresh: (...x) => refresh(...x),
+    render: (...x) => render(...x),
+    toast,
+    getAnswers: () => getAnswers(),
+    setAnswers: (v) => setAnswers(v),
+    saveRun,
   });
-  document.addEventListener('change', (e) => {
-    const t = e.target,
-      d = t.dataset,
-      v = t.value;
-    if (t.id === 'file') {
-      const f = [...t.files];
-      t.value = '';
-      return f.length && load(f);
-    }
-    if (t.id === 'preset') return applyPreset(v);
-    if (t.id === 'refsel') return setRef(v);
-    if (t.id === 'jump') {
-      const el = view().querySelectorAll('h3,.card>b')[+v];
-      t.value = '';
-      return jumpTo(el);
-    }
-    if (t.id === 'route') {
-      routeId = v;
-      carSel = 'all';
-      refresh(true);
-      return render();
-    }
-    if (t.id === 'car') {
-      carSel = v;
-      refresh(true);
-      return render();
-    }
-    if (t.id === 'circuit') {
-      S.circuit = v;
-      custom();
-      refresh(true);
-      msg(
-        v === 'on' && !isCircuit
-          ? 'No lap found on this route (the car never passed its start again), so it is shown as a point-to-point run.'
-          : '',
-      );
-      return render();
-    }
-    if (t.id === 'crop') {
-      S.crop = t.checked;
-      custom();
-      refresh(true);
-      return render();
-    }
-    if (t.id === 'finish') {
-      const m = +v * 1000;
-      if (!(m > 50)) return render();
-      for (const r of curRoute().runs) {
-        r.fin = m;
-        saveRun(r);
-      }
-      refresh();
-      return render();
-    }
-    if (d.incl) {
-      const s = SEGS.find((q) => q.key === d.incl),
-        r = s.run;
-      r.excl = t.checked ? r.excl.filter((x) => x !== s.lap) : [...r.excl, s.lap];
-      saveRun(r);
-      refresh();
-      return render();
-    }
-    if (d.chip) {
-      const set = new Set(selected().map((s) => s.key));
-      t.checked ? set.add(d.chip) : set.delete(d.chip);
-      if (!set.size) {
-        t.checked = true;
-        return;
-      }
-      picked = set;
-      clip = null;
-      return render();
-    }
-    if (d.gkey) {
-      handGroups();
-      const g = S.groups.find((x) => x.id === d.gkey);
-      g.keys = t.checked ? [...g.keys, v] : g.keys.filter((k) => k !== v);
-      keep();
-      const box = t.closest('div').scrollTop;
-      render();
-      const el = document.querySelector('[data-gkey="' + d.gkey + '"]');
-      if (el) el.closest('div').scrollTop = box;
-      return;
-    }
-    if (d.gname) {
-      handGroups();
-      S.groups.find((x) => x.id === d.gname).name = v || 'Group';
-      keep();
-      return render();
-    }
-    if (d.name) {
-      const r = run(d.name);
-      r.name = v.trim() || r.name;
-      saveRun(r);
-      return render();
-    }
-    if (d.setup) {
-      const r = run(d.setup);
-      r.setup[d.k] = v.trim();
-      saveRun(r);
-      return toast('Setup saved.');
-    }
-    if (d.notes) {
-      const r = run(d.notes);
-      r.notes = v;
-      saveRun(r);
-      return toast('Note saved.');
-    }
-    if (d.set) {
-      const k = d.set;
-      let val = v;
-      if (k === 'simple') val = v === 'true';
-      else if (!['units', 'theme', 'accent'].includes(k)) {
-        val = +v;
-        if (!isFinite(val) || v === '' || val < +t.min) return render();
-      }
-      S[k] = val;
-      if (PKEYS.includes(k)) custom();
-      else keep();
-      refresh();
-      return render();
-    }
-    const simple = {
-      va: () => (va = v),
-      vb: () => (vb = v),
-      ga: () => {
-        S.ga = v;
-        keep();
-      },
-      gb: () => {
-        S.gb = v;
-        keep();
-      },
-      cornersel: () => (cornerSel = +v),
-      susp: () => (suspKey = v),
-      extra: () => (extra = v),
-      pdfstyle: () => {
-        S.pdf = v;
-        keep();
-      },
-    };
-    if (simple[t.id]) {
-      simple[t.id]();
-      return render();
-    }
-    if (t.id === 'rate') rate = +v;
-    if (t.id === 'follow') {
-      follow = t.checked;
-      replayFrame();
-    }
-    if (t.id === 'leader') {
-      leader = v;
-      replayFrame();
-    }
+  /* The handlers live in ui/actions.ts, grouped by what they touch, and are
+     spread back into one table so every data-act name stays the same. */
+  const actFile = createFileActions({
+    $,
+    busy,
+    saveFile,
+    stampName,
+    vid,
+    makeVideo,
+    getRate: () => rate,
+    dropVideo,
+    saveReplayPage,
+    savePdf,
+    saveReportPng,
+    saveCornerPicture,
+    savePng,
+    saveCsv,
+    saveCompatCsv,
+    saveBackup,
+    saveReport,
   });
-  document.addEventListener('input', (e) => {
-    if (e.target.id === 'question') setDraft(e.target.value);
-    if (e.target.id === 'scrub') {
-      stop();
-      clock = +e.target.value;
-      replayFrame();
-    }
+  const actView = createViewActions({
+    $,
+    render: (...a) => render(...a),
+    keep,
+    refresh: (...a) => refresh(...a),
+    playPause,
+    paint,
+    repaint,
+    zoomUI,
+    corners,
+    handGroups,
+    getVA: () => va,
+    setVA: (v) => (va = v),
+    getVB: () => vb,
+    setVB: (v) => (vb = v),
+    setZoom: (v) => (zoom = v),
+    getLinked: () => linked,
+    getLapsOpen: () => lapsOpen,
+    setLapsOpen: (v) => (lapsOpen = v),
+    setClip: (v) => (clip = v),
+    setPicked: (v) => (picked = v),
+    setFollow: (v) => (follow = v),
+    setClock: (v) => (clock = v),
+    getCornerSel: () => cornerSel,
+    setCornerSel: (v) => (cornerSel = v),
+    getS: () => S,
+    setS: (v) => (S = v),
+    DEF,
   });
-  $('add').onclick = () => {
-    setPendingGroup(null);
-    $('file').click();
-  };
-  $('clearall').onclick = () =>
-    armed($('clearall'), 'Click again: delete all ' + ALL.length, async () => {
-      const gone = ALL,
-        groups = S.groups,
-        talk = getAnswers(),
-        back = routeId;
-      ALL = [];
-      setAnswers([]);
-      S.groups = [];
-      keep();
-      await store('readwrite', (s) => s.clear());
-      routeId = null;
-      carSel = 'all';
-      tab = 'overview';
-      refresh(true);
-      render();
-      toast('Removed all ' + gone.length + ' recordings.', () => restoreRecordings(gone, groups, back, talk));
-    });
-  async function removeRecording(id) {
-    const r = run(id),
-      groups = S.groups.map((g) => ({ ...g, keys: [...g.keys] })),
-      back = routeId;
-    routeId = curRoute().runs.find((x) => x !== r)?.id ?? routeId;
-    ALL = ALL.filter((x) => x !== r);
-    await store('readwrite', (s) => s.delete(r.id));
-    for (const g of S.groups) g.keys = g.keys.filter((k) => !k.startsWith(r.id + ':'));
-    keep();
-    refresh(true);
-    render();
-    toast('Deleted ' + r.name + '.', () => restoreRecordings([r], groups, back, getAnswers()));
-  }
-  async function restoreRecordings(list, groups, route, talk) {
-    toast('Putting it back…');
-    for (const r of list) {
-      if (!ALL.includes(r)) {
-        ALL.push(r);
-        await saveRun(r);
-      }
-    }
-    ALL.sort((a, b) => (a.id < b.id ? -1 : 1));
-    S.groups = groups;
-    setAnswers(talk);
-    keep();
-    routeId = route;
-    refresh(true);
-    render();
-    toast('Restored.');
-  }
-  $('undo').onclick = () => {
-    const f = screens.getUndo();
-    toast('');
-    f?.();
-  };
-  $('toastx').onclick = () => toast('');
-  $('jobstop').onclick = () => jobStop?.();
-  $('topbtn').onclick = () => scroll.to({ top: 0, behavior: 'smooth' });
-  addEventListener(
-    'scroll',
-    () => {
-      $('topbtn').hidden = scroll.y < 500 || $('layout').hidden;
-    },
-    { passive: true },
-  );
-  $('helpbtn').onclick = () => $('help').showModal();
-  $('helpclose').onclick = () => $('help').close();
-  $('help').onclick = (e) => {
-    if (e.target === $('help')) $('help').close();
-  };
-  $('themebtn').onclick = () => {
-    S.theme = S.theme === 'dark' ? 'light' : 'dark';
-    keep();
-    if (SEGS.length) render();
-    else applyLook();
-  };
-  $('drop').onkeydown = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      $('file').click();
-    }
-  };
-  $('rename').onclick = () => {
-    const b = $('rename'),
-      g = curRoute(),
-      i = document.createElement('input');
-    i.value = g.name;
-    i.setAttribute('aria-label', 'Route name');
-    b.replaceWith(i);
-    i.focus();
-    i.select();
-    let done = false;
-    const end = (save) => {
-      if (done) return;
-      done = true;
-      const name = i.value.trim();
-      i.replaceWith(b);
-      if (save && name) {
-        for (const r of g.runs) {
-          r.routeName = name;
-          saveRun(r);
-        }
-        refresh();
-        render();
-      }
-    };
-    i.onkeydown = (e) => {
-      if (e.key === 'Enter') end(true);
-      if (e.key === 'Escape') end(false);
-    };
-    i.onblur = () => end(true);
-  };
-  $('finauto').onclick = () => {
-    for (const r of curRoute().runs) {
-      r.fin = null;
-      saveRun(r);
-    }
-    refresh();
-    render();
-  };
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('help').open) return;
-    if (e.key === '?') return $('help').showModal();
-    if (e.key === 'Escape' && lapsOpen) {
-      lapsOpen = false;
-      const c = $('chips');
-      if (c) c.hidden = true;
-      return;
-    }
-    if (!SEGS.length) return;
-    const list = visibleTabs(),
-      i = list.findIndex((t) => t[0] === tab);
-    if (e.key >= '1' && e.key <= '9' && list[e.key - 1]) showTab(list[e.key - 1][0]);
-    else if (e.key === '[' || e.key === ']')
-      showTab(list[(i + (e.key === ']' ? 1 : list.length - 1)) % list.length][0]);
-    else if (e.key === 'z') {
-      ACT.unzoom();
-    } else if (tab === 'corners' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && corners().length) {
-      e.preventDefault();
-      ACT[e.key === 'ArrowLeft' ? 'cprev' : 'cnext']();
-    } else if (tab === 'replay' && e.key === ' ' && e.target.tagName !== 'BUTTON') {
-      e.preventDefault();
-      playPause();
-    } else if (tab === 'replay' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-      e.preventDefault();
-      stop();
-      clock = Math.max(0, Math.min(span(selected()), clock + (e.key === 'ArrowRight' ? 1 : -1)));
-      replayFrame();
-    }
+  const actAsk = createAskActions({
+    $,
+    QUESTIONS,
+    ask,
+    copyBrief,
+    stopAsk,
+    buildPrompt,
+    saveFile,
+    stampName,
   });
-  let dragTimer = 0;
-  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
-  addEventListener('dragover', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    if (REPORT) return;
-    $('dragover').hidden = false;
-    clearTimeout(dragTimer);
-    dragTimer = setTimeout(() => ($('dragover').hidden = true), 200);
-  });
-  addEventListener('drop', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    $('dragover').hidden = true;
-    if (REPORT) return;
-    setPendingGroup(null);
-    if (e.dataTransfer.files.length) load([...e.dataTransfer.files]);
-  });
-  let rt,
-    lastW = innerWidth;
-  addEventListener('resize', () => {
-    clearTimeout(rt);
-    rt = setTimeout(() => {
-      if (innerWidth !== lastW) {
-        lastW = innerWidth;
-        render();
-      }
-    }, 200);
-  });
-
-  /* ---------- teardown ---------- */
-  // The userscript build renders the analyzer inside the game page instead of an
-  // iframe, so closing the window only removes the DOM. The replay loop is a
-  // requestAnimationFrame chain and the timers are page globals, so the host
-  // calls this before it drops the window; torn stops any work that was already
-  // queued. In the extension build the whole iframe is discarded instead.
-  let torn = false;
-  function teardown() {
-    torn = true;
-    stop();
-    screens.clearTimer();
-    clearTimeout(dragTimer);
-    clearTimeout(rt);
-    const stopping = jobStop;
-    jobStop = null;
-    if (stopping)
-      try {
-        stopping();
-      } catch (_) {}
-  }
-  window.__nfsu2AnalyzerTeardown = teardown;
+  const ACT = { ...actFile, ...actView, ...actAsk };
+  /* Every listener, timer and the teardown hook live in ui/listeners.ts. app.ts
+     keeps the state they drive and hands it over as accessors. */
+  const { teardown, isTorn } = createListeners({
+    ACT,
+    PKEYS,
+    QUESTIONS,
+    SETUP,
+    addEventListener,
+    applyLook,
+    applyPreset,
+    armed,
+    ask,
+    autoFill,
+    canAsk,
+    copyBrief,
+    corners,
+    curRoute,
+    custom,
+    document,
+    getAnswers,
+    handGroups,
+    jumpTo,
+    keep,
+    load,
+    msg,
+    playPause,
+    refresh,
+    removeRecording,
+    render,
+    replayFrame,
+    restoreRecordings,
+    run,
+    saveRun,
+    screens,
+    scroll,
+    selected,
+    setAnswers,
+    setDraft,
+    setPendingGroup,
+    setRef,
+    showTab,
+    span,
+    stop,
+    store,
+    toast,
+    view,
+    visibleTabs,
+    watch,
+    getALL: () => ALL,
+    getREPORT: () => REPORT,
+    getS: () => S,
+    getSEGS: () => SEGS,
+    getVALID: () => VALID,
+    getClock: () => clock,
+    getIsCircuit: () => isCircuit,
+    getJobStop: () => jobStop,
+    getLapsOpen: () => lapsOpen,
+    getLibrary: () => library,
+    getRouteId: () => routeId,
+    getSort: () => sort,
+    getTab: () => tab,
+    setALL: (v) => (ALL = v),
+    setCarSel: (v) => (carSel = v),
+    setClip: (v) => (clip = v),
+    setClock: (v) => (clock = v),
+    setCornerSel: (v) => (cornerSel = v),
+    setExtra: (v) => (extra = v),
+    setFollow: (v) => (follow = v),
+    setJobStop: (v) => (jobStop = v),
+    setLapsOpen: (v) => (lapsOpen = v),
+    setLeader: (v) => (leader = v),
+    setPicked: (v) => (picked = v),
+    setRate: (v) => (rate = v),
+    setRouteId: (v) => (routeId = v),
+    setSort: (v) => (sort = v),
+    setSuspKey: (v) => (suspKey = v),
+    setTab: (v) => (tab = v),
+    setVa: (v) => (va = v),
+    setVb: (v) => (vb = v),
+  });  window.__nfsu2AnalyzerTeardown = teardown;
 
   /* ================= start ================= */
   (async () => {
@@ -1811,12 +1399,12 @@ export function createAnalyzer(scope: any = {}) {
     if (REPORT) {
       try {
         const data = await readEmbedded();
-        if (torn) return;
+        if (isTorn()) return;
         Object.assign(S, data.settings);
         recs = data.runs;
         routeId = data.route;
       } catch (e) {
-        if (torn) return;
+        if (isTorn()) return;
         msg('This report could not be opened in this browser.');
         return;
       }
@@ -1834,11 +1422,11 @@ export function createAnalyzer(scope: any = {}) {
       tab = 'overview';
     } else {
       recs = (await store('readonly', (s) => s.getAll())) || [];
-      if (torn) return;
+      if (isTorn()) return;
       tab = S.tab || 'overview';
     }
     for (const rec of recs.sort((a, b) => (a.id < b.id ? -1 : 1))) {
-      if (torn) return;
+      if (isTorn()) return;
       try {
         ALL.push(makeRun(rec));
       } catch (e) {
@@ -1846,7 +1434,7 @@ export function createAnalyzer(scope: any = {}) {
       }
       await new Promise((r) => setTimeout(r));
     }
-    if (torn) return;
+    if (isTorn()) return;
     if (!REPORT) routeId = S.route || null;
     refresh();
     render();

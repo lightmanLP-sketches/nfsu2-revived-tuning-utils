@@ -5,8 +5,9 @@ export function createBusy(deps: {
   $: (id: string) => any;
   getJobStop: () => any;
   setJobStop: (v: any) => void;
+  msg: (text: string) => void;
 }) {
-  const { $, getJobStop, setJobStop } = deps;
+  const { $, getJobStop, setJobStop, msg } = deps;
 
   /* ================= busy indicator ================= */
   function job(t: string, o: any = {}) {
@@ -32,7 +33,19 @@ export function createBusy(deps: {
       setTimeout(go, 120);
     });
 
-  return { job, painted };
+  /* run fn behind the spinner and the veil, and report whatever it throws */
+  async function busy(text, fn) {
+    job(text, { block: true });
+    await painted();
+    try {
+      await fn();
+    } catch (e) {
+      msg('That did not work: ' + ((e && e.message) || e));
+    }
+    job('');
+  }
+
+  return { job, painted, busy };
 }
 
 // The two-column helper: the thing you control (side) is drawn first and stays in
