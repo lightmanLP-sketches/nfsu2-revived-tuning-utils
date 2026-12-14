@@ -1,10 +1,19 @@
 // Reading a take into columns, and turning one into the run object everything
-// else works on. Two input shapes are accepted: the Blackbox feed's own columns
-// and another logger's session export. Both are read straight from the file —
-// `lib/compat-in` resolves the header names and their scales, so a feed take no
-// longer has to be rewritten into a site export first. `toColumns` is still
-// there for the export button, where a converted *file* is what is wanted.
-import { CANONICAL_COLUMNS, resolveColumns, REQUIRED_COLUMNS, toColumns } from '../lib/compat-in';
+// else works on. Three input shapes are accepted: the Blackbox feed's own
+// columns, another logger's session export, and the site's `rig-telemetry`
+// JSONL. All are read straight from the file — `lib/compat-in` resolves the
+// header names and their scales, so a take no longer has to be rewritten into a
+// site export first. `toColumns` is still there for the export button, where a
+// converted *file* is what is wanted.
+import {
+  CANONICAL_COLUMNS,
+  JSONL_FIELDS,
+  jsonlHeader,
+  resolveColumns,
+  REQUIRED_COLUMNS,
+  toColumns,
+  type JsonField,
+} from '../lib/compat-in';
 
 export const NEED = REQUIRED_COLUMNS;
 
@@ -95,9 +104,10 @@ export interface Reader {
  * pre-resolved handle rather than looked up by name per cell.
  */
 export function openReader(text: string, name: string): Reader {
+  if (jsonlHeader(text)) return openJsonlReader(text, name);
   const head = text.slice(0, text.indexOf('\n')).split(',');
   const width = head.length;
-  // The one place the two CSV shapes are reconciled: canonical name, the cell it
+  // The one place the shapes are reconciled: canonical name, the cell it
   // lives in, and the scale that turns it into metres, seconds, m/s, radians.
   const { columns } = resolveColumns(head);
   const known = new Set(columns.map((column) => column.name));
@@ -162,6 +172,126 @@ export function openReader(text: string, name: string): Reader {
       return take;
     },
   };
+}
+
+/**
+ * The same reader for the site's `rig-telemetry` JSONL: the header's `fields`
+ * decide which canonical columns the file carries, then each line becomes one
+ * sample. Unknown keys and malformed lines are skipped, as a CSV row with the
+ * wrong cell count is.
+ */
+function openJsonlReader(text: string, name: string): Reader {
+  const lines = text.split('\n');
+  const head = jsonlHeader(text);
+  if (!head) throw new Error(name + ' is not a telemetry JSONL');
+
+  const declared: string[] = Array.isArray(head.fields) ? head.fields.map((key: any) => String(key)) : [];
+  // A header without a field list is still readable: the first sample's keys
+  // say what the file carries.
+  let probe: any = null;
+  if (!declared.length) {
+    try {
+      probe = JSON.parse(lines[1] || '');
+    } catch {
+      probe = null;
+    }
+  }
+  const carries = (key: string): boolean =>
+    declared.length ? declared.includes(key) : Boolean(probe && typeof probe === 'object' && key in probe);
+
+  // Resolve one field per canonical column, letting the first present spelling
+  // win, then keep the columns in the canonical export order.
+  const first = new Map<string, JsonField>();
+  for (const field of JSONL_FIELDS) {
+    if (!carries(field.key) || first.has(field.name)) continue;
+    first.set(field.name, field);
+  }
+  const miss = NEED.filter((column) => !first.has(column));
+  if (miss.length) throw new Error(name + ' is not a telemetry JSONL (missing ' + miss.join(', ') + ')');
+
+  const take: Columns = {};
+  const handles: { field: JsonField; values: Cell[] }[] = [];
+  for (const column of CANONICAL_COLUMNS) {
+    const field = first.get(column);
+    if (!field) continue;
+    take[column] = [];
+    handles.push({ field, values: take[column] });
+  }
+
+  const times = take.time_s;
+  let next = 1;
+  const total = lines.length;
+
+  function readLine(line: string): void {
+    let sample: any;
+    try {
+      sample = JSON.parse(line);
+    } catch {
+      return;
+    }
+    if (!sample || typeof sample !== 'object' || Array.isArray(sample)) return;
+    for (const handle of handles) handle.values.push(jsonlCell(sample, handle.field));
+  }
+
+  return {
+    columns: take,
+    get remaining() {
+      return total - next;
+    },
+    step(rows: number) {
+      const until = Math.min(total, next + rows);
+      for (; next < until; next++) {
+        const line = lines[next];
+        if (line) readLine(line.charCodeAt(line.length - 1) === 13 ? line.slice(0, -1) : line);
+      }
+      return next < total;
+    },
+    finish() {
+      if (times.length < 2) throw new Error(name + ' has no driving data');
+      return take;
+    },
+  };
+}
+
+/** A JSONL sample key in canonical units; missing and non-finite values are blank. */
+function jsonlCell(sample: any, field: JsonField): Cell {
+  let raw = sample[field.key];
+  if (field.axis !== undefined) {
+    raw = Array.isArray(raw)
+      ? raw[field.axis]
+      : raw && typeof raw === 'object'
+        ? (raw[field.axis] ?? raw[String(field.axis)])
+        : undefined;
+  }
+  if (raw === undefined || raw === null) return '';
+  if (typeof raw === 'number') return Number.isFinite(raw) ? (field.scale === 1 ? raw : raw * field.scale) : '';
+  if (typeof raw === 'boolean') return raw ? 1 : 0;
+  if (typeof raw === 'string') {
+    if (field.name === 'car_model') return raw;
+    const n = Number(raw);
+    return raw.trim() !== '' && n === n ? (field.scale === 1 ? n : n * field.scale) : raw;
+  }
+  // The raw trace recorder writes `car_model` as the game's byte array, which
+  // JSON turns into an object of indexes.
+  if (field.name === 'car_model') return byteText(raw);
+  return '';
+}
+
+/** The printable prefix of a byte array or an object keyed by index. */
+function byteText(value: any): string {
+  const bytes = Array.isArray(value)
+    ? value
+    : value && typeof value === 'object'
+      ? Object.keys(value)
+          .sort((a, b) => Number(a) - Number(b))
+          .map((key) => value[key])
+      : [];
+  let out = '';
+  for (const byte of bytes) {
+    if (typeof byte !== 'number' || byte < 32 || byte >= 127) break;
+    out += String.fromCharCode(byte);
+  }
+  return out;
 }
 
 /** Read a whole take now. `openReader` is the same read, in the caller's slices. */

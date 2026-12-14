@@ -72,7 +72,7 @@ export function createLoading(deps: CreateLoadingDeps) {
           continue;
         }
         const st = f.name.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)/),
-          plain = f.name.replace(/\.csv$/i, '').replace(/^[0-9a-f]{8}-/, '');
+          plain = f.name.replace(/\.(csv|jsonl)$/i, '').replace(/^[0-9a-f]{8}-/, '');
         if (
           !(await take({
             id: Date.now() + '-' + String(n).padStart(3, '0'),
