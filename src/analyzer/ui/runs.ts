@@ -3,7 +3,23 @@
 // has to put the groups, the route and the Claude answers back exactly as they
 // were. ALL, S, routeId and the answers list stay owned by app.ts, so they come in
 // as accessors.
-export function createRuns(deps) {
+type CreateRunsDeps = {
+  getALL: any;
+  setALL: any;
+  getS: any;
+  getRouteId: any;
+  setRouteId: any;
+  curRoute: any;
+  store: any;
+  keep: any;
+  refresh: any;
+  render: any;
+  toast: any;
+  getAnswers: any;
+  setAnswers: any;
+  saveRun: any;
+};
+export function createRuns(deps: CreateRunsDeps) {
   const {
     getALL,
     setALL,

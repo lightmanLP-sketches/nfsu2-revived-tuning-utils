@@ -911,7 +911,7 @@ export function createAnalyzer(scope: any = {}) {
     circuit: () => isCircuit,
     num,
     km,
-    imageTables,
+    imageTables: () => imageTables,
     msg,
     askFileName,
     saveFile,
@@ -950,7 +950,7 @@ export function createAnalyzer(scope: any = {}) {
     spd,
     unit,
     fmtT,
-    routeLine,
+    routeLine: (...a) => routeLine(...a),
     tables: { boardTable, sectionTable, lapTimeTable, groupPair, groupStatTable },
     saveFile,
     stampName,
@@ -1315,6 +1315,7 @@ export function createAnalyzer(scope: any = {}) {
   /* Every listener, timer and the teardown hook live in ui/listeners.ts. app.ts
      keeps the state they drive and hands it over as accessors. */
   const { teardown, isTorn } = createListeners({
+    $,
     ACT,
     PKEYS,
     QUESTIONS,

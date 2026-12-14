@@ -3,7 +3,26 @@
 // and the segment lists are reassigned by app.ts, so they come in as getters; the
 // selections that have to be dropped come in as setters.
 
-export function createReferenceLap(deps) {
+type CreateReferenceLapDeps = {
+  getS: any;
+  getRouteId: any;
+  getSEGS: any;
+  getREF: any;
+  getVALID: any;
+  keep: any;
+  setCornerCache: any;
+  setZoom: any;
+  setCursor: any;
+  setClip: any;
+  rebuild: any;
+  render: any;
+  toast: any;
+  label: any;
+  fastest: any;
+  esc: any;
+  fmtT: any;
+};
+export function createReferenceLap(deps: CreateReferenceLapDeps) {
   const {
     getS,
     getRouteId,

@@ -85,7 +85,7 @@ export function createCsv(deps) {
         return;
       }
       const filename = safeName + '.csv';
-      const [title, t] = kind === 'corners' ? ['Corners', cornerCsvTable()] : imageTables[kind]();
+      const [title, t] = kind === 'corners' ? ['Corners', cornerCsvTable()] : imageTables()[kind]();
       const q = (v) => {
         v = String(v ?? '');
         return /[\",\n]/.test(v) ? '\"' + v.replace(/\"/g, '\"\"') + '\"' : v;

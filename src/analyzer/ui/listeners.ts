@@ -6,7 +6,86 @@
 //
 // `x = v` became `setX(v)`, which returns the value just like an assignment, so
 // the arrow bodies that used to return it still do.
-export function createListeners(deps: any) {
+type CreateListenersDeps = {
+  $: any;
+  ACT: any;
+  PKEYS: any;
+  QUESTIONS: any;
+  SETUP: any;
+  addEventListener: any;
+  applyLook: any;
+  applyPreset: any;
+  armed: any;
+  ask: any;
+  autoFill: any;
+  canAsk: any;
+  copyBrief: any;
+  corners: any;
+  curRoute: any;
+  custom: any;
+  document: any;
+  getAnswers: any;
+  handGroups: any;
+  jumpTo: any;
+  keep: any;
+  load: any;
+  msg: any;
+  playPause: any;
+  refresh: any;
+  removeRecording: any;
+  render: any;
+  replayFrame: any;
+  restoreRecordings: any;
+  run: any;
+  saveRun: any;
+  screens: any;
+  scroll: any;
+  selected: any;
+  setAnswers: any;
+  setDraft: any;
+  setPendingGroup: any;
+  setRef: any;
+  showTab: any;
+  span: any;
+  stop: any;
+  store: any;
+  toast: any;
+  view: any;
+  visibleTabs: any;
+  watch: any;
+  getALL: any;
+  getREPORT: any;
+  getS: any;
+  getSEGS: any;
+  getVALID: any;
+  getClock: any;
+  getIsCircuit: any;
+  getJobStop: any;
+  getLapsOpen: any;
+  getLibrary: any;
+  getRouteId: any;
+  getSort: any;
+  getTab: any;
+  setALL: any;
+  setCarSel: any;
+  setClip: any;
+  setClock: any;
+  setCornerSel: any;
+  setExtra: any;
+  setFollow: any;
+  setJobStop: any;
+  setLapsOpen: any;
+  setLeader: any;
+  setPicked: any;
+  setRate: any;
+  setRouteId: any;
+  setSort: any;
+  setSuspKey: any;
+  setTab: any;
+  setVa: any;
+  setVb: any;
+};
+export function createListeners(deps: CreateListenersDeps) {
   const {
     $,
     ACT,

@@ -150,15 +150,26 @@ function analyzerPage(appText, { inline }) {
   const run = inline
     ? `<script>\n${appText}</script>`
     : '<script src="analyzer.js" defer></script>';
-  return shell
-    .replace(
-      '<link rel="stylesheet" href="app.css">',
-      `<style id="css">\n${analyzerCss}</style>`
-    )
+  // Replace with a function, never with a string: `$&`, `$'`, "$`" and `$$` are
+  // special in a replacement string, and the minified bundle is full of `$&&`. A
+  // string replacement spliced the matched text into the middle of the script and
+  // dumped most of the bundle into the page as HTML.
+  const page = shell
+    .replace('<link rel="stylesheet" href="app.css">', () => `<style id="css">\n${analyzerCss}</style>`)
     .replace(
       '<script src="app.js" defer></script>',
-      `<script id="app" type="text/plain">\n${appText}</script>\n${run}`
+      () => `<script id="app" type="text/plain">\n${appText}</script>\n${run}`
     );
+
+  // the payload has to reach the page byte for byte
+  const open = '<script id="app" type="text/plain">\n';
+  const from = page.indexOf(open);
+  const to = page.lastIndexOf('</script>\n' + run);
+  const island = from < 0 || to < 0 ? null : page.slice(from + open.length, to);
+  if (island !== appText) {
+    throw new Error('analyzer page: the embedded bundle was altered by the template');
+  }
+  return page;
 }
 
 // --- metadata --------------------------------------------------------------
@@ -289,7 +300,7 @@ async function buildWidget(tool, manifest, appBundle) {
   const merged = widgetManifest(source, manifest);
   const page = readText(path.join(widgetDir, 'page.html')).replace(
     /<title>.*?<\/title>/,
-    `<title>${manifest.name}</title>`
+    () => `<title>${manifest.name}</title>`
   );
   const css =
     readText(src(tool.dir, 'ui', 'panel.css')) +

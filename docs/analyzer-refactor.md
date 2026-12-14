@@ -147,11 +147,13 @@ Five gates, all run after each extraction:
    Result: **IDENTICAL** on `telemetry.csv`, `blackbox.csv` (circuit, multiple laps),
    `clutch-and-brake.csv`, and `fullclutch.csv` (no usable runs — empty case).
 
-4. **TDZ audit** — `node scripts/tdz-audit.mjs` lists every factory call whose deps pass a
-   bare identifier declared *later* in the same closure. Those compile fine and throw
-   `ReferenceError` only at startup, so tsc cannot see them. It caught
-   `nosBursts`/`nosTable`/`split`/`stop` after the `ui/*` integration; all four are now
-   forwarding thunks.
+4. **Typed deps** — every factory declares the keys it destructures (`type
+   CreateListenersDeps = { … }`). A wiring block in `app.ts` that forgets or misspells a
+   key is then a compile error, not a boot crash. This replaced two hand-written audit
+   scripts: one of them had been silently dropping `$` from a wiring block (its key
+   extractor only matched `\w+`), the other could not see destructured declarations at
+   all and let `imageTables`/`routeLine` through — the app threw `Cannot access it
+   before initialization` and nothing else noticed.
 5. **Bundle owner string** — after every move, grep a string literal the new module owns
    in `build/blackbox/extension/analyzer.js`. esbuild treats an undeclared name as a global
    and tree-shakes a module nobody imports, so a move can "pass" tsc and build while the
@@ -163,6 +165,15 @@ Build: `npm run build` passes; output stays minified (analyzer bundle 167 KB, us
 baseline before the splits was 139 KB / 323 KB / 296 KB. Typecheck is down to 199 loose
 type errors with `Cannot find name` still 0.
 
+6. **Boot check in a real browser** — `playwright open --channel chrome
+   file:///…/build/blackbox/extension/analyzer.html` (the installed Chrome, no browser
+   download), then `playwright screenshot --channel chrome …` to look at it. This is the
+   only gate that catches a bundle that compiles and bundles but cannot boot. It found a
+   genuine one: the page template used `String.replace(needle, appText)` and the minified
+   bundle contains `$&&`, so `$&` spliced the matched text into the middle of the script
+   and the rest of the bundle rendered as page text. The fix is a replacer function, and
+   the build now asserts that the embedded payload equals the bundle byte for byte.
+
 Repro:
 
 ```sh
@@ -170,8 +181,9 @@ npx esbuild .cache/parity/harness.ts --bundle --format=esm --platform=node --out
 npx esbuild .cache/parity/data.ts --bundle --format=esm --platform=node --outfile=.cache/parity/data.mjs
 for f in dataset/tests/{telemetry,blackbox,clutch-and-brake,fullclutch}.csv; do node .cache/parity/data.mjs "$f"; done
 npx --no-install tsc -p .cache/tsconfig.analyzer.json          # Cannot find name must be 0
-node scripts/tdz-audit.mjs                                     # must print "no TDZ-risky deps"
 npm run build && grep -c "Corner by corner" build/blackbox/extension/analyzer.js
+playwright screenshot --channel chrome --wait-for-timeout 1500 \
+  "file:///$PWD/build/blackbox/extension/analyzer.html" .cache/boot.png
 ```
 
 Tooling note: `prettier` and `typescript` are installed with `--no-save`. A later
@@ -200,15 +212,18 @@ Done, in order:
 7. The boot and the iframe bridge → `ui/start.ts`.
 
 Commits: `09529d5` (tables/report/save/screens, 5026 → 2512), `9662dcc` (claude + chrome,
-2512 → 1888), `c2f73f4` (TDZ script + report), `b0a29f6` (ACT/runs/listeners, 1888 → 1476),
-`7aa0c0a` (audit fix + report), and the start slice (1476 → 1428).
+2512 → 1888), `c2f73f4` (audit script + report), `b0a29f6` (ACT/runs/listeners, 1888 →
+1476), `7aa0c0a` (audit fix + report), the start slice (1476 → 1428), then the repair pass:
+typed deps everywhere (the two audit scripts are gone), the `$&` template fix in
+`scripts/build.mjs` with a byte-for-byte assertion, and `storage.ts` failing in four
+seconds instead of hanging the boot forever when IndexedDB is blocked.
 
 Optional leftovers, none of them required:
 
 | Candidate | Why it is still there |
 |---|---|
 | `createReplay` | the clock (`clock/playing/follow/leader/rate`) is read by the video exporter, the scrubber and the keyboard, so a factory would need ~40 accessors to save ~100 lines. |
-| Typing the deps bags | every module takes a loose `deps`; typing them is where the remaining 199 loose-type errors would go, but it is a typing task, not a moving task. |
+| Typing the deps bags further | the keys are typed now (presence is checked by tsc), but every value is `any`; giving them real types is where the remaining 198 loose-type errors would go. That is a typing task, not a moving task. |
 | `S` as a class | the settings object is mutated in place and rebound on reset (`S = { ...DEF, groups }`, which drops `refs`/`tab`/`route` on purpose). Changing that shape changes behaviour. |
 
 Two decisions left open, both behaviour-changing (do not "fix" them while moving):

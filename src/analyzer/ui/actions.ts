@@ -7,7 +7,26 @@
 // are the bindings app.ts still owns, which arrive as get/set accessors.
 
 /* ---------- files: save, export, pack ---------- */
-export function createFileActions(deps) {
+type CreateFileActionsDeps = {
+  $: any;
+  busy: any;
+  saveFile: any;
+  stampName: any;
+  vid: any;
+  makeVideo: any;
+  getRate: any;
+  dropVideo: any;
+  saveReplayPage: any;
+  savePdf: any;
+  saveReportPng: any;
+  saveCornerPicture: any;
+  savePng: any;
+  saveCsv: any;
+  saveCompatCsv: any;
+  saveBackup: any;
+  saveReport: any;
+};
+export function createFileActions(deps: CreateFileActionsDeps) {
   const {
     $,
     busy,
@@ -59,7 +78,36 @@ export function createFileActions(deps) {
 }
 
 /* ---------- the view: zoom, replay, corners, settings ---------- */
-export function createViewActions(deps) {
+type CreateViewActionsDeps = {
+  $: any;
+  render: any;
+  keep: any;
+  refresh: any;
+  playPause: any;
+  paint: any;
+  repaint: any;
+  zoomUI: any;
+  corners: any;
+  handGroups: any;
+  getVA: any;
+  setVA: any;
+  getVB: any;
+  setVB: any;
+  setZoom: any;
+  getLinked: any;
+  getLapsOpen: any;
+  setLapsOpen: any;
+  setClip: any;
+  setPicked: any;
+  setFollow: any;
+  setClock: any;
+  getCornerSel: any;
+  setCornerSel: any;
+  getS: any;
+  setS: any;
+  DEF: any;
+};
+export function createViewActions(deps: CreateViewActionsDeps) {
   const {
     $,
     render,
@@ -142,7 +190,17 @@ export function createViewActions(deps) {
 }
 
 /* ---------- the Ask Claude box ---------- */
-export function createAskActions(deps) {
+type CreateAskActionsDeps = {
+  $: any;
+  QUESTIONS: any;
+  ask: any;
+  copyBrief: any;
+  stopAsk: any;
+  buildPrompt: any;
+  saveFile: any;
+  stampName: any;
+};
+export function createAskActions(deps: CreateAskActionsDeps) {
   const { $, QUESTIONS, ask, copyBrief, stopAsk, buildPrompt, saveFile, stampName } = deps;
   return {
     ask: () => {

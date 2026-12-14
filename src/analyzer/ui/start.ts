@@ -4,7 +4,34 @@
 // takes a CSV from the game page and the Escape key that asks it to close.
 // app.ts owns every binding this reads, so the ones it reassigns come in as
 // accessors.
-export function createStart(deps: any) {
+type CreateStartDeps = {
+  applyLook: any;
+  readEmbedded: any;
+  msg: any;
+  getS: any;
+  getRouteId: any;
+  setRouteId: any;
+  $: any;
+  document: any;
+  EMBED: any;
+  EMBED_MESSAGE: any;
+  embedPost: any;
+  setEmbedParentOrigin: any;
+  store: any;
+  getALL: any;
+  setALL: any;
+  makeRun: any;
+  refresh: any;
+  render: any;
+  getTab: any;
+  setTab: any;
+  REPORT: any;
+  load: any;
+  toast: any;
+  setCarSel: any;
+  getTorn: any;
+};
+export function createStart(deps: CreateStartDeps) {
   const {
     applyLook,
     readEmbedded,

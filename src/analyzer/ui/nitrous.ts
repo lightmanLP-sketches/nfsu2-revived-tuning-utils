@@ -3,7 +3,16 @@
 // in as deps and every exported signature is identical to the old closure-local
 // functions.
 
-export function createNitrous(deps) {
+type CreateNitrousDeps = {
+  circuit: any;
+  who: any;
+  lead: any;
+  watchBtn: any;
+  km: any;
+  num: any;
+  spd: any;
+};
+export function createNitrous(deps: CreateNitrousDeps) {
   const { circuit, who, lead, watchBtn, km, num, spd } = deps;
 
   function nosBursts(s) {

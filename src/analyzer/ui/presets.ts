@@ -2,7 +2,25 @@
 // loaded recordings and the screen frame stay owned by app.ts, so every binding
 // that app.ts reassigns comes in as an accessor.
 
-export function createPresets(deps) {
+type CreatePresetsDeps = {
+  getS: any;
+  getALL: any;
+  getVALID: any;
+  DEF: any;
+  SETUP: any;
+  setupKey: any;
+  keep: any;
+  render: any;
+  refresh: any;
+  showTab: any;
+  toast: any;
+  msg: any;
+  getCarSel: any;
+  setCarSel: any;
+  setMapMode: any;
+  setFollow: any;
+};
+export function createPresets(deps: CreatePresetsDeps) {
   const {
     getS,
     getALL,

@@ -6,13 +6,42 @@ import { record } from './parse';
 export function createStorage({ off, onError }: { off: () => boolean; onError: (message: string) => void }) {
   let dbp: Promise<IDBDatabase> | null = null;
 
+  // A blocked or disabled database (private mode, a file:// page, a stuck onblocked)
+  // used to leave the request pending forever, which hung the boot behind the busy
+  // line. Fail within a few seconds instead, and report it once.
+  let reported = false;
   const db = () =>
     dbp ||
     (dbp = new Promise((ok, no) => {
-      const q = indexedDB.open('blackbox-analyzer', 1);
+      const fail = (why) => {
+        if (!reported) {
+          reported = true;
+          onError(
+            'This browser would not save the recordings, so they will be gone after a reload. Use Save backup on the Export tab.',
+          );
+        }
+        no(new Error('storage unavailable: ' + why));
+      };
+      let q;
+      try {
+        q = indexedDB.open('blackbox-analyzer', 1);
+      } catch (e) {
+        return fail((e && e.message) || 'open failed');
+      }
+      const timer = setTimeout(() => fail('timed out'), 4000);
       q.onupgradeneeded = () => q.result.createObjectStore('runs', { keyPath: 'id' });
-      q.onsuccess = () => ok(q.result);
-      q.onerror = () => no(q.error);
+      q.onsuccess = () => {
+        clearTimeout(timer);
+        ok(q.result);
+      };
+      q.onerror = () => {
+        clearTimeout(timer);
+        fail((q.error && q.error.message) || 'open error');
+      };
+      q.onblocked = () => {
+        clearTimeout(timer);
+        fail('blocked');
+      };
     }));
 
   async function store(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest | void) {
@@ -26,9 +55,8 @@ export function createStorage({ off, onError }: { off: () => boolean; onError: (
         tx.onerror = tx.onabort = () => no(tx.error);
       });
     } catch (e) {
-      onError(
-        'This browser would not save the recordings, so they will be gone after a reload. Use Save backup on the Export tab.',
-      );
+      // db() already reported the reason once; a failure here is not fatal, the
+      // library just lives in memory for this session
     }
   }
 
