@@ -36,6 +36,7 @@ import { createAskActions, createFileActions, createViewActions } from '../ui/ac
 import { createRuns } from '../ui/runs';
 import { createListeners } from '../ui/listeners';
 import { createStart } from '../ui/start';
+import type { Clock, Notice, Scope, Sel, View } from '../contracts';
 import { createLibrary } from './library';
 import { createReplay } from './replay';
 
@@ -142,39 +143,233 @@ export function createAnalyzer(scope: any = {}) {
     carSel = 'all',
     refKey = null,
     library = [];
+  /* ================= the structs the modules take ================= */
+  /* A module that needs a dozen related values takes one struct instead of a dozen
+     keys. Every member here is an accessor property over the bindings above, so the
+     state keeps exactly one owner (this function) and the modules still read and
+     write plain fields: `sel.SEGS`, `view.tab`, `clock.rate`. */
+  const sel: Sel = {
+    get S() {
+      return S;
+    },
+    set S(v) {
+      S = v;
+    },
+    get ALL() {
+      return ALL;
+    },
+    set ALL(v) {
+      ALL = v;
+    },
+    get ROUTES() {
+      return ROUTES;
+    },
+    set ROUTES(v) {
+      ROUTES = v;
+    },
+    get SEGS() {
+      return SEGS;
+    },
+    set SEGS(v) {
+      SEGS = v;
+    },
+    get VALID() {
+      return VALID;
+    },
+    set VALID(v) {
+      VALID = v;
+    },
+    get REF() {
+      return REF;
+    },
+    set REF(v) {
+      REF = v;
+    },
+    get LEN() {
+      return LEN;
+    },
+    set LEN(v) {
+      LEN = v;
+    },
+    get isCircuit() {
+      return isCircuit;
+    },
+    set isCircuit(v) {
+      isCircuit = v;
+    },
+    get routeId() {
+      return routeId;
+    },
+    set routeId(v) {
+      routeId = v;
+    },
+    get carSel() {
+      return carSel;
+    },
+    set carSel(v) {
+      carSel = v;
+    },
+    get refKey() {
+      return refKey;
+    },
+    set refKey(v) {
+      refKey = v;
+    },
+    get library() {
+      return library;
+    },
+    set library(v) {
+      library = v;
+    },
+    get cornerCache() {
+      return cornerCache;
+    },
+    set cornerCache(v) {
+      cornerCache = v;
+    },
+  };
+  const viewState: View = {
+    get tab() {
+      return tab;
+    },
+    set tab(v) {
+      tab = v;
+    },
+    get sort() {
+      return sort;
+    },
+    set sort(v) {
+      sort = v;
+    },
+    get picked() {
+      return picked;
+    },
+    set picked(v) {
+      picked = v;
+    },
+    get extra() {
+      return extra;
+    },
+    set extra(v) {
+      extra = v;
+    },
+    get cornerSel() {
+      return cornerSel;
+    },
+    set cornerSel(v) {
+      cornerSel = v;
+    },
+    get suspKey() {
+      return suspKey;
+    },
+    set suspKey(v) {
+      suspKey = v;
+    },
+    get lapsOpen() {
+      return lapsOpen;
+    },
+    set lapsOpen(v) {
+      lapsOpen = v;
+    },
+    get jobStop() {
+      return jobStop;
+    },
+    set jobStop(v) {
+      jobStop = v;
+    },
+    get clip() {
+      return clip;
+    },
+    set clip(v) {
+      clip = v;
+    },
+    get zoom() {
+      return zoom;
+    },
+    set zoom(v) {
+      zoom = v;
+    },
+    get linked() {
+      return linked;
+    },
+    set linked(v) {
+      linked = v;
+    },
+    get cursor() {
+      return cursor;
+    },
+    set cursor(v) {
+      cursor = v;
+    },
+    get mapLap() {
+      return mapLap;
+    },
+    set mapLap(v) {
+      mapLap = v;
+    },
+    get mapMode() {
+      return mapMode;
+    },
+    set mapMode(v) {
+      mapMode = v;
+    },
+    get onCursor() {
+      return onCursor;
+    },
+    set onCursor(v) {
+      onCursor = v;
+    },
+    get target() {
+      return target;
+    },
+    set target(v) {
+      target = v;
+    },
+    get va() {
+      return va;
+    },
+    set va(v) {
+      va = v;
+    },
+    get vb() {
+      return vb;
+    },
+    set vb(v) {
+      vb = v;
+    },
+  };
+  const clockState: Clock = {
+    get clock() {
+      return clock;
+    },
+    set clock(v) {
+      clock = v;
+    },
+    get follow() {
+      return follow;
+    },
+    set follow(v) {
+      follow = v;
+    },
+    get leader() {
+      return leader;
+    },
+    set leader(v) {
+      leader = v;
+    },
+    get rate() {
+      return rate;
+    },
+    set rate(v) {
+      rate = v;
+    },
+  };
   /* ================= routes, laps and statistics ================= */
   /* The algorithms live in routes.ts, stats.ts and groups.ts; library.ts binds them
      to the current settings, route and reference lap. Everything it writes stays
      owned here and travels in as accessors. */
   let cornerCache = null;
-  const laps = createLibrary({
-    getS: () => S,
-    spd,
-    PAL,
-    getALL: () => ALL,
-    getROUTES: () => ROUTES,
-    setROUTES: (v) => (ROUTES = v),
-    getSEGS: () => SEGS,
-    setSEGS: (v) => (SEGS = v),
-    getVALID: () => VALID,
-    setVALID: (v) => (VALID = v),
-    getREF: () => REF,
-    setREF: (v) => (REF = v),
-    getLEN: () => LEN,
-    setLEN: (v) => (LEN = v),
-    getIsCircuit: () => isCircuit,
-    setIsCircuit: (v) => (isCircuit = v),
-    getRouteId: () => routeId,
-    setRouteId: (v) => (routeId = v),
-    getCarSel: () => carSel,
-    setCarSel: (v) => (carSel = v),
-    getRefKey: () => refKey,
-    setRefKey: (v) => (refKey = v),
-    getLibrary: () => library,
-    setLibrary: (v) => (library = v),
-    getCornerCache: () => cornerCache,
-    setCornerCache: (v) => (cornerCache = v),
-  });
+  const laps = createLibrary({ sel, spd, PAL });
   const {
     sameRoute,
     startLine,

@@ -4,6 +4,7 @@
 // aggregate/STATS pair the tables read. ALL, ROUTES, SEGS, VALID, REF, LEN,
 // isCircuit, routeId, carSel, refKey, library and cornerCache stay owned by
 // index.ts, so they come in as accessors.
+import type { Sel } from '../contracts';
 import { fmtT, mean, num } from '../format';
 import { average as averageOf, groupSegs as groupSegsOf } from '../groups';
 import {
@@ -38,62 +39,13 @@ import {
   theoretical as theoreticalOf,
 } from '../stats';
 type CreateLibraryDeps = {
-  getS: any;
-  spd: any;
-  PAL: any;
-  getALL: any;
-  getROUTES: any;
-  setROUTES: any;
-  getSEGS: any;
-  setSEGS: any;
-  getVALID: any;
-  setVALID: any;
-  getREF: any;
-  setREF: any;
-  getLEN: any;
-  setLEN: any;
-  getIsCircuit: any;
-  setIsCircuit: any;
-  getRouteId: any;
-  setRouteId: any;
-  getCarSel: any;
-  setCarSel: any;
-  getRefKey: any;
-  setRefKey: any;
-  getLibrary: any;
-  setLibrary: any;
-  getCornerCache: any;
-  setCornerCache: any;
+  /** the loaded routes, laps, reference lap and route length */
+  sel: Sel;
+  spd: (v: any) => string;
+  PAL: any[];
 };
 export function createLibrary(deps: CreateLibraryDeps) {
-  const {
-    getS,
-    spd,
-    PAL,
-    getALL,
-    getROUTES,
-    setROUTES,
-    getSEGS,
-    setSEGS,
-    getVALID,
-    setVALID,
-    getREF,
-    setREF,
-    getLEN,
-    setLEN,
-    getIsCircuit,
-    setIsCircuit,
-    getRouteId,
-    setRouteId,
-    getCarSel,
-    setCarSel,
-    getRefKey,
-    setRefKey,
-    getLibrary,
-    setLibrary,
-    getCornerCache,
-    setCornerCache,
-  } = deps;
+  const { sel: selState, spd, PAL } = deps;
 
   /* ================= routes, laps and statistics ================= */
   /* The algorithms live in routes.ts, stats.ts and groups.ts. The adapters below
@@ -111,52 +63,52 @@ export function createLibrary(deps: CreateLibraryDeps) {
     fastest = fastestOf,
     newest = newestOf,
     spread = spreadOf;
-  const lapSegs = (run, line) => lapSegsOf(run, line, getS().crop),
-    sprintSeg = (run, finish) => sprintSegOf(run, finish, getS().crop),
-    routeSegs = (g) => routeSegsOf(g, getS().crop),
-    chooseRef = (g, segs) => chooseRefOf(g, segs, getRefKey(), getS().crop),
-    label = (s) => labelOf(s, getIsCircuit()),
-    isHard = (s, e) => isHardOf(s, e, getS().hard),
-    stats = (s) => statsOf(s, getS()),
-    segment = (s, a, b) => segmentOf(s, a, b, getLEN()),
-    sections = () => sectionsOf(getLEN(), getS().section),
-    detail = (s, a, b) => detailOf(s, a, b, getLEN(), getS().hard),
-    reasons = (me, best) => reasonsOf(me, best, getS().units),
-    theoretical = (list) => theoreticalOf(list, sections(), getLEN()),
-    groupSegs = (g) => groupSegsOf(getSEGS(), g),
-    average = (segs, name, color) => averageOf(segs, name, color, getLEN());
+  const lapSegs = (run, line) => lapSegsOf(run, line, selState.S.crop),
+    sprintSeg = (run, finish) => sprintSegOf(run, finish, selState.S.crop),
+    routeSegs = (g) => routeSegsOf(g, selState.S.crop),
+    chooseRef = (g, segs) => chooseRefOf(g, segs, selState.refKey, selState.S.crop),
+    label = (s) => labelOf(s, selState.isCircuit),
+    isHard = (s, e) => isHardOf(s, e, selState.S.hard),
+    stats = (s) => statsOf(s, selState.S),
+    segment = (s, a, b) => segmentOf(s, a, b, selState.LEN),
+    sections = () => sectionsOf(selState.LEN, selState.S.section),
+    detail = (s, a, b) => detailOf(s, a, b, selState.LEN, selState.S.hard),
+    reasons = (me, best) => reasonsOf(me, best, selState.S.units),
+    theoretical = (list) => theoreticalOf(list, sections(), selState.LEN),
+    groupSegs = (g) => groupSegsOf(selState.SEGS, g),
+    average = (segs, name, color) => averageOf(segs, name, color, selState.LEN);
   function groupRoutes() {
-    setROUTES(groupRoutesOf(getALL(), getS().circuit));
+    selState.ROUTES = groupRoutesOf(selState.ALL, selState.S.circuit);
   }
   /* Corner detection is the one result worth caching across renders. */
   function corners() {
-    const A = getREF(),
-      key = A.key + getLEN();
-    if (getCornerCache() && getCornerCache().key === key) return getCornerCache().list;
-    const list = cornersOf(A, getLEN());
-    setCornerCache({ key, list });
+    const A = selState.REF,
+      key = A.key + selState.LEN;
+    if (selState.cornerCache && selState.cornerCache.key === key) return selState.cornerCache.list;
+    const list = cornersOf(A, selState.LEN);
+    selState.cornerCache = { key, list };
     return list;
   }
 
   /* rebuild everything derived from the recordings */
   function rebuild() {
-    setSEGS([]);
-    setVALID([]);
-    setREF(null);
+    selState.SEGS = [];
+    selState.VALID = [];
+    selState.REF = null;
     groupRoutes();
-    if (!getROUTES().length) return;
-    const newest = getALL().filter((r) => r.d[r.n - 1] >= 200).reduce((a, b) => (a.id > b.id ? a : b));
-    const sel = getROUTES().find((g) => g.id === getRouteId()) || getROUTES().find((g) => g.runs.includes(newest));
-    setRouteId(sel.id);
-    getROUTES().forEach(
+    if (!selState.ROUTES.length) return;
+    const newest = selState.ALL.filter((r) => r.d[r.n - 1] >= 200).reduce((a, b) => (a.id > b.id ? a : b));
+    const sel = selState.ROUTES.find((g) => g.id === selState.routeId) || selState.ROUTES.find((g) => g.runs.includes(newest));
+    selState.routeId = sel.id;
+    selState.ROUTES.forEach(
       (g, i) =>
         (g.name =
           g.runs.find((r) => r.routeName)?.routeName ||
           g.runs.map((r) => r.c['race_name']?.find((v) => v)).find((v) => v) ||
           (g.circuit ? 'Circuit ' : 'Route ') + (i + 1)),
     );
-    setLibrary([]);
-    for (const g of getROUTES()) {
+    selState.library = [];
+    for (const g of selState.ROUTES) {
       const segs = routeSegs(g);
       if (g === sel) {
         g.cache = segs;
@@ -164,25 +116,25 @@ export function createLibrary(deps: CreateLibraryDeps) {
       }
       for (const car of [...new Set(segs.map((s) => s.car))]) {
         const ok = segs.filter((s) => s.car === car && s.complete && !s.excluded).sort((a, b) => a.time - b.time);
-        getLibrary().push({ g, car, n: segs.filter((s) => s.car === car).length, best: ok[0] || null });
+        selState.library.push({ g, car, n: segs.filter((s) => s.car === car).length, best: ok[0] || null });
       }
     }
     const segs = sel.cache;
-    setIsCircuit(sel.circuit);
+    selState.isCircuit = sel.circuit;
     for (const car of [...new Set(segs.map((s) => s.car))]) {
       const ok = segs.filter((s) => s.car === car && s.complete && !s.excluded).sort((a, b) => a.time - b.time);
-      getLibrary().push({ g: sel, car, n: segs.filter((s) => s.car === car).length, best: ok[0] || null });
+      selState.library.push({ g: sel, car, n: segs.filter((s) => s.car === car).length, best: ok[0] || null });
     }
-    if (getCarSel() !== 'all' && !segs.some((s) => s.car === getCarSel())) setCarSel('all');
-    setSEGS(segs.filter((s) => getCarSel() === 'all' || s.car === getCarSel()));
-    setRefKey(getS().refs?.[getRouteId()] || null);
-    const r = chooseRef(sel, getSEGS());
-    setREF(r.A);
-    setLEN(r.len);
-    getSEGS().forEach((s, i) => (s.color = PAL[i % PAL.length]));
-    setVALID(getSEGS().filter((s) => s.complete && !s.excluded));
+    if (selState.carSel !== 'all' && !segs.some((s) => s.car === selState.carSel)) selState.carSel = 'all';
+    selState.SEGS = segs.filter((s) => selState.carSel === 'all' || s.car === selState.carSel);
+    selState.refKey = selState.S.refs?.[selState.routeId] || null;
+    const r = chooseRef(sel, selState.SEGS);
+    selState.REF = r.A;
+    selState.LEN = r.len;
+    selState.SEGS.forEach((s, i) => (s.color = PAL[i % PAL.length]));
+    selState.VALID = selState.SEGS.filter((s) => s.complete && !s.excluded);
   }
-  const curRoute = () => getROUTES().find((g) => g.id === getRouteId());
+  const curRoute = () => selState.ROUTES.find((g) => g.id === selState.routeId);
 
   /* ================= groups: best and average of many laps ================= */
   const STATS = [
