@@ -1,0 +1,82 @@
+// The busy indicator: the job line over the veil, and the painted() pause that
+// lets the spinner reach the screen before heavy work starts. jobStop is
+// reassigned by app.ts (the stop button and teardown), so it travels in the
+// `view` struct.
+import type { View } from '../contracts';
+
+type CreateBusyDeps = {
+  $: (id: string) => any;
+  /** the view state, for the jobStop the stop button clears */
+  view: View;
+  msg: (text: string) => void;
+};
+
+export function createBusy(deps: CreateBusyDeps) {
+  const { $, view: viewState, msg } = deps;
+
+  /* ================= busy indicator ================= */
+  function job(t: string, o: any = {}) {
+    const el = $('job');
+    el.hidden = !t;
+    $('veil').hidden = !(t && o.block);
+    viewState.jobStop = o.stop || null;
+    if (!t) return;
+    $('jobtext').textContent = t;
+    $('jobstop').hidden = !o.stop;
+  }
+  /* let the spinner reach the screen before heavy work starts */
+  const painted = () =>
+    new Promise<void>((ok) => {
+      let done = false;
+      const go = () => {
+        if (!done) {
+          done = true;
+          ok();
+        }
+      };
+      requestAnimationFrame(() => requestAnimationFrame(go));
+      setTimeout(go, 120);
+    });
+
+  /* run fn behind the spinner and the veil, and report whatever it throws */
+  async function busy(text, fn) {
+    job(text, { block: true });
+    await painted();
+    try {
+      await fn();
+    } catch (e) {
+      msg('That did not work: ' + ((e && e.message) || e));
+    }
+    job('');
+  }
+
+  return { job, painted, busy };
+}
+
+// The two-column helper: the thing you control (side) is drawn first and stays in
+// view. target is owned by app.ts because it is reassigned rather than mutated, so
+// it travels in the `view` struct.
+type CreateColumnsDeps = {
+  add: (html: string) => any;
+  /** the view state, for the column target */
+  view: View;
+};
+
+export function createColumns(deps: CreateColumnsDeps) {
+  const { add, view: viewState } = deps;
+
+  /* ================= two columns: the thing you control stays in view ================= */
+  function split(main: () => void, side: () => void) {
+    const wrap = add('<div class="split"><div class="col"></div><div class="side"></div></div>').firstChild;
+    try {
+      viewState.target = wrap.children[1];
+      side();
+      viewState.target = wrap.children[0];
+      main();
+    } finally {
+      viewState.target = null; // a throw must not send every later add() to one column
+    }
+  }
+
+  return { split };
+}

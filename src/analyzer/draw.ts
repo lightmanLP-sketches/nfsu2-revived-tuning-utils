@@ -1,0 +1,413 @@
+// Canvas drawing shared by the screen, the PNG exports and the PDF pages.
+// The palette (TH), the reference lap and the route length stay owned by
+// app.ts, so everything here reads them through the accessors it was built with.
+import { km } from './format';
+import { cell, textCols } from './tables';
+
+export function createDraw(deps: {
+  document: any;
+  theme: () => any;
+  setTheme: (v: any) => void;
+  accent: () => string;
+  ref: () => any;
+  len: () => number;
+  circuit: () => boolean;
+  section: () => number;
+  at: (s: any, v: any, x: any) => any;
+  segment: (s: any, a: any, b: any) => any;
+  events: (s: any) => any[];
+  isHard: (s: any, e: any) => boolean;
+  nosBursts: (s: any) => any;
+  pal: () => string[];
+}) {
+  const { document, theme, setTheme, accent, ref, len, circuit, section, at, segment, events, isHard, nosBursts, pal } =
+    deps;
+
+  /** Build the light or dark palette from the accent colour and install it. */
+  function buildTheme(name: string) {
+    const light = name === 'light';
+    setTheme(
+      light
+        ? {
+            bg: '#ffffff',
+            card: '#ffffff',
+            fg: '#171a21',
+            dim: '#5d6472',
+            line: '#dde0e7',
+            track: '#c3c8d2',
+            accent: accent(),
+          }
+        : {
+            bg: '#111215',
+            card: '#1a1c21',
+            fg: '#e9ebef',
+            dim: '#949ba8',
+            line: '#2d3038',
+            track: '#454954',
+            accent: accent(),
+          },
+    );
+  }
+
+  function fit(cv, h) {
+    const d = Math.min(devicePixelRatio || 1, 2),
+      w = cv.clientWidth || 600;
+    cv.width = w * d;
+    cv.height = h * d;
+    cv.style.height = h + 'px';
+    const g = cv.getContext('2d');
+    g.scale(d, d);
+    return [g, w];
+  }
+  function canvas(w, h, k = 1, bg) {
+    const c = document.createElement('canvas');
+    c.width = w * k;
+    c.height = h * k;
+    const g = c.getContext('2d');
+    g.scale(k, k);
+    if (bg) {
+      g.fillStyle = bg;
+      g.fillRect(0, 0, w, h);
+    }
+    return [c, g];
+  }
+  function text(g, t, x, y, size, col?, weight?, align?) {
+    g.font = (weight || 400) + ' ' + size + 'px system-ui,sans-serif';
+    g.fillStyle = col || theme().fg;
+    g.textAlign = align || 'left';
+    g.fillText(t, x, y);
+    g.textAlign = 'left';
+  }
+  const hue = (t) => 'hsl(' + (230 - 230 * Math.max(0, Math.min(1, t))) + ',75%,55%)';
+
+  /* line chart against distance. series: [{color,dash,f(x)}] */
+  function drawLines(g, X, Y, W, H, series, x0, x1, zero) {
+    const L = 46,
+      pw = W - L - 4,
+      N = Math.max(2, Math.floor(pw));
+    const data = series.map((s) => Array.from({ length: N }, (_, i) => s.f(x0 + ((x1 - x0) * i) / (N - 1))));
+    let lo = Infinity,
+      hi = -Infinity;
+    for (const s of data)
+      for (const v of s)
+        if (v != null && isFinite(v)) {
+          lo = Math.min(lo, v);
+          hi = Math.max(hi, v);
+        }
+    if (lo > hi) {
+      lo = 0;
+      hi = 1;
+    }
+    if (zero) {
+      const m = Math.max(Math.abs(lo), Math.abs(hi), 0.1);
+      lo = -m;
+      hi = m;
+    }
+    if (hi - lo < 1e-6) hi = lo + 1;
+    const py = (v) => Y + H - 16 - ((v - lo) / (hi - lo)) * (H - 24);
+    g.lineWidth = 1;
+    g.strokeStyle = theme().line;
+    g.lineCap = 'butt';
+    for (const v of [lo, (lo + hi) / 2, hi]) {
+      g.beginPath();
+      g.moveTo(X + L, py(v));
+      g.lineTo(X + W, py(v));
+      g.stroke();
+      text(g, hi - lo > 20 ? v.toFixed(0) : v.toFixed(2), X + 2, py(v) + 4, 11, theme().dim);
+    }
+    for (let i = 0; i <= 5; i++)
+      text(
+        g,
+        km(x0 + ((x1 - x0) * i) / 5) + ' km',
+        X + L + (pw * i) / 5,
+        Y + H - 2,
+        11,
+        theme().dim,
+        400,
+        i === 5 ? 'right' : i ? 'center' : 'left',
+      );
+    data.forEach((s, k) => {
+      if (series[k].name && g.layer) g.layer(series[k].name);
+      g.strokeStyle = series[k].color;
+      g.lineWidth = 1.5;
+      g.setLineDash(series[k].dash || []);
+      g.beginPath();
+      let pen = false;
+      s.forEach((v, i) => {
+        if (v == null) {
+          pen = false;
+          return;
+        }
+        const x = X + L + (pw * i) / (N - 1);
+        pen ? g.lineTo(x, py(v)) : g.moveTo(x, py(v));
+        pen = true;
+      });
+      g.stroke();
+      if (series[k].name && g.endLayer) g.endLayer();
+    });
+    g.setLineDash([]);
+  }
+
+  /* fit a set of world points into a box */
+  function projector(pts, X, Y, W, H, pad = 14) {
+    let a = 1e9,
+      b = -1e9,
+      c = 1e9,
+      d = -1e9;
+    for (const [x, y] of pts) {
+      a = Math.min(a, x);
+      b = Math.max(b, x);
+      c = Math.min(c, y);
+      d = Math.max(d, y);
+    }
+    const k = Math.min((W - 2 * pad) / (b - a || 1), (H - 2 * pad) / (d - c || 1));
+    return (x, y) => [X + W / 2 + (x - (a + b) / 2) * k, Y + H / 2 - (y - (c + d) / 2) * k];
+  }
+  const refPoints = () => {
+    const p = [];
+    for (let i = 0; i < ref().n && ref().d[i] <= len(); i += 3) p.push([ref().c['pos_x'][i], ref().c['pos_y'][i], i]);
+    return p;
+  };
+  const MODES = {
+    speed: 'Speed',
+    diff: 'Which lap is faster',
+    pedal: 'Throttle and brake',
+    gear: 'Gear',
+    slip: 'Front tyre slip',
+    sect: 'Sections',
+    nos: 'Nitrous',
+  };
+  function drawMap(g, X, Y, W, H, o: any = {}) {
+    const A = o.lap || ref(),
+      pts = refPoints(),
+      P = projector(pts, X, Y, W, H, 22),
+      mode = o.mode || 'speed';
+    const top = Math.max(...A.kmh),
+      sm = A.slipF ? Math.max(...A.slipF) : 1;
+    g.lineWidth = o.width || 5;
+    g.lineCap = 'round';
+    const n = pts.length;
+    for (let k = 1; k < n; k++) {
+      const i = pts[k][2],
+        d = ref().d[i];
+      let col = theme().track;
+      const v = (a) => (A === ref() ? a[i] : at(A, a, d));
+      if (mode === 'speed') col = hue((v(A.kmh) || 0) / top);
+      else if (mode === 'diff' && o.other) {
+        const a = segment(o.lap || ref(), Math.max(0, d - 60), Math.min(len(), d + 60)),
+          b = segment(o.other, Math.max(0, d - 60), Math.min(len(), d + 60));
+        if (a && b) {
+          const q = a.time - b.time;
+          col = Math.abs(q) < 0.006 ? theme().track : q < 0 ? (o.lap || ref()).color : o.other.color;
+        }
+      } else if (mode === 'pedal' && A.c.brake && A.c.throttle)
+        col = v(A.c.brake) > 0.5 ? '#e5484d' : v(A.c.throttle) > 0.98 ? '#2fb574' : '#d8b93a';
+      else if (mode === 'gear' && A.c.gear) col = pal()[Math.max(0, Math.round(v(A.c.gear))) % pal().length];
+      else if (mode === 'slip' && A.slipF) col = hue((v(A.slipF) / sm) * 1.5);
+      else if (mode === 'sect') col = pal()[Math.floor(d / section()) % pal().length];
+      else if (mode === 'nos' && A.c.nitrous_on) col = v(A.c.nitrous_on) > 0.5 ? '#ff4fd8' : theme().track;
+      g.strokeStyle = col;
+      g.beginPath();
+      g.moveTo(...P(pts[k - 1][0], pts[k - 1][1]));
+      g.lineTo(...P(pts[k][0], pts[k][1]));
+      g.stroke();
+    }
+    const step = len() < 2500 ? 500 : 1000;
+    for (let m = 0; m < len() - step * 0.3; m += step) {
+      const i = Math.max(
+          0,
+          ref().d.findIndex((v) => v >= m),
+        ),
+        p = P(ref().c['pos_x'][i], ref().c['pos_y'][i]);
+      const near = p[0] > X + W - (m ? 40 : 84);
+      text(
+        g,
+        m ? m / 1000 + ' km' : circuit() ? 'Start / finish' : 'Start',
+        p[0] + (near ? -7 : 7),
+        p[1] - 7,
+        11,
+        theme().fg,
+        600,
+        near ? 'right' : 'left',
+      );
+    }
+    for (const s of o.hits || [])
+      for (const e of events(s).filter((e) => isHard(s, e))) {
+        const p = P(s.c['pos_x'][e.i], s.c['pos_y'][e.i]);
+        g.strokeStyle = s.color;
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.moveTo(p[0] - 5, p[1] - 5);
+        g.lineTo(p[0] + 5, p[1] + 5);
+        g.moveTo(p[0] + 5, p[1] - 5);
+        g.lineTo(p[0] - 5, p[1] + 5);
+        g.stroke();
+      }
+    if (mode === 'nos')
+      nosBursts(A).forEach((b, n) => {
+        const p = P(A.c['pos_x'][b.i], A.c['pos_y'][b.i]);
+        g.fillStyle = '#ff4fd8';
+        g.beginPath();
+        g.arc(p[0], p[1], 9, 0, 7);
+        g.fill();
+        text(g, String(n + 1), p[0], p[1] + 4, 11, '#111', 700, 'center');
+      });
+    if (o.cursor != null) {
+      let i = ref().d.findIndex((v) => v >= o.cursor);
+      if (i < 0) i = ref().n - 1;
+      const p = P(ref().c['pos_x'][i], ref().c['pos_y'][i]);
+      g.beginPath();
+      g.arc(p[0], p[1], 7, 0, 7);
+      g.strokeStyle = theme().fg;
+      g.lineWidth = 2;
+      g.stroke();
+    }
+    return { P, pts };
+  }
+  const MAPKEY = {
+    speed: 'Blue is slow, red is fast.',
+    diff: 'Coloured by the lap that is faster at that spot.',
+    pedal: 'Green full throttle, red braking, yellow partial or coasting.',
+    gear: 'One colour per gear.',
+    slip: 'Warmer means the front tyres slide more.',
+    sect: 'One colour per timing section.',
+    nos: 'Pink where the nitrous is firing. Numbers mark where each burst starts.',
+  };
+
+  function wrapText(g, t, w) {
+    const out = [];
+    let line = '';
+    for (const word of String(t).split(' ')) {
+      const n = line ? line + ' ' + word : word;
+      if (g.measureText(n).width > w && line) {
+        out.push(line);
+        line = word;
+      } else line = n;
+    }
+    out.push(line);
+    return out;
+  }
+  /* draws table rows [from,to) and returns the height used. Columns shrink to fit the width. */
+  function tableLayout(g, t, W, size) {
+    const rows = t.rows.map((r) => r.cells.map(cell));
+    for (; ; size -= 0.5) {
+      g.font = '600 ' + size + 'px system-ui,sans-serif';
+      const widths = t.cols.map((c, j) => {
+        const head = typeof c === 'object' ? c.t : c;
+        let m = g.measureText(head).width;
+        for (const r of rows) if (r[j] && !r[j].wrap) m = Math.max(m, g.measureText(r[j].t).width + (r[j].sw ? 14 : 0));
+        return m + size * 1.4;
+      });
+      const wi = t.cols.findIndex((c, j) => rows.some((r) => r[j]?.wrap));
+      const total = widths.reduce((s, v, j) => s + (j === wi ? 0 : v), 0);
+      if (wi >= 0) widths[wi] = Math.max(W - total, W * 0.25);
+      const sum = widths.reduce((s, v) => s + v, 0);
+      if (sum <= W + 1 || size <= 6) {
+        const k = sum > W ? W / sum : Math.min(1.5, W / sum);
+        return { widths: widths.map((v) => v * k), size, rows, wi };
+      }
+    }
+  }
+  function drawTable(g, t, X, Y, W, o: any = {}) {
+    const L = tableLayout(g, t, W, o.size || 13),
+      { widths, size } = L,
+      A = textCols(t),
+      lh = size * 1.35,
+      from = o.from || 0,
+      maxY = o.maxY || 1e9;
+    let y = Y;
+    const head = () => {
+      let x = X;
+      t.cols.forEach((c, j) => {
+        const left = A[j] || j === L.wi;
+        text(
+          g,
+          typeof c === 'object' ? c.t : c,
+          left ? x + (j ? 6 : 4) : x + widths[j] - 6,
+          y + size + 3,
+          size - 1,
+          theme().dim,
+          600,
+          left ? 'left' : 'right',
+        );
+        x += widths[j];
+      });
+      y += lh + 8;
+      g.fillStyle = theme().line;
+      g.fillRect(
+        X,
+        y - 3,
+        widths.reduce((s, v) => s + v, 0),
+        1,
+      );
+    };
+    head();
+    let i = from;
+    for (; i < L.rows.length; i++) {
+      const r = L.rows[i];
+      g.font = '400 ' + size + 'px system-ui,sans-serif';
+      const lines = r.map((c, j) => (c.wrap ? wrapText(g, c.t, widths[j] - 12) : [c.t])),
+        h = Math.max(...lines.map((l) => l.length)) * lh + 7;
+      if (y + h > maxY && i > from) break;
+      o.onRow?.(
+        i,
+        X,
+        y - 2,
+        widths.reduce((s, v) => s + v, 0),
+        h,
+      );
+      let x = X;
+      r.forEach((c, j) => {
+        if (c.bg) {
+          g.fillStyle = c.bg;
+          g.fillRect(x, y - 2, widths[j], h);
+        }
+        if (c.sw) {
+          g.fillStyle = c.sw;
+          g.beginPath();
+          g.arc(x + 8, y + size * 0.62, 4, 0, 7);
+          g.fill();
+        }
+        const col = c.best ? theme().accent : c.dim ? theme().dim : c.color || theme().fg;
+        lines[j].forEach((s, n) =>
+          text(
+            g,
+            s,
+            c.wrap ? x + 6 : A[j] ? x + (c.sw ? 18 : j ? 6 : 4) : x + widths[j] - 6,
+            y + size + n * lh,
+            size,
+            col,
+            c.best ? 700 : 400,
+            c.wrap || A[j] ? 'left' : 'right',
+          ),
+        );
+        x += widths[j];
+      });
+      y += h;
+      g.fillStyle = theme().line;
+      g.fillRect(
+        X,
+        y - 3,
+        widths.reduce((s, v) => s + v, 0),
+        0.6,
+      );
+    }
+    return { h: y - Y, next: i < L.rows.length ? i : null };
+  }
+  return {
+    theme: buildTheme,
+    fit,
+    canvas,
+    text,
+    hue,
+    drawLines,
+    projector,
+    refPoints,
+    MODES,
+    drawMap,
+    MAPKEY,
+    wrapText,
+    tableLayout,
+    drawTable,
+  };
+}
