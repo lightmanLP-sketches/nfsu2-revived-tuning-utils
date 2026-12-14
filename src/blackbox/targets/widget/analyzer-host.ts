@@ -3,7 +3,7 @@
 // already an isolated iframe with an empty document, so the analyzer simply owns
 // it. Mounted once and kept (hidden) when the player goes back to the recorder,
 // so its playback state survives the switch.
-import { createAnalyzer } from '../../../analyzer/app';
+import { createAnalyzer } from '../../../analyzer/app/index';
 import { ANALYZER_CSS, ANALYZER_MARKUP, ANALYZER_APP } from 'virtual:analyzer-assets';
 
 const PANEL_ID = 'nfsu2-blackbox';
