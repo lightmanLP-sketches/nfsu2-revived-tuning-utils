@@ -1,11 +1,13 @@
-// One reader for the two CSV shapes this project meets, both turned into the
-// same canonical columns:
+// One reader for the shapes this project meets, all turned into the same
+// canonical columns:
 //
 //   - a Blackbox take: the game feed's own field names (`time`, `pos.0`,
 //     `wheels.slipLong.2`, radians for angles);
 //   - another logger's file: the site's snake_case session export, of which the
 //     smaller "lap recorder" column set is a subset (`time_s`, `pos_x`,
-//     `slip_deg`, degrees for angles).
+//     `slip_deg`, degrees for angles);
+//   - the site's `rig-telemetry` JSONL export: a JSON header line, then one
+//     flat `snake_case` sample per line (`time`, `pos: [x, y, z]`).
 //
 // Units come out fixed: metres, seconds, m/s, radians per second, and degrees
 // for `slip_deg` / `steer_deg`, the way the site's export names them. A source
@@ -166,6 +168,82 @@ export interface ResolvedColumns {
 
   const REQUIRED = ['time_s', 'speed_mps', 'pos_x', 'pos_y'];
 
+  /** The first line of a `rig-telemetry` take: `{ trace, version, fields, carInfo? }`. */
+  const JSONL_TRACE = 'rig-telemetry';
+
+  /** One key in a JSONL sample and the canonical column it fills. */
+  export interface JsonField {
+    key: string;
+    name: string;
+    scale: number;
+    /** when the sample key holds an array, which element to read */
+    axis?: number;
+  }
+
+  // A `rig-telemetry` sample is flat snake_case, plus `pos` / `vel` / `accel`
+  // arrays. Order matters where two keys feed one column: the first key present
+  // wins, so the degree spelling beats the radian one and `speed` beats
+  // `speed_kmh`.
+  const JSONL_FIELDS: JsonField[] = [
+    { key: 'time', name: 'time_s', scale: 1 },
+    { key: 'dt', name: 'dt_s', scale: 1 },
+    { key: 'frame', name: 'frame', scale: 1 },
+    { key: 'speed', name: 'speed_mps', scale: 1 },
+    { key: 'speed_kmh', name: 'speed_mps', scale: 1 / 3.6 },
+    { key: 'rpm', name: 'rpm', scale: 1 },
+    { key: 'rpm_redline', name: 'rpm_redline', scale: 1 },
+    { key: 'gear', name: 'gear', scale: 1 },
+    { key: 'throttle', name: 'throttle', scale: 1 },
+    { key: 'brake', name: 'brake', scale: 1 },
+    { key: 'handbrake', name: 'handbrake', scale: 1 },
+    { key: 'clutch', name: 'clutch', scale: 1 },
+    { key: 'steer', name: 'steer', scale: 1 },
+    { key: 'steer_deg', name: 'steer_deg', scale: 1 },
+    { key: 'steer_angle', name: 'steer_deg', scale: 180 / Math.PI },
+    { key: 'boost', name: 'boost', scale: 1 },
+    { key: 'nitrous', name: 'nitrous', scale: 1 },
+    { key: 'slip_deg', name: 'slip_deg', scale: 1 },
+    { key: 'slip_angle', name: 'slip_deg', scale: 180 / Math.PI },
+    { key: 'pos', name: 'pos_x', scale: 1, axis: 0 },
+    { key: 'pos', name: 'pos_y', scale: 1, axis: 1 },
+    { key: 'pos', name: 'pos_z', scale: 1, axis: 2 },
+    { key: 'vel', name: 'vel_x', scale: 1, axis: 0 },
+    { key: 'vel', name: 'vel_y', scale: 1, axis: 1 },
+    { key: 'vel', name: 'vel_z', scale: 1, axis: 2 },
+    { key: 'accel', name: 'accel_x', scale: 1, axis: 0 },
+    { key: 'accel', name: 'accel_y', scale: 1, axis: 1 },
+    { key: 'accel', name: 'accel_z', scale: 1, axis: 2 },
+    { key: 'yaw', name: 'yaw', scale: 1 },
+    { key: 'pitch', name: 'pitch', scale: 1 },
+    { key: 'roll', name: 'roll', scale: 1 },
+    { key: 'distance', name: 'distance_m', scale: 1 },
+    { key: 'lap', name: 'lap', scale: 1 },
+    { key: 'lap_time', name: 'lap_time_s', scale: 1 },
+    { key: 'race_progress', name: 'progress', scale: 1 },
+    { key: 'drift_score', name: 'drift_score', scale: 1 },
+    { key: 'race_kind', name: 'race_kind', scale: 1 },
+    { key: 'car_model', name: 'car_model', scale: 1 },
+    { key: 'car_key', name: 'car_key', scale: 1 },
+  ];
+
+  /** The JSON header of a `rig-telemetry` take, or null for any other file. */
+  function jsonlHeader(text: string): any | null {
+    const end = text.indexOf('\n');
+    const line = (end < 0 ? text : text.slice(0, end)).replace(/\r$/, '').trim();
+    if (!line.startsWith('{')) return null;
+    try {
+      const head = JSON.parse(line);
+      return head && typeof head === 'object' && head.trace === JSONL_TRACE ? head : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** True when the take is the site's JSONL export, not a CSV. */
+  function isJsonl(text: string): boolean {
+    return jsonlHeader(text) !== null;
+  }
+
   /**
    * A file's header names read into canonical terms: which cell of a row holds
    * which canonical column, and what to multiply it by.
@@ -313,6 +391,9 @@ export {
   toBlackbox,
   resolveColumns,
   SOURCE,
+  JSONL_FIELDS,
+  jsonlHeader,
+  isJsonl,
   CANONICAL_COLUMNS,
   REQUIRED as REQUIRED_COLUMNS,
 };
