@@ -33,7 +33,7 @@ export function createCharts(deps: CreateChartsDeps) {
     const cv = card(esc(title)),
       it: any = { cv, series, height, zero };
     viewState.linked.push(it);
-    const span = () => viewState.zoom || [0, sel.LEN],
+    const span = () => viewState.zoom || [sel.WIN.a, sel.LEN],
       toX = (e) => {
         const b = cv.getBoundingClientRect(),
           [a, c] = span();
@@ -74,7 +74,7 @@ export function createCharts(deps: CreateChartsDeps) {
   }
   function paint(it) {
     const [g, w] = fit(it.cv, it.height),
-      [x0, x1] = viewState.zoom || [0, sel.LEN];
+      [x0, x1] = viewState.zoom || [sel.WIN.a, sel.LEN];
     drawLines(g, 0, 0, w, it.height, it.series, x0, x1, it.zero);
     it.base = document.createElement('canvas');
     it.base.width = it.cv.width;
@@ -87,7 +87,7 @@ export function createCharts(deps: CreateChartsDeps) {
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
-      const [x0, x1] = viewState.zoom || [0, sel.LEN],
+      const [x0, x1] = viewState.zoom || [sel.WIN.a, sel.LEN],
         cursor = viewState.cursor;
       for (const it of viewState.linked) {
         const g = it.cv.getContext('2d');

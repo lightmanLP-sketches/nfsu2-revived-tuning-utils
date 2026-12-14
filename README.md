@@ -8,7 +8,7 @@ Collection of tuning utils vibecoded by @lightmanLP and SCANDALOUZ.
 ## NOTICE
 
 This project is almost fully vibecoded.
-It does work, and code is pretty short to verify.
+It does work, ~~and code is pretty short to verify~~ (I hope to make it readable and verifyable in future).
 A lot of analysis-related things planned, work still in progress.
 
 Nothing here is sent anywhere: the extensions read only the documented `car`

@@ -25,7 +25,16 @@ export function createReplayGraphics(deps: {
   const clip = () => deps.getClip();
   const LEN = () => deps.getLen();
 
-  const duration = (list) => Math.max(1, ...list.map((s) => (s.t[s.n - 1] < s.time ? s.t[s.n - 1] : s.time)));
+  /* where a car stops in *time*: its last sample. Never the lap time or s.end —
+     those are where it crossed the line, which can be earlier than the last
+     frame, and a playback that stops before the last frame it must draw is a
+     stall, not an end. */
+  const dataEnd = (s) => s.t[s.n - 1];
+  /* The race always runs to the last recording. Common/Full is a *track range*:
+     which stretch of road the screens measure and draw (clamp() in routes.ts),
+     never how long the playback lasts. A car whose recording ended sooner holds
+     its last sample and says so; the clock does not stop for it. */
+  const duration = (list) => Math.max(1, ...list.map(dataEnd));
 
   const indexAt = (s, t) => {
     let lo = 0,
@@ -41,7 +50,7 @@ export function createReplayGraphics(deps: {
   /* one frame of the race: used on screen, in the video and in the PDF snapshots */
   function drawRace(g, X, Y, W, H, list, t, o: any = {}) {
     const pts = o.pts || refPoints(),
-      at_ = (s) => Math.min(t + (o.off?.[s.key] || 0), s.time),
+      at_ = (s) => Math.min(t + (o.off?.[s.key] || 0), dataEnd(s)),
       now = list.map((s) => indexAt(s, at_(s)));
     let P = projector(pts, X, Y, W, H, 24);
     if (o.follow) {
@@ -132,11 +141,18 @@ export function createReplayGraphics(deps: {
     return Math.max(
       1,
       ...list.map((s) => {
-        const t = clip().b >= LEN() - 1 && s.complete ? s.time : at(s, s.t, clip().b);
+        const t = clip().b >= LEN() - 1 && s.complete ? dataEnd(s) : at(s, s.t, clip().b);
         return t == null ? 0 : t - off[s.key] + 1;
       }),
     );
   }
+
+  /* when a recording has no sample at this clock the drawing holds its last one;
+     a speed, a gear or a gap read off that frozen sample is not a measurement
+     (history/analyzer-start-alignment.md, 'the filtering layer'). 'ended' is the
+     span Full buys you over Common, and the only place it shows on screen. */
+  const spanOf = (s) => ({ a: s.t[0], b: dataEnd(s) });
+  const stateAt = (s, t) => (t < spanOf(s).a - 1e-6 ? 'waiting' : t > spanOf(s).b + 1e-6 ? 'ended' : 'live');
 
   /* seconds each car is behind the car it is measured against, at the same spot */
   function gapText(list, s, i) {
@@ -152,10 +168,15 @@ export function createReplayGraphics(deps: {
       d = Math.min(s.x[i], LEN()),
       a = at(R, R.t, d),
       a0 = clip() ? at(R, R.t, clip().a) : 0;
+    // outside either recording there is no gap to report
+    const t = deps.getClock() + (off[s.key] || 0);
+    if (stateAt(s, t) !== 'live' || stateAt(R, deps.getClock() + (off[R.key] || 0)) !== 'live') return '';
     if (a == null || a0 == null) return '';
     const gap = s.t[i] - (off[s.key] || 0) - (a - a0);
-    return ' · ' + (gap >= 0 ? '+' : '−') + Math.abs(gap).toFixed(2) + ' s';
+    // −0.00 is not a gap anyone can read
+    const q = Math.abs(gap) < 0.005 ? 0 : gap;
+    return ' · ' + (q >= 0 ? '+' : '−') + Math.abs(q).toFixed(2) + ' s';
   }
 
-  return { duration, indexAt, drawRace, drawHud, gearText, clipOff, span, gapText };
+  return { duration, indexAt, drawRace, drawHud, gearText, clipOff, span, gapText, stateAt };
 }

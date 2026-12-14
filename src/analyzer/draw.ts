@@ -194,8 +194,12 @@ export function createDraw(deps: {
       const v = (a) => (A === ref() ? a[i] : at(A, a, d));
       if (mode === 'speed') col = hue((v(A.kmh) || 0) / top);
       else if (mode === 'diff' && o.other) {
-        const a = segment(o.lap || ref(), Math.max(0, d - 60), Math.min(len(), d + 60)),
-          b = segment(o.other, Math.max(0, d - 60), Math.min(len(), d + 60));
+        // a local 120 m window, kept inside the clamp so both sides have real samples
+        const w = (o.lap || ref()).win || { a: 0, b: len() },
+          lo = Math.max(w.a, d - 60),
+          hi = Math.min(w.b, d + 60);
+        const a = lo < hi ? segment(o.lap || ref(), lo, hi) : null,
+          b = lo < hi ? segment(o.other, lo, hi) : null;
         if (a && b) {
           const q = a.time - b.time;
           col = Math.abs(q) < 0.006 ? theme().track : q < 0 ? (o.lap || ref()).color : o.other.color;

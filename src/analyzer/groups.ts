@@ -7,11 +7,11 @@ export function groupSegs(segs, g) {
   return g ? segs.filter((s) => g.keys.includes(s.key) && s.complete && !s.excluded) : [];
 }
 
-/** A lap-shaped average of many laps, sampled every 5 m on the route scale. */
-export function average(segs, name, color, len) {
+/** A lap-shaped average of many laps, sampled every 5 m inside the clamp window. */
+export function average(segs, name, color, win, len) {
   const x = [];
-  for (let v = 0; v < len; v += 5) x.push(v);
-  x.push(len);
+  for (let v = win.a; v < win.b; v += 5) x.push(v);
+  x.push(win.b);
   const col = (get) =>
     x.map(
       (v) =>
@@ -40,9 +40,13 @@ export function average(segs, name, color, len) {
     if (segs.every((s) => s.c[k])) c[k] = col((s) => s.c[k]);
   c.gear = x.map((v) => med(segs.map((s) => (s.c.gear ? at(s, s.c.gear, v) : null)).filter((q) => q != null)) ?? 0);
   const t = col((s) => s.t),
-    time = mean(segs.map((s) => s.time));
-  t[0] = 0;
-  t[t.length - 1] = time;
+    time = mean(segs.map((s) => s.time)),
+    trim = mean(segs.map((s) => s.trim || 0));
+  // only at the true ends of the route: a window that starts later already has
+  // the members' aligned clock there, and overriding it would shift the whole
+  // average by the trim of the recordings that had a head
+  if (win.a <= 0) t[0] = -trim;
+  if (win.b >= len) t[t.length - 1] = time - trim;
   return {
     key: 'avg:' + name,
     avg: true,

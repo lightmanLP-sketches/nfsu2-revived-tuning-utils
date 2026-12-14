@@ -130,6 +130,7 @@ export function createFrame(deps: CreateFrameDeps) {
       cars.map((c) => '<option' + (c === sel.carSel ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
     $('circuit').value = sel.S.circuit;
     $('crop').checked = sel.S.crop;
+    $('startmode').value = sel.S.startMode === 'outer' ? 'outer' : 'inner';
     $('finbox').hidden = circuit() || !sel.S.crop;
     if (!circuit()) $('finish').value = (g.finish / 1000).toFixed(2);
     viewState.linked = [];

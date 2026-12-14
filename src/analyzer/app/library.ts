@@ -9,8 +9,10 @@ import { fmtT, mean, num } from '../format';
 import { average as averageOf, groupSegs as groupSegsOf } from '../groups';
 import {
   align as alignOf,
+  shared as sharedOf,
   at as atOf,
   chooseRef as chooseRefOf,
+  clamp as clampOf,
   crossings as crossingsOf,
   groupRoutes as groupRoutesOf,
   label as labelOf,
@@ -22,6 +24,7 @@ import {
   sprintFinish as sprintFinishOf,
   sprintSeg as sprintSegOf,
   startLine as startLineOf,
+  syncStarts as syncStartsOf,
 } from '../routes';
 import {
   cornerName as cornerNameOf,
@@ -67,23 +70,25 @@ export function createLibrary(deps: CreateLibraryDeps) {
     sprintSeg = (run, finish) => sprintSegOf(run, finish, selState.S.crop),
     routeSegs = (g) => routeSegsOf(g, selState.S.crop),
     chooseRef = (g, segs) => chooseRefOf(g, segs, selState.refKey, selState.S.crop),
+    syncStarts = (segs) => syncStartsOf(segs, selState.S.startMode),
     label = (s) => labelOf(s, selState.isCircuit),
     isHard = (s, e) => isHardOf(s, e, selState.S.hard),
     stats = (s) => statsOf(s, selState.S),
-    segment = (s, a, b) => segmentOf(s, a, b, selState.LEN),
-    sections = () => sectionsOf(selState.LEN, selState.S.section),
-    detail = (s, a, b) => detailOf(s, a, b, selState.LEN, selState.S.hard),
+    segment = (s, a, b) => segmentOf(s, a, b),
+    // measurements always use the shared stretch of road, whatever the screens draw
+    sections = () => sectionsOf(sharedOf(selState.SEGS), selState.S.section),
+    detail = (s, a, b) => detailOf(s, a, b, selState.S.hard),
     reasons = (me, best) => reasonsOf(me, best, selState.S.units),
-    theoretical = (list) => theoreticalOf(list, sections(), selState.LEN),
+    theoretical = (list) => theoreticalOf(list, sections()),
     groupSegs = (g) => groupSegsOf(selState.SEGS, g),
-    average = (segs, name, color) => averageOf(segs, name, color, selState.LEN);
+    average = (segs, name, color) => averageOf(segs, name, color, sharedOf(segs), selState.LEN);
   function groupRoutes() {
     selState.ROUTES = groupRoutesOf(selState.ALL, selState.S.circuit);
   }
   /* Corner detection is the one result worth caching across renders. */
   function corners() {
     const A = selState.REF,
-      key = A.key + selState.LEN;
+      key = A.key + selState.WIN.a + ':' + selState.WIN.b;
     if (selState.cornerCache && selState.cornerCache.key === key) return selState.cornerCache.list;
     const list = cornersOf(A, selState.LEN);
     selState.cornerCache = { key, list };
@@ -125,6 +130,10 @@ export function createLibrary(deps: CreateLibraryDeps) {
     const r = chooseRef(sel, selState.SEGS);
     selState.REF = r.A;
     selState.LEN = r.len;
+    // after chooseRef: the alignment needs every segment's route distance, and
+    // the clamp is what every calculation below is allowed to read
+    syncStarts(selState.SEGS);
+    selState.WIN = clampOf(selState.SEGS, selState.S.startMode, selState.LEN);
     selState.SEGS.forEach((s, i) => (s.color = PAL[i % PAL.length]));
     selState.VALID = selState.SEGS.filter((s) => s.complete && !s.excluded);
   }
@@ -189,6 +198,8 @@ export function createLibrary(deps: CreateLibraryDeps) {
     sprintSeg,
     routeSegs,
     chooseRef,
+    syncStarts,
+    shared: (list) => sharedOf(list),
     label,
     isHard,
     stats,

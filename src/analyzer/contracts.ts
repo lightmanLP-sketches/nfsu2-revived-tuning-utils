@@ -77,6 +77,8 @@ export interface Sel {
   VALID: Seg[];
   REF: Seg | null;
   LEN: number;
+  /** the clamp window: the stretch of road every recording of the group covers, which is all any calculation may read */
+  WIN: { a: number; b: number };
   isCircuit: boolean;
   routeId: string | null;
   carSel: string;

@@ -189,6 +189,13 @@ export function at(s, v, x) {
   let lo = 0,
     hi = hi0;
   if (x < a[0] - 12 || x > a[hi0] + 12) return null;
+  // The clamp window (clamp, below) is the filtering layer: outside the part of
+  // the route the whole group covers a recording has no sample, and the clamp at
+  // the end of this search would report the last sample it happens to hold as the
+  // value there. That is how a shorter recording used to turn the difference in
+  // *recording length* into a difference in driving time.
+  const w = s.win;
+  if (w && (x < w.a || x > w.b)) return null;
   while (lo < hi) {
     const m = (lo + hi) >> 1;
     if (a[m] < x) lo = m + 1;
@@ -199,8 +206,121 @@ export function at(s, v, x) {
   return typeof v[lo] === 'number' ? v[lo - 1] + (v[lo] - v[lo - 1]) * Math.max(0, Math.min(1, f)) : v[lo];
 }
 
-/** Put every lap on the reference lap's distance scale. */
-export function align(segs, A) {
+/**
+ * Start alignment. A segment is clocked from its own first sample, so two
+ * recordings of the same run whose windows open at different moments are
+ * shifted in time: the one that started earlier is a fraction of a second
+ * further along the lap at *every* point of the track. It then looks like a
+ * slower car in the replay and shows up as a constant delta in every chart.
+ * history/analyzer-start-alignment.md measures it on real files.
+ *
+ * The clock zero of every segment is moved to the moment it reaches a common
+ * route distance X0 (the furthest first sample, kept within 25 m of the route
+ * start so one window that opens mid-route cannot drag the others), and the two
+ * ways to spend the extra time one recording holds and another does not are the
+ * Start setting:
+ *
+ *   'inner' — the earlier window's head is cut, so every segment starts together
+ *     at X0: the replay begins when every recording is present.
+ *   'outer' — nothing is cut: the window that opens later waits, holding its
+ *     first sample until its own data starts, and then runs in step.
+ *
+ * This is a start-of-track choice only. The playback always runs to the last
+ * recorded moment (replay.ts), so nothing stops when one recording ends.
+ *
+ * s.t stays the display clock that the replay, the charts, the gap and the video
+ * all read; s.shift is how far its zero moved, s.trim what that cut off the front
+ * and s.end where the segment itself stops. s.tRaw keeps the recorded clock so
+ * flipping a setting is lossless.
+ */
+export function syncStarts(segs, mode) {
+  const outer = mode === 'outer';
+  for (const s of segs) {
+    s.tRaw = s.tRaw || s.t;
+    s.t = s.tRaw;
+    s.shift = 0;
+    s.trim = 0;
+    s.end = s.time;
+  }
+  if (segs.length < 2) return segs;
+  const X0 = Math.min(25, Math.max(...segs.map((s) => s.x[0])));
+  const reach = segs.map((s) => (s.x[s.n - 1] < X0 ? null : at(s, s.tRaw, X0)));
+  const seen = reach.filter((v) => v != null);
+  if (!seen.length) return segs;
+  // outer keeps every recorded moment, so nobody may move to a negative clock:
+  // the whole line is pushed out to the last arrival. inner cuts the heads.
+  const zero = outer ? Math.max(...seen) : 0;
+  segs.forEach((s, i) => {
+    if (reach[i] == null) return;
+    const shift = zero - reach[i];
+    if (!shift) return;
+    s.shift = shift;
+    s.trim = Math.max(0, -shift);
+    s.t = s.tRaw.map((v) => v + shift);
+    s.end = s.time + shift;
+  });
+  return segs;
+}
+
+/**
+ * The filtering layer. Every calculation — charts, gaps, corners, sections, head
+ * to head, the report — reads the recordings through this window, so a value one
+ * recording has is never compared with a value another one does not.
+ *
+ * The window is a **stretch of road**, and Start/End pick which one:
+ *
+ *   Start Common — from the furthest first sample: the road every recording drove,
+ *                  which is also the point the clocks are aligned to.
+ *   Start Full   — from the earliest first sample: the head one recording holds.
+ *
+ * The far end is the finish line, always: it is the fixed end the race is measured
+ * to. The run-out past it is drawn by nothing but the playback clock, which runs
+ * to the last recorded moment on its own (replay.ts).
+ *
+ * That is the whole meaning of the setting: which part of the track is used.
+ * They do not touch the clock span — the playback always runs to the last recorded
+ * moment and a car without samples there holds its last one and says so (replay.ts).
+ * A span that stopped with the first recording was a stall in the middle of the
+ * race, not a choice of range.
+ *
+ * history/analyzer-start-alignment.md, 'the filtering layer'.
+ */
+export function clamp(segs, startMode?, finish?) {
+  if (!segs.length) return { a: 0, b: 0 };
+  let lo = -Infinity, hi = Infinity, a = Infinity, b = -Infinity;
+  for (const s of segs) {
+    a = Math.min(a, s.x[0]);
+    lo = Math.max(lo, s.x[0]);
+    b = Math.max(b, s.x[s.n - 1]);
+    hi = Math.min(hi, s.x[s.n - 1]);
+  }
+  // the absolute bound at() enforces: any road anyone recorded, never beyond it
+  for (const s of segs) s.win = { a, b };
+  // what the screens draw: from the start the setting asks for, to the finish line
+  let wa = startMode === 'outer' ? a : lo,
+    wb = Math.min(hi, finish == null ? hi : finish);
+  if (!(wb > wa)) ((wa = a), (wb = b));
+  return { a: wa, b: wb };
+}
+
+/** The road two recordings both drove: the range a comparison between them uses. */
+export function shared(segs) {
+  let a = -Infinity,
+    b = Infinity;
+  for (const s of segs) {
+    a = Math.max(a, s.x[0]);
+    b = Math.min(b, s.x[s.n - 1]);
+  }
+  if (!(b > a)) ((a = Math.min(...segs.map((s) => s.x[0]))), (b = Math.max(...segs.map((s) => s.x[s.n - 1]))));
+  return { a, b };
+}
+
+/** Put every lap on one distance scale: the longest recording's. */
+export function align(segs, A?) {
+  // the scale belongs to the group, never to the lap that happens to be picked as
+  // the reference: with the reference's own scale, swapping the two files moved
+  // every sample of the other one and changed the measurements (docs, 'reference')
+  A = A || segs.reduce((m, s) => (s.d[s.n - 1] > m.d[m.n - 1] ? s : m), segs[0]);
   const ax = A.c['pos_x'],
     ay = A.c['pos_y'];
   for (const s of segs) {
@@ -234,6 +354,19 @@ export function align(segs, A) {
         }
       best = Math.max(best, A.d[j]);
       s.x.push(best);
+    }
+    // Samples that come before the reference's first sample have no point on its
+    // distance scale — the search clamps them all to A.d[0], so a head start
+    // there looks like "standing at the start point". Give that head a negative
+    // distance along the segment's own path instead, or which file is the
+    // reference decides whether the head is measurable at all: with the later
+    // window as the reference the sync silently found nothing to align.
+    let head = 0;
+    while (head < s.n && s.x[head] <= 0) head++;
+    // one zero sample is a normal start; a real head also travelled some distance
+    if (head > 1 && s.d[head - 1] > s.d[0] + 0.5) {
+      // `|| 0` keeps the join with the reference start at +0, not -0
+      for (let i = 0; i < head; i++) s.x[i] = -(s.d[head - 1] - s.d[i]) || 0;
     }
   }
 }
@@ -281,8 +414,10 @@ export function chooseRef(g, segs, refKey, crop) {
   const whole = eligible.filter((s) => !s.run.partialStart);
   const ok = (whole.length ? whole : eligible).sort((a, b) => a.time - b.time);
   const A = segs.find((s) => s.key === refKey) || ok[0] || [...segs].sort((a, b) => b.d[b.n - 1] - a.d[a.n - 1])[0];
-  align(segs, A);
-  const len = g.circuit ? A.d[A.n - 1] : crop ? g.finish : A.d[A.n - 1];
+  align(segs);
+  // the route length is the group's, not the reference's, for the same reason:
+  // it is the axis every screen draws and the reference must not move it
+  const len = g.circuit || !crop ? Math.max(...segs.map((s) => s.x[s.n - 1])) : g.finish;
   return { A, len };
 }
 

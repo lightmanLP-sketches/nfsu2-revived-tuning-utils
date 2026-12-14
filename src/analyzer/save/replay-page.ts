@@ -6,9 +6,10 @@ export function createReplayPage(deps) {
       const list = selected().slice(0, 8),
         pts = refPoints().map((p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
       const cars = list.map((s) => {
-        const f = [];
+        const end = s.end == null ? s.time : s.end,
+          f = [];
         for (let t = 0; ; t += 0.1) {
-          const q = Math.min(t, s.time),
+          const q = Math.min(t, end),
             i = indexAt(s, q);
           f.push([
             Math.round(s.c['pos_x'][i] * 10) / 10,
@@ -18,9 +19,9 @@ export function createReplayPage(deps) {
             s.c.throttle ? Math.round(s.c.throttle[i] * 100) : 0,
             s.c.brake ? Math.round(s.c.brake[i] * 100) : 0,
           ]);
-          if (t >= s.time) break;
+          if (t >= end) break;
         }
-        return { n: label(s), car: s.car, c: s.color, time: s.time, f };
+        return { n: label(s), car: s.car, c: s.color, time: end, f };
       });
       const data = JSON.stringify({ title: route().name, unit: unit(), pts, cars }).replace(/</g, '\\u003c');
       return (

@@ -167,13 +167,18 @@ export function libraryTableOf(d) {
 /* in a circuit, the standing start makes the first corners of lap 1 meaningless to compare */
 export const startAffected = (d, s, c) => d.isCircuit && s.standing && c.a < 350;
 export function cornerRows(d, A, B) {
-  const end = Math.min(d.LEN, A.x[A.n - 1] + 1, B.x[B.n - 1] + 1);
+  // a comparison is only meaningful over the road both recordings drove, so the
+  // range here is always the shared one — the Start/End track window is a drawing
+  // choice (see clamp in routes.ts) and never widens a measurement
+  const w = d.shared([A, B]);
   return d
     .corners()
-    .filter((c) => c.b <= end)
     .map((c) => {
-      const a = d.detail(A, c.a, c.b),
-        b = d.detail(B, c.a, c.b);
+      const a0 = Math.max(c.a, w.a),
+        b0 = Math.min(c.b, w.b);
+      if (!(b0 > a0)) return null;
+      const a = d.detail(A, a0, b0),
+        b = d.detail(B, a0, b0);
       return a && b ? { c, a, b, d: b.time - a.time } : null;
     })
     .filter(Boolean);
