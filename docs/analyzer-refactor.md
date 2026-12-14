@@ -54,7 +54,7 @@ memoised caches, fixing stale-state quirks) were left for later.
 
 | File | Lines | Responsibility |
 |---|---|---|
-| `src/analyzer/app.ts` | 2512 | `createAnalyzer(scope)`: state, wiring, screens, report, UI. Was 6598 (prettified) / ~3300 (hand-compacted). |
+| `src/analyzer/app.ts` | 1888 | `createAnalyzer(scope)`: closure state, the factory wiring blocks, replay, and the two sections still inline (`events`, `start`). Was 6598 (prettified) / ~3300 (hand-compacted). |
 | `src/analyzer/format.ts` | 38 | `esc`, `num`, `fmtT`, `km`, `mean`, `med`, `pctl`, `spd`, `unit` (pure; units passed in). |
 | `src/analyzer/parse.ts` | 87 | `NEED`, `compatText`, `readColumns`, `parse`, `makeRun`, `record`. |
 | `src/analyzer/storage.ts` | 38 | `createStorage({off,onError})` → IndexedDB `runs` store, `saveRun`. |
@@ -87,6 +87,14 @@ memoised caches, fixing stale-state quirks) were left for later.
 | `src/analyzer/screens/{overview,laps,versus,tune}.ts` | 56/64/131/133 | one factory per tab, `createX(deps) → { view }`. |
 | `src/analyzer/screens/{corners,car,chartmap,driving}.ts` | 154/97/100/30 | tab views; `corners.ts` also exports `closeupDraw`, `car.ts` also `gripDraw`/`WHEELS` (both used by the report). |
 | `src/analyzer/screens/{setups,share,settings}.ts` | 54/83/97 | tab views; `share.ts` is the Export & backup tab. |
+| `src/analyzer/claude.ts` | 300 | `createClaude(deps)` → `getAnswers`/`setAnswers`/`getDraft`/`setDraft`/`stopAsk`/`QUESTIONS`/`buildPrompt`/`canAsk`/`copyBrief`/`ask`; owns the answers list and the `AbortController`; assigns `V.ask`. |
+| `src/analyzer/ui/frame.ts` | 185 | `createFrame(deps)` → `refresh`/`showTab`/`render`. 56 deps: every binding the section reassigns (`tab`, `picked`, `zoom`, `cursor`, `linked`, `target`, `mapLap`, `SEGS`, `VALID`, `ROUTES`, `library`, `clip`, `va`, `vb`, `cornerSel`, `clock`, `refKey`, `leader`, `suspKey`, `lapsOpen`, `onCursor`) arrives as a `set*`. |
+| `src/analyzer/ui/toolbar.ts` | 165 | `createToolbar(deps)` → `renderDock`/`zoomUI`/`measure`/`jumpTo`. |
+| `src/analyzer/ui/busy.ts` | 55 | `createBusy(deps)` → `job`/`painted` (owns `jobStop` accessors); `createColumns(deps)` → `split`. |
+| `src/analyzer/ui/loading.ts` | 127 | `createLoading(deps)` → `load` + `getPendingGroup`/`setPendingGroup`; reads `torn` through a thunk so every await keeps its guard. |
+| `src/analyzer/ui/nitrous.ts` | 53 | `createNitrous(deps)` → `nosBursts`/`nosTable`. |
+| `src/analyzer/ui/reference.ts` | 79 | `createReferenceLap(deps)` → `refState`/`setRef`/`refSelect`. |
+| `src/analyzer/ui/presets.ts` | 177 | `createPresets(deps)` → `PRESETS`/`PKEYS`/`snapshot`/`emptyGroups`/`custom`/`applyPreset`/`autoFill`/`handGroups`. |
 | `src/analyzer/screens/index.ts` | 393 | `createScreens(deps)` — builds each factory, assembles the `V` registry, returns the surface app.ts destructures. App-reassigned state comes in as getters, late consts (`refState`, `watchBtn`, `lead`, `PRESETS`, `shareCard`) as thunks. |
 | ~~`src/analyzer/report/layout.ts`~~ | `createLayout(deps)` → `PW`/`PH`/`M` + `document_`: page cursor, `page`/`room`/`mark`/`heading`/`table`/`block`/`lines`/`legendRow`/`chart`/`contents`. Theme, accent, route line and `LEN` come in as accessors. |
 | `src/analyzer/standalone.ts` | 4 | entry point, unchanged. |
@@ -135,10 +143,16 @@ Three gates, all run after each extraction:
    Result: **IDENTICAL** on `telemetry.csv`, `blackbox.csv` (circuit, multiple laps),
    `clutch-and-brake.csv`, and `fullclutch.csv` (no usable runs — empty case).
 
-Build: `npm run build` passes; output stays minified (analyzer bundle 157 KB, userscript
-359 KB, widget zip 335 KB). Every extraction costs ~1 KB of minified adapters; the
-baseline before the splits was 139 KB / 323 KB / 296 KB. Typecheck is down to 230 loose
-type errors with `Cannot find name` still 0. The earlier 139/323/296 numbers predate the table
+Build: `npm run build` passes; output stays minified (analyzer bundle 162 KB, userscript
+369 KB, widget zip 345 KB). Every extraction costs ~1 KB of minified adapters; the
+baseline before the splits was 139 KB / 323 KB / 296 KB. Typecheck is down to 207 loose
+type errors with `Cannot find name` still 0.
+
+A fourth gate is cheap and catches what tsc cannot: **TDZ audit**
+(`node .cache/tdz-audit.mjs`). It lists every factory call whose deps pass a bare
+identifier that is declared *later* in the same closure — those compile fine and throw
+`ReferenceError` only at startup. It found `nosBursts`/`nosTable`/`split`/`stop` after the
+`ui/*` integration; all four are now passed as forwarding thunks. The earlier 139/323/296 numbers predate the table
 producers gaining their `d` bag, which costs ~2 KB of prefixes in the minified bundle.
 
 Repro:
@@ -157,9 +171,10 @@ Tooling note: `prettier` and `typescript` are installed with `--no-save`. A late
 
 ## 4. What is left
 
-`app.ts` is 2512 lines: settings/primitives, routing state, the `screens` wiring block,
-the replay section, UI chrome, events and start. Table producers, `save/*`, `report/*`
-and the whole screen half (`screens/*`) are done.
+`app.ts` is 1888 lines: settings/primitives, routing state, the factory wiring blocks,
+the replay section, and the two sections still inline — `/* events */` (the ACT table,
+~580 lines) and `/* start */` (boot/teardown, ~80 lines). Table producers, `save/*`,
+`report/*`, `screens/*`, `claude.ts` and `ui/*` are all done.
 
 Seven read-only analyses were produced for the remaining blocks; each contains the
 definition inventory, the exact free identifiers, a proposed module split with exported
@@ -177,7 +192,8 @@ signatures, the adapter lines needed, and the hazards. Specs live under
 | `task-7.md` | UI/boot | `ui.ts`, `claude.ts`, `start.ts`; keep init order and extend `teardown` |
 
 Suggested order: ~~table producers~~ → ~~saving/report (`save/*` + `report/*`)~~ → ~~screens~~ →
-ui/boot (`ui.ts`, `claude.ts`, `start.ts`) → optional `createReplay` factory.
+`claude.ts` + `ui/*` are wired. Only `/* events */` and `/* start */` remain inline, then
+the optional `createReplay` factory.
 
 Two things to decide during that work, because they change behaviour:
 
