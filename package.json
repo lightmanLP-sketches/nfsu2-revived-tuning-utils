@@ -2,15 +2,11 @@
   "name": "nfsu2-tuning-userscripts",
   "version": "1.0.0",
   "private": true,
-  "description": "Build the NFSU2 tuning extensions into standalone userscripts.",
+  "description": "Build the NFSU2 tuning tools for the game page, the userscript manager and the in-app widget host.",
   "scripts": {
-    "prebuild": "node scripts/postbuild.mjs --clean",
-    "build": "to-userscript convert -f src/accel-graph -o build/.staging/nfsu2-accel-meter.user.js && to-userscript convert -f src/blackbox -o build/.staging/nfsu2-blackbox.user.js",
-    "postbuild": "node scripts/postbuild.mjs"
+    "build": "node scripts/build.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "shadow-html-renderer": "^3.0.1",
-    "to-userscript": "^0.1.4"
+    "esbuild": "^0.28.2"
   }
 }

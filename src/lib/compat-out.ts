@@ -2,9 +2,6 @@
 // recorder file is a subset of. The analyzer already holds these columns, so
 // only km/h is derived here; a column a run does not carry is left empty rather
 // than filled with a guess.
-(() => {
-  'use strict';
-
   // column -> how to read it: a canonical column name, or a small function
   const HEAD = [
     ['time_s', 'time_s'],
@@ -79,5 +76,5 @@
     return lines.join('\r\n') + '\r\n';
   }
 
-  window.NFSU2CompatOut = { HEAD: HEAD.map(([name]) => name), fromRun, fromRuns };
-})();
+const HEAD_NAMES = HEAD.map(([name]) => name);
+export { HEAD_NAMES as HEAD, fromRun, fromRuns };

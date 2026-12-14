@@ -10,9 +10,6 @@
 // Units come out fixed: metres, seconds, m/s, radians per second, and degrees
 // for `slip_deg` / `steer_deg`, the way the site's export names them. A source
 // column this table does not know is dropped - nothing is guessed.
-(() => {
-  'use strict';
-
   // source column -> [canonical column, multiplier]
   const SOURCE = {
     // --- the site's own session export, already the canonical spelling ---
@@ -260,5 +257,5 @@
     return out.join('\r\n') + '\r\n';
   }
 
-  window.NFSU2CompatIn = { toColumns, toBlackbox: toColumns, SOURCE };
-})();
+const toBlackbox = toColumns;
+export { toColumns, toBlackbox, SOURCE };
