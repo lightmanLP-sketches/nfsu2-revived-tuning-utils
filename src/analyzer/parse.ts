@@ -52,8 +52,41 @@ export function parse(text: string, name: string, seen?: { text?: string }): Col
   }
 }
 
+/** `parse`, reading the file in slices; the fallback is a single conversion. */
+export async function parseInSlices(
+  text: string,
+  name: string,
+  seen: { text?: string },
+  pause: () => Promise<void>,
+): Promise<Columns> {
+  try {
+    return await readColumnsInSlices(text, name, pause);
+  } catch (error) {
+    const other = compatText(text);
+    if (!other) throw error;
+    seen.text = other;
+    return readColumns(other, name);
+  }
+}
+
 /**
- * One pass over the file, straight into column arrays.
+ * A file open for reading: the header resolved once, then the rows a slice at a
+ * time, so a long take can be read without holding the page (or the game the
+ * userscript runs next to) for the whole file.
+ */
+export interface Reader {
+  /** the take's columns; complete only once `finish()` has handed them over */
+  columns: Columns;
+  /** rows still to read, the header excluded */
+  remaining: number;
+  /** read up to `rows` more rows; true while rows are left */
+  step(rows: number): boolean;
+  /** the finished take, or the error the file deserves */
+  finish(): Columns;
+}
+
+/**
+ * Open a take for reading.
  *
  * A row is walked by commas and only a cell of a kept column is ever turned
  * into a string, so the ~30 feed columns the analyzer has no use for cost
@@ -61,7 +94,7 @@ export function parse(text: string, name: string, seen?: { text?: string }): Col
  * `+s`, which parsed every cell twice), and it is pushed through a
  * pre-resolved handle rather than looked up by name per cell.
  */
-export function readColumns(text: string, name: string): Columns {
+export function openReader(text: string, name: string): Reader {
   const head = text.slice(0, text.indexOf('\n')).split(',');
   const width = head.length;
   // The one place the two CSV shapes are reconciled: canonical name, the cell it
@@ -76,21 +109,17 @@ export function readColumns(text: string, name: string): Columns {
   for (const column of columns) {
     if (!KEEP.has(column.name)) continue;
     take[column.name] = [];
-    sinks[column.index] = {
-      values: take[column.name],
-      scale: column.scale,
-    };
+    sinks[column.index] = { values: take[column.name], scale: column.scale };
   }
-
-  const rows = text.split('\n');
   const times = take.time_s;
-  for (let i = 1; i < rows.length; i++) {
-    let line = rows[i];
-    const len = line.length;
-    if (!len) continue;
-    // the reader splits on \n, so a \r\n file leaves the \r on every line
-    if (line.charCodeAt(len - 1) === 13) line = line.slice(0, len - 1);
+  const lines = text.split('\n');
+  let next = 1;
 
+  /** read one whole line, or drop what a malformed one pushed */
+  function readLine(line: string): void {
+    const len = line.length;
+    // the reader splits on \n, so a \r\n file leaves the \r on every line
+    if (len && line.charCodeAt(len - 1) === 13) line = line.slice(0, len - 1);
     const base = times.length;
     let from = 0;
     let complete = false;
@@ -98,9 +127,7 @@ export function readColumns(text: string, name: string): Columns {
       const comma = line.indexOf(',', from);
       const end = comma < 0 ? len : comma;
       const sink = sinks[j];
-      if (sink !== null) {
-        sink.values.push(value(end === from ? '' : line.slice(from, end), sink.scale));
-      }
+      if (sink !== null) sink.values.push(value(end === from ? '' : line.slice(from, end), sink.scale));
       if (comma < 0) {
         // the line ended on this cell: the row is whole only if it was the last one
         complete = j === width - 1;
@@ -117,8 +144,50 @@ export function readColumns(text: string, name: string): Columns {
       }
   }
 
-  if (times.length < 2) throw new Error(name + ' has no driving data');
-  return take;
+  return {
+    columns: take,
+    get remaining() {
+      return lines.length - next;
+    },
+    step(rows: number) {
+      const until = Math.min(lines.length, next + rows);
+      for (; next < until; next++) {
+        const line = lines[next];
+        if (line) readLine(line);
+      }
+      return next < lines.length;
+    },
+    finish() {
+      if (times.length < 2) throw new Error(name + ' has no driving data');
+      return take;
+    },
+  };
+}
+
+/** Read a whole take now. `openReader` is the same read, in the caller's slices. */
+export function readColumns(text: string, name: string): Columns {
+  const reader = openReader(text, name);
+  while (reader.step(Infinity));
+  return reader.finish();
+}
+
+/** How many rows one slice reads: a few milliseconds of work per frame. */
+export const SLICE = 4096;
+
+/**
+ * Read a take in slices, handing the thread back between them, so loading a
+ * queue of takes paints the busy line, keeps a tab responsive and lets the game
+ * the userscript sits next to keep running. Returns the same columns as
+ * `readColumns`, in the same order, from the same reader.
+ */
+export async function readColumnsInSlices(
+  text: string,
+  name: string,
+  pause: () => Promise<void>,
+): Promise<Columns> {
+  const reader = openReader(text, name);
+  while (reader.step(SLICE)) await pause();
+  return reader.finish();
 }
 
 export function makeRun(rec: any): any {
@@ -126,9 +195,20 @@ export function makeRun(rec: any): any {
   // converted text is what gets kept: a saved backup or shared report must not
   // need the loader. A feed take is read as it is, so its own text is kept.
   const seen: { text?: string } = {};
+  return buildRun(rec, parse(rec.text, rec.name, seen), seen);
+}
+
+/** `makeRun`, reading the take in slices. */
+export async function makeRunInSlices(rec: any, pause: () => Promise<void>): Promise<any> {
+  const seen: { text?: string } = {};
+  return buildRun(rec, await parseInSlices(rec.text, rec.name, seen, pause), seen);
+}
+
+/** A parsed take turned into the run the rest of the analyzer works on. */
+function buildRun(rec: any, columns: Columns, seen: { text?: string }): any {
   // The reader keeps a few text columns (surfaces, names) beside the numbers;
   // everything that computes reads a numeric column.
-  const c = parse(rec.text, rec.name, seen) as Record<string, number[]>,
+  const c = columns as Record<string, number[]>,
     n = c.time_s.length;
   if (seen.text) rec = Object.assign({}, rec, { text: seen.text });
   const r: any = {
