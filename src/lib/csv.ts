@@ -23,7 +23,9 @@
   function cellText(value) {
     if (value === undefined || value === null) return '';
     if (typeof value === 'boolean') return value ? 'true' : 'false';
-    return String(value);
+    // No quoting in this file, so a name with a comma (a race, a district)
+    // must not add a column. Numbers never contain one.
+    return String(value).replace(/\s*[,\r\n]+\s*/g, ' ');
   }
 
   // A key is kept when it is a listed car field or a child of one, so

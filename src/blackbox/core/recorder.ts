@@ -1,5 +1,7 @@
 // Blackbox keeps every car feed message as raw CSV: every field the feed sends,
-// exactly as sent. No calculations and no derived columns.
+// exactly as sent. No calculations and no derived columns. Race and place
+// columns that hardly change are written where they change, and the car's facts
+// (from car-info) go on the first row only.
 import { columnsOf, rowFrom, makeCsv } from '../../lib/csv';
 
 export const FEED_EVENT = 'nfsu2-blackbox-feed';
@@ -30,7 +32,77 @@ export const CAR_FIELDS = [
   'events.impactWith', 'events.landings', 'events.landingSpeed',
   'events.landingAir', 'events.nitrousStarts', 'events.resets',
   'events.repairs',
+  // speedometer units and the controller in use
+  'units', 'input.device', 'input.family',
+  // which race, where, and whether the game was counting down, over or paused
+  'race', 'track', 'map', 'district',
+  'state.race', 'state.countdown', 'state.finished', 'state.paused',
+  'state.driving', 'state.replay',
 ];
+
+// These hardly ever change, so they are written only on the row where they
+// change ('~' marks a value that became empty) instead of 60 times a second.
+// Every other column is written on every row, exactly as before.
+export const ON_CHANGE = [
+  'race.kind', 'race.name', 'race.reverse', 'race.laps', 'race.length',
+  'track', 'map', 'district', 'units', 'input.device', 'input.family',
+];
+
+// Facts about the car from the feed's car-info message. They are written on
+// the first row only, as info.* columns at the end, so a tune can be told
+// apart later: power, torque curve, gearing, weight, nitrous, Dyno slot, stance.
+export const CAR_FACTS = [
+  'name', 'drivetrain', 'rearShare', 'mass', 'rating', 'topSpeed', 'power',
+  'curve', 'gears', 'gearRatios', 'reverseRatio', 'finalDrive', 'nitrousMax',
+  'boostMax', 'dyno', 'stance',
+];
+
+/** Turns the ON_CHANGE columns into written-on-change cells, in place. */
+export function onlyChanges(columns: string[], rows: string[][]): void {
+  ON_CHANGE.forEach((name) => {
+    const index = columns.indexOf(name);
+    if (index < 0) return;
+    let previous = '';
+    rows.forEach((row) => {
+      const value = row[index];
+      row[index] = value === previous ? '' : value === '' ? '~' : value;
+      previous = value;
+    });
+  });
+}
+
+/** Adds the car facts and the wall-clock start as info.* columns, first row only. */
+export function addCarFacts(columns: string[], rows: string[][], info: any, recordedAt: string): void {
+  const facts: Record<string, string> = { 'info.recordedAt': recordedAt };
+  if (info) {
+    const names = columnsOf(info, CAR_FACTS);
+    const values = rowFrom(info, names);
+    names.forEach((name, i) => { facts['info.' + name] = values[i]; });
+  }
+  Object.keys(facts).forEach((name) => {
+    columns.push(name);
+    rows.forEach((row, i) => row.push(i ? '' : facts[name]));
+  });
+}
+
+/** Where a take was driven, for its suggested file name. */
+export interface Place { place: string; roam: boolean; car: string }
+
+export function notePlace(p: Place, message: any): void {
+  const r = message.race;
+  if (r && r.kind && r.kind !== 'none' && r.name) { p.place = r.name + (r.reverse ? ' reverse' : ''); p.roam = false; }
+  else if (!p.place || p.roam) { p.place = message.district ? message.district + ' free roam' : 'Free roam'; p.roam = true; }
+  if (message.carModel) p.car = String(message.carModel);
+}
+
+/** "Olympic Square reverse - 240SX 2026-12-14_23-30-05", or the old name when nothing is known. */
+export function suggestedName(p: Place, d = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}`;
+  const words = [p.place, p.car].filter(Boolean).join(' - ')
+    .replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return (words ? words + ' ' : 'nfsu2-blackbox-') + stamp;
+}
 
 export interface RecorderState {
   feedReady: boolean;
@@ -44,6 +116,12 @@ export interface RecorderState {
   csv: string;
   fileName: string;
   armed: boolean;
+  /** car-info messages by carKey, and the newest one */
+  carInfo: Map<any, any>;
+  lastCarInfo: any;
+  carKey: any;
+  recordedAt: string;
+  place: Place;
 }
 
 export interface AutoStart {
@@ -63,17 +141,14 @@ export function createRecorder(autoStart: AutoStart) {
     csv: '',
     fileName: '',
     armed: false,
+    carInfo: new Map(),
+    lastCarInfo: null,
+    carKey: null,
+    recordedAt: '',
+    place: { place: '', roam: false, car: '' },
   };
   const onChange: Array<() => void> = [];
   const notify = () => onChange.forEach((fn) => fn());
-
-  function timestampForFileName(): string {
-    return new Date()
-      .toISOString()
-      .replace(/[:.]/g, '-')
-      .replace('T', '_')
-      .replace('Z', '');
-  }
 
   function start(): void {
     if (state.recording) return;
@@ -84,7 +159,22 @@ export function createRecorder(autoStart: AutoStart) {
     state.startedAt = performance.now();
     state.lastRowCount = 0;
     state.lastDurationMs = 0;
+    state.recordedAt = new Date().toISOString();
+    state.carKey = null;
+    state.place = { place: '', roam: false, car: '' };
     notify();
+  }
+
+  function buildCsv(): string {
+    const columns = (state.columns || []).slice();
+    const rows = state.rows;
+    if (!rows.length) return makeCsv(columns, rows);
+    onlyChanges(columns, rows);
+    // The car-info of the car driven, never another car's.
+    const info = state.carInfo.get(state.carKey) || state.lastCarInfo;
+    const own = info && (info.carKey === undefined || info.carKey === state.carKey) ? info : null;
+    addCarFacts(columns, rows, own, state.recordedAt);
+    return makeCsv(columns, rows);
   }
 
   function stop(): void {
@@ -92,8 +182,8 @@ export function createRecorder(autoStart: AutoStart) {
     state.recording = false;
     state.lastRowCount = state.rows.length;
     state.lastDurationMs = performance.now() - state.startedAt;
-    state.csv = makeCsv(state.columns || [], state.rows);
-    state.fileName = 'nfsu2-blackbox-' + timestampForFileName() + '.csv';
+    state.csv = buildCsv();
+    state.fileName = suggestedName(state.place) + '.csv';
     state.rows = [];
     state.armed = false; // do not auto-start again until the car has stood still
     notify();
@@ -102,9 +192,10 @@ export function createRecorder(autoStart: AutoStart) {
   // While a new take is recording, the CSV button still holds the previous one:
   // its name says so (-prev-) so an old file cannot pass for this run.
   function outputFileName(): string {
-    return state.recording
+    if (!state.recording) return state.fileName;
+    return state.fileName.startsWith('nfsu2-blackbox-')
       ? state.fileName.replace('nfsu2-blackbox-', 'nfsu2-blackbox-prev-')
-      : state.fileName;
+      : 'previous - ' + state.fileName;
   }
 
   function handleCarMessage(message: any): void {
@@ -139,11 +230,18 @@ export function createRecorder(autoStart: AutoStart) {
     }
 
     if (!state.columns) state.columns = columnsOf(message, CAR_FIELDS);
+    if (state.carKey === null && message.carKey !== undefined) state.carKey = message.carKey;
+    notePlace(state.place, message);
     state.rows.push(rowFrom(message, state.columns));
     if (state.rows.length >= MAX_ROWS) stop();
   }
 
-  return { state, start, stop, outputFileName, handleCarMessage, onChange };
+  function handleCarInfo(message: any): void {
+    state.carInfo.set(message.carKey, message);
+    state.lastCarInfo = message;
+  }
+
+  return { state, start, stop, outputFileName, handleCarMessage, handleCarInfo, onChange };
 }
 
 export function listenCarFeed(recorder: ReturnType<typeof createRecorder>): void {
@@ -151,5 +249,6 @@ export function listenCarFeed(recorder: ReturnType<typeof createRecorder>): void
     const message = (event as CustomEvent).detail;
     if (!message) return;
     if (message.nfsu2 === 'car') recorder.handleCarMessage(message);
+    else if (message.nfsu2 === 'car-info') recorder.handleCarInfo(message);
   });
 }
