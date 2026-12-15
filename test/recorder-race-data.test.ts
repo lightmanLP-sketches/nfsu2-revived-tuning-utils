@@ -1,36 +1,41 @@
-// Recorder: race and place columns written where they change, the car's facts
-// on the first row, and file names that say where and what was driven. The
-// analyzer must read such a take exactly like a plain one.
+// Recorder: the approved fields from the field-coverage table are written on
+// every row, file names say where and what was driven, and the analyzer reads
+// such a take exactly like a plain one.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { addCarFacts, createRecorder, notePlace, onlyChanges, suggestedName } from '../src/blackbox/core/recorder';
+import { createRecorder, notePlace, suggestedName } from '../src/blackbox/core/recorder';
 import { makeRun } from '../src/analyzer/parse';
 
-test('race and place columns are written only where they change', () => {
-  const columns = ['speed', 'race.name', 'district'];
-  const rows = [
-    ['1', 'Olympic Square', 'City Core'],
-    ['2', 'Olympic Square', 'City Core'],
-    ['3', '', 'City Core'],
-    ['4', '', 'Beacon Hill'],
-  ];
-  onlyChanges(columns, rows);
-  assert.deepEqual(rows, [
-    ['1', 'Olympic Square', 'City Core'],
-    ['2', '', ''],
-    ['3', '~', ''],
-    ['4', '', 'Beacon Hill'],
-  ]);
-});
+test('only the approved table fields are added, and every row carries them', () => {
+  const msgs = messagesOf('dataset/tests/blackbox.csv', 5);
+  const rec = createRecorder({ checked: false });
+  rec.start();
+  msgs.forEach((m) => rec.handleCarMessage(m));
+  rec.stop();
+  const lines = rec.state.csv.trim().split('\r\n');
+  const head = lines[0].split(',');
+  const has = (name: string) => head.includes(name);
 
-test('car facts go on the first row only, at the end', () => {
-  const columns = ['speed'];
-  const rows = [['1'], ['2']];
-  addCarFacts(columns, rows, { carKey: 7, power: 150000, gearRatios: [3, 2], dyno: { setup: 'circuit', custom: true }, police: 'x' }, '2026-12-15T08:00:00.000Z');
-  assert.deepEqual(columns, ['speed', 'info.recordedAt', 'info.power', 'info.gearRatios.0', 'info.gearRatios.1', 'info.dyno.setup', 'info.dyno.custom']);
-  assert.deepEqual(rows[0], ['1', '2026-12-15T08:00:00.000Z', '150000', '3', '2', 'circuit', 'true']);
-  assert.deepEqual(rows[1], ['2', '', '', '', '', '', '']);
+  // the additions marked in sketches/field-coverage.csv
+  for (const name of ['race.driftScore', 'race.kind', 'race.lap', 'race.lastLap', 'race.name', 'race.progress', 'track', 'hydraulics.state', 'hydraulics.mode'])
+    assert.ok(has(name), 'missing approved column ' + name);
+  // fields PR1 proposed that the field-coverage table did not mark are left out
+  for (const name of ['map', 'district', 'units', 'input.device', 'input.family', 'state.race', 'state.countdown', 'state.finished', 'state.paused', 'state.driving', 'state.replay', 'race.reverse', 'race.laps', 'race.position', 'race.racers', 'race.lapTime', 'race.bestLap', 'race.raceTime', 'race.length', 'race.driftPending', 'race.driftMultiplier', 'info.recordedAt', 'info.power'])
+    assert.ok(!has(name), 'unapproved column written: ' + name);
+
+  // every row holds the values: no blanking of unchanged columns, no '~'
+  const nameAt = head.indexOf('race.name');
+  const stateAt = head.indexOf('hydraulics.state');
+  const modeAt = head.indexOf('hydraulics.mode');
+  lines.slice(1).forEach((line) => {
+    const cells = line.split(',');
+    assert.equal(cells.length, head.length);
+    assert.equal(cells[nameAt], 'Test Run');
+    assert.equal(cells[stateAt], 'ready');
+    assert.equal(cells[modeAt], 'bounce');
+    assert.ok(!cells.includes('~'));
+  });
 });
 
 test('suggested file names say where and what was driven', () => {
@@ -48,7 +53,7 @@ test('suggested file names say where and what was driven', () => {
   assert.equal(suggestedName(p, d), 'A B x - 240SX 2026-12-14_23-30-05');
 });
 
-/** The rows of a real take, turned back into feed messages with a race around them. */
+/** The rows of a real take, turned back into feed messages with the extra fields around them. */
 function messagesOf(file: string, count: number) {
   const lines = readFileSync(file, 'utf8').trim().split(/\r?\n/);
   const head = lines[0].split(',');
@@ -65,39 +70,45 @@ function messagesOf(file: string, count: number) {
       parts.slice(0, -1).forEach((k, j) => { o[k] = o[k] || (/^\d+$/.test(parts[j + 1]) ? [] : {}); o = o[k]; });
       o[parts[parts.length - 1]] = value;
     });
-    m.race = { kind: 'sprint', name: 'Test Run', reverse: false, laps: 1, length: 3000, lap: 1, position: 1 };
+    m.race = {
+      kind: 'sprint', name: 'Test Run', reverse: false, lap: 1, laps: 1, position: 1,
+      racers: 4, lapTime: 1.5, lastLap: 2.5, bestLap: 2.5, raceTime: 3.5,
+      length: 3000, progress: 0.5, driftScore: 0, driftPending: 0, driftMultiplier: 1,
+    };
+    m.track = 4001;
+    m.map = 'bayview';
     m.district = 'City Core';
     m.units = 'kmh';
     m.input = { device: 'keyboard', family: 'keyboard' };
     m.state = { driving: true, race: true, countdown: false, finished: false, paused: false, replay: false };
+    m.hydraulics = { state: 'ready', mode: 'bounce' };
     out.push(m);
   }
   return out;
 }
 
-test('a take with race and car data reads the same in the analyzer', () => {
+test('a take with race and hydraulics data reads the same in the analyzer', () => {
   const msgs = messagesOf('dataset/tests/blackbox.csv', 3000);
   const rec = createRecorder({ checked: false });
-  rec.handleCarInfo({ nfsu2: 'car-info', carKey: msgs[0].carKey, power: 150000, mass: 1100, gearRatios: [3, 2, 1.5], finalDrive: [3.4, 3.4], dyno: { setup: 'circuit', custom: true } });
   rec.start();
   msgs.forEach((m) => rec.handleCarMessage(m));
   rec.stop();
   const csv = rec.state.csv;
   const lines = csv.trim().split('\r\n');
   const head = lines[0].split(',');
-  // the race name on the first row only, the car facts at the end of the first row
-  const at = head.indexOf('race.name');
-  assert.ok(at > 0);
-  assert.equal(lines[1].split(',')[at], 'Test Run');
-  assert.equal(lines[2].split(',')[at], '');
-  assert.equal(lines[1].split(',')[head.indexOf('info.power')], '150000');
-  assert.equal(lines[1].split(',')[head.indexOf('info.dyno.setup')], 'circuit');
+  assert.ok(head.includes('race.name'));
+  assert.equal(lines[1].split(',')[head.indexOf('race.name')], 'Test Run');
+  assert.equal(lines[2].split(',')[head.indexOf('race.name')], 'Test Run');
   assert.equal(lines.length, msgs.length + 1);
   assert.ok(rec.state.fileName.startsWith('Test Run - '));
+
   // every original column keeps its values
   const plain = createRecorder({ checked: false });
   plain.start();
-  msgs.forEach((m) => { const { race, district, units, input, state, ...rest } = m; plain.handleCarMessage(Object.assign(rest, { state: { driving: true } })); });
+  msgs.forEach((m) => {
+    const { race, track, hydraulics, ...rest } = m;
+    plain.handleCarMessage(rest);
+  });
   plain.stop();
   const a = makeRun({ id: 'a', name: 'with race data', text: csv });
   const b = makeRun({ id: 'b', name: 'plain', text: plain.state.csv });
@@ -116,18 +127,9 @@ test('a name with a comma does not add a column', () => {
   rec.stop();
   const lines = rec.state.csv.trim().split('\r\n');
   const width = lines[0].split(',').length;
-  lines.forEach((l) => assert.equal(l.split(',').length, width));
-  assert.equal(lines[1].split(',')[lines[0].split(',').indexOf('race.name')], 'Test Run');
-});
-
-test('car-info of another car is never written into the take', () => {
-  const msgs = messagesOf('dataset/tests/blackbox.csv', 50);
-  const rec = createRecorder({ checked: false });
-  rec.handleCarInfo({ nfsu2: 'car-info', carKey: 'someone-else', power: 1 });
-  rec.start();
-  msgs.forEach((m) => rec.handleCarMessage(m));
-  rec.stop();
-  const head = rec.state.csv.split('\r\n')[0].split(',');
-  assert.ok(head.includes('info.recordedAt'));
-  assert.ok(!head.includes('info.power'));
+  const at = lines[0].split(',').indexOf('race.name');
+  lines.slice(1).forEach((l) => {
+    assert.equal(l.split(',').length, width);
+    assert.equal(l.split(',')[at], 'Test Run');
+  });
 });
