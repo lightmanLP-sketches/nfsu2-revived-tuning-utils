@@ -4,13 +4,13 @@ Date: 2026-12-15
 Branch: `experimental/blackbox-3.3.0-recorder`
 Base: `b7768a0` (review 1)
 Scope: `src/blackbox/core/recorder.ts`, `src/blackbox/README.md`,
-`test/recorder-race-data.test.ts`, `sketches/field-coverage.csv`
+`test/recorder-race-data.test.ts`, `history/field-coverage.csv`
 
 ## Review status
 
 This is review 2, not an approval of PR1. The extra fields PR1 proposed have
 **not** been approved. Only the fields already marked in
-`sketches/field-coverage.csv` are supposed to be written by Blackbox.
+`history/field-coverage.csv` are supposed to be written by Blackbox.
 
 Review 2 therefore removes the unapproved PR1 columns and finishes the
 approved set from the table.
@@ -50,6 +50,22 @@ Removed from the recorder pending separate approval:
 File naming stays: it is not a CSV column and only uses values already on the
 wire (`race.name`, `race.reverse`, `district`, `carModel`).
 
+
+### What PR1's unapproved fields were used for
+
+No reason was found to write these fields into the CSV. Most had no reader in
+the repo at all; the two used for file names are read from the live feed message
+by `notePlace()`, so recording them as columns was unnecessary.
+
+| Field(s) | Used in PR1 code? | Use / reason |
+|---|---|---|
+| `district` | Only for the file name | `notePlace()` reads the live `message.district` to suggest `<district> free roam`; no need to write it as a column |
+| `race.reverse` | Only for the file name | `notePlace()` reads the live `message.race.reverse` to add `reverse` to a race name; no need to write it as a column |
+| `map`, `units`, `input.device`, `input.family` | No | Recorded only; no consumer in the repo |
+| `state.race`, `state.countdown`, `state.finished`, `state.paused`, `state.driving`, `state.replay` | No | Recorded only; no consumer in the repo. (`state.driving` is read by the existing auto-start check from the live message, not from the new column.) |
+| `race.laps`, `race.position`, `race.racers`, `race.lapTime`, `race.bestLap`, `race.raceTime`, `race.length`, `race.driftPending`, `race.driftMultiplier` | No | Recorded only; no consumer in the repo. `race.laps` has an older canonical mapping to `race_laps`, but nothing reads it. |
+| `info.*` car facts from `car-info`: `info.recordedAt`, name, drivetrain, rearShare, mass, rating, topSpeed, power, torque curve, gears, gearRatios, reverseRatio, finalDrive, nitrousMax, boostMax, Dyno slot, stance | Only recorded | `handleCarInfo()`/ `addCarFacts()` exist only to write these columns; the repo analyzer does not read them. |
+
 ## Written-on-change rejected
 
 CSV is not a compressed format. PR1's `ON_CHANGE`, `onlyChanges()` and `~`
@@ -58,7 +74,7 @@ precision; unchanged values are repeated, never blanked.
 
 ## Table update
 
-In `sketches/field-coverage.csv` the two hydraulics rows now show
+In `history/field-coverage.csv` the two hydraulics rows now show
 `blackbox = present` and `analyzer = not used` instead of the old
 `not recorded, add`.
 
