@@ -17,15 +17,19 @@ Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
 5. Reload the game page (`https://nfsu2.xyz/...`).
 5. Wait for Play, then press **Record**. Press **Stop** to save the CSV.
 
-When you click the CSV button, Blackbox asks for a file name (with a suggested
-default). The saved file uses that name and a `.csv` extension.
+When you click the CSV button, Blackbox asks for a file name. The suggestion
+says where and what you drove: the race (and whether it runs in reverse) or the
+district in free roam, then the car and the time, for example
+`Olympic Square reverse - 240SX 2026-12-14_23-30-05`. With nothing known it is
+`nfsu2-blackbox-<time>` as before. The saved file uses the name you confirm and
+a `.csv` extension.
 
 The CSV does **not** download on Stop. Stop finishes the take and the CSV
 button downloads it when you want it (one take is kept at a time: the next
 Stop replaces it). While a new take is recording, the CSV button still holds the
 **previous** take: the CSV button then reads **CSV (last)** (amber), its tooltip
 names it as the previous take, and its file name says so:
-`nfsu2-blackbox-prev-<time>.csv`.
+`previous - <name>.csv` (or `nfsu2-blackbox-prev-<time>.csv`).
 The feed only runs while a
 game is loaded; the panel shows `no feed` until the page answers.
 
@@ -52,13 +56,33 @@ First row: the column names. Every row after it: one car message, cells
 separated by commas, CRLF line endings. Nothing else in the file - no comment
 lines, no JSON, no quotes. Only the game's own values.
 
-Only the car's own fields are recorded. `blackbox.js` holds the whitelist in
-`CAR_FIELDS` - a name keeps that field and everything under it, so `wheels`
-brings `wheels.spin.2` and `events.shiftsUp` is listed by itself. Everything
-else in the message is left out: the feed envelope (`nfsu2`, `v`), `state`,
-`race`, `police`, `track`, `map`, `district`, `camera`, `traffic`, `rain`,
-`wet`, and the police counters in `events`. A car field the game adds later is
-ignored until it is added to the whitelist.
+Only the car's own fields are recorded, plus where it is driven.
+`core/recorder.ts` holds the whitelist in `CAR_FIELDS` - a name keeps that
+field and everything under it, so `wheels` brings `wheels.spin.2` and
+`events.shiftsUp` is listed by itself. Besides the car, the whitelist keeps the
+race (`race.*`: kind, name, reverse, laps, length, lap, position, lap times),
+`track`, `map`, `district`, the speedometer `units`, the controller in use
+(`input.device`, `input.family`) and a few `state` flags (`state.race`,
+`state.countdown`, `state.finished`, `state.paused`, `state.driving`,
+`state.replay`). Everything else is left out: the feed envelope (`nfsu2`, `v`),
+`police`, `camera`, `traffic`, `rain`, `wet`, and the police counters in
+`events`. A field the game adds later is ignored until it is added to the
+whitelist.
+
+The columns that hardly ever change (`ON_CHANGE`: `race.kind`, `race.name`,
+`race.reverse`, `race.laps`, `race.length`, `track`, `map`, `district`,
+`units`, `input.device`, `input.family`) are written only on the row where they
+change, with `~` for a value that became empty; their cells are empty
+otherwise. Every other column is written on every row, at the full precision
+the feed sends.
+
+The car's facts from the feed's `car-info` message go at the end of the first
+row only, as `info.*` columns: `info.recordedAt` (when the take started, ISO
+time), then name, drivetrain, rearShare, mass, rating, topSpeed, power, the
+torque curve, gears, gearRatios, reverseRatio, finalDrive, nitrousMax,
+boostMax, the Dyno slot (`info.dyno.setup`, `info.dyno.custom`) and the stance
+(`info.stance.*`). Only the car-info of the car actually driven is written. The
+game does not report the suspension sliders or the values inside a Dyno slot.
 
 ## Compatible CSVs
 
