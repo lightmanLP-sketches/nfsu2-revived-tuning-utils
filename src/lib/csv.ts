@@ -23,9 +23,34 @@
   function cellText(value) {
     if (value === undefined || value === null) return '';
     if (typeof value === 'boolean') return value ? 'true' : 'false';
-    // No quoting in this file, so a name with a comma (a race, a district)
-    // must not add a column. Numbers never contain one.
-    return String(value).replace(/\s*[,\r\n]+\s*/g, ' ');
+    if (typeof value !== 'string') return String(value);
+    // No quoting in this file, so a name with a comma or a line break must
+    // not add a column. Only strings can hold one; most have none, so check
+    // before copying anything.
+    if (value.indexOf(',') < 0 && value.indexOf('\n') < 0 && value.indexOf('\r') < 0) return value;
+    let out = '';
+    let i = 0;
+    while (i < value.length) {
+      const c = value.charCodeAt(i);
+      if (c === 44 || c === 10 || c === 13) {
+        while (out.length && isSpace(out.charCodeAt(out.length - 1))) out = out.slice(0, -1);
+        out += ' ';
+        i++;
+        while (i < value.length) {
+          const d = value.charCodeAt(i);
+          if (d === 44 || d === 10 || d === 13 || isSpace(d)) i++;
+          else break;
+        }
+      } else {
+        out += value[i];
+        i++;
+      }
+    }
+    return out;
+  }
+
+  function isSpace(c) {
+    return c === 32 || c === 9 || c === 10 || c === 11 || c === 12 || c === 13;
   }
 
   // A key is kept when it is a listed car field or a child of one, so
