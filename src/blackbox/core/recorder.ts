@@ -1,7 +1,6 @@
 // Blackbox keeps every car feed message as raw CSV: every field the feed sends,
-// exactly as sent. No calculations and no derived columns. Race and place
-// columns that hardly change are written where they change, and the car's facts
-// (from car-info) go on the first row only.
+// exactly as sent. No calculations and no derived columns. All approved fields
+// are written on every row; CSV is not a compressed format.
 import { columnsOf, rowFrom, makeCsv } from '../../lib/csv';
 
 export const FEED_EVENT = 'nfsu2-blackbox-feed';
@@ -19,8 +18,8 @@ export const CAR_FIELDS = [
   'rpm', 'rpmIdle', 'rpmRedline', 'rpmMax', 'gear', 'manual',
   'throttle', 'brake', 'handbrake', 'steer', 'steerAngle', 'clutch',
   'engineLoad', 'nitrous', 'nitrousOn', 'turbo', 'boost',
-  // lamps, body and damage
-  'lights', 'signals', 'body', 'horn', 'neon', 'damage',
+  // lamps, body, hydraulics and damage
+  'lights', 'signals', 'body', 'hydraulics', 'horn', 'neon', 'damage',
   // motion and wheels
   'pos', 'vel', 'velLocal', 'accel', 'angVel', 'yaw', 'pitch', 'roll',
   'airborne', 'slipAngle', 'wheels',
@@ -32,58 +31,10 @@ export const CAR_FIELDS = [
   'events.impactWith', 'events.landings', 'events.landingSpeed',
   'events.landingAir', 'events.nitrousStarts', 'events.resets',
   'events.repairs',
-  // speedometer units and the controller in use
-  'units', 'input.device', 'input.family',
-  // which race, where, and whether the game was counting down, over or paused
-  'race', 'track', 'map', 'district',
-  'state.race', 'state.countdown', 'state.finished', 'state.paused',
-  'state.driving', 'state.replay',
+  // fields marked in the field-coverage table: race key numbers, track
+  'race.driftScore', 'race.kind', 'race.lap', 'race.lastLap', 'race.name',
+  'race.progress', 'track',
 ];
-
-// These hardly ever change, so they are written only on the row where they
-// change ('~' marks a value that became empty) instead of 60 times a second.
-// Every other column is written on every row, exactly as before.
-export const ON_CHANGE = [
-  'race.kind', 'race.name', 'race.reverse', 'race.laps', 'race.length',
-  'track', 'map', 'district', 'units', 'input.device', 'input.family',
-];
-
-// Facts about the car from the feed's car-info message. They are written on
-// the first row only, as info.* columns at the end, so a tune can be told
-// apart later: power, torque curve, gearing, weight, nitrous, Dyno slot, stance.
-export const CAR_FACTS = [
-  'name', 'drivetrain', 'rearShare', 'mass', 'rating', 'topSpeed', 'power',
-  'curve', 'gears', 'gearRatios', 'reverseRatio', 'finalDrive', 'nitrousMax',
-  'boostMax', 'dyno', 'stance',
-];
-
-/** Turns the ON_CHANGE columns into written-on-change cells, in place. */
-export function onlyChanges(columns: string[], rows: string[][]): void {
-  ON_CHANGE.forEach((name) => {
-    const index = columns.indexOf(name);
-    if (index < 0) return;
-    let previous = '';
-    rows.forEach((row) => {
-      const value = row[index];
-      row[index] = value === previous ? '' : value === '' ? '~' : value;
-      previous = value;
-    });
-  });
-}
-
-/** Adds the car facts and the wall-clock start as info.* columns, first row only. */
-export function addCarFacts(columns: string[], rows: string[][], info: any, recordedAt: string): void {
-  const facts: Record<string, string> = { 'info.recordedAt': recordedAt };
-  if (info) {
-    const names = columnsOf(info, CAR_FACTS);
-    const values = rowFrom(info, names);
-    names.forEach((name, i) => { facts['info.' + name] = values[i]; });
-  }
-  Object.keys(facts).forEach((name) => {
-    columns.push(name);
-    rows.forEach((row, i) => row.push(i ? '' : facts[name]));
-  });
-}
 
 /** Where a take was driven, for its suggested file name. */
 export interface Place { place: string; roam: boolean; car: string }
@@ -116,11 +67,6 @@ export interface RecorderState {
   csv: string;
   fileName: string;
   armed: boolean;
-  /** car-info messages by carKey, and the newest one */
-  carInfo: Map<any, any>;
-  lastCarInfo: any;
-  carKey: any;
-  recordedAt: string;
   place: Place;
 }
 
@@ -141,10 +87,6 @@ export function createRecorder(autoStart: AutoStart) {
     csv: '',
     fileName: '',
     armed: false,
-    carInfo: new Map(),
-    lastCarInfo: null,
-    carKey: null,
-    recordedAt: '',
     place: { place: '', roam: false, car: '' },
   };
   const onChange: Array<() => void> = [];
@@ -159,22 +101,8 @@ export function createRecorder(autoStart: AutoStart) {
     state.startedAt = performance.now();
     state.lastRowCount = 0;
     state.lastDurationMs = 0;
-    state.recordedAt = new Date().toISOString();
-    state.carKey = null;
     state.place = { place: '', roam: false, car: '' };
     notify();
-  }
-
-  function buildCsv(): string {
-    const columns = (state.columns || []).slice();
-    const rows = state.rows;
-    if (!rows.length) return makeCsv(columns, rows);
-    onlyChanges(columns, rows);
-    // The car-info of the car driven, never another car's.
-    const info = state.carInfo.get(state.carKey) || state.lastCarInfo;
-    const own = info && (info.carKey === undefined || info.carKey === state.carKey) ? info : null;
-    addCarFacts(columns, rows, own, state.recordedAt);
-    return makeCsv(columns, rows);
   }
 
   function stop(): void {
@@ -182,7 +110,7 @@ export function createRecorder(autoStart: AutoStart) {
     state.recording = false;
     state.lastRowCount = state.rows.length;
     state.lastDurationMs = performance.now() - state.startedAt;
-    state.csv = buildCsv();
+    state.csv = makeCsv(state.columns || [], state.rows);
     state.fileName = suggestedName(state.place) + '.csv';
     state.rows = [];
     state.armed = false; // do not auto-start again until the car has stood still
@@ -230,18 +158,12 @@ export function createRecorder(autoStart: AutoStart) {
     }
 
     if (!state.columns) state.columns = columnsOf(message, CAR_FIELDS);
-    if (state.carKey === null && message.carKey !== undefined) state.carKey = message.carKey;
     notePlace(state.place, message);
     state.rows.push(rowFrom(message, state.columns));
     if (state.rows.length >= MAX_ROWS) stop();
   }
 
-  function handleCarInfo(message: any): void {
-    state.carInfo.set(message.carKey, message);
-    state.lastCarInfo = message;
-  }
-
-  return { state, start, stop, outputFileName, handleCarMessage, handleCarInfo, onChange };
+  return { state, start, stop, outputFileName, handleCarMessage, onChange };
 }
 
 export function listenCarFeed(recorder: ReturnType<typeof createRecorder>): void {
@@ -249,6 +171,5 @@ export function listenCarFeed(recorder: ReturnType<typeof createRecorder>): void
     const message = (event as CustomEvent).detail;
     if (!message) return;
     if (message.nfsu2 === 'car') recorder.handleCarMessage(message);
-    else if (message.nfsu2 === 'car-info') recorder.handleCarInfo(message);
   });
 }

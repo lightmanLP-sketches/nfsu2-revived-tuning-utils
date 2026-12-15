@@ -56,33 +56,22 @@ First row: the column names. Every row after it: one car message, cells
 separated by commas, CRLF line endings. Nothing else in the file - no comment
 lines, no JSON, no quotes. Only the game's own values.
 
-Only the car's own fields are recorded, plus where it is driven.
-`core/recorder.ts` holds the whitelist in `CAR_FIELDS` - a name keeps that
-field and everything under it, so `wheels` brings `wheels.spin.2` and
-`events.shiftsUp` is listed by itself. Besides the car, the whitelist keeps the
-race (`race.*`: kind, name, reverse, laps, length, lap, position, lap times),
-`track`, `map`, `district`, the speedometer `units`, the controller in use
-(`input.device`, `input.family`) and a few `state` flags (`state.race`,
-`state.countdown`, `state.finished`, `state.paused`, `state.driving`,
-`state.replay`). Everything else is left out: the feed envelope (`nfsu2`, `v`),
-`police`, `camera`, `traffic`, `rain`, `wet`, and the police counters in
-`events`. A field the game adds later is ignored until it is added to the
-whitelist.
+Only the car's own fields are recorded, plus the additions approved in the
+field-coverage table. `core/recorder.ts` holds the whitelist in
+`CAR_FIELDS` - a name keeps that field and everything under it, so `wheels`
+brings `wheels.spin.2` and `events.shiftsUp` is listed by itself. Besides the
+car, the whitelist keeps `track`, `hydraulics` (the site's telemetry names
+`hydraulics.state` and `hydraulics.mode`) and the approved race fields:
+`race.driftScore`, `race.kind`, `race.lap`, `race.lastLap`, `race.name`
+and `race.progress`. Everything else is left out: the feed envelope (`nfsu2`,
+`v`), `state`, `map`, `district`, `units`, `input.*`, `police`,
+`camera`, `traffic`, `rain`, `wet`, the police counters in `events`, and
+any other `race.*` field. A field the game adds later is ignored until it is
+added to the whitelist.
 
-The columns that hardly ever change (`ON_CHANGE`: `race.kind`, `race.name`,
-`race.reverse`, `race.laps`, `race.length`, `track`, `map`, `district`,
-`units`, `input.device`, `input.family`) are written only on the row where they
-change, with `~` for a value that became empty; their cells are empty
-otherwise. Every other column is written on every row, at the full precision
-the feed sends.
-
-The car's facts from the feed's `car-info` message go at the end of the first
-row only, as `info.*` columns: `info.recordedAt` (when the take started, ISO
-time), then name, drivetrain, rearShare, mass, rating, topSpeed, power, the
-torque curve, gears, gearRatios, reverseRatio, finalDrive, nitrousMax,
-boostMax, the Dyno slot (`info.dyno.setup`, `info.dyno.custom`) and the stance
-(`info.stance.*`). Only the car-info of the car actually driven is written. The
-game does not report the suspension sliders or the values inside a Dyno slot.
+Every column is written on every row, at the full precision the feed sends. The
+file is plain CSV, not a compressed format: unchanged values are not blanked and
+there is no `~` sentinel.
 
 ## Compatible CSVs
 
