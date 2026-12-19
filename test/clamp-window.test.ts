@@ -1,6 +1,6 @@
 // The filtering layer: recordings are mapped onto one distance scale, grouped,
 // clamped to the stretch of road they all cover, and only then measured.
-// history/analyzer-start-alignment.md ('the filtering layer') describes the defect:
+// context/history/analyzer-start-alignment.md ('the filtering layer') describes the defect:
 // a value read outside that stretch is not a measurement, it is whatever sample
 // the search happened to clamp to — and the difference in recording length came
 // out as a difference in driving time, up to 0.55 s on the test files.

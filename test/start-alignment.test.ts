@@ -1,6 +1,6 @@
 // Start alignment: the same play recorded by two loggers whose windows open at
 // different moments must not play back as a fast car chasing a slow one.
-// history/analyzer-start-alignment.md describes the defect and the measurement;
+// context/history/analyzer-start-alignment.md describes the defect and the measurement;
 // these tests are the guard that keeps it from coming back.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

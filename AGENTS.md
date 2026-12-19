@@ -1,0 +1,33 @@
+# AGENTS.md
+
+Project-wide working notes for this repository.
+
+## Project
+
+NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, Accel Meter, live overlay, and the standalone/in-app Analyzer. See `README.md` for the user-facing overview.
+
+## Commands
+
+- `npm test` — bundle `test/*.test.ts` with esbuild and run them with `node --test`.
+- `npm run typecheck` — TypeScript check for `src/blackbox` and `src/lib`.
+- `npm run build` — build all outputs into `build/`.
+- `npm run build:check` — fail if committed legacy userscript stubs are stale.
+
+`build/` is a CI artifact. The only committed build outputs are the two legacy userscript stubs.
+
+## Context and records
+
+- Start at [`context/INDEX.md`](context/INDEX.md).
+- History and long-form write-ups live under `context/history/`; index at `context/history/INDEX.md`.
+- Regressions live under `context/regressions/`, one file per regression, indexed at `context/regressions/INDEX.md`.
+- When you find a new regression or guard, add a record under `context/regressions/` and update the index. Keep IDs stable.
+
+## Principles
+
+- Follow OOP, Clean Code and Clean Architecture (Robert C. Martin / Uncle Bob) principles when reviewing and refactoring.
+- Reject architectural destruction: shared-scope concatenation masquerading as modules is not decomposition. Prefer real module boundaries, explicit dependencies and encapsulated state.
+- Preserve behavior and keep or add a regression guard for every fix.
+- Keep sources readable; minification belongs to the build.
+- Do not modify `src/lib/compat-in.ts` or its conversion semantics unless explicitly requested.
+- Keep teardown guards in the analyzer when closed.
+- Repo-local commands only; do not delete the user's untracked files.
