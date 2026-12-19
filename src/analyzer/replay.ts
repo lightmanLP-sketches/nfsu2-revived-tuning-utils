@@ -149,7 +149,7 @@ export function createReplayGraphics(deps: {
 
   /* when a recording has no sample at this clock the drawing holds its last one;
      a speed, a gear or a gap read off that frozen sample is not a measurement
-     (history/analyzer-start-alignment.md, 'the filtering layer'). 'ended' is the
+     (context/history/analyzer-start-alignment.md, 'the filtering layer'). 'ended' is the
      span Full buys you over Common, and the only place it shows on screen. */
   const spanOf = (s) => ({ a: s.t[0], b: dataEnd(s) });
   const stateAt = (s, t) => (t < spanOf(s).a - 1e-6 ? 'waiting' : t > spanOf(s).b + 1e-6 ? 'ended' : 'live');

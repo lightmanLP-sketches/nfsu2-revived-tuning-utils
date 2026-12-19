@@ -4,13 +4,13 @@ Date: 2026-12-15
 Branch: `experimental/blackbox-3.3.0-recorder`
 Base: `b7768a0` (review 1)
 Scope: `src/blackbox/core/recorder.ts`, `src/blackbox/README.md`,
-`test/recorder-race-data.test.ts`, `history/field-coverage.csv`
+`test/recorder-race-data.test.ts`, `context/history/field-coverage.csv`
 
 ## Review status
 
 This is review 2, not an approval of PR1. The extra fields PR1 proposed have
 **not** been approved. Only the fields already marked in
-`history/field-coverage.csv` are supposed to be written by Blackbox.
+`context/history/field-coverage.csv` are supposed to be written by Blackbox.
 
 Review 2 therefore removes the unapproved PR1 columns and finishes the
 approved set from the table.
@@ -74,7 +74,7 @@ precision; unchanged values are repeated, never blanked.
 
 ## Table update
 
-In `history/field-coverage.csv` the two hydraulics rows now show
+In `context/history/field-coverage.csv` the two hydraulics rows now show
 `blackbox = present` and `analyzer = not used` instead of the old
 `not recorded, add`.
 
