@@ -54,3 +54,6 @@ The older browser-side eval snippets used during that profiling pass were
 one-off scripts tied to a local server and a fixed `D:/...` path; the reusable
 part is the Node harness above. Browser timing numbers from that pass were only
 printed to the console and were not persisted.
+
+Current local pipeline timings are recorded in
+`perf/baseline/timings-2026-12-21.md`.
