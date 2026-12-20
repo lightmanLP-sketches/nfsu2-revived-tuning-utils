@@ -7,8 +7,8 @@ export interface SaveHost {
 }
 
 interface HostGlobals {
-  NFSU2AskFileName?: (suggested: string) => string | null;
-  NFSU2SaveFile?: (filename: string, blob: Blob) => Promise<unknown>;
+  SLPTuningUtils_NFSU2AskFileName?: (suggested: string) => string | null;
+  SLPTuningUtils_NFSU2SaveFile?: (filename: string, blob: Blob) => Promise<unknown>;
   claude?: { use: (name: string) => Promise<{ save: (file: { filename: string; data: Blob }) => Promise<void> } | null> };
 }
 
@@ -21,12 +21,12 @@ export function createSaveHost(deps: SaveHostDeps): SaveHost {
   // cannot open a prompt) can answer the file name and take the file over.
   function askFileName(suggested: string): string | null {
     // host hooks the widget sandbox injects; not part of lib.dom
-    const host = (globalThis as unknown as HostGlobals).NFSU2AskFileName;
+    const host = (globalThis as unknown as HostGlobals).SLPTuningUtils_NFSU2AskFileName;
     return typeof host === 'function' ? host(suggested) : window.prompt('Enter a file name for the CSV:', suggested);
   }
   async function saveFile(filename: string, blob: Blob): Promise<unknown> {
     const w = globalThis as unknown as HostGlobals;
-    const host = w.NFSU2SaveFile;
+    const host = w.SLPTuningUtils_NFSU2SaveFile;
     if (typeof host === 'function') return host(filename, blob);
     try {
       if (w.claude && w.claude.use) {

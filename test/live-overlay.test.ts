@@ -1,0 +1,154 @@
+// Live telemetry catalog/store and startup wiring: the overlay is a separate module,
+// outside Blackbox; Blackbox only shows its Live button when that module is present.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { createCatalog, SPEEDO } from '../src/live/catalog';
+import { loadState } from '../src/live/store';
+import { commonApi, menuEvent, publishService } from '../src/common/page-api';
+
+test('live overlay catalog lists parts, looks and presets', () => {
+  const catalog = createCatalog({});
+  assert.deepEqual(catalog.WIDGETS.map((w) => w[0]), ['delta', 'dial', 'speed', 'rpm', 'pedals', 'boost', 'tyres', 'g', 'race', 'graph']);
+  assert.deepEqual(SPEEDO, ['dial', 'speed', 'rpm', 'boost']);
+  assert.equal(catalog.STYLES.dial.length, 3);
+  assert.equal(catalog.STYLES.boost.length, 3);
+  assert.equal(catalog.ALT.delta.compact !== undefined, true);
+  assert.deepEqual(catalog.PRESETS.Minimal, ['dial']);
+  assert.ok(catalog.PRESETS.Racing.includes('delta'));
+  assert.ok(!catalog.PRESETS.Everything.includes('speed'));
+});
+
+test('live overlay store validates values and keeps per-part layout', () => {
+  const memory = new Map<string, string>();
+  const previous = (globalThis as any).localStorage;
+  (globalThis as any).localStorage = {
+    getItem: (key: string) => memory.get(key) ?? null,
+    setItem: (key: string, value: string) => { memory.set(key, value); },
+  };
+  try {
+    const presets = { Minimal: ['dial'], Racing: ['delta', 'dial'], Everything: ['dial', 'delta'], 'No speedo': ['delta'] };
+    memory.set('nfsu2-blackbox-live', JSON.stringify({
+      v: 3, open: 'yes', w: -4, alpha: 2, columns: 9, fps: 'bad step', outline: 'x!',
+      show: ['dial', '../bad'], pos: { dial: { x: 10, y: 20 }, '../bad': { x: 1, y: 2 } },
+      wscale: { dial: 1.5, '../bad': 5 }, style: { dial: 'clean' },
+    }));
+    const { state, save } = loadState(presets);
+    assert.equal(state.open, false);
+    assert.equal(state.w, 260);
+    assert.equal(state.alpha, 0.6);
+    assert.equal(state.columns, 1);
+    assert.equal(state.fps, 'game');
+    assert.equal(state.outline, 'normal');
+    assert.deepEqual(state.show, ['dial']);
+    assert.deepEqual(state.pos, { dial: { x: 10, y: 20 } });
+    assert.deepEqual(state.wscale, { dial: 1.5 });
+    assert.deepEqual(state.style, { dial: 'clean' });
+    save();
+    assert.match(memory.get('nfsu2-blackbox-live') || '', /"dial"/);
+  } finally {
+    (globalThis as any).localStorage = previous;
+  }
+});
+
+test('live telemetry lives outside Blackbox and Blackbox only borrows its Live button', () => {
+  const start = readFileSync('src/blackbox/ui/start.ts', 'utf8');
+  assert.doesNotMatch(start, /from ['"][^'"]*live/, 'Blackbox does not import the live module');
+  assert.doesNotMatch(start, /installLive\(/, 'Blackbox does not install live telemetry');
+  assert.ok(start.indexOf('installSettings()') >= 0 && start.indexOf('installOptions()') > start.indexOf('installSettings()'));
+  assert.match(start, /options\.live === false/);
+  assert.match(start, /elements\.liveButton\.remove\(\)/);
+  assert.match(start, /classList\.add\('bx-no-live'\)/);
+  assert.match(start, /SLPTuningUtils_NFSU2Live/);
+
+  const main = readFileSync('src/live/index.ts', 'utf8');
+  assert.match(main, /export function installLive/);
+  assert.match(main, /window\.SLPTuningUtils_NFSU2Live/);
+  assert.match(main, /panel\.classList\.remove\('bx-no-live'\)/);
+  assert.match(main, /installBrakingPoint\(\)/);
+  assert.doesNotMatch(main, /from ['"][^'"]*blackbox/, 'live module has no Blackbox source imports');
+
+  for (const target of ['src/blackbox/targets/extension/index.ts', 'src/blackbox/targets/script/index.ts', 'src/blackbox/targets/widget/index.ts']) {
+    const text = readFileSync(target, 'utf8');
+    assert.doesNotMatch(text, /from ['"][^'"]*live['"]/, `${target} does not bundle live telemetry`);
+    assert.doesNotMatch(text, /installLive\(/, `${target} does not install live telemetry`);
+  }
+  for (const target of ['src/live/targets/extension/index.ts', 'src/live/targets/script/index.ts']) {
+    const text = readFileSync(target, 'utf8');
+    assert.match(text, /import \{ installLive \} from '\.\.\/\.\.\/index'/, `${target} installs the separate live module`);
+    assert.match(text, /installLive\(\)/, `${target} installs live after startup`);
+  }
+});
+
+test('separate live worlds use the shared bridge and DOM presence markers', () => {
+  const page = readFileSync('src/common/bridge/PageBridge.ts', 'utf8');
+  assert.match(page, /document\.dispatchEvent\(new CustomEvent\(REQUEST_EVENT/);
+  assert.match(page, /document\.addEventListener\(REQUEST_EVENT/);
+  assert.match(page, /document\.dispatchEvent\(new CustomEvent\(RESPONSE_EVENT/);
+  const feed = readFileSync('src/common/bridge/FeedBridge.ts', 'utf8');
+  assert.match(feed, /document\.dispatchEvent\(new CustomEvent\(FEED_BUS_EVENT/);
+  assert.match(feed, /document\.addEventListener\(FEED_BUS_EVENT/);
+
+  const live = readFileSync('src/live/index.ts', 'utf8');
+  assert.match(live, /panel\.hasAttribute\('data-slp-common-ready'\)/);
+  assert.match(live, /panel\.setAttribute\('data-slp-live', '1'\)/);
+  assert.match(live, /panel\.setAttribute\('data-slp-live-locked', state\.locked \? '1' : '0'\)/);
+  assert.match(live, /SLPTuningUtils_NFSU2LiveLock/);
+  assert.match(live, /SLPTuningUtils_NFSU2LiveReady/);
+  assert.ok(live.indexOf('if (!sectionsReady)') > live.indexOf('function mount()'));
+  assert.match(readFileSync('src/blackbox/settings/index.ts', 'utf8'), /data-slp-common-ready/);
+  const start = readFileSync('src/blackbox/ui/start.ts', 'utf8');
+  assert.match(start, /data-slp-live/);
+  const options = readFileSync('src/blackbox/ui/options.ts', 'utf8');
+  assert.match(options, /livePresent/);
+  assert.match(options, /bx-hide-live/);
+  assert.match(options, /data-part/);
+  assert.match(readFileSync('src/common/ui/panel.css', 'utf8'), /\.bx-hide-live \.bx-livebtn/);
+});
+
+test('page bridge answers synchronous service calls and mount requests', () => {
+  const prevDoc = (globalThis as any).document;
+  const prevWin = (globalThis as any).window;
+  const prevEvent = (globalThis as any).CustomEvent;
+  const listeners = new Map<string, Array<(event: any) => void>>();
+  const doc = {
+    addEventListener(type: string, fn: (event: any) => void) {
+      listeners.set(type, [...(listeners.get(type) || []), fn]);
+    },
+    removeEventListener(type: string, fn: (event: any) => void) {
+      listeners.set(type, (listeners.get(type) || []).filter((item) => item !== fn));
+    },
+    dispatchEvent(event: any) {
+      for (const fn of [...(listeners.get(event.type) || [])]) fn(event);
+      return true;
+    },
+    querySelector() { return null; },
+  };
+  class FakeEvent {
+    type: string;
+    detail: unknown;
+    constructor(type: string, init?: { detail?: unknown }) { this.type = type; this.detail = init && init.detail; }
+  }
+  (globalThis as any).document = doc;
+  (globalThis as any).window = {};
+  (globalThis as any).CustomEvent = FakeEvent;
+  try {
+    let mounted = '';
+    publishService('common', {
+      get: (p: any) => (p.key === 'hotkey' ? 'KeyY' : null),
+      mount: (p: any) => { mounted = p.selector; menuEvent(p.selector); return true; },
+    });
+    const api = commonApi();
+    assert.equal(api.get('hotkey'), 'KeyY');
+    const element = { attrs: {} as Record<string, string>, setAttribute(name: string, value: string) { this.attrs[name] = value; } };
+    let opened = false;
+    api.mount(element, {}, () => { opened = true; });
+    assert.match(mounted, /^\[data-bxl-mount="m\d+"\]$/);
+    assert.equal(mounted, element.attrs['data-bxl-mount'] ? `[data-bxl-mount="${element.attrs['data-bxl-mount']}"]` : '');
+    assert.equal(opened, true);
+  } finally {
+    (globalThis as any).document = prevDoc;
+    (globalThis as any).window = prevWin;
+    (globalThis as any).CustomEvent = prevEvent;
+  }
+});

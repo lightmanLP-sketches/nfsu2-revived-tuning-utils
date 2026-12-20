@@ -16,82 +16,115 @@ export interface ViewerTake {
   name: string;
 }
 
-export function createExtensionViewer(panel: HTMLElement, getTake: () => ViewerTake) {
-  const viewer: {
-    element: HTMLElement | null;
-    frame: HTMLIFrameElement | null;
-    ready: boolean;
-    note: HTMLElement | null;
-    fileLabel: HTMLElement | null;
-    resizeObserver: ResizeObserver | null;
-  } = {
-    element: null,
-    frame: null,
-    ready: false,
-    note: null,
-    fileLabel: null,
-    resizeObserver: null,
-  };
+interface ViewerGeometry {
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+}
 
-  let savedGeometry: any = null;
+interface ViewerSession {
+  element: HTMLElement;
+  frame: HTMLIFrameElement;
+  ready: boolean;
+  note: HTMLElement;
+  fileLabel: HTMLElement;
+  resizeObserver: ResizeObserver | null;
+}
 
-  function loadSavedGeometry() {
-    if (!savedGeometry) {
-      try {
-        savedGeometry = JSON.parse(localStorage.getItem(VIEW_GEOMETRY_KEY) || '{}') || {};
-      } catch (_) {
-        savedGeometry = {};
-      }
-    }
-    return savedGeometry;
-  }
+export interface ExtensionViewer {
+  open(take?: ViewerTake): void;
+  close(): void;
+}
 
-  function persistGeometry(patch: any) {
-    Object.assign(loadSavedGeometry(), patch);
-    try {
-      localStorage.setItem(VIEW_GEOMETRY_KEY, JSON.stringify(savedGeometry));
-    } catch (_) {
-      // Storage may be full or blocked; the viewer still works this session.
-    }
-  }
+export class ExtensionAnalyzerViewer implements ExtensionViewer {
+  private session: ViewerSession | null = null;
+  private handed: ViewerTake | null = null;
+  private savedGeometry: ViewerGeometry | null = null;
+  private readonly frameOrigin: string = (() => {
+    try { return new URL(chrome.runtime.getURL('')).origin; } catch (_) { return '*'; }
+  })();
 
-  function persistCurrentViewerGeometry() {
-    if (!viewer.element) return;
-    const bounds = viewer.element.getBoundingClientRect();
-    persistGeometry({
-      x: bounds.left,
-      y: bounds.top,
-      w: bounds.width,
-      h: bounds.height,
+  constructor(
+    private readonly panel: HTMLElement,
+    private readonly getRecorderTake: () => ViewerTake,
+  ) {
+    window.addEventListener('resize', () => {
+      if (!this.session) return;
+      const bounds = this.session.element.getBoundingClientRect();
+      this.position(bounds.left, bounds.top);
+    });
+    window.addEventListener('message', (event) => this.onMessage(event));
+    // Escape closes the preview even when the iframe is not the focused frame.
+    document.addEventListener('keydown', (event) => {
+      if (this.session && event.key === 'Escape') this.close();
+    });
+    // The game moves its fullscreen element in and out of the top layer; the
+    // preview has to sit in the same place as the panel to stay visible.
+    document.addEventListener('fullscreenchange', () => {
+      if (!this.session) return;
+      setTimeout(() => {
+        const session = this.session;
+        if (!session) return;
+        const host = this.panel.parentElement || document.body;
+        if (session.element.parentElement !== host) host.appendChild(session.element);
+        this.syncTopLayer();
+      }, 0);
+    });
+    // Reload BLACKBOX: an open analyzer is closed and opened again on the same take.
+    window.addEventListener('nfsu2-blackbox-reload', () => {
+      if (!this.session) return;
+      const keep = this.handed;
+      this.close();
+      this.open(keep || undefined);
     });
   }
 
-  function setImportantStyle(element: HTMLElement, property: string, value: string) {
+  private getTake(): ViewerTake {
+    return this.handed || this.getRecorderTake();
+  }
+
+  private loadSavedGeometry(): ViewerGeometry {
+    if (!this.savedGeometry) {
+      try { this.savedGeometry = JSON.parse(localStorage.getItem(VIEW_GEOMETRY_KEY) || '{}') || {}; }
+      catch (_) { this.savedGeometry = {}; }
+    }
+    return this.savedGeometry!;
+  }
+
+  private persistGeometry(patch: Partial<ViewerGeometry>): void {
+    Object.assign(this.loadSavedGeometry(), patch);
+    try { localStorage.setItem(VIEW_GEOMETRY_KEY, JSON.stringify(this.savedGeometry)); } catch (_) { /* session only */ }
+  }
+
+  private persistCurrentGeometry(): void {
+    const session = this.session;
+    if (!session) return;
+    const bounds = session.element.getBoundingClientRect();
+    this.persistGeometry({ x: bounds.left, y: bounds.top, w: bounds.width, h: bounds.height });
+  }
+
+  private setImportantStyle(element: HTMLElement, property: string, value: string): void {
     element.style.setProperty(property, value, 'important');
   }
 
-  // The preview is a window over the game: it can be moved and resized, and
-  // keeps its place and size like the panel does.
-  function positionViewer(left: number, top: number, width?: number, height?: number) {
-    const element = viewer.element;
-    if (!element) return;
-
-    if (typeof width === 'number' && width > 0) {
-      setImportantStyle(element, 'width', Math.min(width, window.innerWidth - 24) + 'px');
-    }
-    if (typeof height === 'number' && height > 0) {
-      setImportantStyle(element, 'height', Math.min(height, window.innerHeight - 24) + 'px');
-    }
-
+  // The preview is a window over the game: it can be moved and resized, and keeps
+  // its place and size like the panel does.
+  private position(left: number, top: number, width?: number, height?: number): void {
+    const session = this.session;
+    if (!session) return;
+    const element = session.element;
+    if (typeof width === 'number' && width > 0) this.setImportantStyle(element, 'width', Math.min(width, window.innerWidth - 24) + 'px');
+    if (typeof height === 'number' && height > 0) this.setImportantStyle(element, 'height', Math.min(height, window.innerHeight - 24) + 'px');
     const maxLeft = Math.max(0, window.innerWidth - element.offsetWidth);
     const maxTop = Math.max(0, window.innerHeight - element.offsetHeight);
-    setImportantStyle(element, 'left', Math.min(Math.max(0, left), maxLeft) + 'px');
-    setImportantStyle(element, 'top', Math.min(Math.max(0, top), maxTop) + 'px');
-    setImportantStyle(element, 'right', 'auto');
-    setImportantStyle(element, 'bottom', 'auto');
+    this.setImportantStyle(element, 'left', Math.min(Math.max(0, left), maxLeft) + 'px');
+    this.setImportantStyle(element, 'top', Math.min(Math.max(0, top), maxTop) + 'px');
+    this.setImportantStyle(element, 'right', 'auto');
+    this.setImportantStyle(element, 'bottom', 'auto');
   }
 
-  function defaultGeometry() {
+  private defaultGeometry(): Required<ViewerGeometry> {
     const width = Math.min(1100, Math.round(window.innerWidth * 0.8));
     const height = Math.min(780, Math.round(window.innerHeight * 0.82));
     return {
@@ -102,87 +135,71 @@ export function createExtensionViewer(panel: HTMLElement, getTake: () => ViewerT
     };
   }
 
-  function analyzerPageUrl() {
+  private analyzerPageUrl(): string {
     try {
+      // The theme rides in a message once the frame is ready (base and custom).
       return chrome.runtime.getURL(ANALYZER_URL) + '?embed=1';
-    } catch (_) {
-      return '';
-    }
+    } catch (_) { return ''; }
   }
 
-  function postTakeToAnalyzer() {
-    const take = getTake();
-    if (!viewer.element || !viewer.frame || !viewer.ready || !take.csv) return;
-    if (viewer.note) viewer.note.textContent = 'loading\u2026';
-    viewer.frame.contentWindow!.postMessage(
+  // The analyzer frame is the extension's own page: messages go to its origin only
+  // (a page that swapped the frame for its own could otherwise read the take), and
+  // only its answers are listened to.
+  private postTakeToAnalyzer(): void {
+    const session = this.session;
+    const take = this.getTake();
+    if (!session || !session.ready || !take.csv) return;
+    session.note.textContent = 'loading\u2026';
+    session.frame.contentWindow!.postMessage(
       { type: ANALYZER_MESSAGE.TAKE, csv: take.csv, name: take.name },
-      '*'
+      this.frameOrigin,
     );
   }
 
-  function closeViewer() {
-    if (!viewer.element) return;
-
-    persistCurrentViewerGeometry();
-
-    if (viewer.resizeObserver) {
-      viewer.resizeObserver.disconnect();
-      viewer.resizeObserver = null;
+  close(): void {
+    const session = this.session;
+    if (!session) return;
+    this.persistCurrentGeometry();
+    if (session.resizeObserver) {
+      session.resizeObserver.disconnect();
+      session.resizeObserver = null;
     }
-
-    if (viewer.element.hasAttribute('popover')) {
-      try {
-        viewer.element.hidePopover();
-      } catch (_) {
-        // Already closed.
-      }
+    if (session.element.hasAttribute('popover')) {
+      try { session.element.hidePopover(); } catch (_) { /* already closed */ }
     }
-
-    viewer.element.remove();
-    viewer.element = null;
-    viewer.frame = null;
-    viewer.ready = false;
-    viewer.note = null;
-    viewer.fileLabel = null;
+    session.element.remove();
+    this.session = null;
   }
 
   // When the game fullscreens an element that cannot hold children, the panel
-  // goes into the top layer with the Popover API instead; the preview has to go
-  // there too or it would paint below the fullscreen element.
-  function syncTopLayer() {
-    if (!viewer.element) return;
-
-    if (panel.hasAttribute('popover')) {
-      if (!viewer.element.hasAttribute('popover')) {
-        viewer.element.setAttribute('popover', 'manual');
-      }
-      try {
-        viewer.element.showPopover();
-      } catch (_) {
-        // Already open or unavailable.
-      }
-    } else if (viewer.element.hasAttribute('popover')) {
-      try {
-        viewer.element.hidePopover();
-      } catch (_) {
-        // Already closed.
-      }
-      viewer.element.removeAttribute('popover');
+  // goes into the top layer with the Popover API; the preview follows it.
+  private syncTopLayer(): void {
+    const session = this.session;
+    if (!session) return;
+    if (this.panel.hasAttribute('popover')) {
+      if (!session.element.hasAttribute('popover')) session.element.setAttribute('popover', 'manual');
+      try { session.element.showPopover(); } catch (_) { /* already open or unavailable */ }
+    } else if (session.element.hasAttribute('popover')) {
+      try { session.element.hidePopover(); } catch (_) { /* already closed */ }
+      session.element.removeAttribute('popover');
     }
   }
 
-  function open() {
-    const take = getTake();
-    if (!take.csv) return;
+  open(takeParameter?: ViewerTake): void {
+    this.handed = takeParameter && takeParameter.csv ? takeParameter : null;
+    // without a take the analyzer opens empty, to drop recordings into
+    const take = takeParameter && !takeParameter.csv && !this.handed ? { csv: '', name: '' } : this.getTake();
 
     // Already open: show the take it holds now and reload it.
-    if (viewer.element) {
-      if (viewer.fileLabel) viewer.fileLabel.textContent = take.name;
-      postTakeToAnalyzer();
+    if (this.session) {
+      if (take.csv) {
+        this.session.fileLabel.textContent = take.name;
+        this.postTakeToAnalyzer();
+      }
       return;
     }
 
-    const url = analyzerPageUrl();
+    const url = this.analyzerPageUrl();
     if (!url) return;
 
     const element = document.createElement('div');
@@ -198,41 +215,30 @@ export function createExtensionViewer(panel: HTMLElement, getTake: () => ViewerT
       <div class="bxv-grip" title="Resize"></div>
     `;
 
-    const frame = element.querySelector('.bxv-frame') as HTMLIFrameElement;
-    const note = element.querySelector('.bxv-note') as HTMLElement;
-    const fileLabel = element.querySelector('.bxv-file') as HTMLElement;
-    const closeButton = element.querySelector('.bxv-close') as HTMLElement;
-    const bar = element.querySelector('.bxv-bar') as HTMLElement;
-    const grip = element.querySelector('.bxv-grip') as HTMLElement;
+    const frame = element.querySelector<HTMLIFrameElement>('.bxv-frame')!;
+    const note = element.querySelector<HTMLElement>('.bxv-note')!;
+    const fileLabel = element.querySelector<HTMLElement>('.bxv-file')!;
+    const closeButton = element.querySelector<HTMLElement>('.bxv-close')!;
+    const bar = element.querySelector<HTMLElement>('.bxv-bar')!;
+    const grip = element.querySelector<HTMLElement>('.bxv-grip')!;
 
-    viewer.element = element;
-    viewer.frame = frame;
-    viewer.ready = false;
-    viewer.note = note;
-    viewer.fileLabel = fileLabel;
-    viewer.resizeObserver = null;
-
+    this.session = { element, frame, ready: false, note, fileLabel, resizeObserver: null };
     frame.src = url;
-    fileLabel.textContent = take.name;
-    closeButton.addEventListener('click', closeViewer);
+    fileLabel.textContent = take.csv ? take.name : '';
+    closeButton.addEventListener('click', () => this.close());
+    this.bindDrag(bar, element);
+    this.bindResize(grip, element);
 
-    bindViewerDrag(bar);
-    bindViewerResize(grip);
-
-    // Next to the panel, so it lives in the game's fullscreen element too when
-    // the game is full screen (the listener below puts the preview back beside
-    // it).
-    (panel.parentElement || document.body).appendChild(element);
-
-    const geometry = loadSavedGeometry();
-    const fallback = defaultGeometry();
-    positionViewer(
+    (this.panel.parentElement || document.body).appendChild(element);
+    const geometry = this.loadSavedGeometry();
+    const fallback = this.defaultGeometry();
+    this.position(
       typeof geometry.x === 'number' ? geometry.x : fallback.x,
       typeof geometry.y === 'number' ? geometry.y : fallback.y,
       geometry.w || fallback.w,
-      geometry.h || fallback.h
+      geometry.h || fallback.h,
     );
-    syncTopLayer();
+    this.syncTopLayer();
 
     if (typeof ResizeObserver === 'function') {
       let frameRequest = 0;
@@ -240,59 +246,50 @@ export function createExtensionViewer(panel: HTMLElement, getTake: () => ViewerT
         if (frameRequest) return;
         frameRequest = requestAnimationFrame(() => {
           frameRequest = 0;
-          persistCurrentViewerGeometry();
+          this.persistCurrentGeometry();
         });
       });
       observer.observe(element);
-      viewer.resizeObserver = observer;
+      this.session.resizeObserver = observer;
     }
 
     // A page that blocks extension frames leaves the window empty: say so.
     setTimeout(() => {
-      if (!viewer.element || viewer.ready) return;
-      viewer.note!.textContent = 'the analyzer page did not load';
+      const current = this.session;
+      if (!current || current.ready) return;
+      current.note.textContent = 'the analyzer page did not load';
     }, 8000);
   }
 
-  // Drag by the bar, resize by the corner grip: no native resize box, which
-  // the iframe would cover.
-  function bindViewerDrag(bar: HTMLElement) {
+  // Drag by the bar, resize by the corner grip: no native resize box, which the
+  // iframe would cover.
+  private bindDrag(bar: HTMLElement, element: HTMLElement): void {
     let dragOrigin: { offsetX: number; offsetY: number } | null = null;
-
     bar.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || (event.target as HTMLElement).closest('button') || !viewer.element) return;
-      const bounds = viewer.element.getBoundingClientRect();
-      dragOrigin = {
-        offsetX: event.clientX - bounds.left,
-        offsetY: event.clientY - bounds.top,
-      };
+      if (event.button !== 0 || (event.target as HTMLElement).closest('button')) return;
+      const bounds = element.getBoundingClientRect();
+      dragOrigin = { offsetX: event.clientX - bounds.left, offsetY: event.clientY - bounds.top };
       bar.setPointerCapture(event.pointerId);
       event.preventDefault();
     });
-
     bar.addEventListener('pointermove', (event) => {
       if (!dragOrigin) return;
-      positionViewer(event.clientX - dragOrigin.offsetX, event.clientY - dragOrigin.offsetY);
+      this.position(event.clientX - dragOrigin.offsetX, event.clientY - dragOrigin.offsetY);
     });
-
-    function finishDrag() {
+    const finishDrag = (): void => {
       if (!dragOrigin) return;
       dragOrigin = null;
-      persistCurrentViewerGeometry();
-    }
-
+      this.persistCurrentGeometry();
+    };
     bar.addEventListener('pointerup', finishDrag);
     bar.addEventListener('pointercancel', finishDrag);
   }
 
-  function bindViewerResize(grip: HTMLElement) {
-    let resizeOrigin: {
-      pointerX: number; pointerY: number; width: number; height: number; left: number; top: number;
-    } | null = null;
-
+  private bindResize(grip: HTMLElement, element: HTMLElement): void {
+    let resizeOrigin: { pointerX: number; pointerY: number; width: number; height: number; left: number; top: number } | null = null;
     grip.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || !viewer.element) return;
-      const bounds = viewer.element.getBoundingClientRect();
+      if (event.button !== 0) return;
+      const bounds = element.getBoundingClientRect();
       resizeOrigin = {
         pointerX: event.clientX,
         pointerY: event.clientY,
@@ -305,70 +302,60 @@ export function createExtensionViewer(panel: HTMLElement, getTake: () => ViewerT
       event.preventDefault();
       event.stopPropagation();
     });
-
     grip.addEventListener('pointermove', (event) => {
       if (!resizeOrigin) return;
-      const width = Math.max(
-        360,
-        Math.min(window.innerWidth - 24, resizeOrigin.width + event.clientX - resizeOrigin.pointerX)
-      );
-      const height = Math.max(
-        220,
-        Math.min(window.innerHeight - 24, resizeOrigin.height + event.clientY - resizeOrigin.pointerY)
-      );
-      positionViewer(resizeOrigin.left, resizeOrigin.top, width, height);
+      const width = Math.max(360, Math.min(window.innerWidth - 24, resizeOrigin.width + event.clientX - resizeOrigin.pointerX));
+      const height = Math.max(220, Math.min(window.innerHeight - 24, resizeOrigin.height + event.clientY - resizeOrigin.pointerY));
+      this.position(resizeOrigin.left, resizeOrigin.top, width, height);
     });
-
-    function finishResize() {
+    const finishResize = (): void => {
       if (!resizeOrigin) return;
       resizeOrigin = null;
-      persistCurrentViewerGeometry();
-    }
-
+      this.persistCurrentGeometry();
+    };
     grip.addEventListener('pointerup', finishResize);
     grip.addEventListener('pointercancel', finishResize);
   }
 
-  // Keep the moved window on screen when the viewport changes.
-  window.addEventListener('resize', () => {
-    if (!viewer.element) return;
-    const bounds = viewer.element.getBoundingClientRect();
-    positionViewer(bounds.left, bounds.top);
-  });
-
-  window.addEventListener('message', (event) => {
-    if (!viewer.frame || event.source !== viewer.frame.contentWindow) return;
-
+  private onMessage(event: MessageEvent): void {
+    const session = this.session;
+    if (!session || event.source !== session.frame.contentWindow) return;
+    const frameOrigin = this.frameOrigin;
+    if (frameOrigin !== '*' && event.origin !== frameOrigin) return;
     const data = event.data;
     if (!data || typeof data !== 'object') return;
 
-    if (data.type === ANALYZER_MESSAGE.READY) {
-      viewer.ready = true;
-      postTakeToAnalyzer();
-    } else if (data.type === ANALYZER_MESSAGE.CLOSE) {
-      closeViewer();
-    } else if (data.type === ANALYZER_MESSAGE.LOADING) {
-      if (viewer.note) viewer.note.textContent = 'loading\u2026';
-    } else if (data.type === ANALYZER_MESSAGE.LOADED) {
-      if (viewer.note) viewer.note.textContent = 'loaded ' + String(data.name || '');
+    // a theme made or imported in the analyzer joins the recorder's list
+    if (data.type === 'nfsu2-blackbox-theme-add') {
+      const themes = window.SLPTuningUtils_NFSU2Theme;
+      if (themes && themes.addCustom) themes.addCustom(data.theme);
+      return;
     }
-  });
+    // the analyzer's "Reload" button: BLACKBOX reloads, the analyzer with it
+    if (data.type === 'nfsu2-blackbox-reload') {
+      window.dispatchEvent(new CustomEvent('nfsu2-blackbox-reload'));
+      return;
+    }
+    if (data.type === 'nfsu2-blackbox-theme') {
+      const theme = window.SLPTuningUtils_NFSU2Theme;
+      if (theme) theme.fromAnalyzer(String(data.theme), Boolean(data.all));
+    } else if (data.type === ANALYZER_MESSAGE.READY) {
+      session.ready = true;
+      // A custom theme's colours cannot ride in the address: they are sent once it is ready.
+      const theme = window.SLPTuningUtils_NFSU2Theme;
+      const message = theme && theme.message ? theme.message() : null;
+      if (message && session.frame.contentWindow) session.frame.contentWindow.postMessage(message, this.frameOrigin);
+      this.postTakeToAnalyzer();
+    } else if (data.type === ANALYZER_MESSAGE.CLOSE) {
+      this.close();
+    } else if (data.type === ANALYZER_MESSAGE.LOADING) {
+      session.note.textContent = 'loading\u2026';
+    } else if (data.type === ANALYZER_MESSAGE.LOADED) {
+      session.note.textContent = 'loaded ' + String(data.name || '');
+    }
+  }
+}
 
-  // Escape closes the preview even when the iframe is not the focused frame.
-  document.addEventListener('keydown', (event) => {
-    if (viewer.element && event.key === 'Escape') closeViewer();
-  });
-
-  // The game moves its fullscreen element in and out of the top layer; the
-  // overlay has to sit in the same place as the panel to stay visible.
-  document.addEventListener('fullscreenchange', () => {
-    if (!viewer.element) return;
-    setTimeout(() => {
-      const host = panel.parentElement || document.body;
-      if (viewer.element!.parentElement !== host) host.appendChild(viewer.element!);
-      syncTopLayer();
-    }, 0);
-  });
-
-  return { open, close: closeViewer };
+export function createExtensionViewer(panel: HTMLElement, getRecorderTake: () => ViewerTake): ExtensionViewer {
+  return new ExtensionAnalyzerViewer(panel, getRecorderTake);
 }

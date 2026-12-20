@@ -1,0 +1,78 @@
+// Relays the game page's read-only car feed without binding the recorder and
+// the live telemetry overlay to one JavaScript world. Same-world listeners use
+// the relay window event; the separate live module receives the same message
+// through the shared document bus.
+const FEED_KINDS = ['feed-ready', 'car', 'car-info', 'music'];
+const RETRY_INTERVAL_MS = 2000;
+export const FEED_BUS_EVENT = 'SLPTuningUtils_NFSU2Feed';
+
+export class FeedBridge {
+  private publish(relayEvent: string, detail: unknown): void {
+    window.dispatchEvent(new CustomEvent(relayEvent, { detail }));
+    try {
+      document.dispatchEvent(new CustomEvent(FEED_BUS_EVENT, { detail: JSON.stringify(detail) }));
+    } catch (_) {
+      // A message that cannot be serialised is not useful to the overlay.
+    }
+  }
+
+  connect(relayEvent: string): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined' || typeof CustomEvent !== 'function') return;
+    const widget = (window as any).nfsu2Widget;
+    if (widget && typeof widget.on === 'function') {
+      for (const kind of ['car', 'car-info', 'music']) {
+        widget.on(kind, (payload: any) => {
+          const detail = payload && typeof payload === 'object'
+            ? Object.assign({}, payload, { nfsu2: kind })
+            : { nfsu2: kind };
+          this.publish(relayEvent, detail);
+        });
+      }
+      return;
+    }
+
+    let feedReady = false;
+    const requestCarFeed = (): void => {
+      try {
+        window.postMessage({ nfsu2: 'car-on' }, location.origin);
+      } catch (_) {
+        // The page may be sandboxed; the retry timer tries again.
+      }
+    };
+
+    window.addEventListener('message', (event) => {
+      if (event.origin !== location.origin) return;
+      const message = event.data;
+      if (!message || typeof message !== 'object') return;
+      if (!FEED_KINDS.includes(message.nfsu2)) return;
+      if (message.nfsu2 === 'feed-ready') {
+        feedReady = Array.isArray(message.feeds) && message.feeds.includes('car');
+      }
+      this.publish(relayEvent, message);
+    });
+
+    requestCarFeed();
+    const retryTimer = setInterval(() => {
+      if (feedReady) {
+        clearInterval(retryTimer);
+        return;
+      }
+      requestCarFeed();
+    }, RETRY_INTERVAL_MS);
+  }
+
+  listen(handler: (message: any) => void): void {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    document.addEventListener(FEED_BUS_EVENT, (event) => {
+      const detail = (event as CustomEvent).detail;
+      if (typeof detail !== 'string') return;
+      try {
+        handler(JSON.parse(detail));
+      } catch (_) {
+        // Ignore malformed relay messages.
+      }
+    });
+  }
+}
+
+export const feedBridge = new FeedBridge();

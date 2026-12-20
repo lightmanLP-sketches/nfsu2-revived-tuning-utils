@@ -28,6 +28,6 @@ NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, A
 - Reject architectural destruction: shared-scope concatenation masquerading as modules is not decomposition. Prefer real module boundaries, explicit dependencies and encapsulated state.
 - Preserve behavior and keep or add a regression guard for every fix.
 - Keep sources readable; minification belongs to the build.
-- Do not modify `src/lib/compat-in.ts` or its conversion semantics unless explicitly requested.
+- Do not modify `src/common/telemetry/compat-in.ts` or its conversion semantics unless explicitly requested.
 - Keep teardown guards in the analyzer when closed.
 - Repo-local commands only; do not delete the user's untracked files.

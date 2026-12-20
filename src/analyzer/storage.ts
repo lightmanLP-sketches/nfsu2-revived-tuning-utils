@@ -1,6 +1,6 @@
 // The recording library lives in IndexedDB. Hosts that keep their own copy of a
 // take (the extension iframe, the userscript's view, a shared report) turn this
-// off with NFSU2_NO_STORE, so opening a take never rewrites the whole library.
+// off with SLPTuningUtils_NFSU2_NO_STORE, so opening a take never rewrites the whole library.
 import type { Run } from './model';
 import { record } from './parse';
 

@@ -46,7 +46,7 @@ feed's `accel` vector in m/s²:
 
 The numbers are the game's own values with light smoothing for readability.
 Drag it by the header to move it, `-` to minimize; it stays visible in full
-screen. Source: `src/accel-graph/`.
+screen. Source: `src/archived/accel-graph/`.
 
 ### 3. Analyzer - compare runs
 
@@ -78,7 +78,7 @@ can be inspected without leaving the game.
 5. Reload the game page (`https://nfsu2.xyz/...`).
 
 Each extension's own README has the details (`src/blackbox/README.md`,
-`src/accel-graph/README.md`).
+`src/archived/accel-graph/README.md`).
 
 ### Userscripts
 

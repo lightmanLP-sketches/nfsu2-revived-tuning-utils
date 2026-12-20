@@ -33,6 +33,7 @@ import { DisplayOptions } from '../display/options';
 import { TablesDisplay } from '../display/tables';
 import { LapsPanel } from '../display/laps';
 import { applyLook as applyThemeLook, paletteFor } from '../theme/apply';
+import { cleanTheme } from '../theme/themes';
 import { createHelp } from '../help/tips';
 import { balanceText } from '../analysis/balance';
 import { createToolbar } from '../ui/toolbar';
@@ -66,12 +67,32 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const EMBED = env.embed;
   const EMBED_MESSAGE = env.messages;
   const SHELL = env.shell;
+  const HOST = scope.host;
   const embedPost = env.embedPost.bind(env);
   const setEmbedParentOrigin = env.setEmbedParentOrigin.bind(env);
   /* ================= basics ================= */
   let S: Settings = { ...DEF };
   env.loadSettings(S);
+  if (HOST?.theme) {
+    const wanted = String(HOST.theme);
+    S.theme = wanted === 'map' ? 'menu' : wanted;
+    if (wanted === 'custom' && HOST.custom) {
+      try { S.custom = cleanTheme(HOST.custom); } catch (_) { /* keep saved custom */ }
+    }
+  }
   const keep = () => env.keepSettings(S);
+  const postHost = (message: any) => {
+    if (HOST?.post) HOST.post(message);
+    else if (EMBED) embedPost(message);
+  };
+  function announceTheme(all = false) {
+    if (S.theme === 'custom' && S.custom) postHost({ type: 'nfsu2-blackbox-theme-add', theme: S.custom });
+    postHost({ type: 'nfsu2-blackbox-theme', theme: S.theme, all });
+  }
+  function requestReload() {
+    if (HOST?.post || EMBED) postHost({ type: 'nfsu2-blackbox-reload' });
+    else location.reload();
+  }
   const $ = ((id: string) => document.getElementById(id) as AnalyzerElement) as ElementLookup;
   const spd: import('../contracts').SpeedText = (v) => spdOf(v, S.units);
   const unit = () => unitOf(S.units);
@@ -424,6 +445,20 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     applyThemeLook(document, S, DEF);
     theme(S.theme);
   }
+  function setThemeFromHost(themeName: unknown, custom?: unknown) {
+    let name = String(themeName || 'ug');
+    if (name === 'map') name = 'menu';
+    if (name === 'custom') {
+      if (custom) {
+        try { S.custom = cleanTheme(custom); } catch (_) { /* malformed theme: keep the current one */ }
+      }
+      if (!S.custom) name = 'ug';
+    }
+    S.theme = name;
+    keep();
+    applyLook();
+    if (SEGS.length) render();
+  }
   const { cell, htmlTable } = tables;
 
   /* ================= the tables, one definition for screen, image, PDF and CSV ================= */
@@ -534,6 +569,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     render: () => render(),
     msg: (text: string) => msg(text),
     applyLook,
+    saved: () => announceTheme(false),
   });
   const closeupDraw = createCornerCloseup({ at, projector, text, theme: () => TH, detail });
   let tornNow = () => false;
@@ -1438,6 +1474,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     render: () => render(),
     refresh: (reset?: boolean) => refresh(reset),
     applyLook,
+    announceTheme: () => announceTheme(false),
+    requestReload,
     toast,
     msg,
     saveFile,
@@ -1484,6 +1522,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     SETUP,
     addEventListener,
     applyLook,
+    announceTheme: () => announceTheme(false),
     applyPreset,
     armed,
     ask,
@@ -1554,6 +1593,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     EMBED,
     EMBED_MESSAGE,
     embedPost,
+    setThemeFromHost,
     setEmbedParentOrigin,
     store,
     makeRun: (rec: StoredRun, pause: () => Promise<void>) => makeRunInSlices(rec, pause, S),

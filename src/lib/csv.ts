@@ -59,6 +59,14 @@
     return carFields.some((name) => key === name || key.startsWith(name + '.'));
   }
 
+  function flatten(message) {
+    return flattenInto(message, '', {});
+  }
+
+  function cellsFrom(flat, columns) {
+    return columns.map((column) => cellText(flat[column]));
+  }
+
   // The columns are the flattened keys of the first recorded message, in the
   // order the feed sent them, kept only when they are car fields.
   function columnsOf(message, carFields) {
@@ -80,4 +88,4 @@
     return lines.join('\r\n') + '\r\n';
   }
 
-export { columnsOf, rowFrom, makeCsv };
+export { columnsOf, rowFrom, makeCsv, flatten, isKept, cellsFrom };

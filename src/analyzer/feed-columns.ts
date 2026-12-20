@@ -7,7 +7,7 @@
 // adds the analyzer's own extra names beside it and never rewrites a column
 // compat-in already resolves.
 
-import type { Column } from '../lib/compat-in';
+import type { Column } from '../common/telemetry/compat-in';
 import type { Channel, RunColumns } from './model';
 
 /**

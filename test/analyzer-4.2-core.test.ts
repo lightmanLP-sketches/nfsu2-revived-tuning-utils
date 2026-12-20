@@ -30,9 +30,9 @@ test('4.2 recorder columns: extras, full rows and optional car facts', () => {
     'info.name', 'info.power', 'info.gearRatios.0', 'info.gearRatios.1', 'info.reverseRatio', 'info.dyno.setup', 'info.dyno.custom', 'info.recordedAt',
   ];
   const rows = [
-    ['0', '2', '0', '0', 'Test Race', 'true', '4001', 'bayview', 'City Core', '240SX', '150000', '3.2', '1.9', '3.2', 'circuit', 'true', '2026-12-14T23:30:05Z'],
-    ['0.1', '4', '1', '0', 'Test Race', 'true', '4001', 'bayview', 'City Core', ...Array(8).fill('')],
-    ['0.2', '6', '2', '0', 'Test Race', 'true', '4001', 'bayview', 'City Core', ...Array(8).fill('')],
+    ['0', '2', '0', '0', 'Test Race', 'true', '4014', 'bayview', 'City Core', '240SX', '150000', '3.2', '1.9', '3.2', 'circuit', 'true', '2026-12-14T23:30:05Z'],
+    ['0.1', '4', '1', '0', 'Test Race', 'true', '4014', 'bayview', 'City Core', ...Array(8).fill('')],
+    ['0.2', '6', '2', '0', 'Test Race', 'true', '4014', 'bayview', 'City Core', ...Array(8).fill('')],
   ];
   const r = makeRun({ id: 'r1', name: 'take.csv', text: csv(head, rows) });
   assert.equal(r.c.race_name[0], 'Test Race');
@@ -70,6 +70,15 @@ test('4.2 recorder columns: extras, full rows and optional car facts', () => {
   assert.equal(bare.when, Date.parse('2026-12-14T23:30:05Z'));
   // game naming: race name and reverse, then free roam and district
   assert.equal(gameName(r), 'Test Race (reverse)');
+  // localised reverse names from game tables already say reverse; no English suffix
+  const localized = makeRun({
+    id: 'r1b', name: 'localized.csv',
+    text: csv(['time', 'speed', 'pos.0', 'pos.1', 'race.name', 'race.reverse', 'track'], [
+      ['0', '2', '0', '0', 'Внешнее кольцо (разворот)', 'true', '4001'],
+      ['0.1', '4', '1', '0', 'Внешнее кольцо (разворот)', 'true', '4001'],
+    ]),
+  });
+  assert.equal(gameName(localized), 'Внешнее кольцо (разворот)');
   const roam = makeRun({
     id: 'r2', name: 'roam.csv',
     text: csv(['time', 'speed', 'pos.0', 'pos.1', 'map', 'district'], [
