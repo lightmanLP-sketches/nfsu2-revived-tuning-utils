@@ -33,7 +33,7 @@ test('menu summary arrows are self-contained and use the rotating border shape',
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary::before,[\s\S]*?content: ""/);
   assert.match(css, /border-width: 0 2px 2px 0/);
   assert.match(css, /transform: translate\(-2px, -0\.9px\) rotate\(-45deg\)/);
-  assert.match(css, /transform: translate\(0, -3\.5px\) rotate\(45deg\)/);
+  assert.match(css, /transform: translate\(0, -4\.5px\) rotate\(45deg\)/);
   for (const block of css.split('}').filter((b) => b.includes('summary') && b.includes('::before'))) {
     assert.doesNotMatch(block, /content:\s*["'][▸▾▴]/);
   }
@@ -48,7 +48,7 @@ test('collapsed menu sections are only their text row', () => {
   );
   assert.match(
     css,
-    /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 4px 0; min-height: 0; \}/,
+    /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 5px 0 3px; min-height: 0; \}/,
   );
 });
 
@@ -60,7 +60,7 @@ test('recorder presets keep the title with and without the Live button', () => {
   const css = read('src/common/ui/panel.css');
   assert.match(css, /\.bx-no-live \.bx-livegrp,[\s\S]*?\.bx-no-live \.bx-livebtn/);
   assert.match(css, /\.bx-hide-live \.bx-livegrp,[\s\S]*?\.bx-hide-live \.bx-livebtn/);
-  assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: fit-content !important; min-width: 212px; max-width: 300px; \}/);
+  assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: max-content !important; min-width: 212px; max-width: 300px; \}/);
   assert.doesNotMatch(read('src/blackbox/ui/options.ts'), /Buttons: \{ bare: true/);
 });
 
@@ -84,6 +84,24 @@ test('menu section gaps stay compact after the presets and before Reload BLACKBO
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-presets \+ \.bxm-sec > summary \{ margin-top: 0; \}/);
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > \.bxm-row:last-child \{ margin-bottom: 0; \}/);
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-row\.bxc-reload \{ margin-top: 0; \}/);
+});
+
+
+test('a dragged panel keeps its width and the bare row stays tight with three buttons', () => {
+  const css = read('src/common/ui/panel.css');
+  // max-content keeps a fixed panel's width independent of the left clamp while dragging.
+  assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: max-content !important;/);
+  assert.match(css, /#nfsu2-blackbox\.bx-shrink\.bx-live:not\(:hover\) \{ width: max-content !important;/);
+  // The bare layout is a grid: a stats line spanning both columns cannot inflate the
+  // intrinsic width, so three visible buttons get an even row and no blank tail.
+  assert.match(css, /#nfsu2-blackbox\.bx-bare \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\);[^}]*width: max-content;/);
+  assert.match(css, /#nfsu2-blackbox\.bx-bare \.bx-auto, #nfsu2-blackbox\.bx-bare \.bx-stats, #nfsu2-blackbox\.bx-bare \.bx-car \{ grid-column: 1 \/ -1; \}/);
+});
+
+test('folded-section labels sit centred vertically in their row', () => {
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary, #nfsu2-blackbox-live \.bxl-sec > summary \{ padding: 5px 0 5px; \}/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 5px 0 3px; min-height: 0; \}/);
 });
 
 test('fonts are loaded from resources/blackbox and packaged for extension and inline hosts', () => {

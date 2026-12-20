@@ -35,3 +35,5 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0029](0029-userscript-output-folder-fixed.md) | Built userscripts live under build/<tool>/script, not a flat build/scripts | fixed | build / userscript output layout |
 | [REG-0030](0030-landing-build-folder.md) | Landing build output spilled into the build root | fixed | build / Pages landing output |
 | [REG-0031](0031-build-channels-and-site-layout.md) | Build channels and Pages site layout are fixed | fixed | build / channel and release layout |
+| [REG-0032](0032-panel-resize-on-move.md) | Dragged panel resized; bare stats widened the three-button row | fixed | blackbox / panel layout and movement |
+| [REG-0033](0033-folded-labels-sit-high.md) | Folded menu labels sat slightly above the row centre | fixed | blackbox / menus layout |
