@@ -1070,9 +1070,15 @@
 #nfsu2-blackbox .bxu-text i { display: block; font-style: normal; opacity: 0.75; margin-top: 2px; }
 
 /* --- live telemetry overlay ---------------------------------------------- */
-/* Before the game sends its first car message there is no window at all. */
-#nfsu2-blackbox-live.bxl-waiting,
+/* Before the game sends its first car message there is no window at all; its settings
+   menu still opens outside the game. */
+#nfsu2-blackbox-live.bxl-waiting:not(.bxl-menu-open),
 #nfsu2-blackbox-live-free.bxl-waiting { display: none !important; }
+#nfsu2-blackbox-live.bxl-waiting.bxl-menu-open {
+  width: 0 !important; height: 0 !important; overflow: visible !important;
+  border-color: transparent !important; background: transparent !important; box-shadow: none !important;
+}
+#nfsu2-blackbox-live.bxl-waiting.bxl-menu-open > :not(.bxl-menu) { display: none !important; }
 #nfsu2-blackbox-live {
   --bxl-alpha: 0.75;
   position: fixed;
