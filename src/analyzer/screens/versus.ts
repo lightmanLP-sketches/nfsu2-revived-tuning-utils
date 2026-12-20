@@ -1,40 +1,42 @@
 // Head to head: any two laps or runs of one route, corner by corner.
 // The only screen that installs the map's cursor hook from inside split's side() callback.
 // The laps travel in as `sel` and the two picks and the cursor hook as `viewState`.
-import type { Sel, View } from '../contracts';
+import type { Corner, CornerRow, EscapeHtml, TableCell, HtmlBuilder, KmText, LabelText, Seg, SegmentPick, SegmentQuery, Sel, SpeedText, SplitLayout, TableBuilder, TableModel, TextBuilder, UnitText, View, WatchButton, SegmentDetail } from '../contracts';
+import type { ThemePalette } from '../model';
+import type { ChartKit, MapCard } from '../contracts';
 
 type CreateVersusDeps = {
   /** the lap lists and the route length */
   sel: Sel;
   /** the two picks and the cursor hook */
   viewState: View;
-  add: any;
-  h: any;
-  h3: any;
-  esc: (v: any) => string;
+  add: HtmlBuilder;
+  h: TextBuilder;
+  h3: TextBuilder;
+  esc: EscapeHtml;
   circuit: () => boolean;
   refState: () => string;
-  newest: any;
-  cornerRows: any;
-  shared: any;
-  diffChannel: any;
-  segment: any;
-  cornerName: any;
-  reasons: any;
-  watchBtn: any;
-  label: any;
-  split: any;
-  legend: any;
-  chart: any;
-  unit: any;
-  series: any;
-  spd: any;
-  getTheme: () => any;
-  versusTable: any;
-  lead: any;
-  htmlTable: any;
-  mapCard: any;
-  km: any;
+  newest: SegmentPick;
+  cornerRows: (A: Seg, B: Seg) => CornerRow[];
+  shared: (segments: Seg[]) => { a: number; b: number };
+  diffChannel: ChartKit['diffChannel'];
+  segment: SegmentQuery;
+  cornerName: (corner: Corner) => string;
+  reasons: (me: SegmentDetail, best: SegmentDetail) => string;
+  watchBtn: WatchButton;
+  label: LabelText;
+  split: SplitLayout;
+  legend: ChartKit['legend'];
+  chart: ChartKit['chart'];
+  unit: UnitText;
+  series: ChartKit['series'];
+  spd: SpeedText;
+  getTheme: () => ThemePalette;
+  versusTable: TableBuilder;
+  lead: (text: unknown, watch: string) => TableCell;
+  htmlTable: (table: TableModel) => string;
+  mapCard: MapCard;
+  km: KmText;
 };
 
 export function createVersus(deps: CreateVersusDeps) {
@@ -161,7 +163,7 @@ export function createVersus(deps: CreateVersusDeps) {
         add(h3('Corner by corner', 'Click a row for the close-up, or ▶ to watch it.') + htmlTable(t));
       },
       () => {
-        const remap = mapCard(() => ({ mode: 'diff', lap: a, other: b }), 'Track map');
+        const remap = mapCard(() => ({ mode: 'diff', lap: a, other: b, fixed: true }), 'Track map');
         viewState.onCursor = remap;
       },
     );

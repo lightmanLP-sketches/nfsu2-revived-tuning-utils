@@ -47,5 +47,5 @@ export function createReportPage(deps) {
       return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
     }
 
-  return { reportPage, saveReport, readEmbedded };
+  return { saveReport, readEmbedded };
 }

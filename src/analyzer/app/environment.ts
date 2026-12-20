@@ -1,0 +1,77 @@
+import type { Scope } from '../contracts';
+
+interface HostWindow extends Window {
+  NFSU2_NO_STORE?: boolean;
+}
+
+export type AnalyzerScope = Partial<Omit<Scope, 'scroll' | 'addEventListener'>> & {
+  document?: Document;
+  scroll?: Scope['scroll'];
+  addEventListener?: Scope['addEventListener'];
+};
+
+/** Owns the host document bridge, embed messaging and settings persistence. */
+export class AnalyzerEnvironment {
+  readonly document: Document;
+  readonly scroll: Scope['scroll'];
+  readonly addEventListener: Scope['addEventListener'];
+  readonly report: boolean;
+  readonly embed: boolean;
+  readonly messages = {
+    TAKE: 'nfsu2-blackbox-csv',
+    READY: 'nfsu2-blackbox-ready',
+    CLOSE: 'nfsu2-blackbox-close',
+    LOADING: 'nfsu2-blackbox-loading',
+    LOADED: 'nfsu2-blackbox-loaded',
+  } as const;
+  readonly shell: string;
+  private parentOrigin = '*';
+
+  constructor(scope: AnalyzerScope) {
+    this.document = scope.document || globalThis.document;
+    this.scroll = scope.scroll || {
+      get y() {
+        return globalThis.scrollY;
+      },
+      to: (first: number | { top: number; behavior?: ScrollBehavior }, second?: number) =>
+        typeof first === 'number' ? globalThis.scrollTo(first, second) : globalThis.scrollTo(first),
+    };
+    this.addEventListener =
+      scope.addEventListener ||
+      ((type, listener, options) => globalThis.addEventListener(type, listener as EventListener, options));
+    this.report = !!this.document.getElementById('embedded');
+    this.embed = new URLSearchParams(location.search).get('embed') === '1';
+    this.shell = ['header', '#toast', '#veil', '#job', '#topbtn', '#loading', '#drop', '#dragover', '#help', '#layout']
+      .map((q) => this.document.querySelector(q).outerHTML)
+      .join('\n');
+  }
+
+  get storageBlocked(): boolean {
+    return (
+      this.report ||
+      this.embed ||
+      (typeof window !== 'undefined' && Boolean((window as HostWindow).NFSU2_NO_STORE))
+    );
+  }
+
+  loadSettings(target: object): void {
+    try {
+      if (!this.report && !this.embed) Object.assign(target, JSON.parse(localStorage.getItem('bbx-settings')) || {});
+    } catch (e) {}
+  }
+
+  keepSettings(settings: unknown): void {
+    if (this.report || this.embed) return;
+    try {
+      localStorage.setItem('bbx-settings', JSON.stringify(settings));
+    } catch (e) {}
+  }
+
+  embedPost(message: unknown): void {
+    if (this.embed && window.parent !== window) window.parent.postMessage(message, this.parentOrigin);
+  }
+
+  setEmbedParentOrigin(value: string): void {
+    this.parentOrigin = value;
+  }
+}

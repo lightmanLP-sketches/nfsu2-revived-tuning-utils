@@ -2,12 +2,13 @@
 // when the report is taller than one picture.
 export function createEmit(deps) {
   const { docs, names, document, toBlob, makeZip, saveFile, stampName, theme, look, setTheme, pdf, route } = deps;
-  const { corners, cornerSel, cornerDoc } = deps;
+  const { corners, allCorners, cornerSel, cornerDoc } = deps;
 
     async function saveCornerPicture() {
-      const c = corners()[cornerSel] || corners()[0],
+      const list = allCorners ? allCorners() : corners();
+      const c = list[cornerSel] || list[0],
         d = cornerDoc('png', [c]);
-      await saveFile(stampName('corner-T' + (corners().indexOf(c) + 1), 'png'), await toBlob(d.pages[0]));
+      await saveFile(stampName('corner-T' + (list.indexOf(c) + 1), 'png'), await toBlob(d.pages[0]));
     }
     async function savePdf(which) {
       const d = docs[which]('pdf');
@@ -28,7 +29,7 @@ export function createEmit(deps) {
         PER = 12;
       for (let i = 0; i < d.pages.length; i += PER) {
         const l = d.pages.slice(i, i + PER),
-          [cv, g] = [document.createElement('canvas'), null];
+          cv = document.createElement('canvas');
         cv.width = l[0].width;
         cv.height = l.reduce((s, p) => s + p.height, 0);
         const c = cv.getContext('2d');

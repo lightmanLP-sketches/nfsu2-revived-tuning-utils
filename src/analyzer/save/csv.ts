@@ -79,7 +79,7 @@ export function createCsv(deps) {
     function saveCsv(kind) {
       const filename = askName(kind);
       if (!filename) return;
-      const [title, t] = kind === 'corners' ? ['Corners', cornerCsvTable()] : imageTables()[kind]();
+      const t = kind === 'corners' ? cornerCsvTable() : imageTables()[kind]();
       const q = (v) => {
         v = String(v ?? '');
         return /[\",\n]/.test(v) ? '\"' + v.replace(/\"/g, '\"\"') + '\"' : v;
@@ -91,5 +91,5 @@ export function createCsv(deps) {
       return saveFile(filename, new Blob(['﻿' + rows.map((r) => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
     }
 
-  return { saveCompatCsv, cornerCsvTable, saveCsv };
+  return { saveCompatCsv, saveCsv };
 }

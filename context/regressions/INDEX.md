@@ -26,5 +26,5 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0020](0020-frozen-sample-read-as-live.md) | A frozen sample was shown as a live speed and gap | fixed | analyzer / replay HUD |
 | [REG-0021](0021-repeated-sync-double-cut.md) | Re-applying or switching the start setting could cut or shift twice | fixed | analyzer / start alignment |
 | [REG-0022](0022-theme-swap-returned-object.md) | createThemeSwap returned an object instead of the function callers invoked | fixed | analyzer / exports |
-| [REG-0023](0023-analyzer-shared-scope-concat.md) | Analyzer parts are concatenated into one shared-scope script | open | architecture / build |
+| [REG-0023](0023-analyzer-shared-scope-concat.md) | Analyzer parts are concatenated into one shared-scope script | fixed | architecture / build |
 | [REG-0024](0024-sections-not-cut-to-window.md) | Sections were cut to the route instead of the shared window | fixed | analyzer / sections |

@@ -60,11 +60,12 @@ Only the car's own fields are recorded, plus the additions approved in the
 field-coverage table. `core/recorder.ts` holds the whitelist in
 `CAR_FIELDS` - a name keeps that field and everything under it, so `wheels`
 brings `wheels.spin.2` and `events.shiftsUp` is listed by itself. Besides the
-car, the whitelist keeps `track`, `hydraulics` (the site's telemetry names
-`hydraulics.state` and `hydraulics.mode`) and the approved race fields:
-`race.driftScore`, `race.kind`, `race.lap`, `race.lastLap`, `race.name`
-and `race.progress`. Everything else is left out: the feed envelope (`nfsu2`,
-`v`), `state`, `map`, `district`, `units`, `input.*`, `police`,
+car, the whitelist keeps `hydraulics` (the site's telemetry names
+`hydraulics.state` and `hydraulics.mode`) and the additions listed in
+`core/extra-fields.ts`: `race.driftScore`, `race.kind`, `race.lap`,
+`race.lastLap`, `race.name`, `race.progress`, `track`, `map` and `district`.
+Everything else is left out: the feed envelope (`nfsu2`,
+`v`), `state`, `units`, `input.*`, `police`,
 `camera`, `traffic`, `rain`, `wet`, the police counters in `events`, and
 any other `race.*` field. A field the game adds later is ignored until it is
 added to the whitelist.
@@ -72,6 +73,36 @@ added to the whitelist.
 Every column is written on every row, at the full precision the feed sends. The
 file is plain CSV, not a compressed format: unchanged values are not blanked and
 there is no `~` sentinel.
+
+## Optional car data (blackbox merge plan)
+
+Car facts from the game's `car-info` message are **not** feed columns and are
+**optional**: a take has them only when the recorder got a `car-info` message
+for the car being driven. When they exist, write a complete snapshot as
+`info.*` columns on **one row per car/tune state**: the first row of the take,
+then again on the single row where the car or tune (any car fact) changes;
+rows in between leave `info.*` blank. A take can therefore hold several tunes
+or cars. This is the only accepted one-row-per-change exception; all other
+columns stay plain full CSV with no blanking or `~`. A take without matching
+car-info writes no car-fact columns at all - the analyzer then reports that
+the optional car data is absent.
+
+- **Take metadata (separate from car data):** `info.recordedAt` is the
+  recorder's wall-clock start, written once on the first row whenever a take
+  exists; `info.bestLap` is an optional extra fact. Neither is game telemetry.
+- **Car facts kept:** `info.drivetrain`, `info.rearShare`, `info.mass`,
+  `info.power`, `info.topSpeed`, `info.gears`, `info.gearRatios.*`,
+  `info.reverseRatio`, `info.finalDrive.*`, `info.curve.rpm.*`, `info.curve.torque.*`,
+  `info.nitrousMax`, `info.boostMax`, `info.dyno.setup`, `info.dyno.custom`.
+- **Not kept:** `info.name` (the car name comes from the feed's `carModel`),
+  and cosmetic labels `info.rating` and `info.stance.*` (`stance` may only
+  change looks). `info.dyno.setup`/`info.dyno.custom` are recorded as a tune
+  label (shown, not counted as a tune change).
+- The analyzer reads the optional block in `src/analyzer/car-info.ts` using
+  snake_case canonical names (`drivetrain`, `rear_share`, `mass`, `power`,
+  `top_speed`, `gears`, `gear_ratios`, `reverse_ratio`, `final_drive`, `curve_rpm`,
+  `curve_torque`, `nitrous_max`, `boost_max`, `dyno_setup`, `dyno_custom`),
+  with `recorded_at`/`best_lap` as separate metadata.
 
 ## Compatible CSVs
 

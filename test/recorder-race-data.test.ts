@@ -18,10 +18,10 @@ test('only the approved table fields are added, and every row carries them', () 
   const has = (name: string) => head.includes(name);
 
   // the additions marked in sketches/field-coverage.csv
-  for (const name of ['race.driftScore', 'race.kind', 'race.lap', 'race.lastLap', 'race.name', 'race.progress', 'track', 'hydraulics.state', 'hydraulics.mode'])
+  for (const name of ['race.driftScore', 'race.kind', 'race.lap', 'race.lastLap', 'race.name', 'race.progress', 'track', 'map', 'district', 'hydraulics.state', 'hydraulics.mode'])
     assert.ok(has(name), 'missing approved column ' + name);
   // fields PR1 proposed that the field-coverage table did not mark are left out
-  for (const name of ['map', 'district', 'units', 'input.device', 'input.family', 'state.race', 'state.countdown', 'state.finished', 'state.paused', 'state.driving', 'state.replay', 'race.reverse', 'race.laps', 'race.position', 'race.racers', 'race.lapTime', 'race.bestLap', 'race.raceTime', 'race.length', 'race.driftPending', 'race.driftMultiplier', 'info.recordedAt', 'info.power'])
+  for (const name of ['units', 'input.device', 'input.family', 'state.race', 'state.countdown', 'state.finished', 'state.paused', 'state.driving', 'state.replay', 'race.reverse', 'race.laps', 'race.position', 'race.racers', 'race.lapTime', 'race.bestLap', 'race.raceTime', 'race.length', 'race.driftPending', 'race.driftMultiplier', 'info.recordedAt', 'info.power'])
     assert.ok(!has(name), 'unapproved column written: ' + name);
 
   // every row holds the values: no blanking of unchanged columns, no '~'

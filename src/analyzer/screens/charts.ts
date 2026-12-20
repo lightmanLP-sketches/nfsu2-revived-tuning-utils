@@ -2,25 +2,27 @@
 // cursor, so `linked`, `zoom`, `cursor` and `onCursor` travel in as `viewState` and
 // the settings, route length and lap list as `sel`. Only the repaint throttle
 // (`pending`) lives here.
-import type { Sel, View } from '../contracts';
+import type { AtQuery, CanvasFit, CanvasText, ChartSeries, EscapeHtml, LabelText, LinkedChart, Sel, TimeText, View } from '../contracts';
+import type { Segment, ThemePalette } from '../model';
 import { byOrder } from '../stats';
+import { num, spd } from '../format';
 
 type CreateChartsDeps = {
-  document: any;
+  document: Document;
   /** the settings, the route length and the lap list */
   sel: Sel;
   /** the linked charts, the zoom window, the cursor and its hook */
   viewState: View;
-  esc: (v: any) => string;
-  fmtT: (v: any) => string;
-  at: any;
-  label: any;
-  card: any;
-  fit: any;
-  drawLines: any;
-  text: any;
+  esc: EscapeHtml;
+  fmtT: TimeText;
+  at: AtQuery;
+  label: LabelText;
+  card: (title?: string, key?: string) => HTMLCanvasElement;
+  fit: CanvasFit;
+  drawLines: ReturnType<typeof import('../draw').createDraw>['drawLines'];
+  text: CanvasText;
   circuit: () => boolean;
-  getTheme: () => any;
+  getTheme: () => ThemePalette;
   onZoom: () => void;
 };
 
@@ -29,9 +31,9 @@ export function createCharts(deps: CreateChartsDeps) {
   const { document, esc, fmtT, at, label, card, fit, drawLines, text, circuit, getTheme, onZoom } = deps;
 
   /* linked charts: shared zoom and cursor */
-  function chart(title, series, height, zero) {
+  function chart(title: string, series: ChartSeries[], height: number, zero?: boolean): void {
     const cv = card(esc(title)),
-      it: any = { cv, series, height, zero };
+      it: LinkedChart = { cv, series, height, zero };
     viewState.linked.push(it);
     const span = () => viewState.zoom || [sel.WIN.a, sel.LEN],
       toX = (e) => {
@@ -72,7 +74,7 @@ export function createCharts(deps: CreateChartsDeps) {
     };
     paint(it);
   }
-  function paint(it) {
+  function paint(it: LinkedChart): void {
     const [g, w] = fit(it.cv, it.height),
       [x0, x1] = viewState.zoom || [sel.WIN.a, sel.LEN];
     drawLines(g, 0, 0, w, it.height, it.series, x0, x1, it.zero);
@@ -111,36 +113,44 @@ export function createCharts(deps: CreateChartsDeps) {
     });
   }
 
-  const diffChannel = (A, s) => (x) => {
+  const diffChannel = (A: Segment, s: Segment) => (x: number): number | null => {
     const a = at(s, s.t, x),
       b = at(A, A.t, x);
     return a == null || b == null ? null : a - b;
   };
-  const series = (list, get) =>
+  const series = (list: Segment[], get: (segment: Segment) => number[] | null | undefined): ChartSeries[] =>
     list
       .filter((s) => get(s))
       .map((s) => ({ name: label(s), color: s.color, dash: s.avg ? [5, 4] : null, f: (x) => at(s, get(s), x) }));
-  const legend = (list) =>
+  const legend = (list: Segment[]): string =>
     '<div class="row">' +
     list
       .map((s) => '<span><span class="sw" style="background:' + s.color + '"></span>' + esc(label(s)) + '</span>')
       .join(' &nbsp; ') +
     '</div>';
 
-  function barsChart(g, w, H, x = 0, y = 0) {
-    const l = [...sel.VALID].sort(byOrder);
+  function barsChart(g: CanvasRenderingContext2D, w: number, H: number, x = 0, y = 0): void {
+    const l = [...sel.VALID].sort(sel.S.lapOrder === 'time' ? (a, b) => a.time - b.time : byOrder);
     if (!l.length) return;
     const lo = Math.min(...l.map((s) => s.time)),
       hi = Math.max(...l.map((s) => s.time)),
-      bw = Math.min(70, (w - 20) / l.length);
+      bw = Math.min(70, (w - 20) / l.length),
+      av = (s: Segment) => (s.d[s.n - 1] / s.time) * 3.6,
+      gap = sel.S.lapView === 'gap',
+      avg = sel.S.lapView === 'avg',
+      v = (s: Segment): number => (gap ? s.time - lo : avg ? (spd(av(s), sel.S.units) ?? 0) : s.time),
+      say = (s: Segment): string =>
+        gap ? '+' + (s.time - lo).toFixed(2) : avg ? num(v(s), 1) : fmtT(s.time),
+      vl = Math.min(...l.map(v)),
+      vh = Math.max(...l.map(v));
     l.forEach((s, i) => {
-      const k = hi > lo ? (hi - s.time) / (hi - lo) : 1,
-        bh = (H - 55) * (0.25 + 0.75 * k),
+      const k = vh > vl ? (gap ? (v(s) - vl) / (vh - vl) : avg ? (v(s) - vl) / (vh - vl) : (hi - s.time) / (hi - lo)) : 1,
+        bh = (H - 55) * (gap ? 0.02 + 0.98 * k : 0.25 + 0.75 * k),
         px = x + 10 + i * bw;
       g.fillStyle = s.color;
-      g.fillRect(px + 2, y + H - 22 - bh, bw - 4, bh);
+      g.fillRect(px + 2, y + H - 22 - bh, Math.max(1, bw - 4), bh);
       if (bw > 40) {
-        text(g, fmtT(s.time), px + bw / 2, y + H - 27 - bh, 11, getTheme().fg, 600, 'center');
+        text(g, say(s), px + bw / 2, y + H - 27 - bh, 11, getTheme().fg, 600, 'center');
         text(g, circuit() ? 'L' + s.lap : String(i + 1), px + bw / 2, y + H - 8, 11, getTheme().dim, 400, 'center');
       } else if (i % Math.ceil(l.length / 15) === 0)
         text(g, String(i + 1), px + bw / 2, y + H - 8, 10, getTheme().dim, 400, 'center');

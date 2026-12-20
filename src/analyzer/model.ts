@@ -1,0 +1,604 @@
+// Domain model shared by the analyzer: raw take columns, runs, lap segments,
+// route groups, settings and the derived stats. These shapes are intentionally
+// separate from the UI contracts in contracts.ts.
+
+import type { CarInfo, CarInfoSnapshot } from './car-info';
+
+/** One canonical column value after parsing: numbers, text flags/labels or blank. */
+export type CellValue = number | string | null;
+/** A canonical channel as stored on a parsed run. */
+export type Channel = CellValue[];
+/** Numeric channel; every measured channel in a normal take is numeric. */
+export type NumericChannel = number[];
+
+/** All analyzer columns on one take, by canonical snake_case name. */
+export interface RunColumns {
+  [name: string]: Channel;
+  time_s: number[];
+  pos_x: number[];
+  pos_y: number[];
+  pos_z?: number[];
+  speed_mps: number[];
+  throttle?: number[];
+  brake?: number[];
+  steer?: number[];
+  steer_deg?: number[];
+  handbrake?: number[];
+  clutch?: number[];
+  gear?: number[];
+  rpm?: number[];
+  rpm_max?: number[];
+  rpm_redline?: number[];
+  yaw?: number[];
+  ang_vel_z?: number[];
+  accel_x?: number[];
+  accel_y?: number[];
+  airborne?: number[];
+  slip_deg?: number[];
+  nitrous?: number[];
+  nitrous_on?: number[];
+  lap_time_s?: number[];
+  race_lap_time?: number[];
+  race_race_time?: number[];
+  race_last_lap?: number[];
+  race_reverse?: Channel;
+  race_name?: Channel;
+  race_progress?: number[];
+  track?: Channel;
+  map?: Channel;
+  district?: Channel;
+  state_finished?: number[];
+  car_model?: Channel;
+  wheel_slip_lat_0?: number[];
+  wheel_slip_lat_1?: number[];
+  wheel_slip_lat_2?: number[];
+  wheel_slip_lat_3?: number[];
+  wheel_slip_long_0?: number[];
+  wheel_slip_long_1?: number[];
+  wheel_slip_long_2?: number[];
+  wheel_slip_long_3?: number[];
+  wheel_surface_0?: Channel;
+  wheel_surface_1?: Channel;
+  wheel_surface_2?: Channel;
+  wheel_surface_3?: Channel;
+  wheel_susp_0?: number[];
+  wheel_susp_1?: number[];
+  wheel_susp_2?: number[];
+  wheel_susp_3?: number[];
+  wheel_ground_0?: number[];
+  wheel_ground_1?: number[];
+  wheel_ground_2?: number[];
+  wheel_ground_3?: number[];
+  events_impacts?: number[];
+  events_impact_dv?: number[];
+  events_impact_speed?: number[];
+  events_impact_dir_x?: number[];
+  events_impact_dir_y?: number[];
+  events_impact_dir_z?: number[];
+  events_impact_with?: Channel;
+  events_resets?: number[];
+  events_landings?: number[];
+  events_landing_air?: number[];
+  events_landing_speed?: number[];
+  events_repairs?: number[];
+  events_nitrous_starts?: number[];
+}
+
+export interface ManualCorner {
+  id: string;
+  a: number;
+  b: number;
+  name: string;
+}
+
+/** A hand-set trim for one recording, in metres from where its lap/run starts. */
+export interface TrimRange {
+  from?: number;
+  to?: number;
+}
+
+export interface InputRanges {
+  throttle?: [number, number] | null;
+  brake?: [number, number] | null;
+  handbrake?: [number, number] | null;
+  steer?: [number, number] | null;
+}
+
+export interface InputKind {
+  pedals: boolean;
+  steer: boolean;
+}
+
+/** One tuned car/tune identity group from the Tune vs tune screen. */
+export interface TuneGroup {
+  id: string;
+  name: string;
+  keys: string[];
+  color?: string;
+}
+
+/** Persisted recording metadata; derived columns and stats are rebuilt on load. */
+export interface StoredRun {
+  id: string;
+  name: string;
+  text: string;
+  setup?: Record<string, string>;
+  notes?: string;
+  routeName?: string;
+  fin?: number | null;
+  excl?: number[];
+  why?: string;
+  date?: string | null;
+  trim?: TrimRange | null;
+  calibration?: unknown;
+}
+
+/** A parsed recording: the columns plus metadata and derived distances. */
+export interface Run {
+  id: string;
+  name: string;
+  text: string;
+  setup: Record<string, string>;
+  notes: string;
+  routeName: string;
+  fin: number | null;
+  excl: number[];
+  why: string;
+  date: string | null;
+  trim: TrimRange | null;
+  info: CarInfo | null;
+  info_snapshots: CarInfoSnapshot[];
+  recorded_at: string | null;
+  best_lap: string | null;
+  seen: InputRanges;
+  input: InputKind;
+  c: RunColumns;
+  n: number;
+  car: string;
+  when: number | null;
+  d: number[];
+  i0: number;
+  restSamples: number;
+  partialStart: boolean;
+  standing: boolean;
+  calibration?: unknown;
+  perf?: { key: string; list: PerfResult[] };
+  perfFrom?: number;
+  perfTo?: number;
+}
+
+export interface ClampWindow {
+  a: number;
+  b: number;
+}
+
+export interface StartLine {
+  x: number;
+  y: number;
+  hx: number;
+  hy: number;
+}
+
+/** A route group: the recordings that drove the same path. */
+export interface RouteGroup {
+  rep: Run;
+  runs: Run[];
+  id: string;
+  name: string;
+  cache?: Segment[];
+  line: StartLine;
+  circuit: boolean;
+  finish?: number;
+  trim?: TrimRange | null;
+}
+
+export interface CarEvent {
+  i: number;
+  label: string;
+  info?: string;
+  speed?: number;
+}
+
+export interface Corner {
+  a: number;
+  b: number;
+  k?: number;
+  n?: number;
+  manual?: boolean;
+  dir?: string;
+  id?: string;
+  derived?: boolean;
+}
+
+export interface BalancePhase {
+  n: number;
+  over: number;
+  under: number;
+}
+
+export interface BalanceResult {
+  over: number;
+  under: number;
+  word: string;
+  /** oversteer share minus understeer share, -1..1 */
+  q: number;
+  n: number;
+  phase: Partial<Record<'entry' | 'mid' | 'exit', BalancePhase | null>>;
+  where: string | null;
+  gap: number;
+}
+
+export interface BalanceSamples {
+  key: string;
+  none?: boolean;
+  cls?: Int8Array;
+  ph?: Int8Array;
+  gap?: Float32Array;
+}
+
+export interface SegmentStats {
+  time: number;
+  top: number | null;
+  avg: number | null;
+  thr: number | null;
+  brk: number | null;
+  part: number | null;
+  bavg: number | null;
+  trail: number | null;
+  move: number;
+  coast: number | null;
+  spin: number | null;
+  lock: number | null;
+  nos: number | null;
+  nosUsed: number | null;
+  hand: number | null;
+  limit: number | null;
+  slide: number | null;
+  both: number | null;
+  apps: number | null;
+  taps: number;
+  flips: number;
+  hits: number | null;
+  impacts: number | null;
+  rough: number | null;
+  air: number | null;
+  g: number | null;
+  rpm: number | null;
+  us: number | null;
+  slipRatio: number | null;
+  balance: number | null;
+  bal: BalanceResult | null;
+  shift: Record<string, number>;
+}
+
+/** One lap or sprint segment: own channels, clock, distance and stats. */
+export interface Segment {
+  t0: number;
+  key: string;
+  run: Run;
+  lap: number;
+  n: number;
+  c: RunColumns;
+  t: number[];
+  tRaw?: number[];
+  d: number[];
+  x: number[];
+  kmh: number[];
+  car: string;
+  complete: boolean;
+  standing: boolean;
+  time: number;
+  i0: number;
+  slipF: number[] | null;
+  slipR: number[] | null;
+  excluded: boolean;
+  official?: boolean;
+  partialStart?: boolean;
+  avg?: boolean;
+  name?: string;
+  color?: string;
+  group?: boolean;
+  shift?: number;
+  trim?: number;
+  end?: number;
+  win?: ClampWindow;
+  st?: SegmentStats | null;
+  stKey?: string;
+  ev?: CarEvent[];
+  evUnits?: string;
+  bal?: BalanceSamples | null;
+  bad?: { key: string; list: number[] } | null;
+  nb?: NosBurst[];
+}
+
+/** Basic measured values over a stretch of one segment. */
+export interface SegmentMeasurement {
+  time: number;
+  in: number | null;
+  min: number;
+  out: number | null;
+}
+
+/** Segment detail returned by stats.detail. */
+export interface SegmentDetail extends SegmentMeasurement {
+  brake: number | null;
+  apex: number;
+  full: number | null;
+  hit: boolean;
+  avg: number | null;
+}
+
+export interface PerfResult {
+  name: string;
+  kind: 'go' | 'stop';
+  t: number;
+  d: number;
+  trap?: number;
+  nos: boolean;
+  slope: number;
+  run: Run;
+}
+
+export interface PerfSettings {
+  units: string;
+  pedalOn: number;
+  brkDead: number;
+  thrDead: number;
+  perfNos: boolean;
+  perfFlat: boolean;
+}
+
+export interface PerfSpecs {
+  from: [string, number, number][];
+  brake: [string, number, number][];
+  dist: [string, number];
+}
+
+/** Tables: every cell is either plain text or a typed cell descriptor. */
+export interface TableCell {
+  t: string | number;
+  bg?: string;
+  sw?: string;
+  dim?: boolean;
+  best?: boolean;
+  color?: string;
+  s?: string | null;
+  attr?: string;
+  html?: string;
+  wrap?: boolean;
+  top?: boolean;
+  part?: boolean;
+  ref?: boolean;
+  need?: boolean;
+  warn?: boolean;
+  tip?: string;
+}
+export interface TableColumn {
+  t: string;
+  s?: string | null;
+  a?: number;
+  b?: number;
+  tip?: string;
+  k?: string;
+  color?: string;
+}
+export type TableHeader = string | TableColumn;
+export interface TableRow {
+  cells: (TableCell | string | number)[];
+  attr?: string;
+  color?: string;
+  key?: string;
+  c?: number;
+  a?: number;
+  b?: number;
+  tip?: string;
+  t?: string;
+  title?: string;
+  html?: string;
+}
+export interface TableModel {
+  cols: TableHeader[];
+  rows: TableRow[];
+}
+
+/** Colours of a user theme file, keyed by role. */
+export interface ThemeColors {
+  background: string; panel: string; line: string; text: string; dim: string;
+  accent: string; accent2: string; good: string; bad: string; needle: string;
+}
+
+/** User theme file written by the recorder or the analyzer theme editor. */
+export interface ThemeFile {
+  kind: 'nfsu2-blackbox-theme';
+  version: number;
+  name: string;
+  base: string;
+  colors: ThemeColors;
+}
+
+/** Canvas palette produced from a theme name and the current settings. */
+export interface ThemePalette extends Record<string, string | boolean | undefined> {
+  bg: string; card: string; fg: string; dim: string; line: string; track: string;
+  accent: string; upright?: boolean;
+}
+
+/** One continuous nitrous burst inside a segment. */
+export interface NosBurst {
+  i: number;
+  j: number;
+  dur?: number;
+  used?: number | null;
+}
+
+/** Aggregate statistics over a list of segments. */
+export interface AggregateResult {
+  best: Segment | null;
+  bestStats: SegmentStats | null | undefined;
+  avg: Record<string, number | null>;
+  theory: number | null;
+  sd: number | null;
+  n: number;
+}
+
+/** One aggregate statistics table column: key, label, formatter, direction. */
+export type StatColumn = [keyof SegmentStats, string, (value: number) => string, number];
+
+/** Every setting the analyzer owns; defaults live in settings/defaults.ts. */
+export interface Settings {
+  units: string;
+  theme: string;
+  accent: string;
+  skin: number;
+  custom: ThemeFile | null;
+  simple: boolean;
+  level: string;
+  tabs: string[] | null;
+  section: number;
+  charted: number;
+  crop: boolean;
+  circuit: string;
+  startMode: string;
+  lapView: string;
+  lapOrder: string;
+  secView: string;
+  bestMode: string;
+  bestJoin: boolean;
+  bestScope: string;
+  matrixRows: string;
+  matrixCols: string;
+  boardAll: boolean;
+  lapbar: boolean;
+  gshow: string;
+  disp: Record<string, Record<string, boolean>>;
+  tsort: Record<string, { c: number; dir: number }>;
+  charts: string[];
+  hard: number;
+  full: number;
+  pedalOn: number;
+  fullAt: number;
+  under: number;
+  over: number;
+  overAngle: number;
+  underDeg: number;
+  thrDead: number;
+  thrMax: number;
+  brkDead: number;
+  brkMax: number;
+  strDead: number;
+  strMax: number;
+  tyres: boolean;
+  slowmo: boolean;
+  slowrate: number;
+  marks: boolean;
+  vcam: string;
+  vslow: boolean;
+  vq: string;
+  vfps: number;
+  vspeed: number;
+  cspeed: number;
+  cloop: boolean;
+  clines: string;
+  groups: TuneGroup[];
+  ga: string | null;
+  gb: string | null;
+  groupsAuto: boolean | string;
+  manual: Record<string, ManualCorner[]>;
+  avgMode?: string;
+  avgWho?: string;
+  refs: Record<string, unknown>;
+  trim: Record<string, TrimRange>;
+  mine: Record<string, unknown>;
+  pdf: unknown;
+  perfNos: boolean;
+  perfFlat: boolean;
+  seen: string;
+  tracksHint: number;
+  tab: string | null;
+  route: string | null;
+  trail?: string;
+  cardKey?: string;
+  gearCar?: string;
+  tuneCar?: string;
+  __defAccent?: string;
+}
+
+/** Optional overrides for the replay drawer (camera, trails, HUD toggles). */
+export interface ReplayEase {
+  clock?: number;
+  live?: boolean;
+  mode?: string;
+  at?: number;
+  k?: number | null;
+  cx?: number | null;
+  cy?: number | null;
+  rot?: number | null;
+}
+
+export interface ReplayMoment {
+  a?: number;
+  b?: number;
+  sa?: number;
+  sb?: number;
+  n?: number;
+  title: string;
+  text: string;
+  corner?: number;
+  key?: string;
+  btn?: string;
+  [key: string]: unknown;
+}
+
+export interface ReplayFocus {
+  key: string;
+  w: number;
+  m?: { a?: number; b?: number; sa?: number; sb?: number; f?: number } | null;
+}
+
+export interface ReplayMark {
+  a?: number;
+  b?: number;
+  sa?: number;
+  sb?: number;
+  f?: number;
+  n?: number;
+  label?: string;
+  title?: string;
+  [key: string]: unknown;
+}
+
+export interface ReplayHit {
+  key: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Optional overrides for the replay drawer (camera, trails, HUD toggles). */
+export interface ReplayFrameOptions {
+  cam?: string;
+  follow?: boolean;
+  trail?: string;
+  sync?: string;
+  zoomMul?: number;
+  zoom?: number;
+  px?: number;
+  py?: number;
+  board?: boolean;
+  tags?: boolean;
+  names?: boolean;
+  dash?: boolean;
+  minimap?: boolean;
+  splits?: boolean;
+  valid?: Segment[];
+  marks?: ReplayMark[] | null;
+  ease?: ReplayEase | null;
+  leader?: string | null;
+  caption?: string;
+  t?: number;
+  moments?: ReplayMoment[];
+  focus?: ReplayFocus | null;
+  hit?: ReplayHit[];
+  off?: Record<string, number> | number | null;
+  pts?: readonly (readonly number[])[];
+}

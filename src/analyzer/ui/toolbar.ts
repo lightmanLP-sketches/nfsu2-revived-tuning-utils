@@ -4,60 +4,35 @@
 // a section. Nothing here touches app state directly: the selection and the view
 // state travel in as the `sel` and `viewState` structs, while the host root (`view`)
 // and the helpers stay plain deps.
-import type { Sel, View } from '../contracts';
+import type { ElementLookup, EscapeHtml, KmText, Sel, TuneComparison, View } from '../contracts';
+import type { Segment } from '../model';
 export function createToolbar(deps: {
-  document: any;
-  $: (id: string) => any;
-  scroll: { to: (o: any) => void; get y(): number };
-  view: () => any;
-  selected: () => any[];
-  opts: (list: any[], v: any) => string;
-  esc: (v: any) => string;
-  label: (s: any) => string;
-  fmtT: (v: number) => string;
-  km: (v: number) => string;
-  groupPair: () => any[];
+  document: Document;
+  $: ElementLookup;
+  scroll: { to: (options: { top: number; behavior?: ScrollBehavior }) => void; get y(): number };
+  view: () => HTMLElement;
+  selected: () => Segment[];
+  opts: (list: Segment[], current: string | null) => string;
+  esc: EscapeHtml;
+  km: KmText;
+  groupPair: () => TuneComparison[] | null;
   refSelect: () => string;
-  PICKS: string[];
+  countMenu: () => string;
+  dispMenu: () => string;
   /** the loaded routes, laps and route length */
   sel: Sel;
   /** the tab, the zoom, the versus pair and the rest of the screen state */
   viewState: View;
 }) {
   const { sel, viewState } = deps;
-  const { document, $, scroll, view, selected, opts, esc, label, fmtT, km, groupPair, refSelect, PICKS } = deps;
+  const { document, $, scroll, view, selected, opts, esc, km, groupPair, refSelect, countMenu, dispMenu } = deps;
+  let jumpHeads: HTMLElement[] = [];
 
   /* ================= pinned toolbar ================= */
-  function renderDock() {
-    const chosen = selected(),
-      shown = new Set(chosen.map((s) => s.key));
+  function renderDock(): void {
+    selected();
     let h = refSelect();
-    if (PICKS.includes(viewState.tab))
-      h +=
-        '<div class="lapsbox"><button data-act="laps" aria-expanded="' +
-        viewState.lapsOpen +
-        '">Laps shown: ' +
-        chosen.length +
-        ' ▾</button><div id="chips" class="pop"' +
-        (viewState.lapsOpen ? '' : ' hidden') +
-        '><div class="row"><button data-pick="auto">Auto</button><button data-pick="best">Best 3</button><button data-pick="latest">Latest 3</button><button data-pick="all">All</button></div>' +
-        sel.SEGS
-          .map(
-            (s) =>
-              '<label class="chip"><input type="checkbox" data-chip="' +
-              esc(s.key) +
-              '"' +
-              (shown.has(s.key) ? ' checked' : '') +
-              '><span class="sw" style="background:' +
-              s.color +
-              ';margin:0"></span>' +
-              esc(label(s)) +
-              ' <span class="dim">' +
-              (s.complete ? fmtT(s.time) : 'incomplete') +
-              '</span></label>',
-          )
-          .join('') +
-        '</div></div>';
+    h += dispMenu() + countMenu();
     if (viewState.tab === 'versus' && sel.SEGS.length > 1)
       h +=
         '<select id="va" aria-label="First">' +
@@ -95,17 +70,23 @@ export function createToolbar(deps: {
     if (viewState.tab === 'corners')
       h +=
         '<button data-act="pdf-corners">Corners PDF</button><button data-act="pngr-corners">PNG</button><button data-act="csv-corners">CSV</button>';
-    const heads = [...view().querySelectorAll('h3,.card>b')];
+    const heads = (jumpHeads = [...view().querySelectorAll<HTMLElement>('h2.part,h3,.card>b')].filter((e) => !e.closest('[hidden]')));
+    const labelOf = (e: HTMLElement): string =>
+      [...e.childNodes]
+        .filter((n) => !(n instanceof Element && n.classList.contains('qi')))
+        .map((n) => n.textContent || '')
+        .join('')
+        .trim();
     if (heads.length > 2)
       h +=
         '<select id="jump" aria-label="Jump to a section"><option value="">Jump to…</option>' +
-        heads.map((e, i) => '<option value="' + i + '">' + esc(e.textContent) + '</option>').join('') +
+        heads.map((e, i) => '<option value="' + i + '">' + (e.matches('h2') ? '' : '\u00a0\u00a0') + esc(labelOf(e)) + '</option>').join('') +
         '</select>';
     h += '<button id="dockzoom" class="primary" data-act="unzoom" hidden></button>';
     $('dock').innerHTML = h;
     zoomUI();
   }
-  function zoomUI() {
+  function zoomUI(): void {
     const b = $('dockzoom');
     if (!b) return;
     const on = viewState.zoom && viewState.linked.length;
@@ -113,7 +94,7 @@ export function createToolbar(deps: {
     if (on) b.textContent = '⤢ Zoom out (' + km(viewState.zoom[0]) + '–' + km(viewState.zoom[1]) + ' km)';
   }
   /* where the pinned things sit, so nothing hides behind them */
-  function measure() {
+  function measure(): void {
     const root = document.documentElement.style,
       nav = $('nav'),
       top = innerWidth <= 760 ? nav.offsetHeight : 0,
@@ -121,7 +102,7 @@ export function createToolbar(deps: {
     root.setProperty('--navh', top + 'px');
     root.setProperty('--dockh', top + h + 8 + 'px');
   }
-  const jumpTo = (el) => {
+  const jumpTo = (el: HTMLElement | null): void => {
     if (el)
       scroll.to({
         top:
@@ -133,5 +114,5 @@ export function createToolbar(deps: {
       });
   };
 
-  return { renderDock, zoomUI, measure, jumpTo };
+  return { renderDock, zoomUI, measure, jumpTo, jumpHeads: () => jumpHeads };
 }

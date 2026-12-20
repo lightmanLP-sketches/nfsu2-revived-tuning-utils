@@ -3,7 +3,7 @@
 - **Status:** fixed
 - **Area:** recorder / CSV format
 - **Source:** context/history/blackbox-pr1-review-2.md
-- **Guard:** test/recorder-race-data.test.ts — "every row holds the values: no blanking of unchanged columns, no '~'"
+- **Guard:** test/recorder-race-data.test.ts — "every row holds the values: no blanking of unchanged columns, no '~'"; test/analyzer-4.2-core.test.ts — "CSV rows are not compressed: blanks and ~ are not carried forward" (analyzer has no `carrySticky`/STICKY).
 
 ## What regressed
 

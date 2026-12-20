@@ -1,6 +1,9 @@
 // The tab bar: which tabs exist, which are hidden in the simple layout, and the
 // markup of the buttons. Pure data and string building, no app state.
-export const TABS = [
+import type { Settings } from '../model';
+import { levelTabs } from '../settings/levels';
+export type TabSpec = [string, string, string?];
+export const TABS: TabSpec[] = [
     ['overview', 'Overview', 'Results'],
     ['laps', 'Laps & sections'],
     ['versus', 'Head to head'],
@@ -8,18 +11,20 @@ export const TABS = [
     ['corners', 'Corners', 'Analysis'],
     ['charts', 'Charts & map'],
     ['replay', 'Replay'],
-    ['driving', 'Driving'],
-    ['car', 'Car & grip'],
-    ['setups', 'Setups & notes'],
+    ['driving', 'Driving & car'],
+    ['tuning', 'Tuning'],
     ['export', 'Export & backup', 'Share'],
     ['ask', 'Ask Claude'],
     ['settings', 'Settings & presets'],
+    ['guide', 'Help & guide'],
   ];
-export const SIMPLE_HIDE = ['corners', 'driving', 'car', 'setups'];
 export const PICKS = ['charts', 'replay', 'corners', 'car', 'driving'];
-export const visibleTabsOf = (simple) => TABS.filter((t) => !(simple && SIMPLE_HIDE.includes(t[0])));
+export const visibleTabsOf = (S: Settings, all: TabSpec[] = TABS): TabSpec[] => {
+  const on = levelTabs(S, all);
+  return all.filter((t) => on.includes(t[0]));
+};
 
-export function navHtml(list, tab) {
+export function navHtml(list: TabSpec[], tab: string): string {
   return list
         .map(
           (t) =>

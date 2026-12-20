@@ -2,7 +2,25 @@
 // the view and the toast, the chart engine and the map card, then one module per
 // tab. Nothing here touches app state directly — the selection and the view state
 // travel as the `sel` and `viewState` structs, and late `const`s come in as thunks.
-import type { Sel, View } from '../contracts';
+import type { Action, AtQuery, CanvasFit, CanvasText, Corner, CornerRow, DetailQuery, ElementLookup, EscapeHtml, FoldList, KmText, LabelText, LossRow, MatrixData, NumberText, PerfCell, Seg, SegmentNumber, SegmentPick, SegmentQuery, Sel, SplitLayout, StateFlag, TableBuilder, TableModel, TextBuilder, TimeText, TunePair, View, WatchButton, SegmentDetail } from '../contracts';
+import type { PerfResult, PerfSpecs, RouteGroup, Run, Segment, ThemePalette, TuneGroup } from '../model';
+import type { createDraw } from '../draw';
+import type { createReplayGraphics } from '../replay';
+import type { createRoad } from '../replay/road';
+import type { ThemeEditor } from '../theme/editor';
+import type { createHistory } from '../features/history';
+import type { GearData, ShiftSuggestion } from '../features/gears';
+
+type DrawApi = ReturnType<typeof createDraw>;
+type ReplayApi = ReturnType<typeof createReplayGraphics>;
+type RoadApi = ReturnType<typeof createRoad>;
+type HistoryApi = ReturnType<typeof createHistory>;
+
+type TuneChanges = typeof import('../analysis/tuning').tuneChanges;
+type Evidence = typeof import('../analysis/tuning').evidence;
+type LabelsOf = typeof import('../analysis/tuning').labelsOf;
+type LabelChanges = typeof import('../analysis/tuning').labelChanges;
+type TypedFacts = typeof import('../analysis/tuning').typedFacts;
 import { createShell } from './shell';
 import { createCharts } from './charts';
 import { createMaps } from './map';
@@ -14,85 +32,113 @@ import { createCorners } from './corners';
 import { createChartMap } from './chartmap';
 import { createDriving } from './driving';
 import { createCar } from './car';
-import { createSetups } from './setups';
+import { createTuning } from './tuning';
 import { createShare } from './share';
 import { createSettings } from './settings';
-import { createScreenCache } from '../ui/screen-cache';
+import { ScreenCache } from '../ui/screen-cache';
+import { createGuide } from '../help/guide';
+import { TABS } from './nav';
 
 type CreateScreensDeps = {
-  document: any;
-  $: (id: string) => any;
+  document: Document;
+  $: ElementLookup;
   /** the settings, the loaded laps, the reference lap, the route length and the library */
   sel: Sel;
   /** the tab, the picks, the cursor, the map mode, the zoom and the suspension pick */
   viewState: View;
-  esc: any;
-  fmtT: any;
-  km: any;
-  num: any;
-  med: any;
-  label: any;
-  at: any;
-  segment: any;
-  detail: any;
-  reasons: any;
-  cornerName: any;
-  corners: any;
-  fastest: any;
-  newest: any;
-  theoretical: any;
-  startAffected: any;
-  who: any;
-  boardTable: any;
-  sectionTable: any;
-  lapTimeTable: any;
-  libraryTable: any;
-  cornerRows: any;
-  shared: any;
-  versusTable: any;
-  lossRows: any;
-  lossTable: any;
-  consistencyTable: any;
-  techTable: any;
-  shiftTable: any;
-  tips: any;
-  handlingTable: any;
-  suspensionTable: any;
-  setupHistory: any;
-  eventTable: any;
-  groupPair: any;
-  groupStatTable: any;
-  groupSectionTable: any;
-  groupSetupTable: any;
-  groupVerdict: any;
-  htmlTable: any;
-  fit: any;
-  text: any;
-  drawLines: any;
-  drawMap: any;
-  projector: any;
-  refPoints: any;
-  MODES: any;
-  MAPKEY: any;
+  esc: EscapeHtml;
+  fmtT: TimeText;
+  km: KmText;
+  num: NumberText;
+  med: (values: number[]) => number | null;
+  label: LabelText;
+  at: AtQuery;
+  segment: SegmentQuery;
+  detail: DetailQuery;
+  reasons: (me: SegmentDetail, best: SegmentDetail) => string;
+  cornerName: (corner: Corner) => string;
+  fastest: SegmentPick;
+  newest: SegmentPick;
+  theoretical: SegmentNumber;
+  startAffected: (segment: Seg, corner: Corner) => boolean;
+  who: (segment: Seg) => { t: string; sw: string };
+  boardTable: TableBuilder;
+  matrixData: () => MatrixData;
+  lapTimeTable: TableBuilder;
+  libraryTable: TableBuilder;
+  cornerRows: (A: Seg, B: Seg) => CornerRow[];
+  shared: (segments: Seg[]) => { a: number; b: number };
+  versusTable: TableBuilder;
+  lossRows: (list: Seg[]) => LossRow[];
+  lossTable: TableBuilder;
+  consistencyTable: TableBuilder;
+  techTable: TableBuilder;
+  handlingTable: TableBuilder;
+  suspensionTable: TableBuilder;
+  setupHistory: TableBuilder;
+  eventTable: TableBuilder;
+  groupPair: () => TunePair | null;
+  groupStatTable: TableBuilder;
+  groupSectionTable: TableBuilder;
+  groupSetupTable: TableBuilder;
+  groupVerdict: (pair: TunePair) => string[];
+  htmlTable: (table: TableModel) => string;
+  fit: CanvasFit;
+  text: CanvasText;
+  drawLines: DrawApi['drawLines'];
+  drawMap: DrawApi['drawMap'];
+  projector: DrawApi['projector'];
+  refPoints: DrawApi['refPoints'];
+  MODES: DrawApi['MODES'];
+  MAPKEY: DrawApi['MAPKEY'];
   SETUP: string[];
-  unit: any;
-  spd: any;
+  sections: () => [number, number][];
+  evidence: Evidence;
+  labelsOf: LabelsOf;
+  labelChanges: LabelChanges;
+  phaseTable: TableBuilder;
+  allCorners: () => Corner[];
+  bestLine: ReturnType<typeof import('../analysis/best-possible').createBestPossible>['bestLine'];
+  cornerWatch: (row: LossRow, other: string | null | undefined, text?: string) => string;
+  tuneKey: (segment: Seg) => string;
+  tuneName: (segment: Seg) => string;
+  tuneChanges: TuneChanges;
+  typedFacts: TypedFacts;
+  perfList: (runs: Run[]) => PerfResult[];
+  perfBest: (list: PerfResult[], name: string) => PerfResult | null;
+  perfNames: () => [string, string][];
+  perfCell: (result: PerfResult | null, best: number | null | undefined) => { t: string; dim?: boolean; best?: boolean };
+  gearData: (runs: Run[]) => GearData;
+  bestShift: (data: GearData, gear: number) => ShiftSuggestion | null;
+  unit: import('../contracts').UnitText;
+  spd: import('../contracts').SpeedText;
   refState: () => string;
-  watchBtn: any;
-  lead: any;
-  presets: () => Record<string, any>;
+  watchBtn: WatchButton;
+  lead: (text: unknown, watch: string) => import('../model').TableCell;
   /** the two default tune groups, so tune.ts does not repeat them */
-  emptyGroups: () => any[];
-  shareCard: (s: any) => any;
-  split: any;
-  keep: () => void;
-  curRoute: () => any;
-  nosBursts: any;
-  nosTable: any;
-  circuit: () => boolean;
+  emptyGroups: () => TuneGroup[];
+  shareCard: (segment: Segment) => HTMLCanvasElement;
+  split: SplitLayout;
+  keep: Action;
+  render: Action;
+  curRoute: () => RouteGroup;
+  nosBursts: ReturnType<typeof import('../ui/nitrous').createNitrous>['nosBursts'];
+  nosTable: ReturnType<typeof import('../ui/nitrous').createNitrous>['nosTable'];
+  circuit: StateFlag;
   /** the current theme object */
-  getTheme: () => any;
+  getTheme: () => ThemePalette;
+  fold: FoldList;
   onZoom: () => void;
+  themeEditor: ThemeEditor;
+  road: () => RoadApi;
+  pedalCol: () => ReplayApi['pedalCol'];
+  drawCar: () => ReplayApi['drawCar'];
+  drawNos: () => ReplayApi['drawNos'];
+  brakeGlow: () => ReplayApi['brakeGlow'];
+  pedalBars: () => ReplayApi['pedalBars'];
+  PEDAL: () => ReplayApi['PEDAL'];
+  getTorn: () => boolean;
+  history: HistoryApi;
 };
 
 export function createScreens(deps: CreateScreensDeps) {
@@ -112,9 +158,9 @@ export function createScreens(deps: CreateScreensDeps) {
     fastest: deps.fastest,
     theoretical: deps.theoretical,
   });
-  const { view, toast, msg, selected, h, h3, opts, add, tiles, summaryTiles, card } = shell;
+  const { view, toast, msg, selected, h, h3, part, opts, add, tiles, summaryTiles, card, clearTimer, getUndo } = shell;
   /** the built screen per tab, so a tab switch does not rebuild what it shows */
-  const screenCache = createScreenCache();
+  const screenCache = new ScreenCache();
 
   const charts = createCharts({
     document: deps.document,
@@ -176,21 +222,45 @@ export function createScreens(deps: CreateScreensDeps) {
     curRoute: deps.curRoute,
     km: deps.km,
     circuit: deps.circuit,
+    newest: deps.newest,
+    fastest: deps.fastest,
+    label: deps.label,
+    cornerName: deps.cornerName,
+    cornerWatch: deps.cornerWatch,
+    bestLine: deps.bestLine,
+    who: deps.who,
+    fmtT: deps.fmtT,
   });
 
   const laps = createLaps({
     sel,
+    viewState,
     add,
     h,
     h3,
     esc: deps.esc,
     htmlTable: deps.htmlTable,
     lapTimeTable: deps.lapTimeTable,
-    sectionTable: deps.sectionTable,
     mapCard,
     label: deps.label,
     fmtT: deps.fmtT,
     circuit: deps.circuit,
+    sections: deps.sections,
+    segment: deps.segment,
+    at: deps.at,
+    startAffected: deps.startAffected,
+    matrixData: deps.matrixData,
+    refState: deps.refState,
+    tuneName: deps.tuneName,
+    who: deps.who,
+    fit: deps.fit,
+    card,
+    text: deps.text,
+    getTheme: deps.getTheme,
+    nosBursts: deps.nosBursts,
+    spd: deps.spd,
+    unit: deps.unit,
+    watchBtn: deps.watchBtn,
   });
 
   const versus = createVersus({
@@ -256,7 +326,6 @@ export function createScreens(deps: CreateScreensDeps) {
   const cornersModule = createCorners({
     sel,
     viewState,
-    corners: deps.corners,
     selected,
     add,
     h,
@@ -265,11 +334,9 @@ export function createScreens(deps: CreateScreensDeps) {
     lossTable: deps.lossTable,
     consistencyTable: deps.consistencyTable,
     htmlTable: deps.htmlTable,
-    legend,
     card,
     fit: deps.fit,
     text: deps.text,
-    split: deps.split,
     cornerName: deps.cornerName,
     detail: deps.detail,
     segment: deps.segment,
@@ -284,6 +351,22 @@ export function createScreens(deps: CreateScreensDeps) {
     watchBtn: deps.watchBtn,
     getTheme: deps.getTheme,
     circuit: deps.circuit,
+    allCorners: deps.allCorners,
+    label: deps.label,
+    keep: deps.keep,
+    render: deps.render,
+    drawMap: deps.drawMap,
+    series,
+    drawLines: deps.drawLines,
+    refPoints: deps.refPoints,
+    road: deps.road,
+    pedalCol: deps.pedalCol,
+    drawCar: deps.drawCar,
+    drawNos: deps.drawNos,
+    brakeGlow: deps.brakeGlow,
+    pedalBars: deps.pedalBars,
+    PEDAL: deps.PEDAL,
+    getTorn: deps.getTorn,
   });
 
   const chartmap = createChartMap({
@@ -316,12 +399,27 @@ export function createScreens(deps: CreateScreensDeps) {
     h3,
     esc: deps.esc,
     htmlTable: deps.htmlTable,
+    part,
+    carView: () => carModule.view(),
     techTable: deps.techTable,
-    shiftTable: deps.shiftTable,
     nosTable: deps.nosTable,
     selected,
-    tips: deps.tips,
     circuit: deps.circuit,
+    nosBursts: deps.nosBursts,
+    gearData: deps.gearData,
+    bestShift: deps.bestShift,
+    who: deps.who,
+    label: deps.label,
+    fastest: deps.fastest,
+    newest: deps.newest,
+    spd: deps.spd,
+    unit: deps.unit,
+    num: deps.num,
+    fit: deps.fit,
+    card,
+    text: deps.text,
+    getTheme: deps.getTheme,
+    curRoute: deps.curRoute,
   });
 
   const carModule = createCar({
@@ -329,7 +427,7 @@ export function createScreens(deps: CreateScreensDeps) {
     viewState,
     selected,
     add,
-    h,
+    part,
     h3,
     esc: deps.esc,
     label: deps.label,
@@ -339,6 +437,7 @@ export function createScreens(deps: CreateScreensDeps) {
     opts,
     htmlTable: deps.htmlTable,
     handlingTable: deps.handlingTable,
+    phaseTable: deps.phaseTable,
     suspensionTable: deps.suspensionTable,
     eventTable: deps.eventTable,
     text: deps.text,
@@ -346,17 +445,34 @@ export function createScreens(deps: CreateScreensDeps) {
     circuit: deps.circuit,
   });
 
-  const setups = createSetups({
+  const tuning = createTuning({
     sel,
     add,
     h,
     h3,
     esc: deps.esc,
-    fastest: deps.fastest,
-    fmtT: deps.fmtT,
-    SETUP: deps.SETUP,
     htmlTable: deps.htmlTable,
+    fmtT: deps.fmtT,
+    tuneChanges: deps.tuneChanges,
+    evidence: deps.evidence,
+    labelsOf: deps.labelsOf,
+    labelChanges: deps.labelChanges,
+    typedFacts: deps.typedFacts,
+    tuneName: deps.tuneName,
+    tuneKey: deps.tuneKey,
     setupHistory: deps.setupHistory,
+    perfList: deps.perfList,
+    perfBest: deps.perfBest,
+    perfNames: deps.perfNames,
+    perfCell: deps.perfCell,
+    SETUP: deps.SETUP,
+    circuit: deps.circuit,
+    fit: deps.fit,
+    card,
+    text: deps.text,
+    getTheme: deps.getTheme,
+    fold: deps.fold,
+    history: deps.history,
   });
 
   const share = createShare({
@@ -368,19 +484,23 @@ export function createScreens(deps: CreateScreensDeps) {
     fastest: deps.fastest,
     groupPair: deps.groupPair,
     label: deps.label,
+    circuit: deps.circuit,
     shareCard: deps.shareCard,
   });
+
+  const guide = createGuide({ add, h, h3, esc: deps.esc, tabs: TABS });
 
   const settings = createSettings({
     sel,
     add,
     h,
     h3,
-    presets: deps.presets,
+    esc: deps.esc,
+    themeEditor: deps.themeEditor,
   });
 
   /* the tab registry, in the order the tab bar lists them */
-  const V: any = {
+  const V: Record<string, () => void> = {
     overview: overview.view,
     laps: laps.view,
     versus: versus.view,
@@ -388,10 +508,10 @@ export function createScreens(deps: CreateScreensDeps) {
     corners: cornersModule.view,
     charts: chartmap.view,
     driving: driving.view,
-    car: carModule.view,
-    setups: setups.view,
+    tuning: tuning.view,
     export: share.view,
     settings: settings.view,
+    guide: guide.view,
   };
 
   return {
@@ -404,20 +524,16 @@ export function createScreens(deps: CreateScreensDeps) {
     h3,
     opts,
     add,
-    tiles,
     summaryTiles,
-    card,
-    chart,
     paint,
     repaint,
     barsChart,
     series,
-    legend,
     diffChannel,
-    mapCard,
-    closeupDraw: cornersModule.closeupDraw,
     gripDraw: carModule.gripDraw,
     WHEELS: carModule.WHEELS,
     V,
+    clearTimer,
+    getUndo,
   };
 }
