@@ -535,5 +535,6 @@ export function createScreens(deps: CreateScreensDeps) {
     V,
     clearTimer,
     getUndo,
+    pause: cornersModule.pause,
   };
 }

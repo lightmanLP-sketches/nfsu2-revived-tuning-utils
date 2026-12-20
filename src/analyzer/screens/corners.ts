@@ -412,5 +412,5 @@ export function createCorners(deps: CreateCornersDeps) {
     manualCard();
   };
 
-  return { view };
+  return { view, pause: () => { stage.state.playing = false; stage.state.autoplay = false; } };
 }

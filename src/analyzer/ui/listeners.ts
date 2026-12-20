@@ -697,6 +697,7 @@ export class AppListeners {
   teardown(): void {
     this.torn = true;
     this.deps.stop();
+    this.deps.screens.pause();
     this.deps.screens.clearTimer();
     clearTimeout(this.dragTimer);
     clearTimeout(this.rt);

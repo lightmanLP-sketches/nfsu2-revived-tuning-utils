@@ -1585,6 +1585,9 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const isTorn = listeners.isTorn.bind(listeners);
   tornNow = () => isTorn();
   (window as HostWindow).__nfsu2AnalyzerTeardown = teardown;
+  // A host that hides the analyzer without destroying it (the widget dock) uses this
+  // to stop replay and corner playback while the recorder is shown again.
+  (load as any).pause = () => { stop(); screens.pause(); };
 
   /* ================= start ================= */
   /* The boot and the Blackbox iframe bridge live in ui/start.ts. It runs as soon

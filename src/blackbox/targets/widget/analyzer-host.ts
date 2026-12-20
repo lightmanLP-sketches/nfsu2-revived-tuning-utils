@@ -78,6 +78,8 @@ export class WidgetAnalyzerHost {
 
   close(): void {
     if (!this.view) return;
+    const load = this.view.load as typeof this.view.load & { pause?: () => void };
+    if (typeof load.pause === 'function') load.pause();
     this.view.root.style.display = 'none';
     this.view.back.hidden = true;
     document.body.classList.remove(HOST_CLASS);
