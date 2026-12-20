@@ -47,7 +47,7 @@ export class BlackboxUiController implements BlackboxUi {
     this.panel = panel;
     this.elements = elements;
     this.recorder = createRecorder(autoStart, {
-      idleStopSeconds: () => (elements.stopCheckbox.checked ? this.setting('idleSeconds', 5) : 0),
+      idleStopSeconds: () => (elements.stopCheckbox.checked ? this.activeIdleSeconds() : 0),
       onIdleStop: () => { this.updatePanel(); this.showStopPrompt(); },
       onAutoChange: (mode) => this.setAutoMode(mode),
     });
@@ -58,6 +58,11 @@ export class BlackboxUiController implements BlackboxUi {
 
   private setting(name: string, fallback: any): any {
     return (window.SLPTuningUtils_NFSU2Opts && window.SLPTuningUtils_NFSU2Opts[name]) || fallback;
+  }
+
+  private activeIdleSeconds(): number {
+    const parsed = Math.round(Number(this.elements.stopSeconds.value));
+    return Number.isFinite(parsed) && parsed > 0 ? Math.min(60, Math.max(1, parsed)) : 5;
   }
 
   private activeAutoMode(): AutoStart['mode'] {
@@ -88,6 +93,17 @@ export class BlackboxUiController implements BlackboxUi {
       state.idle = 0;
       try { localStorage.setItem(STOP_THROTTLE_KEY, elements.stopCheckbox.checked ? '1' : '0'); } catch (_) { /* session only */ }
     });
+    const onStopSeconds = (normalize: boolean): void => {
+      const raw = Number(elements.stopSeconds.value);
+      const valid = Number.isFinite(raw) && raw > 0;
+      if (!valid && !normalize) return;
+      const seconds = valid ? Math.min(60, Math.max(1, Math.round(raw))) : 5;
+      if (normalize) elements.stopSeconds.value = String(seconds);
+      this.panel.dispatchEvent(new CustomEvent('bx-idleseconds', { detail: seconds }));
+    };
+    elements.stopSeconds.addEventListener('mousedown', (event) => event.stopPropagation());
+    elements.stopSeconds.addEventListener('input', () => onStopSeconds(false));
+    elements.stopSeconds.addEventListener('change', () => onStopSeconds(true));
 
     elements.recordButton.addEventListener('click', () => {
       if (state.recording) this.recorder.stop();
@@ -135,7 +151,7 @@ export class BlackboxUiController implements BlackboxUi {
   private showStopPrompt(options?: StopPromptOptions): void {
     const prompt: StopPromptOptions = options || {
       title: 'Recording stopped',
-      text: `No throttle for ${this.setting('idleSeconds', 5)} s. Save the take?`,
+      text: `No throttle for ${this.activeIdleSeconds()} s. Save the take?`,
       buttons: [['Save', () => this.saveTake(), true], ['Not now', null]],
     };
     this.closeStopPrompt();

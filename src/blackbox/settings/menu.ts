@@ -8,6 +8,7 @@ import type { ThemeMaker } from './theme-maker';
 import type { DeltaSection } from './delta-section';
 import type { SettingsFileSection } from './settings-file';
 import { escapeHtml } from './util';
+import { foldNotes } from './note-fold';
 
 export interface MenuParts {
   keys?: KeysSection;
@@ -19,6 +20,8 @@ export interface MenuParts {
 }
 
 export class SettingsMenu {
+  private readonly noteResize = new WeakMap<HTMLElement, (() => void) | undefined>();
+
   constructor(
     private readonly ctx: SettingsContext,
     private readonly parts: MenuParts,
@@ -60,6 +63,7 @@ export class SettingsMenu {
     this.parts.maker?.renderEditor(query('editor'));
     this.parts.keys?.refresh(element);
     element.querySelectorAll<HTMLElement>('button,input,summary').forEach((item) => { item.tabIndex = -1; });
+    foldNotes(element, this.noteResize.get(element));
   }
 
   private onInput(control: EventTarget | null): void {
@@ -97,6 +101,7 @@ export class SettingsMenu {
     element.className = 'bxc';
     element.innerHTML = this.html(classes);
     container.appendChild(element);
+    this.noteResize.set(element, onResize);
     this.ctx.mounts.push({ el: element, onResize });
     element.querySelectorAll<HTMLDetailsElement>('details[data-csec]').forEach((details) => {
       details.addEventListener('toggle', () => {
@@ -137,6 +142,7 @@ export class SettingsMenu {
       this.onClick(target.closest('button'));
     });
     this.refresh(element);
+    foldNotes(container, onResize);
     return element;
   }
 }
