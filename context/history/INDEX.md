@@ -21,3 +21,4 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [blackbox-4.2-pdf-diff.md](blackbox-4.2-pdf-diff.md) | 2026-12-20 | Analyzer compared with BLACKBOX 4.2 feature PDF |
 | [analyzer-game-verification.md](analyzer-game-verification.md) | 2026-12-20 | Analyzer-vs-game verification checklist, evidence and map-storage note |
 | [hydraulics-launch.md](hydraulics-launch.md) | 2026-12-20 | Hydraulic start/wheelie research and telemetry detection plan |
+| [specs/](specs/README.md) | — | Original BLACKBOX 2.0 and 4.2 feature documentation PDFs (plus 4.2 text extraction) |

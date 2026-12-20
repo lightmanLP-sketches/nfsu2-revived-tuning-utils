@@ -1,8 +1,8 @@
 # BLACKBOX 4.2 PR — commit updates table and merge tracking
 
 Source: `pr/blackbox-4.2` (21 commits, base `003abbb`, tip `33edb3c`).
-Feature reference: `.tmp/BLACKBOX-4.2-feature-documentation.pdf` (text extract
-`.tmp/blackbox-4.2-feature-doc.txt`).
+Feature reference: `context/history/specs/BLACKBOX-4.2-feature-documentation.pdf` (text extract
+`context/history/specs/BLACKBOX-4.2-feature-documentation.txt`).
 
 ## Session scope and branches
 

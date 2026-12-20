@@ -1,7 +1,7 @@
 # Analyzer against BLACKBOX 4.2 feature documentation (PDF)
 
 - **Checked:** `experimental/main` @ `413642f`
-- **Spec:** `.tmp/BLACKBOX-4.2-feature-documentation.pdf` / extracted `.tmp/blackbox-4.2-feature-doc.txt`
+- **Spec:** `context/history/specs/BLACKBOX-4.2-feature-documentation.pdf` / extracted `context/history/specs/BLACKBOX-4.2-feature-documentation.txt`
 - **Scope:** analyzer sections 06–10 (loading, toolbar, screens, export, settings/themes, math/glossary), compared with `src/analyzer/**`. Recorder/live-overlay sections are outside this analyzer-only tree.
 
 ## Matches confirmed in code
