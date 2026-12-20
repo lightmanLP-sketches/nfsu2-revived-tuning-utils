@@ -22,10 +22,10 @@ export class ThemeSection implements MenuPart {
 
   html(classes: MenuClassNames, select: SelectBuilder, section: SectionBuilder, noLive: boolean): string {
     return `<details class="${classes.sec} bx-common" data-csec="themes"${this.store.sec.themes ? ' open' : ''}><summary class="${classes.sum}">Themes</summary>
-        <label class="${classes.line}">Recorder ${select('themeRec', this.optionsWithCustom(THEMES), this.store.themeRec)}</label>
-        ${noLive ? '' : `<label class="${classes.line}">Live telemetry ${select('themeLive', this.optionsWithCustom(THEMES), this.store.themeLive)}</label>`}
-        <label class="${classes.line}">Analyzer ${select('themeAnalyzer', this.optionsWithCustom(AN_THEMES), this.store.themeAnalyzer)}</label>
-        <label class="${classes.line}">All tools <select data-cc="all"><option value="">Pick one for everything…</option>${Object.keys(SETS).map((name) => `<option value="${name}">${SET_NAMES[name]}</option>`).join('')}${this.customOptions().map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('')}</select></label>
+        <label class="${classes.line} bxc-theme-row">Recorder ${select('themeRec', this.optionsWithCustom(THEMES), this.store.themeRec)}</label>
+        ${noLive ? '' : `<label class="${classes.line} bxc-theme-row">Live telemetry ${select('themeLive', this.optionsWithCustom(THEMES), this.store.themeLive)}</label>`}
+        <label class="${classes.line} bxc-theme-row">Analyzer ${select('themeAnalyzer', this.optionsWithCustom(AN_THEMES), this.store.themeAnalyzer)}</label>
+        <label class="${classes.line} bxc-theme-row">All tools <select data-cc="all"><option value="">Pick one for everything…</option>${Object.keys(SETS).map((name) => `<option value="${name}">${SET_NAMES[name]}</option>`).join('')}${this.customOptions().map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('')}</select></label>
         <div class="${classes.sub}">Your own themes</div>
         <div class="bxc-themes" data-cv="themes"></div>
         <div class="${classes.row}"><button type="button" data-ca="tmake" title="Pick every colour yourself, with a colour picker or #hex codes">Make one by hand</button></div>

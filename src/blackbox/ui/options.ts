@@ -139,7 +139,7 @@ export class RecorderOptionsMenu {
     <div class="bxm-note">Once: starts the next time you move off, then turns itself off. Always: starts whenever the car moves off after standing still.</div>
     <label class="bxm-line"><input type="checkbox" data-c="bx-stop-cb"> Stop when off the throttle</label>
     <label class="bxm-line">Stop after <input type="number" class="bxm-spin" data-n="idleSeconds" min="1" max="60" step="1" value="5"> s</label>
-    <label class="bxm-line">Save pop-up closes after ${select('promptSeconds', [4, 6, 10, 15], 's')}</label>
+    <label class="bxm-line">Save pop-up closes after <input type="number" class="bxm-spin" data-n="promptSeconds" min="1" max="60" step="1" value="6"> s</label>
     <div class="bxm-note" data-keynote></div>`;
     return menu;
   }
@@ -270,11 +270,12 @@ export class RecorderOptionsMenu {
       }
       else if (element.dataset.r) this.opts[element.dataset.r] = Number(element.value);
       else if (element.dataset.n) {
-        if (element.dataset.n === 'idleSeconds') {
+        const name = element.dataset.n;
+        if (name === 'idleSeconds' || name === 'promptSeconds') {
           const seconds = Math.round(Number(element.value));
           if (!Number.isFinite(seconds) || seconds < 1) return;
-          this.opts.idleSeconds = Math.min(60, Math.max(1, seconds));
-        } else this.opts[element.dataset.n] = Number(element.value);
+          this.opts[name] = Math.min(60, Math.max(1, seconds));
+        } else this.opts[name] = Number(element.value);
       }
       else if ('auto' in element.dataset) {
         this.opts.autoStart = element.value;
