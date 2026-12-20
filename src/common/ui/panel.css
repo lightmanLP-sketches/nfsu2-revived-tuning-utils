@@ -310,7 +310,7 @@
 /* folding menu sections: our own rotating border arrow, independent of site summary rules */
 #nfsu2-blackbox-menu .bxm-sec > summary,
 #nfsu2-blackbox-live .bxl-sec > summary {
-  display: flex; align-items: center; gap: 8px; min-height: 0; line-height: 1.35;
+  display: flex; align-items: center; gap: 8px; min-height: 0; margin: 0; line-height: 1.35;
   font-style: inherit; cursor: pointer; list-style: none; user-select: none;
 }
 #nfsu2-blackbox-menu .bxm-sec > summary::-webkit-details-marker,
@@ -446,13 +446,9 @@
 #nfsu2-blackbox .bx-stop-sec,
 #nfsu2-blackbox-menu input[type=number] {
   box-sizing: border-box; margin: 0; font: inherit; text-align: center;
+  color: #eafff4; background: #0a2623; border: 1px solid rgba(59, 214, 230, 0.4); border-radius: 4px;
   color-scheme: dark; accent-color: currentColor;
 }
-#nfsu2-blackbox .bx-stop-sec {
-  color: inherit;
-  background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 3px;
-}
-#nfsu2-blackbox-menu input[type=number] { background: #0a2623; color: #eafff4; border: 1px solid rgba(59, 214, 230, 0.4); border-radius: 4px; }
 #nfsu2-blackbox .bx-stop-sec { width: 36px; height: 17px; padding: 0 1px; font-size: 10px; line-height: 15px; }
 #nfsu2-blackbox .bx-stop-sec::-webkit-inner-spin-button,
 #nfsu2-blackbox-menu input[type=number]::-webkit-inner-spin-button { opacity: 1; margin-left: auto; }
@@ -472,6 +468,7 @@
    lines 6px apart; a row of buttons 8px from what is above and below it; a note 4px
    under what it explains and 10px before the next thing; sub-headings 14px above. */
 #nfsu2-blackbox-menu .bxm-sec, #nfsu2-blackbox-live .bxl-sec { padding: 4px 0 8px; }
+#nfsu2-blackbox-menu .bxm-sec[open] { padding-top: 0; }
 #nfsu2-blackbox-menu .bxm-sec:not([open]), #nfsu2-blackbox-live .bxl-sec:not([open]) { padding-bottom: 4px; }
 #nfsu2-blackbox-menu .bxm-sec > summary, #nfsu2-blackbox-live .bxl-sec > summary { padding: 5px 0 5px; }
 /* a folded section is only its text row: no section padding or heading margins around it */

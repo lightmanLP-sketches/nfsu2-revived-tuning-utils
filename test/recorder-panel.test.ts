@@ -235,7 +235,7 @@ test('the stop-after checkbox and controls stay together on the left', () => {
 test('the menu spinner wears the same skin as selects and keeps its arrows on the right', () => {
   const css = read('src/common/ui/panel.css');
   const look = read('src/blackbox/settings/theme-look.ts');
-  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\] \{ background: #0a2623; color: #eafff4; border: 1px solid rgba\(59, 214, 230, 0\.4\); border-radius: 4px; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-sec,\s+#nfsu2-blackbox-menu input\[type=number\] \{[^}]*color: #eafff4; background: #0a2623; border: 1px solid rgba\(59, 214, 230, 0\.4\); border-radius: 4px;/);
   assert.match(css, /#nfsu2-blackbox-menu input\[type=number\] \{ width: 48px; height: 22px; padding: 0 1px 0 4px;/);
   assert.match(css, /#nfsu2-blackbox-menu input\[type=number\]::-webkit-inner-spin-button \{ opacity: 1; margin-left: auto; \}/);
   for (const theme of ['map', 'min', 'retro', 'digi', 'claude']) {
@@ -255,4 +255,11 @@ test('long settings notes get a three-line preview with a Show more / Show less 
   assert.match(menu, /foldNotes\(container, onResize\)/);
   assert.match(css, /#nfsu2-blackbox-menu \.bxf-note-collapsed, #nfsu2-blackbox-live \.bxf-note-collapsed, \.bxc \.bxf-note-collapsed \{[^}]*-webkit-line-clamp: 3;/);
   assert.match(css, /button\.bxf-note-toggle\[data-bxf-toggle\]/);
+});
+
+
+test('expanded menu sections do not add a gap above their summary', () => {
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary,[\s\S]*?#nfsu2-blackbox-live \.bxl-sec > summary \{[^}]*margin: 0;/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec\[open\] \{ padding-top: 0; \}/);
 });
