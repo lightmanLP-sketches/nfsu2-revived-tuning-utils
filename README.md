@@ -119,7 +119,7 @@ into it, and `.github/workflows/ci.yml` decides where each part goes:
 |---|---|
 | `build/<tool>/script/*.user.js` | assets of the rolling `latest` release — the install and update URLs |
 | `build/extensions/*.zip` | assets of the rolling `latest` release — the extension folders, zipped |
-| `build/index.html`, `build/landing.css`, `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact |
+| `build/landing/` (html, css, images, fonts), `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact; CI serves `build/landing/` at the site root |
 | experimental build (`node scripts/build.mjs --experimental`) | the same site tree published under <https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/> |
 
 The workflow runs on every pull request (tests and type check when configured)

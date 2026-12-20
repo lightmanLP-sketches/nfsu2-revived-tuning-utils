@@ -66,4 +66,9 @@ test('experimental channel publishes under /experimental with site-local downloa
   assert.match(ci, /scripts\/build\.mjs --experimental/);
   assert.match(ci, /site-experimental\/build/);
   assert.match(ci, /site\/experimental/);
+  assert.match(build, /writeText\(path\.join\(NEXT, 'landing', 'index\.html'\)/);
+  assert.match(build, /writeText\(path\.join\(NEXT, 'landing', 'landing\.css'\)/);
+  assert.match(build, /const base = path\.join\(NEXT, 'landing'\)/);
+  assert.match(build, /copy\(path\.join\(RESOURCES, 'icons', '128\.png'\), path\.join\(base, 'img', 'icon\.png'\)\)/);
+  assert.doesNotMatch(build, /writeText\(path\.join\(NEXT, 'index\.html'\)/);
 });

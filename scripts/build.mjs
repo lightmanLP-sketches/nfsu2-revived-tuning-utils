@@ -328,7 +328,8 @@ function button(href, text, version, ghost) {
 // extension folders, behind a page that says where each one goes. The page lives
 // in src/landing/index.html, its stylesheet in src/landing/landing.css and its
 // pictures in src/landing/img; the build fills the version, the hero button and the
-// download buttons, and emits them next to each other (with the fonts and the icon).
+// download buttons, and emits them together in build/landing/ (with the fonts and
+// the icon). CI copies that folder to the Pages root.
 // Tools marked `listed: false` are built but not offered here.
 function landingPage(entries) {
   const shell = readText(src('landing', 'index.html'));
@@ -362,17 +363,18 @@ function landingPage(entries) {
 }
 
 // The landing page's pictures, its two fonts (the same Saira Semi Condensed as the
-// panel) and the icon, copied next to it.
+// panel) and the icon, copied into build/landing/ next to its html and css.
 function landingFiles() {
+  const base = path.join(NEXT, 'landing');
   const copy = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); };
   const img = src('landing', 'img');
-  for (const name of fs.readdirSync(img)) copy(path.join(img, name), path.join(NEXT, 'img', name));
+  for (const name of fs.readdirSync(img)) copy(path.join(img, name), path.join(base, 'img', name));
   for (const weight of ['500', '800']) {
     const name = `saira-semi-condensed-latin-${weight}-normal.woff2`;
-    copy(path.join(RESOURCES, 'fonts', name), path.join(NEXT, 'fonts', name));
+    copy(path.join(RESOURCES, 'fonts', name), path.join(base, 'fonts', name));
   }
-  copy(path.join(RESOURCES, 'fonts', 'LICENSE.txt'), path.join(NEXT, 'fonts', 'LICENSE.txt'));
-  copy(path.join(RESOURCES, 'icons', '128.png'), path.join(NEXT, 'img', 'icon.png'));
+  copy(path.join(RESOURCES, 'fonts', 'LICENSE.txt'), path.join(base, 'fonts', 'LICENSE.txt'));
+  copy(path.join(RESOURCES, 'icons', '128.png'), path.join(base, 'img', 'icon.png'));
 }
 
 async function landingCss() {
@@ -573,8 +575,8 @@ async function run() {
         (widget ? `, ${rel(widget.target)} (${(widget.total / 1024).toFixed(1)} kB)` : '')
     );
   }
-  writeText(path.join(NEXT, 'index.html'), landingPage(entries));
-  writeText(path.join(NEXT, 'landing.css'), await landingCss());
+  writeText(path.join(NEXT, 'landing', 'index.html'), landingPage(entries));
+  writeText(path.join(NEXT, 'landing', 'landing.css'), await landingCss());
   landingFiles();
 
   fs.rmSync(OUT, { recursive: true, force: true });
