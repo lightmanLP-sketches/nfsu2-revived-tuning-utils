@@ -39,6 +39,18 @@ test('menu summary arrows are self-contained and use the rotating border shape',
   assert.doesNotMatch(css, /в–/);
 });
 
+test('collapsed menu sections are only their text row', () => {
+  const css = read('src/common/ui/panel.css');
+  assert.match(
+    css,
+    /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\), #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) \{ padding: 0; \}/,
+  );
+  assert.match(
+    css,
+    /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 4px 0; min-height: 0; \}/,
+  );
+});
+
 test('fonts are loaded from resources/blackbox and packaged for extension and inline hosts', () => {
   const inline = read('src/common/ui/fonts-inline.ts');
   assert.match(inline, /resources\/blackbox\/fonts/);

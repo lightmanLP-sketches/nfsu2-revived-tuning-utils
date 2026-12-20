@@ -435,6 +435,9 @@
 #nfsu2-blackbox-menu .bxm-sec, #nfsu2-blackbox-live .bxl-sec { padding: 4px 0 8px; }
 #nfsu2-blackbox-menu .bxm-sec:not([open]), #nfsu2-blackbox-live .bxl-sec:not([open]) { padding-bottom: 4px; }
 #nfsu2-blackbox-menu .bxm-sec > summary, #nfsu2-blackbox-live .bxl-sec > summary { padding: 4px 0 6px; }
+/* a folded section is only its text row: no section padding or heading margins around it */
+#nfsu2-blackbox-menu .bxm-sec:not([open]), #nfsu2-blackbox-live .bxl-sec:not([open]) { padding: 0; }
+#nfsu2-blackbox-menu .bxm-sec:not([open]) > summary, #nfsu2-blackbox-live .bxl-sec:not([open]) > summary { margin: 0; padding: 4px 0; min-height: 0; }
 #nfsu2-blackbox-menu label, #nfsu2-blackbox-menu .bxm-line,
 #nfsu2-blackbox-live .bxl-menu .bxl-line, #nfsu2-blackbox-live .bxl-menu label { margin: 6px 0; }
 #nfsu2-blackbox-menu .bxm-presets, #nfsu2-blackbox-menu .bxm-row,
