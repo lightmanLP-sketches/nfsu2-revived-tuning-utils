@@ -28,7 +28,16 @@ const PAGES_URL = 'https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-ut
 // The published userscripts are assets of a rolling release, not files in the
 // repo. `latest/download` always follows the newest release, so the update URLs
 // stay valid without pinning a version in the built header.
-const RELEASE_BASE = `${REPO_URL}/releases/latest/download`;
+// Stable installs point at GitHub's rolling `latest` release; experimental
+// builds are served from the Pages site under /experimental, so they must not
+// overwrite or auto-update from the stable release.
+const EXPERIMENTAL = process.argv.includes('--experimental');
+const EXTENSION_BASE = EXPERIMENTAL
+  ? `${PAGES_URL}/experimental/extensions`
+  : `${REPO_URL}/releases/latest/download`;
+const USERSCRIPT_BASE = EXPERIMENTAL
+  ? `${PAGES_URL}/experimental/scripts`
+  : `${REPO_URL}/releases/latest/download`;
 
 // Written by the build, committed to the repo, never fetched from the artifacts.
 const CHECK = process.argv.includes('--check');
@@ -332,10 +341,10 @@ function landingPage(entries) {
   const named = (e, text) => (shown.length > 1 ? `${text}: ${e.name}` : text);
 
   const slots = {
-    version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} stable`] : [],
+    version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${EXPERIMENTAL ? 'experimental' : 'stable'}`] : [],
     hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
-    extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
-    userscripts: shown.map((e) => button(`${RELEASE_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
+    extensions: shown.map((e) => button(`${EXTENSION_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
+    userscripts: shown.map((e) => button(`${USERSCRIPT_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
     widgets: shown.filter((e) => e.widget).map((e) => button(`./${e.dir}/widget/${e.id}.zip`, named(e, 'Download the widget'), e.version, true)),
   };
 
@@ -469,12 +478,13 @@ async function buildUserScript(tool, manifest, appBundle) {
     loader: { '.css': 'text' },
     plugins,
   });
-  // The stub and the published script advertise the same URL: whatever an install
-  // currently runs, its next update lands on the release asset.
-  const url = `${RELEASE_BASE}/${tool.userScript}`;
+  // The committed legacy stub always steers old installs at the stable rolling
+  // release; an experimental build only changes the published script's URL.
+  const url = `${USERSCRIPT_BASE}/${tool.userScript}`;
+  const legacyUrl = `${REPO_URL}/releases/latest/download/${tool.userScript}`;
   const legacy = tool.legacyVersion ? path.join(NEXT, tool.userScript) : null;
   const current = path.join(NEXT, publishedRel(tool));
-  if (legacy) writeText(legacy, userScriptHeader(tool, manifest, tool.legacyVersion, url) + code);
+  if (legacy) writeText(legacy, userScriptHeader(tool, manifest, tool.legacyVersion, legacyUrl) + code);
   writeText(current, userScriptHeader(tool, manifest, manifest.version, url) + code);
   return { legacy, current };
 }

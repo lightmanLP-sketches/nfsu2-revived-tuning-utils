@@ -904,3 +904,9 @@ behavior impact, and anything to correct/review.
 - Moved telemetry compatibility out of `src/lib/` into `src/common/telemetry/`: `compat-in.ts`, `compat-out.ts`, `reverse-tracks.ts` (conversion semantics unchanged). Updated all analyzer/recorder imports and `AGENTS.md`.
 - Moved the nfsu2.xyz CSP style shim to `src/common/ui/csp-style-shim.ts`; removed duplicate `src/lib/feed.ts` (archived accel now uses `src/common/feed.ts`).
 - `src/lib/` now keeps only the generic CSV helper `csv.ts`. README/common map and history updated; `npm run typecheck`, `npm test` 118/118, `npm run build`, `npm run build:check` pass.
+
+## CH-082 — CI publishes experimental/main under /experimental
+
+- **Build channels:** `scripts/build.mjs --experimental` writes a landing page whose downloads point to `/experimental/scripts/` and `/experimental/extensions/`; published experimental userscripts use those URLs for `@downloadURL`/`@updateURL`, while committed legacy stubs keep pointing at the stable rolling release.
+- **Workflow:** `.github/workflows/ci.yml` triggers on `master` and `experimental/main`. It builds both branches (stable in `site/`, experimental in `site/experimental/`), uploads only stable scripts/zips to the `latest` release, and deploys one combined Pages artifact so neither channel wipes the other.
+- **Docs/tests:** README publishing section and targets regression test updated. `npm run typecheck`, `npm test` 119/119, `npm run build`, `npm run build:check` pass.
