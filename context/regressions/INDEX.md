@@ -38,3 +38,5 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0032](0032-panel-resize-on-move.md) | Dragged panel resized; bare stats widened the three-button row | fixed | blackbox / panel layout and movement |
 | [REG-0033](0033-folded-labels-sit-high.md) | Folded menu labels sat slightly above the row centre | fixed | blackbox / menus layout |
 | [REG-0034](0034-buttons-layout-four-buttons-title.md) | Buttons layout hides the title on four buttons (PR layout) and keeps it on three | fixed | blackbox / recorder panel layout |
+| [REG-0035](0035-csv-last-resizes-panel.md) | The CSV (last) state resized the Blackbox panel | fixed | blackbox / recorder panel layout |
+| [REG-0036](0036-bare-live-icons-gap.md) | Fixed gap between Live settings icons crowded the bare three-button row | fixed | blackbox / recorder panel layout |

@@ -131,8 +131,12 @@ export class RecorderOptionsMenu {
     <label class="bxm-line"><input type="checkbox" data-b="borderless"> Borderless (no frame, buttons only)</label>
     <div class="bxm-row"><button type="button" data-a="lock" title="Clicks go through to the game. Shift + the record key unlocks">Lock (clicks go to the game)</button><button type="button" data-a="home">Reset position</button></div>
     <div class="bxm-h">Recording</div>
-    <label class="bxm-line">Start when the car moves <select data-auto><option value="off">Off</option><option value="once">Once (the next drive)</option><option value="always">Every time</option></select></label>
-    <div class="bxm-note">Once: starts the next time you move off, then turns itself off. Every time: starts whenever the car moves off after standing still.</div>
+    <div class="bxm-line bxm-radio-line">Start on move <span class="bxm-radio" role="radiogroup" aria-label="Start when the car moves">
+      <label><input type="radio" name="bxm-auto" data-auto value="off" tabindex="-1" checked> Off</label>
+      <label><input type="radio" name="bxm-auto" data-auto value="once" tabindex="-1"> Once</label>
+      <label><input type="radio" name="bxm-auto" data-auto value="always" tabindex="-1"> Always</label>
+    </span></div>
+    <div class="bxm-note">Once: starts the next time you move off, then turns itself off. Always: starts whenever the car moves off after standing still.</div>
     <label class="bxm-line"><input type="checkbox" data-c="bx-stop-cb"> Stop when off the throttle</label>
     <label class="bxm-line">Stop after ${select('idleSeconds', [3, 5, 8, 10, 15], 's')}</label>
     <label class="bxm-line">Save pop-up closes after ${select('promptSeconds', [4, 6, 10, 15], 's')}</label>
@@ -180,6 +184,7 @@ export class RecorderOptionsMenu {
     this.bindHotkeys();
     this.bindWindowEvents(cog);
     this.apply();
+    this.syncPanelAuto(this.opts.autoStart || 'off');
     panel.dispatchEvent(new CustomEvent('bx-refit'));
     this.announce();
   }
@@ -213,7 +218,7 @@ export class RecorderOptionsMenu {
   private bindMenuEvents(cog: HTMLButtonElement, unlock: HTMLButtonElement): void {
     const menu = this.menu;
     menu.addEventListener('mousedown', (event) => {
-      if (!(event.target as Element).closest('select,input[type=range],input[type=text]')) event.preventDefault();
+      if (!(event.target as Element).closest('select,input[type=range],input[type=radio],input[type=text]')) event.preventDefault();
     });
     menu.addEventListener('focusin', (event) => {
       const target = event.target;
@@ -265,7 +270,10 @@ export class RecorderOptionsMenu {
       }
       else if (element.dataset.r) this.opts[element.dataset.r] = Number(element.value);
       else if (element.dataset.n) this.opts[element.dataset.n] = Number(element.value);
-      else if ('auto' in element.dataset) this.opts.autoStart = element.value;
+      else if ('auto' in element.dataset) {
+        this.opts.autoStart = element.value;
+        this.syncPanelAuto(element.value);
+      }
       else if (element.dataset.c) {
         const box = this.panel.querySelector<HTMLInputElement>('.' + element.dataset.c);
         if (box) {
@@ -341,7 +349,9 @@ export class RecorderOptionsMenu {
       this.place();
     });
     this.panel.addEventListener('bx-autostart', (event) => {
-      this.opts.autoStart = (event as CustomEvent).detail;
+      const detail = (event as CustomEvent).detail;
+      if (this.opts.autoStart === detail) return;
+      this.opts.autoStart = detail;
       this.changed();
     });
     if (this.common) {
@@ -403,6 +413,14 @@ export class RecorderOptionsMenu {
     this.menu.style.setProperty('top', Math.max(8, Math.min(bounds.top, window.innerHeight - height - 8)) + 'px', 'important');
   }
 
+  private syncPanelAuto(value: string): void {
+    const radios = Array.from(this.panel.querySelectorAll<HTMLInputElement>('.bx-auto-radio'));
+    const target = radios.find((radio) => radio.value === value);
+    if (!target || target.checked) return;
+    target.checked = true;
+    target.dispatchEvent(new Event('change'));
+  }
+
   private apply(): void {
     const opts = this.opts;
     const common = this.common;
@@ -433,7 +451,9 @@ export class RecorderOptionsMenu {
     });
     this.menu.querySelectorAll<HTMLInputElement>('[data-r]').forEach((element) => { element.value = String(opts[element.dataset.r!]); });
     this.menu.querySelectorAll<HTMLInputElement>('[data-n]').forEach((element) => { element.value = String(opts[element.dataset.n!]); });
-    this.menu.querySelector<HTMLSelectElement>('[data-auto]')!.value = opts.autoStart || 'off';
+    this.menu.querySelectorAll<HTMLInputElement>('[data-auto]').forEach((element) => {
+      element.checked = element.value === (opts.autoStart || 'off');
+    });
     this.menu.querySelectorAll<HTMLInputElement>('[data-c]').forEach((element) => {
       const box = this.panel.querySelector<HTMLInputElement>('.' + element.dataset.c!);
       if (box) element.checked = box.checked;

@@ -9,12 +9,20 @@ import { buttonColumns, shouldUseBareLayout, visibleButtonCount } from '../src/b
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
-test('panel markup has the Live button, auto-start select and idle-stop checkbox', () => {
+test('panel markup has the Live button, horizontal auto-start radios and idle-stop checkbox', () => {
   const panel = read('src/blackbox/ui/panel.ts');
   assert.match(panel, /class="bx-livebtn"/);
-  assert.match(panel, /class="bx-auto-sel"/);
+  assert.match(panel, /class="bx-auto-radio"/);
+  assert.match(panel, /type="radio"/);
+  assert.doesNotMatch(panel, /<select class="bx-auto-sel"/);
   assert.match(panel, /class="bx-stop-cb"/);
   assert.match(panel, /liveButton: panel\.querySelector\('\.bx-livebtn'\)/);
+  const menu = read('src/blackbox/ui/options.ts');
+  assert.match(menu, /class="bxm-radio"/);
+  assert.doesNotMatch(menu, /<select data-auto>/);
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /#nfsu2-blackbox \.bx-auto-opts \{ display: inline-flex;/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-radio \{ display: inline-flex;/);
 });
 
 test('Live is hidden without live telemetry and removed for the widget', () => {
@@ -73,7 +81,7 @@ test('recorder presets keep the title on three buttons and drop it only on four'
   const css = read('src/common/ui/panel.css');
   assert.match(css, /\.bx-no-live \.bx-livegrp,[\s\S]*?\.bx-no-live \.bx-livebtn/);
   assert.match(css, /\.bx-hide-live \.bx-livegrp,[\s\S]*?\.bx-hide-live \.bx-livebtn/);
-  assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: max-content !important; min-width: 212px; max-width: 300px; \}/);
+  assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: max-content !important; min-width: 198px; max-width: 300px; \}/);
   assert.doesNotMatch(read('src/blackbox/ui/options.ts'), /Buttons: \{ bare: true/);
 });
 
@@ -138,7 +146,7 @@ test('Buttons layout hides the title on four buttons like the PR and keeps it on
   assert.equal(buttonColumns(2), 2);
   assert.equal(buttonColumns(1), 1);
   const css = read('src/common/ui/panel.css');
-  assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: max-content !important; min-width: 212px; max-width: 300px; \}/);
+  assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: max-content !important; min-width: 198px; max-width: 300px; \}/);
   assert.match(css, /#nfsu2-blackbox \.bx-row \{ display: grid !important; grid-template-columns: repeat\(var\(--bx-cols, 3\), minmax\(64px, 1fr\)\); gap: 4px; \}/);
   assert.match(css, /#nfsu2-blackbox \.bx-row > button \{ min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
   assert.match(css, /#nfsu2-blackbox\.bx-bare \.bx-title \{ display: none; \}/);
@@ -153,4 +161,46 @@ test('fonts are loaded from resources/blackbox and packaged for extension and in
   assert.match(read('src/blackbox/targets/extension/index.ts'), /loadFonts\(/);
   assert.match(read('scripts/build.mjs'), /fonts\/\*\.woff2/);
   assert.match(read('.gitattributes'), /\/resources\/blackbox\/\*\* filter=lfs/);
+});
+
+
+test('the CSV (last) state keeps the panel width of the normal CSV state', () => {
+  const panel = read('src/blackbox/ui/panel.ts');
+  const control = read('src/blackbox/ui/control.ts');
+  const css = read('src/common/ui/panel.css');
+  assert.match(panel, /class="bx-dl-text">CSV<\/span><span class="bx-dl-reserve" aria-hidden="true">CSV \(last\)<\/span>/);
+  assert.match(panel, /downloadLabel: panel\.querySelector\('\.bx-dl-text'\)/);
+  assert.match(control, /this\.put\(elements\.downloadLabel, 'textContent', holdsPreviousTake \? 'CSV \(last\)' : 'CSV'\)/);
+  assert.match(css, /#nfsu2-blackbox \.bx-dl \{ display: grid; justify-items: center; align-items: center; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-dl-text, #nfsu2-blackbox \.bx-dl-reserve \{ grid-area: 1 \/ 1; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-dl-reserve \{ visibility: hidden; pointer-events: none; \}/);
+});
+
+
+test('panel text keeps its own compact line-height on host pages', () => {
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /font-size: 11px;\s+line-height: 1\.2;/);
+  assert.match(css, /#nfsu2-blackbox \.bx-auto-label \{ display: inline-block; line-height: 1\.05; text-align: right; margin-left: auto; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-auto-opt \{[^}]*color: #6f8f8a; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-row \{ justify-content: flex-end; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-row \.bx-stop-text \{ text-align: right; \}/);
+});
+
+
+test('no feed is muted and the Live settings icons sit on the button right edge', () => {
+  const panel = read('src/blackbox/ui/panel.ts');
+  const control = read('src/blackbox/ui/control.ts');
+  const css = read('src/common/ui/panel.css');
+  assert.match(panel, /class="bx-stats bx-nofeed">no feed<\/div>/);
+  assert.match(control, /elements\.stats\.classList\.toggle\('bx-nofeed', !state\.feedReady\)/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stats\.bx-nofeed \{ color: #7f9d97; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-livegrp\.bx-lv-open > \.bx-livebtn \{ padding-right: 48px !important; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-liveicons \{[^}]*right: 3px;[^}]*justify-content: flex-end; gap: 2px;/);
+});
+
+
+test('bare no-title layout packs the Live icons with no gap but keeps the right inset', () => {
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /#nfsu2-blackbox \.bx-liveicons \{[^}]*right: 3px;[^}]*justify-content: flex-end; gap: 2px;/);
+  assert.match(css, /#nfsu2-blackbox\.bx-bare \.bx-liveicons \{ gap: 0; \}/);
 });

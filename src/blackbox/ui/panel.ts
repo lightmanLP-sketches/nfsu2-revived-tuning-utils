@@ -2,9 +2,10 @@
 export interface PanelElements {
   recordButton: HTMLButtonElement;
   downloadButton: HTMLButtonElement;
+  downloadLabel: HTMLSpanElement;
   viewButton: HTMLButtonElement;
   liveButton: HTMLButtonElement;
-  autoSelect: HTMLSelectElement;
+  autoRadios: HTMLInputElement[];
   stopCheckbox: HTMLInputElement;
   stats: HTMLElement;
   car: HTMLElement;
@@ -24,22 +25,30 @@ export class BlackboxPanel {
     </div>
     <div class="bx-row">
       <button type="button" class="bx-rec" tabindex="-1">Record</button>
-      <button type="button" class="bx-dl" tabindex="-1" disabled>CSV</button>
+      <button type="button" class="bx-dl" tabindex="-1" disabled><span class="bx-dl-text">CSV</span><span class="bx-dl-reserve" aria-hidden="true">CSV (last)</span></button>
       <button type="button" class="bx-view" tabindex="-1" disabled title="Open the take in the analyzer">View</button>
       <button type="button" class="bx-livebtn" tabindex="-1" title="Live telemetry overlay">Live</button>
     </div>
-    <label class="bx-auto" title="Start recording when the car moves off: once (the next drive only), or every time">start when the car moves <select class="bx-auto-sel" tabindex="-1"><option value="off">off</option><option value="once">once</option><option value="always">every time</option></select></label>
-    <label class="bx-auto" title="Ends the take after some seconds without throttle, then asks if you want to save it"><input type="checkbox" class="bx-stop-cb" tabindex="-1"> <span class="bx-stop-text">stop after 5 s off throttle</span></label>
-    <div class="bx-stats">no feed</div>
+    <div class="bx-auto" title="Start recording when the car moves off: once (the next drive only), or always">
+      <span class="bx-auto-opts" role="radiogroup" aria-label="Start when the car moves">
+        <label class="bx-auto-opt"><input type="radio" class="bx-auto-radio" name="bx-auto-start" value="off" tabindex="-1" checked> off</label>
+        <label class="bx-auto-opt"><input type="radio" class="bx-auto-radio" name="bx-auto-start" value="once" tabindex="-1"> once</label>
+        <label class="bx-auto-opt"><input type="radio" class="bx-auto-radio" name="bx-auto-start" value="always" tabindex="-1"> always</label>
+      </span>
+      <span class="bx-auto-label">start<br>on move</span>
+    </div>
+    <label class="bx-auto bx-stop-row" title="Ends the take after some seconds without throttle, then asks if you want to save it"><input type="checkbox" class="bx-stop-cb" tabindex="-1"> <span class="bx-stop-text">stop after 5 s off throttle</span></label>
+    <div class="bx-stats bx-nofeed">no feed</div>
     <div class="bx-car"></div>
   `;
 
     const elements: PanelElements = {
       recordButton: panel.querySelector('.bx-rec') as HTMLButtonElement,
       downloadButton: panel.querySelector('.bx-dl') as HTMLButtonElement,
+      downloadLabel: panel.querySelector('.bx-dl-text') as HTMLSpanElement,
       viewButton: panel.querySelector('.bx-view') as HTMLButtonElement,
       liveButton: panel.querySelector('.bx-livebtn') as HTMLButtonElement,
-      autoSelect: panel.querySelector('.bx-auto-sel') as HTMLSelectElement,
+      autoRadios: Array.from(panel.querySelectorAll<HTMLInputElement>('.bx-auto-radio')),
       stopCheckbox: panel.querySelector('.bx-stop-cb') as HTMLInputElement,
       stats: panel.querySelector('.bx-stats') as HTMLElement,
       car: panel.querySelector('.bx-car') as HTMLElement,
@@ -47,7 +56,7 @@ export class BlackboxPanel {
 
     // The panel must not take keyboard focus: the game listens on the page, so a
     // focused button would swallow Space / arrows and break driving.
-    [elements.recordButton, elements.downloadButton, elements.viewButton, elements.liveButton, elements.stopCheckbox]
+    [elements.recordButton, elements.downloadButton, elements.viewButton, elements.liveButton, elements.stopCheckbox, ...elements.autoRadios]
       .forEach((element) => this.keepKeyboardOnGame(element));
 
     this.panel = panel;

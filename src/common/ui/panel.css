@@ -17,6 +17,7 @@
   color: #e5e7eb;
   font-family: BBXG, "Arial Narrow", "Roboto Condensed", sans-serif;
   font-size: 11px;
+  line-height: 1.2;
   user-select: none;
 }
 
@@ -288,7 +289,7 @@
 #nfsu2-blackbox-menu .bxm-title { color: #b6f12a; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 7px; }
 #nfsu2-blackbox-menu .bxm-h { color: #5fe0ee; font-weight: 800; text-transform: uppercase; font-size: 11px; letter-spacing: 0.12em; margin: 9px 0 4px; border-top: 1px solid rgba(59, 214, 230, 0.2); padding-top: 7px; }
 #nfsu2-blackbox-menu label, #nfsu2-blackbox-menu .bxm-line { display: flex; align-items: center; gap: 6px; margin: 4px 0; cursor: pointer; }
-#nfsu2-blackbox-menu input[type=checkbox] { margin: 0; accent-color: #b6f12a; }
+#nfsu2-blackbox-menu input[type=checkbox], #nfsu2-blackbox-menu input[type=radio] { margin: 0; accent-color: #b6f12a; }
 #nfsu2-blackbox-menu input[type=range] { flex: 1; accent-color: #b6f12a; }
 #nfsu2-blackbox-menu .bxm-presets, #nfsu2-blackbox-menu .bxm-row { display: flex; gap: 5px; margin-top: 5px; }
 #nfsu2-blackbox-menu button {
@@ -352,10 +353,15 @@
 
 /* ---- wave 1 ---------------------------------------------------------------- */
 /* The recorder sizes itself to what it shows; buttons wrap at three a row (2 + 2 for four). */
-#nfsu2-blackbox:not(.bx-bare) { width: max-content !important; min-width: 212px; max-width: 300px; }
+#nfsu2-blackbox:not(.bx-bare) { width: max-content !important; min-width: 198px; max-width: 300px; }
 #nfsu2-blackbox .bx-row { display: grid !important; grid-template-columns: repeat(var(--bx-cols, 3), minmax(64px, 1fr)); gap: 4px; }
 #nfsu2-blackbox .bx-row + .bx-row { margin-top: 4px; }
 #nfsu2-blackbox .bx-row > button { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The CSV label changes to "CSV (last)" mid-take; reserve that width so the panel never resizes. */
+#nfsu2-blackbox .bx-dl { display: grid; justify-items: center; align-items: center; }
+#nfsu2-blackbox .bx-dl-text, #nfsu2-blackbox .bx-dl-reserve { grid-area: 1 / 1; }
+#nfsu2-blackbox .bx-dl-reserve { visibility: hidden; pointer-events: none; }
+
 #nfsu2-blackbox .bx-stats, #nfsu2-blackbox .bx-car { overflow-wrap: anywhere; }
 /* a name field in the recorder's pop-up */
 #nfsu2-blackbox-prompt .bxp-name { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 2px; padding: 5px 7px; border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 4px; background: rgba(0, 0, 0, 0.45); color: inherit; font: 600 13px BBXG, "Arial Narrow", sans-serif; user-select: text; }
@@ -429,7 +435,15 @@
 #nfsu2-blackbox-live .bxl-menu input { accent-color: #b6f12a; }
 #nfsu2-blackbox-prompt .bxp-row button { white-space: nowrap; }
 #nfsu2-blackbox-prompt { min-width: 260px; }
-#nfsu2-blackbox .bx-auto .bx-auto-sel { margin-left: 4px; padding: 0 2px; font: inherit; font-size: 11px; color: inherit; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 3px; }
+#nfsu2-blackbox .bx-auto { flex-wrap: wrap; row-gap: 2px; }
+#nfsu2-blackbox .bx-auto-label { display: inline-block; line-height: 1.05; text-align: right; margin-left: auto; }
+#nfsu2-blackbox .bx-auto-opts { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+#nfsu2-blackbox .bx-auto-opt { display: inline-flex; align-items: center; gap: 3px; margin: 0; cursor: pointer; white-space: nowrap; color: #6f8f8a; }
+#nfsu2-blackbox .bx-stop-row { justify-content: flex-end; }
+#nfsu2-blackbox .bx-stop-row .bx-stop-text { text-align: right; }
+#nfsu2-blackbox-menu .bxm-radio-line { flex-wrap: wrap; }
+#nfsu2-blackbox-menu .bxm-radio { display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+#nfsu2-blackbox-menu .bxm-radio label { margin: 0; gap: 4px; }
 
 /* ---------- spacing: one rhythm for both menus ----------
    lines 6px apart; a row of buttons 8px from what is above and below it; a note 4px
@@ -510,6 +524,7 @@
 #nfsu2-blackbox .bx-auto { margin-top: 5px; color: #9ccfc4; font-size: 11px; }
 #nfsu2-blackbox .bx-auto input { accent-color: #b6f12a; }
 #nfsu2-blackbox .bx-stats { margin-top: 6px; color: #eafff4; font-style: italic; }
+#nfsu2-blackbox .bx-stats.bx-nofeed { color: #7f9d97; }
 #nfsu2-blackbox .bx-car { color: #6fa89d; }
 #nfsu2-blackbox-view { background: #050b0b; font-size: 12px; }
 #nfsu2-blackbox-view .bxv-bar { border-bottom: 2px solid #b6f12a; background: linear-gradient(180deg, #0f2b28, #071211); }
@@ -1150,8 +1165,9 @@
 /* ---------- the Live button: on/off, with the overlay's settings and lock inside it ---------- */
 #nfsu2-blackbox .bx-livegrp { position: relative; display: flex; min-width: 0; }
 #nfsu2-blackbox .bx-livegrp > .bx-livebtn { flex: 1 1 auto; min-width: 0; width: 100%; }
-#nfsu2-blackbox .bx-livegrp.bx-lv-open > .bx-livebtn { padding-right: 50px !important; }
-#nfsu2-blackbox .bx-liveicons { position: absolute; top: 0; bottom: 0; right: 5px; display: none; align-items: center; gap: 2px; pointer-events: none; }
+#nfsu2-blackbox .bx-livegrp.bx-lv-open > .bx-livebtn { padding-right: 48px !important; }
+#nfsu2-blackbox .bx-liveicons { position: absolute; top: 0; bottom: 0; right: 3px; display: none; align-items: center; justify-content: flex-end; gap: 2px; pointer-events: none; }
+#nfsu2-blackbox.bx-bare .bx-liveicons { gap: 0; }
 #nfsu2-blackbox .bx-livegrp.bx-lv-open .bx-liveicons { display: flex; }
 :root #nfsu2-blackbox .bx-liveicons .bx-livemini {
   pointer-events: auto; flex: none; width: 21px !important; min-width: 0 !important; height: 21px !important; min-height: 0 !important;
