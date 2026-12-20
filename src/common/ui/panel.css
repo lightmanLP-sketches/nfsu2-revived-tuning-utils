@@ -306,11 +306,9 @@
 
 /* folding menu sections */
 #nfsu2-blackbox-menu .bxm-sec > summary,
-#nfsu2-blackbox-live .bxl-sec > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; user-select: none; }
+#nfsu2-blackbox-live .bxl-sec > summary { cursor: pointer; list-style: none; user-select: none; }
 #nfsu2-blackbox-menu .bxm-sec > summary::-webkit-details-marker,
 #nfsu2-blackbox-live .bxl-sec > summary::-webkit-details-marker { display: none; }
-#nfsu2-blackbox-menu .bxm-sec > summary::marker,
-#nfsu2-blackbox-live .bxl-sec > summary::marker { content: none; }
 #nfsu2-blackbox-menu .bxm-sec > summary::before,
 #nfsu2-blackbox-live .bxl-sec > summary::before { content: "▸ "; opacity: 0.7; }
 #nfsu2-blackbox-menu .bxm-sec[open] > summary::before,
@@ -375,7 +373,6 @@
 .bxc .bxc-grp { margin: 2px 0; }
 .bxc .bxc-grp > summary { cursor: pointer; display: flex; gap: 6px; align-items: baseline; padding: 3px 0; font-size: 11.5px; list-style: none; }
 .bxc .bxc-grp > summary::-webkit-details-marker { display: none; }
-.bxc .bxc-grp > summary::marker { content: none; }
 .bxc .bxc-grp > summary::before { content: '▸'; opacity: 0.6; }
 .bxc .bxc-grp[open] > summary::before { content: '▾'; }
 .bxc .bxc-grp > summary i { margin-left: auto; font-style: normal; opacity: 0.6; font-size: 10px; white-space: nowrap; }
