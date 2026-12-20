@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { migrateRecorderOptions, PRESETS } from '../src/blackbox/ui/options';
+import { buttonColumns } from '../src/blackbox/ui/panel-layout';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -102,6 +103,24 @@ test('folded-section labels sit centred vertically in their row', () => {
   const css = read('src/common/ui/panel.css');
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary, #nfsu2-blackbox-live \.bxl-sec > summary \{ padding: 5px 0 5px; \}/);
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 5px 0 3px; min-height: 0; \}/);
+});
+
+test('Buttons layout with four buttons keeps the title and fits 2x2 like the PR', () => {
+  // The PR layout shows the title and a compact equal-width 2x2 grid for the
+  // four-button preset; no title-hiding bare mode is implied by the preset.
+  assert.equal(PRESETS.Buttons.bare, false);
+  assert.deepEqual(PRESETS.Buttons.show, { csv: true, view: true, live: true });
+  assert.equal(buttonColumns(4), 2);
+  assert.equal(buttonColumns(3), 3);
+  assert.equal(buttonColumns(2), 2);
+  assert.equal(buttonColumns(1), 1);
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: max-content !important; min-width: 212px; max-width: 300px; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-row \{ display: grid !important; grid-template-columns: repeat\(var\(--bx-cols, 3\), minmax\(64px, 1fr\)\); gap: 4px; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-row > button \{ min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
+  // The title is hidden only by explicit layouts, never by button count.
+  assert.match(css, /#nfsu2-blackbox\.bx-bare \.bx-title \{ display: none; \}/);
+  assert.doesNotMatch(css, /\.bx-row[^}]*\.bx-title/);
 });
 
 test('fonts are loaded from resources/blackbox and packaged for extension and inline hosts', () => {

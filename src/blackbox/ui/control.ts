@@ -2,6 +2,7 @@
 // the stop prompt and file naming. Recording is owned by recorder/Recorder.ts;
 // the host decides where a take is delivered and how the analyzer opens.
 import { BlackboxPanel } from './panel';
+import { buttonColumns } from './panel-layout';
 import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
 
 export interface BlackboxActions {
@@ -296,7 +297,7 @@ export class BlackboxUiController implements BlackboxUi {
         const element = child as HTMLElement;
         return element.offsetParent !== null || getComputedStyle(element).display !== 'none';
       }).length;
-      const columns = visible === 4 ? 2 : Math.min(3, Math.max(1, visible));
+      const columns = buttonColumns(visible);
       if (row.style.getPropertyValue('--bx-cols') !== String(columns)) row.style.setProperty('--bx-cols', String(columns));
     });
   }
