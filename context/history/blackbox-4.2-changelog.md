@@ -461,7 +461,7 @@ behavior impact, and anything to correct/review.
   from `STICKY`, and countdown/`r.green` parsing (`parse.ts`);
   `state.finished` stays mapped. Test guard replaced with strict dropped-column
   assertions.
-- **Untouched:** `.tmp/userview-tracking` (user view), recorder code, and
+- **Untouched:** `scratch userview-tracking notes (removed) ` (user view), recorder code, and
   `race.lapTime`/`race.raceTime` are only documented for later, not added to
   analyzer or recorder here.
 - **Verification:** `npm test` 46/46; build passes.

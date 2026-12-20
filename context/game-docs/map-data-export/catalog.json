@@ -5,7 +5,7 @@
     "axes": "z up, x/y ground",
     "yaw": "from +x toward +y",
     "telemetrySource": "site feed pos:[x,y,z], analyzer pos_x/pos_y/pos_z",
-    "reference": ".tmp/feeds.txt"
+    "reference": "context/game-docs/snapshots/2026-12-21/feeds.txt"
   },
   "mapValues": {
     "bayview": {
@@ -317,8 +317,8 @@
     "verify": "recorded GPS traces must land on drawn roads for forward and reverse variants"
   },
   "sources": [
-    ".tmp/feeds.txt",
-    ".tmp/site-main.js",
+    "context/game-docs/snapshots/2026-12-21/feeds.txt",
+    ".local/site-main.js",
     ".local/game-sources/revived-web/runtime/splitscreen.c",
     ".local/game-sources/revived-web/runtime/web/texrep_web.c",
     ".local/game-sources/revived-web/tools/texpacks.py",

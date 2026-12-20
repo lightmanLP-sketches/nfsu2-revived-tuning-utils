@@ -25,7 +25,7 @@ Per track/map key:
 4. **Metadata** — track key, names, `map` value (`bayview`, `ug1`, `rockport`,
    `palmont`), reverse variants, source pack, calibration values, version.
 
-Telemetry coordinate facts (site feed contract, `.tmp/feeds.txt`):
+Telemetry coordinate facts (site feed contract, `context/game-docs/snapshots/2026-12-21/feeds.txt`):
 - `pos` is `[x, y, z]`; **z is up**, x/y are ground axes.
 - yaw is measured from +x toward +y.
 - speed/units SI; analyzer stores `pos_x`, `pos_y`, `pos_z`.
@@ -148,7 +148,7 @@ Static loader found (so no live memory dump is required for the original game):
 
 The site adds UG1/Olympic City, Rockport (Most Wanted), Palmont (Carbon) and
 related tracks. These assets are site-side/closed, not in original game files.
-Reference bundle: `.tmp/site-main.js` (from `https://nfsu2.xyz/main.js?...`).
+Reference bundle: `.local/site-main.js` (from `https://nfsu2.xyz/main.js?...`).
 
 Path resolver in site `main.js` (`zpt(n)`):
 - default track 0: `TRACKS/TRACKMAP4000.BIN` (or UG1 variant
@@ -183,7 +183,7 @@ the exported assets + transform.
 
 ## 5. Source index
 
-- Feed contract / coordinates: `.tmp/feeds.txt`
+- Feed contract / coordinates: `context/game-docs/snapshots/2026-12-21/feeds.txt`
 - Game map/UI/calibration:
   `.local/game-sources/revived-web/runtime/splitscreen.c`
   `.local/game-sources/revived-web/runtime/web/texrep_web.c`
@@ -193,5 +193,5 @@ the exported assets + transform.
   `.local/game-sources/revived-web/runtime/travel.c`
 - Route/markers: `.local/game-sources/nfsu2-re/docs/docs.txt`
   `.local/game-sources/revived-web/tools/map_jumps.py`
-- Site maps/parser: `.tmp/site-main.js`
+- Site maps/parser: `.local/site-main.js`
 - Durable checklist: `context/history/analyzer-game-verification.md`
