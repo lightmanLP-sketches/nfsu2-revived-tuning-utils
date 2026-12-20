@@ -1,0 +1,49 @@
+// Target/manifest alignment: the extension keeps one fixed identity and ships
+// its fonts/icons, and the analyzer handoff only trusts its own frame.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (file: string) => readFileSync(file, 'utf8');
+const manifest = JSON.parse(read('src/blackbox/manifest.json'));
+
+test('manifest 4.2.1 carries fixed identity, permissions and icons', () => {
+  assert.equal(manifest.version, '4.2.1');
+  assert.match(manifest.author, /Claude/);
+  assert.ok(manifest.key && manifest.key.length > 100);
+  assert.deepEqual(manifest.permissions, ['storage', 'unlimitedStorage']);
+  for (const size of ['16', '32', '48', '128']) {
+    assert.equal(manifest.icons[size], `icons/${size}.png`);
+    assert.ok(existsSync(`resources/blackbox/icons/${size}.png`));
+  }
+  assert.deepEqual(manifest.matches, ['https://nfsu2.xyz/*', 'https://*.nfsu2.xyz/*']);
+});
+
+test('extension build packages fonts and icons and keeps the manifest fields', () => {
+  const build = read('scripts/build.mjs');
+  assert.match(build, /manifest\.key/);
+  assert.match(build, /manifest\.permissions/);
+  assert.match(build, /manifest\.icons/);
+  assert.match(build, /const iconDir = path\.join\(RESOURCES, 'icons'\)/);
+  assert.match(build, /for \(const \[from, name\] of \[\[fontDir, 'fonts'\], \[iconDir, 'icons'\]\]\)/);
+});
+
+test('archived tools keep their own stylesheet and shared assets stay on shared tools', () => {
+  const build = read('scripts/build.mjs');
+  assert.match(build, /function panelCss\(tool\)/);
+  assert.match(build, /tool\.shared \? src\('common', 'ui', 'panel\.css'\) : toolSrc\(tool, 'ui', 'panel\.css'\)/);
+  assert.match(build, /if \(tool\.shared\) \{/);
+  assert.ok(build.indexOf('shared: true') > build.indexOf("legacyVersion: '2.1.2'"));
+  assert.doesNotMatch(build.slice(build.indexOf("dir: 'accel-graph'"), build.indexOf("dir: 'blackbox'")), /shared: true/);
+});
+
+test('analyzer viewer sends takes only to the extension frame origin', () => {
+  const viewer = read('src/blackbox/targets/extension/viewer.ts');
+  assert.doesNotMatch(viewer, /postMessage\([\s\S]*?,\s*'\*'\s*\)/);
+  assert.match(viewer, /frameOrigin/);
+  assert.match(viewer, /event\.origin !== frameOrigin/);
+  const host = read('src/blackbox/targets/widget/analyzer-host.ts');
+  assert.match(host, /if \(!csv\) return;/);
+  const script = read('src/blackbox/targets/script/viewer.ts');
+  assert.match(script, /if \(!csv\)/);
+});

@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/blackbox", "src/live", "src/lib", "src/common"],
+  "exclude": ["src/archived/accel-graph"]
+}

@@ -397,3 +397,5 @@ vite.config.ts.timestamp-*
 
 # Scratch output from scripts/test.mjs
 /.tmp/
+!/src/live/parts/
+!/src/live/parts/**

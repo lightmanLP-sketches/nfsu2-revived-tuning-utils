@@ -17,6 +17,7 @@ type CreateStartDeps = {
   EMBED_MESSAGE: { TAKE: string; READY: string; CLOSE: string; LOADING: string; LOADED: string };
   embedPost: (message: { type: string; [key: string]: unknown }) => void;
   setEmbedParentOrigin: (origin: string) => void;
+  setThemeFromHost: (theme: unknown, custom?: unknown) => void;
   store: (mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest | void) => Promise<unknown>;
   /** read one take into a run, in slices, pausing between them */
   makeRun: (rec: StoredRun, pause: () => Promise<void>) => Promise<import('../model').Run>;
@@ -37,7 +38,7 @@ type CreateStartDeps = {
 export function createStart(deps: CreateStartDeps) {
   const { sel, viewState } = deps;
   const { applyLook, readEmbedded, msg, $, document, EMBED, EMBED_MESSAGE, embedPost } = deps;
-  const { setEmbedParentOrigin, store, makeRun, breathe, refresh, render, REPORT, load, toast, getTorn } = deps;
+  const { setEmbedParentOrigin, setThemeFromHost, store, makeRun, breathe, refresh, render, REPORT, load, toast, getTorn } = deps;
 
   /* ================= start ================= */
   (async () => {
@@ -89,12 +90,24 @@ export function createStart(deps: CreateStartDeps) {
   })();
 
   /* ---------- Blackbox iframe bridge ---------- */
+  window.addEventListener('nfsu2-blackbox-set-theme', (event) => {
+    const detail = (event as CustomEvent).detail || {};
+    setThemeFromHost(detail.theme, detail.custom);
+  });
+
   if (EMBED) {
     window.addEventListener('message', async (event) => {
       if (event.source !== window.parent) return;
-      if (!/^https:\/\/(?:[a-z0-9-]+\.)*nfsu2\.xyz(?::\d+)?$/i.test(event.origin)) return;
-      const message = event.data as { type?: string; csv?: unknown; name?: unknown } | null;
-      if (!message || typeof message !== 'object' || message.type !== EMBED_MESSAGE.TAKE) return;
+      const siteOrigin = /^https:\/\/(?:[a-z0-9-]+\.)*nfsu2\.xyz(?::\d+)?$/i.test(event.origin);
+      const extensionOrigin = location.protocol === 'chrome-extension:' && event.origin === location.origin;
+      if (!siteOrigin && !extensionOrigin) return;
+      const message = event.data as { type?: string; csv?: unknown; name?: unknown; theme?: unknown; custom?: unknown } | null;
+      if (!message || typeof message !== 'object') return;
+      if (message.type === 'nfsu2-blackbox-set-theme') {
+        setThemeFromHost(message.theme, message.custom);
+        return;
+      }
+      if (message.type !== EMBED_MESSAGE.TAKE) return;
       if (typeof message.csv !== 'string' || !message.csv.trim()) return;
       const csv = message.csv;
       setEmbedParentOrigin(event.origin);

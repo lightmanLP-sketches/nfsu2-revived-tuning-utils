@@ -9,15 +9,34 @@ import { ANALYZER_CSS, ANALYZER_MARKUP, ANALYZER_APP } from 'virtual:analyzer-as
 const PANEL_ID = 'nfsu2-blackbox';
 const HOST_CLASS = 'bx-analyzing';
 
-export function createAnalyzerHost() {
-  let view: {
-    root: HTMLElement;
-    style: HTMLStyleElement;
-    back: HTMLButtonElement;
-    load: (files: any[]) => Promise<void>;
-  } | null = null;
+interface AnalyzerView {
+  root: HTMLElement;
+  style: HTMLStyleElement;
+  back: HTMLButtonElement;
+  load: (files: any[]) => Promise<void>;
+}
 
-  function mount() {
+export class WidgetAnalyzerHost {
+  private view: AnalyzerView | null = null;
+
+  private bridge(): { theme?: string; custom?: any; post: (message: any) => void } {
+    const themes = window.SLPTuningUtils_NFSU2Theme;
+    const wanted = themes && themes.message ? themes.message() : null;
+    return {
+      theme: wanted ? String(wanted.theme).replace(/^map$/, 'menu') : undefined,
+      custom: wanted ? wanted.custom : null,
+      post: (message: any) => {
+        if (!message) return;
+        const themes = window.SLPTuningUtils_NFSU2Theme;
+        if (message.type === 'nfsu2-blackbox-close') this.close();
+        else if (message.type === 'nfsu2-blackbox-theme' && themes) themes.fromAnalyzer(String(message.theme), Boolean(message.all));
+        else if (message.type === 'nfsu2-blackbox-reload') window.dispatchEvent(new CustomEvent('nfsu2-blackbox-reload'));
+        else if (message.type === 'nfsu2-blackbox-theme-add' && themes && themes.addCustom) themes.addCustom(message.theme);
+      },
+    };
+  }
+
+  private mount(): AnalyzerView {
     const style = document.createElement('style');
     style.id = 'nfsu2-blackbox-css';
     style.textContent = ANALYZER_CSS;
@@ -45,40 +64,46 @@ export function createAnalyzerHost() {
     back.type = 'button';
     back.className = 'bx-back';
     back.textContent = '\u2190 recorder';
-    back.addEventListener('click', close);
+    back.addEventListener('click', () => this.close());
     document.body.appendChild(back);
 
     document.body.classList.add(HOST_CLASS);
     // The analyzer's start block reads the page it was given, so the markup has
-    // to be in place before the source runs.
-    const load = createAnalyzer();
-
-    view = { root, style, back, load };
-    return view;
+    // to be in place before the source runs. Its initial theme and changes go
+    // through the same bridge as the userscript target.
+    const load = createAnalyzer({ host: this.bridge() });
+    this.view = { root, style, back, load };
+    return this.view;
   }
 
-  function close() {
-    if (!view) return;
-    view.root.style.display = 'none';
-    view.back.hidden = true;
+  close(): void {
+    if (!this.view) return;
+    this.view.root.style.display = 'none';
+    this.view.back.hidden = true;
     document.body.classList.remove(HOST_CLASS);
     const panel = document.getElementById(PANEL_ID);
     if (panel) panel.hidden = false;
   }
 
-  return function open(csv: string, name: string) {
-    const current = view || mount();
+  open(csv: string, name: string): void {
+    const current = this.view || this.mount();
     current.root.style.display = '';
     current.back.hidden = false;
     document.body.classList.add(HOST_CLASS);
     const panel = document.getElementById(PANEL_ID);
     if (panel) panel.hidden = true;
 
+    if (!csv) return; // opened without a take: empty, to load recordings into
     const take = { name: name || 'blackbox.csv', text: async () => csv };
     Promise.resolve(current.load([take])).catch((error) => {
       console.error('[nfsu2-blackbox] analyzer:', error);
     });
     // The take arrives with the dock sized for the recorder; tell the analyzer.
     window.dispatchEvent(new Event('resize'));
-  };
+  }
+}
+
+export function createAnalyzerHost(): (csv: string, name: string) => void {
+  const host = new WidgetAnalyzerHost();
+  return (csv, name) => host.open(csv, name);
 }

@@ -2,6 +2,7 @@
 // Nothing here reads app state: the few settings it needs (crop, circuit mode,
 // reference key) arrive as arguments. routeSegs is the one function that writes
 // back to its argument: it records g.finish.
+import { hasLocalizedReverseName } from '../common/telemetry/reverse-tracks';
 import { med, pctl } from './format';
 import type { Channel, ClampWindow, Corner, ManualCorner, RouteGroup, Run, RunColumns, Segment, StartLine, TrimRange } from './model';
 
@@ -474,13 +475,16 @@ export function trimSeg(s: Segment, t: TrimRange): Segment {
 export function gameName(r: Run): string {
   const c = r.c,
     first = (k: string): Channel[number] | undefined => c[k]?.find((v) => v !== '' && v != null && v !== '~'),
-    race = first('race_name');
+    race = first('race_name'),
+    track = Number(first('track'));
   if (race) {
     const rev = first('race_reverse');
-    return String(race) + ((rev === 'true' || rev === 1) && !/\brev(erse|ersed)?\b/i.test(String(race)) ? ' (reverse)' : '');
+    const named =
+      hasLocalizedReverseName(track) ||
+      /\brev(erse|ersed)?\b/i.test(String(race));
+    return String(race) + ((rev === 'true' || rev === 1) && !named ? ' (reverse)' : '');
   }
-  const map = first('map'),
-    track = Number(first('track'));
+  const map = first('map');
   if (!map && !track) return '';
   const place = MAPS[String(map)] || (track >= 4000 && track < 5000 ? 'Bayview' : '');
   if (!place) return '';

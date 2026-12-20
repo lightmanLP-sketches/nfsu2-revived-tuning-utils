@@ -1,158 +1,158 @@
 // Panel extras: drag the BLACKBOX window by its title bar, or minimize it.
 // Recording is not touched. Only the window position and state are remembered.
-export function installBlackboxPanelDrag(panel: HTMLElement): void {
-  const titleBar = panel.querySelector('.bx-head');
-  if (!titleBar || titleBar.querySelector('.bx-min-btn')) return;
+const STORAGE_KEY = 'nfsu2-blackbox-panel';
+const MINIMIZE_LABEL = { open: '–', closed: '+' } as const;
+// Fullscreen elements live in the browser's top layer, where no z-index reaches.
+// The panel moves inside such an element; elements without children use Popover.
+const ELEMENTS_WITHOUT_CHILDREN = /^(CANVAS|VIDEO|AUDIO|IMG|OBJECT|EMBED|IFRAME|INPUT|TEXTAREA|SELECT)$/;
 
-  const STORAGE_KEY = 'nfsu2-blackbox-panel';
-  const MINIMIZE_LABEL = { open: '–', closed: '+' };
-  // A fullscreen element lives in the browser's top layer, where no z-index can
-  // reach it. The panel is moved *inside* that element instead. Elements that
-  // cannot hold children need the Popover API as a fallback.
-  const ELEMENTS_WITHOUT_CHILDREN =
-    /^(CANVAS|VIDEO|AUDIO|IMG|OBJECT|EMBED|IFRAME|INPUT|TEXTAREA|SELECT)$/;
+interface PanelGeometry {
+  x?: number;
+  y?: number;
+  min?: boolean;
+}
 
-  let panelState = {};
-  try {
-    panelState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch (_) {
-    panelState = {};
+export class PanelDragController {
+  private readonly panel: HTMLElement;
+  private readonly titleBar: HTMLElement;
+  private readonly minimizeButton: HTMLButtonElement;
+  private state: PanelGeometry = {};
+  private usingPopover = false;
+  private dragOrigin: { offsetX: number; offsetY: number } | null = null;
+
+  constructor(panel: HTMLElement, titleBar: HTMLElement) {
+    this.panel = panel;
+    this.titleBar = titleBar;
+    this.minimizeButton = this.createMinimizeButton();
+    try { this.state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (_) { this.state = {}; }
+    this.bindEvents();
   }
 
-  function savePanelState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(panelState));
-    } catch (_) {
-      // Storage may be full or blocked; the panel still works this session.
-    }
+  private createMinimizeButton(): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'bx-min-btn';
+    button.tabIndex = -1;
+    this.titleBar.appendChild(button);
+    return button;
   }
 
-  function setImportantStyle(element, property, value) {
+  private saveState(): void {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch (_) { /* session only */ }
+  }
+
+  private setImportantStyle(element: HTMLElement, property: string, value: string): void {
     element.style.setProperty(property, value, 'important');
   }
 
-  // Keep the whole window on screen.
-  function placePanel(left, top) {
-    const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
-    const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
-    setImportantStyle(panel, 'left', Math.min(Math.max(0, left), maxLeft) + 'px');
-    setImportantStyle(panel, 'top', Math.min(Math.max(0, top), maxTop) + 'px');
-    setImportantStyle(panel, 'right', 'auto');
-    setImportantStyle(panel, 'bottom', 'auto');
+  private place(left: number, top: number): void {
+    const size = this.panel.getBoundingClientRect();
+    const maxLeft = Math.max(0, window.innerWidth - size.width);
+    const maxTop = Math.max(0, window.innerHeight - size.height);
+    this.setImportantStyle(this.panel, 'transform-origin', 'top left');
+    this.setImportantStyle(this.panel, 'left', Math.min(Math.max(0, left), maxLeft) + 'px');
+    this.setImportantStyle(this.panel, 'top', Math.min(Math.max(0, top), maxTop) + 'px');
+    this.setImportantStyle(this.panel, 'right', 'auto');
+    this.setImportantStyle(this.panel, 'bottom', 'auto');
   }
 
-  // --- fullscreen ----------------------------------------------------------
-
-  let usingPopover = false;
-
-  function disablePopover() {
-    if (!usingPopover) return;
-    usingPopover = false;
-    try {
-      panel.hidePopover();
-    } catch (_) {
-      // Already closed.
-    }
-    panel.removeAttribute('popover');
+  private disablePopover(): void {
+    if (!this.usingPopover) return;
+    this.usingPopover = false;
+    try { this.panel.hidePopover(); } catch (_) { /* already closed */ }
+    this.panel.removeAttribute('popover');
   }
 
-  function enablePopover() {
-    usingPopover = true;
-    // Shown once the fullscreen element is in the top layer, so it stacks above
-    // it: every fullscreenchange shows it again for that reason.
-    panel.setAttribute('popover', 'manual');
+  private enablePopover(): void {
+    this.usingPopover = true;
+    this.panel.setAttribute('popover', 'manual');
     try {
-      panel.showPopover();
+      this.panel.showPopover();
     } catch (_) {
       // A closed [popover] is display:none: never leave the panel like that.
-      usingPopover = false;
-      panel.removeAttribute('popover');
+      this.usingPopover = false;
+      this.panel.removeAttribute('popover');
     }
   }
 
-  function followFullscreenHost() {
-    const fullscreenElement = document.fullscreenElement;
-
+  private followFullscreenHost(): void {
+    const fullscreenElement = document.fullscreenElement as HTMLElement | null;
     if (!fullscreenElement) {
-      disablePopover();
-      if (panel.parentElement !== document.body) document.body.appendChild(panel);
+      this.disablePopover();
+      if (this.panel.parentElement !== document.body) document.body.appendChild(this.panel);
     } else if (ELEMENTS_WITHOUT_CHILDREN.test(fullscreenElement.tagName)) {
-      if (typeof panel.showPopover !== 'function') return;
-      disablePopover();
-      enablePopover();
+      if (typeof this.panel.showPopover !== 'function') return;
+      this.disablePopover();
+      this.enablePopover();
     } else {
-      disablePopover();
-      if (panel.parentElement !== fullscreenElement) {
-        fullscreenElement.appendChild(panel);
-      }
+      this.disablePopover();
+      if (this.panel.parentElement !== fullscreenElement) fullscreenElement.appendChild(this.panel);
     }
-
-    // The viewport is the screen now: put the window back where it belongs.
-    if (typeof panelState.x === 'number') placePanel(panelState.x, panelState.y);
+    if (typeof this.state.x === 'number') this.place(this.state.x, this.state.y!);
   }
 
-  // --- minimize ------------------------------------------------------------
-
-  const minimizeButton = document.createElement('button');
-  minimizeButton.type = 'button';
-  minimizeButton.className = 'bx-min-btn';
-  minimizeButton.tabIndex = -1;
-  titleBar.appendChild(minimizeButton);
-
-  function setMinimized(minimized) {
-    panel.classList.toggle('bx-min', minimized);
-    minimizeButton.textContent = minimized ? MINIMIZE_LABEL.closed : MINIMIZE_LABEL.open;
-    minimizeButton.title = minimized ? 'Restore' : 'Minimize';
-    if (typeof panelState.x === 'number') placePanel(panelState.x, panelState.y);
+  private setMinimized(minimized: boolean): void {
+    this.panel.classList.toggle('bx-min', minimized);
+    this.minimizeButton.textContent = minimized ? MINIMIZE_LABEL.closed : MINIMIZE_LABEL.open;
+    this.minimizeButton.title = minimized ? 'Restore' : 'Minimize';
+    if (typeof this.state.x === 'number') this.place(this.state.x, this.state.y!);
   }
 
-  // preventDefault keeps keyboard focus on the game.
-  minimizeButton.addEventListener('mousedown', (event) => event.preventDefault());
-  minimizeButton.addEventListener('click', () => {
-    panelState.min = !panel.classList.contains('bx-min');
-    setMinimized(panelState.min);
-    savePanelState();
-  });
-
-  // --- dragging ------------------------------------------------------------
-
-  let dragOrigin = null;
-
-  titleBar.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || event.target === minimizeButton) return;
-    const bounds = panel.getBoundingClientRect();
-    dragOrigin = {
-      offsetX: event.clientX - bounds.left,
-      offsetY: event.clientY - bounds.top,
-    };
-    titleBar.setPointerCapture(event.pointerId);
-    event.preventDefault();
-    event.stopPropagation();
-  });
-
-  titleBar.addEventListener('pointermove', (event) => {
-    if (!dragOrigin) return;
-    placePanel(event.clientX - dragOrigin.offsetX, event.clientY - dragOrigin.offsetY);
-  });
-
-  function finishDrag() {
-    if (!dragOrigin) return;
-    dragOrigin = null;
-    const bounds = panel.getBoundingClientRect();
-    panelState.x = bounds.left;
-    panelState.y = bounds.top;
-    savePanelState();
+  private finishDrag(): void {
+    if (!this.dragOrigin) return;
+    this.dragOrigin = null;
+    const bounds = this.panel.getBoundingClientRect();
+    this.state.x = bounds.left;
+    this.state.y = bounds.top;
+    this.saveState();
   }
 
-  titleBar.addEventListener('pointerup', finishDrag);
-  titleBar.addEventListener('pointercancel', finishDrag);
+  private bindEvents(): void {
+    this.minimizeButton.addEventListener('mousedown', (event) => event.preventDefault());
+    this.minimizeButton.addEventListener('click', () => {
+      this.state.min = !this.panel.classList.contains('bx-min');
+      this.setMinimized(Boolean(this.state.min));
+      this.saveState();
+    });
 
-  window.addEventListener('resize', () => {
-    if (typeof panelState.x === 'number') placePanel(panelState.x, panelState.y);
-  });
+    this.titleBar.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || (event.target as HTMLElement).closest('button')) return;
+      const bounds = this.panel.getBoundingClientRect();
+      this.dragOrigin = { offsetX: event.clientX - bounds.left, offsetY: event.clientY - bounds.top };
+      this.titleBar.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    this.titleBar.addEventListener('pointermove', (event) => {
+      if (!this.dragOrigin) return;
+      this.place(event.clientX - this.dragOrigin.offsetX, event.clientY - this.dragOrigin.offsetY);
+    });
+    this.titleBar.addEventListener('pointerup', () => this.finishDrag());
+    this.titleBar.addEventListener('pointercancel', () => this.finishDrag());
 
-  document.addEventListener('fullscreenchange', followFullscreenHost);
-  followFullscreenHost(); // the game may already be fullscreen when this loads
+    window.addEventListener('resize', () => {
+      if (typeof this.state.x === 'number') this.place(this.state.x, this.state.y!);
+    });
+    this.panel.addEventListener('bx-refit', () => {
+      if (typeof this.state.x === 'number') this.place(this.state.x, this.state.y!);
+    });
+    this.panel.addEventListener('bx-home', () => {
+      delete this.state.x;
+      delete this.state.y;
+      ['left', 'top', 'right', 'bottom'].forEach((name) => this.panel.style.removeProperty(name));
+      this.setImportantStyle(this.panel, 'transform-origin', 'top right');
+      this.saveState();
+    });
 
-  setMinimized(Boolean(panelState.min));
+    document.addEventListener('fullscreenchange', () => this.followFullscreenHost());
+    this.followFullscreenHost();
+    this.setMinimized(Boolean(this.state.min));
+  }
+}
+
+export function installBlackboxPanelDrag(): void {
+  const panel = document.getElementById('nfsu2-blackbox') as HTMLElement | null;
+  const titleBar = panel && panel.querySelector<HTMLElement>('.bx-head');
+  if (!panel || !titleBar || titleBar.querySelector('.bx-min-btn')) return;
+  new PanelDragController(panel, titleBar);
 }

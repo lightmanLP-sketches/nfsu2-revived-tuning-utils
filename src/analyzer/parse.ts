@@ -1,7 +1,7 @@
 // Reading a take into columns, and turning one into the run object everything
 // else works on. Three input shapes are accepted: the Blackbox feed's own
 // columns, another logger's session export, and the site's `rig-telemetry`
-// JSONL. All are read straight from the file — `lib/compat-in` resolves the
+// JSONL. All are read straight from the file — `common/telemetry/compat-in` resolves the
 // header names and their scales, so a take no longer has to be rewritten into a
 // site export first. `toColumns` is still there for the export button, where a
 // converted *file* is what is wanted.
@@ -13,7 +13,7 @@ import {
   REQUIRED_COLUMNS,
   toColumns,
   type JsonField,
-} from '../lib/compat-in';
+} from '../common/telemetry/compat-in';
 import {
   applyCalibration,
   blankNumericToNull,

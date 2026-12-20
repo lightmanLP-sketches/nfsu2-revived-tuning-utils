@@ -14,6 +14,7 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 
 | [blackbox-4.2-updates.md](blackbox-4.2-updates.md) | 2026-12-19 | Full 21-commit PR/blackbox-4.2 feature/updates table and deferral list |
 | [blackbox-4.2-analyzer-merge.md](blackbox-4.2-analyzer-merge.md) | 2026-12-19 | Analyzer-only merge feature ledger and status |
+| [blackbox-4.2-blackbox-merge.md](blackbox-4.2-blackbox-merge.md) | 2026-12-20 | Blackbox 4.2 non-analyzer merge ledger, commit breakdown and alignment notes |
 | [blackbox-4.2-changelog.md](blackbox-4.2-changelog.md) | 2026-12-19 | Detailed audit changelog of analyzer port changes |
 
 | [blackbox-4.2-build-diff.md](blackbox-4.2-build-diff.md) | 2026-12-20 | Current analyzer build compared with `pr/blackbox-4.2` build |

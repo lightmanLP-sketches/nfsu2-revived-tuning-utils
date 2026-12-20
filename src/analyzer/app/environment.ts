@@ -1,13 +1,20 @@
 import type { Scope } from '../contracts';
 
 interface HostWindow extends Window {
-  NFSU2_NO_STORE?: boolean;
+  SLPTuningUtils_NFSU2_NO_STORE?: boolean;
+}
+
+export interface AnalyzerHost {
+  theme?: string;
+  custom?: unknown;
+  post?: (message: any) => void;
 }
 
 export type AnalyzerScope = Partial<Omit<Scope, 'scroll' | 'addEventListener'>> & {
   document?: Document;
   scroll?: Scope['scroll'];
   addEventListener?: Scope['addEventListener'];
+  host?: AnalyzerHost;
 };
 
 /** Owns the host document bridge, embed messaging and settings persistence. */
@@ -50,7 +57,7 @@ export class AnalyzerEnvironment {
     return (
       this.report ||
       this.embed ||
-      (typeof window !== 'undefined' && Boolean((window as HostWindow).NFSU2_NO_STORE))
+      (typeof window !== 'undefined' && Boolean((window as HostWindow).SLPTuningUtils_NFSU2_NO_STORE))
     );
   }
 

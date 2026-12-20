@@ -3,40 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NFSU2 tuning utils</title>
+<title>BLACKBOX for NFSU2.XYZ: recorder, live telemetry and analyzer</title>
+<meta name="description" content="Record your NFSU2.XYZ laps, race your best with a live delta and a corner guide, and find the time in the analyzer. Free, and it runs in your browser.">
+<meta name="theme-color" content="#04100f">
+<link rel="icon" href="img/icon.png">
 <link rel="stylesheet" href="landing.css">
 </head>
 <body>
-<h1>NFSU2 tuning utils</h1>
-<p class="lead">Everything here is built from
-<a href="https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils">the repository</a> by CI.</p>
-<h2>Analyzer</h2>
-<table>
-      <tr><td><a href="./analyzer/index.html">Analyzer page</a></td><td>Drop CSVs or telemetry JSONL and compare runs. Runs entirely in the browser.</td></tr>
-</table>
-<h2>Userscripts</h2>
-<p class="lead">The userscripts run inside the game page. To install one, first add a
-userscript manager to your browser:
-<a href="https://www.tampermonkey.net/index.php?browser=chrome">Tampermonkey for Chrome</a>,
-<a href="https://www.tampermonkey.net/index.php?browser=edge">Edge</a>,
-<a href="https://www.tampermonkey.net/index.php?browser=firefox">Firefox</a> or
-<a href="https://www.tampermonkey.net/index.php?browser=safari">Safari</a>.
-Then open an install link below in that browser and accept the prompt.
-Violentmonkey and Greasemonkey work too.</p>
-<table>
-      <!-- build:userscripts -->
-</table>
-<p class="lead">The install links point at the newest
-<a href="https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases">release</a>; userscript managers update
-themselves from the same URL.</p>
-<h2>Extensions</h2>
-<table>
-      <!-- build:extensions -->
-</table>
-<h2>Widgets (experimental)</h2>
-<p class="lead">In-app widget bundles. Experimental.</p>
-<table>
-      <!-- build:widgets -->
-</table>
+<header class="top">
+  <a class="brand" href="./" aria-label="BLACKBOX home">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="5" width="54" height="54" rx="13" fill="#07090b" stroke="currentColor" stroke-opacity=".55" stroke-width="3"/><path d="M12 39h9l5-15 7 23 5-15 5 6h9" fill="none" stroke="#b6f12a" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="52" cy="38" r="3.6" fill="#b6f12a"/></svg>
+    <span>BLACKBOX</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#tools">Tools</a>
+    <a href="#get">Get it</a>
+    <a href="https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-text">
+      <p class="tag"><!-- build:version --></p>
+      <h1>Record. Race your best. <em>Find the time.</em></h1>
+      <p class="lead">Telemetry for <a href="https://nfsu2.xyz">NFSU2.XYZ</a>: record every lap,
+      race your best one live, and see where the time goes. Free, and it runs in your
+      browser, so your laps never leave your computer.</p>
+      <div class="cta">
+        <!-- build:hero -->
+        <a class="btn ghost" href="./analyzer/index.html">Open the analyzer</a>
+      </div>
+    </div>
+    <figure class="hero-shot"><img src="img/replay.webp" width="1280" height="889" alt="The analyzer's ghost replay: laps racing each other on the track map, with a race tower and a dashboard"></figure>
+  </section>
+
+  <section id="tools" class="three" aria-label="The three tools">
+    <article class="card">
+      <div class="shot"><img src="img/recorder.webp" width="318" height="200" alt="The recorder panel in the game" loading="lazy"></div>
+      <h2><span>01</span> Recorder</h2>
+      <p>A small panel in the game. Press <kbd>Y</kbd> and every frame of the car goes into a CSV.</p>
+      <ul>
+        <li>Speed, pedals, gears, tire slip, the race and the car's own data</li>
+        <li>Starts and stops by itself, or on your key</li>
+        <li>Each new best lap offered as its own CSV</li>
+      </ul>
+    </article>
+    <article class="card">
+      <div class="shot"><img src="img/live.webp" width="390" height="510" alt="The live overlay: the delta, the corner guide, the dial and the pedals" loading="lazy"></div>
+      <h2><span>02</span> Live telemetry</h2>
+      <p>An overlay you place, size and style yourself, racing a lap of yours in every race.</p>
+      <ul>
+        <li>A live delta to your best, newest, picked or ideal lap</li>
+        <li>A corner guide: where that lap braked, lifted, got back on the gas or hit the nitrous</li>
+        <li>Separate bests for standing starts and flying laps</li>
+      </ul>
+    </article>
+    <article class="card">
+      <div class="shot"><img src="img/corners.webp" width="900" height="533" alt="The analyzer's corner close-up: several laps on one road" loading="lazy"></div>
+      <h2><span>03</span> Analyzer</h2>
+      <p>Drop your CSVs in and see where the time is.</p>
+      <ul>
+        <li>Lap by lap, section by section and corner by corner</li>
+        <li>Ghost replay, charts, driving technique, tune against tune</li>
+        <li>Reports, pictures and a share card</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="wide">
+    <figure><img src="img/overview.webp" width="1280" height="978" alt="The analyzer's overview screen" loading="lazy"></figure>
+    <div>
+      <h2>Answers, not just graphs</h2>
+      <p>The analyzer says what it sees: the tip of the session, the corners that cost you the most, your best possible lap, and what each change to your tune was worth.</p>
+      <p>Open it from the recorder's <b>VIEW</b> button, or on its own with nothing to install: drop CSV or JSONL files in and it runs in any browser.</p>
+      <p class="more"><a href="./analyzer/index.html">Open the analyzer →</a></p>
+    </div>
+  </section>
+
+  <section id="get" class="get">
+    <h2>Get it</h2>
+    <div class="ways">
+      <article class="way main">
+        <p class="kind">Recommended</p>
+        <h3>Browser extension</h3>
+        <p>For Chrome, Edge and other Chromium browsers.</p>
+        <div class="btns"><!-- build:extensions --></div>
+        <ol>
+          <li>Unzip it.</li>
+          <li>Open <code>chrome://extensions</code> and switch on <b>Developer mode</b>.</li>
+          <li><b>Load unpacked</b> and pick the unzipped folder.</li>
+          <li>Reload nfsu2.xyz.</li>
+        </ol>
+        <p class="note"><b>Updating:</b> BLACKBOX tells you on the recorder when a new version is out. Press <b>Back up</b>, unzip the new version over the same folder and press ⟳ in <code>chrome://extensions</code>; your settings and delta times stay. Never <b>Remove</b> it to update: that deletes its saved data.</p>
+      </article>
+      <article class="way">
+        <p class="kind">Any browser</p>
+        <h3>Userscript</h3>
+        <p>Runs inside the game page through a userscript manager:
+        <a href="https://www.tampermonkey.net/">Tampermonkey</a>, Violentmonkey or Greasemonkey. Install the manager first, then open the link below and accept. It keeps itself up to date.</p>
+        <div class="btns"><!-- build:userscripts --></div>
+      </article>
+      <article class="way">
+        <p class="kind">Experimental</p>
+        <h3>In-app widget</h3>
+        <p>The same tools as a widget bundle for nfsu2.xyz's own widget support.</p>
+        <div class="btns"><!-- build:widgets --></div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><b>BLACKBOX</b> by LightmanLP, SCANDALOUZ &amp; Claude · <a href="https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils">Source</a> · <a href="https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases">Releases</a></p>
+  <p class="small">A fan-made tool for NFSU2.XYZ, built from the repository by CI. It only reads the feed the game page provides. Set in Saira Semi Condensed (SIL Open Font License).</p>
+</footer>
 </body>
 </html>

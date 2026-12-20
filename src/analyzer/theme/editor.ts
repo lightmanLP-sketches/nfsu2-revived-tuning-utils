@@ -32,6 +32,7 @@ type EditorDeps = {
   render: () => void;
   msg: (t: string) => void;
   applyLook: () => void;
+  saved?: (theme: ThemeFile) => void;
 };
 
 type Draft = { edit: boolean; name: string; base: string; colors: ThemeColors };
@@ -219,6 +220,7 @@ export class ThemeEditor {
     this.before = null;
     keep();
     applyLook();
+    this.deps.saved?.(theme);
     const sc = document.scrollingElement || document.documentElement;
     const y = sc?.scrollTop || 0;
     render();

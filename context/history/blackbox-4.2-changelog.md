@@ -744,3 +744,163 @@ behavior impact, and anything to correct/review.
 - **Segments:** `lapSegs` stops at the finish crossing sample (`b.i`, not `b.i + 1`); segment sample span no longer extends past the interpolated lap time.
 - **Stats durations:** absolute duration stats (`air`, `nos`, `spin`, `lock`, `hand`, `limit`, `coast`, `both`, `trail`) scale from summed sample dt to the segment's `time`, so official/trimmed lap times and boundary fractions stay consistent.
 - **Tests/verification:** added duration-scaling guard; `npm test` 71/71, build/build:check pass. Verification doc marks all audit items addressed.
+
+## CH-059 — Blackbox merge 4.2: typecheck, CI and module type declarations
+
+- **Taken from `4c5d16a`:** added TypeScript devDependency and `npm run typecheck` (`tsconfig.blackbox.json`), `src/blackbox/types.d.ts` (window/target/delta/live globals plus `*.css`/`*.woff2` module declarations), `src/blackbox/virtual.d.ts` (`blackbox:styles`), and CI step running typecheck after tests.
+- **Type fixes:** typed `PanelState` and pointer events in `src/blackbox/ui/panel-drag.ts` enough for `tsc` (no behavior change).
+- **Rejected from PR:** `scripts/analyzer-parts.mjs` shared-scope analyzer join, its test/build plugin wiring, `test/support/analyzer.ts`, and deletion of analyzer regression tests; CSS-parts/assets/fonts/landing build pieces deferred to their matching merges.
+- **Branch alignment:** analyzer commits moved to `experimental/main` (`22e5310` + this commit); `merge/blackbox-4.2` restored to prior backup `a788c1e`.
+- **Verification:** `npm run typecheck` clean; `npm test` 71/71; `npm run build` and `build:check` pass.
+
+## CH-060 — Move Accel Meter to archived sources
+
+- **Move:** `src/accel-graph/` → `src/archived/accel-graph/`; relative imports to `src/lib` fixed for the new depth. Build continues to produce the legacy `build/accel-graph` paths via a `source` alias in `TOOLS`, so old widget/extension/release locations stay valid.
+- **Docs/config:** root and archived README source paths updated; `tsconfig.blackbox.json` excludes `src/archived/accel-graph`.
+- **Verification:** `npm run typecheck` clean; `npm test` 71/71; `npm run build` + `build:check` pass.
+
+## CH-061 — Merge 4.2 landing page and hide archived Accel Meter
+
+- **Landing:** took `src/landing/index.html`, `src/landing/landing.css` and five webp screenshots from `f8a1a39`; build fills version/hero/download slots and copies `src/landing/img` plus landing fonts/icon.
+- **Hero CTA:** changed to just `Get it` and it anchors to `#get` instead of downloading directly.
+- **Assets/LFS:** added `src/blackbox/assets/{fonts,icons}` from PR for landing fonts/icon; `/src/landing/img/**` and `/src/blackbox/assets/icons/**` tracked through Git LFS.
+- **Accel hide:** `listed: false` on the archived tool; landing lists only Blackbox while build still produces Accel outputs for old URLs.
+- **Verification:** `npm run typecheck` clean; `npm test` 71/71; `npm run build` + `build:check` pass.
+
+## CH-062 — Reverse track naming works with localized game names
+
+- **Cause:** game `track_name` returns localized `REVERSE_TRACK_NAME_<id>` when present; English-only `reverse` regex could append a second suffix to localized reverse names.
+- **Fix:** added `src/lib/reverse-tracks.ts` with the 56 track IDs that have a game reverse-name table (from `nfsu2-re/docs/dumps/language_english.txt`); `gameName` and recorder `notePlace` skip the extra suffix for those tracks, with the existing English regex only as fallback for old/unknown files.
+- **Tests:** added localized reverse-name checks in analyzer and recorder tests; `npm test` 71/71, `typecheck` + `build` + `build:check` pass.
+
+
+## CH-063 — Merge 4.2 recorder core (aligned)
+
+- **Taken from `7e87d5d`:** auto-start modes `off`/`once`/`always` with legacy `checked` mapping, `onAutoChange`, idle-stop hooks (`idleStopSeconds`/`holdIdleStop`/`onIdleStop`), dynamic later columns, pause capture skip, `car-info` feed routing and optional car-data snapshots. Reverse-aware file naming already landed in CH-062; PR live-filename throttling (#5) intentionally skipped because durable note says filename data need not be in CSV.
+- **Aligned:** kept `compat-in/out` and full-row CSV (no `ON_CHANGE`/`~`); approved additions now include `state.finished`, `race.lapTime`, `race.raceTime`; pause uses `state.paused` only to skip rows, no column; optional `info.*` snapshots use car facts only (`CAR_INFO_FIELDS`: no name/rating/stance), written as complete snapshots on every row where any recorded fact differs from last snapshot, blank between; `info.recordedAt` on first row; `info.bestLap` via `extraInfo` hook. Dyno label included in snapshots but still not tune identity.
+- **Verification:** `npm run typecheck` clean; `npm test` 75/75; `npm run build` + `build:check` pass.
+
+
+## CH-064 — Move Blackbox raw resources to resources/blackbox
+
+- Moved `src/blackbox/assets/fonts` and `src/blackbox/assets/icons` to `resources/blackbox/fonts` and `resources/blackbox/icons`; build landing/icon/font copying now reads `resources/blackbox`.
+- `/resources/blackbox/**` is tracked in Git LFS (all files including fonts, license, icons).
+- Verification: `npm run build` + `build:check` pass.
+
+
+## CH-065 — Merge 4.2 recorder panel and menu (aligned)
+
+- **Taken from `35d5753`:** new panel markup (Live button, auto-start select `off/once/always`, idle-stop checkbox), control flow (idle-stop pop-up with timeout/name, auto-mode sync, `window.NFSU2Rec` API, layout rows/columns), recorder ⚙ menu (`ui/options.ts`: presets, show/hide, opacity/scale, slim/shrink/borderless/lock/home, recording timings, toasts/hotkeys), drag/minimize/fullscreen updates, fonts (`ui/fonts.ts`, `ui/fonts-inline.ts`), and all panel CSS rules.
+- **Aligned:** CSS stays one `ui/panel.css` (PR css-parts split not taken); fonts/icons live in `resources/blackbox` and are LFS; fonts load from resources in userscript/widget inline and extension file fetch with packaged manifest resources; ⚙ menu works standalone and leaves hooks for future `window.NFSU2Common` shared Keys/Theme/Settings sections; Live button remains in markup but hidden when live telemetry is absent, and is removed for the widget target (`live:false, drag:false`).
+- **Verification:** `npm run typecheck` clean; `npm test` 78/78; `npm run build` + `build:check` pass.
+
+
+## CH-066 — Merge 4.2 shared settings store, keys, settings file and reload (aligned)
+
+- **Taken from `52e8b3d`:** `settings/store.ts` (`nfsu2-blackbox-common`, defaults/migration for keys, themes, delta targets, section state), `context.ts` (mounts/listeners/changed), `keys.ts` (rebindable record/save keys, Backspace off, conflict check), `settings-file.ts` (Export/Import/Reset all with `lapOk` validation and `chrome.storage` best laps), `core/lap-check.ts`, and `window.NFSU2Common` (`get/set/on/mount/refresh/restyle/exportAll`).
+- **Adapted:** `menu.ts` mounts Keys, Settings file and Reload BLACKBOX in the recorder ⚙ menu; future themes/delta/updater/live sections are optional parts. `store.customThemes` keeps only valid id/object entries until theme validation lands. Shared settings are installed before `installOptions`, so Keys and Settings file appear in the panel menu; analyzer `bbx-settings` stays untouched/separate.
+- **Verification:** `npm run typecheck` clean; `npm test` 81/81; `npm run build` + `build:check` pass.
+
+
+## CH-067 — Merge 4.2 themes, theme maker and analyzer bridge (aligned)
+
+- **Taken from `b6157a2`:** `settings/themes.ts` (six built-ins and all-tools sets, custom theme validation, AI template, export names), `theme-look.ts` (per-tool look, custom page CSS via `adoptedStyleSheets` with `<style>` fallback, `window.NFSU2Theme`), `theme-maker.ts` (manual colour editor), `theme-section.ts` (recorder menu section with custom themes, import/export/delete, AI template, all-tools picker), and all theme CSS merged into `ui/panel.css` (XYX, UG2, MINIMAL, RETRO, DIGITAL, CLAUDE, maker).
+- **Aligned:** `store.ts` validates custom themes with `cleanTheme`; `settings/index.ts` wires look/maker/themes/file/menu and reload; recorder -> analyzer uses iframe `postMessage` when a frame exists and `nfsu2-blackbox-set-theme` CustomEvent for same-window script/widget hosts; analyzer host embeds initial theme/custom and posts `nfsu2-blackbox-theme`, `nfsu2-blackbox-theme-add`, `nfsu2-blackbox-reload`; analyzer `ThemeEditor.save` announces saved custom themes; extension viewer sends theme on READY and handles analyzer theme/reload messages; script/widget viewers bridge via host callback.
+- **Verification:** `npm run typecheck` clean; `npm test` 85/85; `npm run build` + `build:check` pass.
+
+
+## CH-068 — Merge 4.2 delta times as Blackbox recorder functionality (aligned)
+
+- **Taken from `26dd605`:** `core/delta.ts` (race lap learning, standing/flying bests per race+car, newest/best/picked/ideal targets, lap storage/backup/restore, Keep 10 fastest/Clear all, pedal/handbrake/nitrous capture), `settings/delta-section.ts`, `settings/size-check.ts`, `test/delta-targets.test.ts`, and delta list CSS merged into `ui/panel.css`.
+- **Alignment:** `installDelta()` is called by `startBlackbox` before the feed and shared settings, so lap timing is recorder functionality independent of live telemetry; the recorder ⚙ menu gets the Delta times section (`deltaSec`) alongside Keys/Themes/Settings file, while the live menu can still use it when present. `installSettings` syncs `dSave`/`dTarget`/`dPick` and starts the daily size check; lap-end events refresh open lists. Free-roam delta support remains required follow-up (task #12).
+- **Verification:** `npm run typecheck` clean; `npm test` 94/94; `npm run build` + `build:check` pass.
+
+
+## CH-069 — Merge 4.2 best-lap offer as recorder functionality (aligned)
+
+- **Taken from `4c49258`:** `core/best-lap.ts` (silent race-lap recorder using lap start/end events from delta; new best becomes a CSV with `info.bestLap`; last three unsaved bests, `NFSU2BestLap` list/saved/remove/glitch/clear/on), `ui/best-offer.ts` (quiet ★ New best row: Save CSV / View / Not a real lap / ✕, older lines, Clear popup, `U` save key, auto-save option), and offer CSS merged into `ui/panel.css`.
+- **Aligned:** `startBlackbox` calls `installBestLap()` after `installDelta` and before feed connect; `installBestOffer()` after settings/options wiring; offer uses shared `bestCsv`/`bestAuto`/`saveKey` settings and `window.NFSU2Rec`; `info.bestLap` remains optional metadata (analyzer `takeBestLap` already consumes it). Race-only, matching PR; free-roam delta follow-up remains.
+- **Verification:** `npm run typecheck` clean; `npm test` 96/96; `npm run build` + `build:check` pass.
+
+
+## CH-070 — Merge 4.2 updater (aligned)
+
+- **Taken from `8f3bdc9`:** `ui/updater.ts` (once-per-launch manifest version check on `master`, numeric version compare, newer-version row with Back up → Download → What's new / Later / Skip, skip-version storage, `NFSU2Addons` note) and `test/updater.test.ts`.
+- **Aligned:** wired `installUpdater()` after `installBestOffer`/`installOptions` in `startBlackbox`; checks shared `autoUpdate` setting; Back up uses `NFSU2Common.exportAll()`; update-row CSS already present in `ui/panel.css`; extension-only, userscript untouched.
+- **Verification:** `npm run typecheck` clean; `npm test` 97/97; `npm run build` + `build:check` pass.
+
+
+## CH-071 — Merge 4.2 live overlay core: window, menu and layouts (aligned)
+
+- **Taken from `ac5f723`:** `src/blackbox/live/` modules for overlay state/settings (`store.ts`), drawing kit/looks/loop/painter, overlay window and controls (`index.ts`, `controls.ts`, `live-button.ts`, `menu.ts`, `fit-hint.ts`), free/floating layout (`free-layout.ts`), add-on API (`addons.ts`, `window.NFSU2Live.addPart`), dev tools, catalog and CSS for overlay/free layout/borderless/Live button merged into the single `ui/panel.css`.
+- **Alignment:** kept real ES modules, shared settings (`window.NFSU2Common`, `liveLook`) and delta API; CSS remains one stylesheet (no CSS-parts shared-scope join). Core files are present but `installLive()` is wired with the parts commit so the overlay is functional and the Live button appears only when telemetry is actually installed.
+- **Verification:** `npm run typecheck` clean; `npm run build` + `build:check` pass; tests unchanged 97/97.
+
+
+## CH-072 — Merge 4.2 live overlay parts and wire overlay startup (aligned)
+
+- **Taken from `784aa71`:** `src/blackbox/live/parts/` one module per part (`delta`, `dial`, `speed`, `rpm`, `pedals`, `boost`, `tyres`, `g-forces`, `race`, `graph`) and `parts/index.ts` registry; catalog exposes parts, looks, presets, drawing and alternate look callbacks.
+- **Alignment:** preserved real ES modules and `window.NFSU2Live.addPart` extensibility. `startBlackbox` now installs the live overlay after shared settings (so its menu/Delta section and themes resolve) and before options (so the Live button appears when live telemetry is present), while widget hosts pass `live: false` and get no button. Recorder and delta remain functional without live.
+- **Tests/verification:** added `test/live-overlay.test.ts` (catalog parts/looks/presets, store validation, startup order/guards); `npm run typecheck`, `npm test` 100/100, `npm run build` + `build:check` pass.
+
+
+
+## CH-073 — Extract live telemetry module from Blackbox; prefix page globals (aligned)
+
+- **Extracted module:** moved `src/blackbox/live/**` to `src/live/**`; live listens to the recorder's relayed `nfsu2-blackbox-feed` DOM event and reads shared page APIs, with no Blackbox source imports. `startBlackbox` no longer imports or installs live telemetry; the Live button remains in panel markup and stays hidden (`bx-no-live`) unless a separately installed live module publishes `window.SLPTuningUtils_NFSU2Live`. The live module removes that class when it attaches. Added `src/live/README.md`; `.gitignore` exception and `tsconfig.blackbox.json` include updated.
+- **Global naming:** all project custom page globals/host flags now prefixed `SLPTuningUtils_`: `Live`, `Common`, `Delta`, `BestLap`, `Rec`, `Opts`, `Say`, `Theme`, `Addons`, `AskFileName`, `DeliverCsv`, `SaveFile`, `NO_LIVE`, `NO_STORE` (all with `SLPTuningUtils_NFSU2...` token; e.g. `SLPTuningUtils_NFSU2Live`, `SLPTuningUtils_NFSU2_NO_LIVE`). Kept host-provided `window.nfsu2Widget` and CustomEvent/storage keys unchanged for compatibility.
+- **Tests/build:** `npm test` 101/101 (added global-prefix guard); `npm run typecheck` clean; `npm run build` + `build:check` pass; Blackbox userscript bundle shrank ~50 kB because live is no longer bundled.
+
+
+
+## CH-074 — Live corner guide (braking point) in the separate live module
+
+- **Taken from `35ea83c`:** `src/live/addons/braking-point.ts` (`cuesOf` corner cue detection and `installBrakingPoint` add-on: BRAKE/TAP/HANDBRAKE/LIFT/THROTTLE/NOS, 2/3/4 s lead, LIFT/THROTTLE-NOS toggles, stored `nfsu2-blackbox-braking` setting, legal old-lap tolerance) and `test/braking-point.test.ts`.
+- **Aligned:** lives under `src/live/`, not Blackbox; uses `window.SLPTuningUtils_NFSU2Live.addPart`; installed by `installLive()` after the add-on API; no Blackbox source import. `nfsu2-blackbox-braking` added to recorder `RESET_KEYS` so settings export/import/reset handles it without coupling live code into Blackbox.
+- **Tests/verification:** `npm test` 107/107 (run did hit the known flaky ideal-lap delta assertion once, then passed full rerun 107/107); `npm run typecheck` clean; `npm run build` + `build:check` pass.
+
+## CH-075 — Merge 4.2.1 live engine rev bands (aligned)
+
+- **Taken from `3617ad7`:** `src/live/engine.ts` (torque-curve peak, best upshift from gearing, limiter as the real rev limit), dial/RPM/speed rev-band rendering and `test/engine.test.ts`.
+- **Aligned:** module lives under `src/live/` (separate telemetry, no Blackbox import); overlay consumes the live car-info message and degrades to rough limit shares without a curve. Analyzer engine card already uses the same source logic.
+- **Verification:** `npm test` 112/112; `npm run build` + `build:check` pass.
+
+## CH-076 — Align targets, extension manifest and analyzer handoff
+
+- **Manifest:** updated `src/blackbox/manifest.json` to 4.2.1 with the fixed extension `key`, author, `storage`/`unlimitedStorage` permissions, HTTPS feed matches and 16/32/48/128 icons.
+- **Extension build:** copies fonts and icons from `resources/blackbox` into the extension folder; `extensionManifest` keeps `key`, `permissions` and `icons`; `widgetManifest` and the userscript header take the manifest author, and the userscript header reads its `@match` list from the manifest.
+- **Viewer/analyzer handoff:** extension viewer can open a handed-over take (or empty), closes/reopens on reload, and restricts analyzer `postMessage`/answers to the extension frame origin instead of `'*'`; userscript/widget analyzer hosts also handle an empty open (no CSV).
+- **Deferred:** live telemetry re-attachment and a separate live widget build remain for the widget pass (per direction: widgets are fixed later).
+- **Verification:** `npm test` 115/115; `npm run typecheck` clean; `npm run build` and `build:check` pass; committed userscript stub updated.
+
+## CH-077 — Reattach live telemetry in extension and userscript targets
+
+- Extension and userscript targets install the separate `src/live/` module after `startBlackbox` creates the recorder panel and shared settings; the Live button is revealed by `installLive`'s `SLPTuningUtils_NFSU2Live` publication. Blackbox widget keeps no live overlay (separate live widget deferred to widget pass).
+- Verification: `npm test` 115/115, `npm run typecheck`, `npm run build`, `build:check` pass.
+
+
+## CH-078 — Split live telemetry into its own extension and userscript
+
+- **Targets:** added `src/live/targets/extension/index.ts`, `src/live/targets/script/index.ts` and `src/live/manifest.json`; build now emits `build/extensions/nfsu2-live-telemetry-extension.zip` and `build/scripts/nfsu2-live-telemetry.user.js`. Blackbox targets no longer import or install `installLive`. Live userscript is published without a legacy committed stub.
+- **Shared common:** moved shared panel/overlay styles and font loaders to `src/common/ui/` (`panel.css`, `fonts.ts`, `fonts-inline.ts`), moved feed relay to `src/common/feed.ts`, and added `src/common/page-api.ts` for synchronous JSON DOM bridge services (`common`, `theme`, `delta`). Blackbox publishes services; live attaches when Blackbox panel appears and falls back between direct same-world globals and remote bridge.
+- **Build:** `scripts/build.mjs` includes live as a listed tool with extension/userscript outputs and skips its widget; landing shows the separate live extension/userscript downloads. Widget pass remains deferred.
+- **Docs/tests:** updated `src/blackbox/README.md`, `src/live/README.md`, target/live tests; `npm test` 115/115, `npm run typecheck`, `npm run build`, `npm run build:check` pass.
+
+## CH-079 — Separate live extension/userscript bridge fixes (Firefox verified)
+
+- **Cross-world fixes:** shared settings publish `data-slp-common-ready` after services mount; live waits for it before mounting its overlay menu, marks presence with `data-slp-live`/`data-slp-live-locked`, and the page bridge (`src/common/page-api.ts`, `src/common/feed.ts`) answers synchronous service calls and relays lock requests/ready events across content-script worlds.
+- **Recorder behavior:** Live menu part visibility uses `bx-hide-live` separate from `bx-no-live`; Shift+lock asks the live bridge when live runs in another world; recorder works without live telemetry.
+- **Build assets:** shared styles/fonts/icons are packaged only for `shared` tools (Blackbox and live); archived accel keeps its own stylesheet and shared assets stay off non-shared tools.
+- **Verification:** `npm test` 118/118, `npm run build`, `npm run build:check`; Firefox Playwright verified separate Blackbox + live extension and userscript targets (live overlay mounts, feed/lock/settings bridge work, blackbox-only take has no live button issues).
+
+## CH-080 — Blackbox/common OOP restructure
+
+- **Recorder/delta modules:** replaced `src/blackbox/core/*` with `src/blackbox/recorder/` (`Recorder`, `RecorderFeed`, `RecorderFields`, `LapRecordGuard`, `PlaceFormatter`, `BestLapRecorder`) and `src/blackbox/delta/` (`DeltaRuntime`, `DeltaTracker`, `DeltaLapStore`, `DeltaGeometry`, `DeltaIdealBuilder`), each with one responsibility.
+- **Settings/UI/targets/common:** converted settings sections, UI controllers and target viewers/hosts to typed classes; split common bridge into `src/common/bridge/PageBridge.ts` and `FeedBridge.ts`, browser download into `src/common/io/BrowserDownload.ts`, font loading into `src/common/ui/FontLoader.ts`. Removed `@ts-nocheck` from Blackbox/common.
+- **Docs/tests:** README file map updated to the new module tree; tests updated to new modules. `npm run typecheck`, `npm test` 118/118, `npm run build`, `npm run build:check` pass.
+
+## CH-081 — Separate project-bound common code from generic lib
+
+- Moved telemetry compatibility out of `src/lib/` into `src/common/telemetry/`: `compat-in.ts`, `compat-out.ts`, `reverse-tracks.ts` (conversion semantics unchanged). Updated all analyzer/recorder imports and `AGENTS.md`.
+- Moved the nfsu2.xyz CSP style shim to `src/common/ui/csp-style-shim.ts`; removed duplicate `src/lib/feed.ts` (archived accel now uses `src/common/feed.ts`).
+- `src/lib/` now keeps only the generic CSV helper `csv.ts`. README/common map and history updated; `npm run typecheck`, `npm test` 118/118, `npm run build`, `npm run build:check` pass.

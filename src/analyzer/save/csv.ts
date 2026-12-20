@@ -1,7 +1,7 @@
 // CSV output: the runs in this logger's canonical columns, and the corner table.
 // Both go through the same flattened table descriptor the screen uses, so a table
 // reads the same on screen, in a PDF and in a spreadsheet.
-import { fromRuns } from '../../lib/compat-out';
+import { fromRuns } from '../../common/telemetry/compat-out';
 import { cell } from '../tables';
 
 export function createCsv(deps) {

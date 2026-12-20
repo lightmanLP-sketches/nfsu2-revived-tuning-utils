@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createRecorder, notePlace, suggestedName } from '../src/blackbox/core/recorder';
+import { createRecorder } from '../src/blackbox/recorder/Recorder';
+import { notePlace, suggestedName } from '../src/blackbox/recorder/PlaceFormatter';
 import { makeRun } from '../src/analyzer/parse';
 
 test('only the approved table fields are added, and every row carries them', () => {
@@ -18,22 +19,26 @@ test('only the approved table fields are added, and every row carries them', () 
   const has = (name: string) => head.includes(name);
 
   // the additions marked in sketches/field-coverage.csv
-  for (const name of ['race.driftScore', 'race.kind', 'race.lap', 'race.lastLap', 'race.name', 'race.progress', 'track', 'map', 'district', 'hydraulics.state', 'hydraulics.mode'])
+  for (const name of ['race.driftScore', 'race.kind', 'race.lap', 'race.lastLap', 'race.name', 'race.progress', 'track', 'map', 'district', 'hydraulics.state', 'hydraulics.mode', 'state.finished', 'race.lapTime', 'race.raceTime'])
     assert.ok(has(name), 'missing approved column ' + name);
   // fields PR1 proposed that the field-coverage table did not mark are left out
-  for (const name of ['units', 'input.device', 'input.family', 'state.race', 'state.countdown', 'state.finished', 'state.paused', 'state.driving', 'state.replay', 'race.reverse', 'race.laps', 'race.position', 'race.racers', 'race.lapTime', 'race.bestLap', 'race.raceTime', 'race.length', 'race.driftPending', 'race.driftMultiplier', 'info.recordedAt', 'info.power'])
+  for (const name of ['units', 'input.device', 'input.family', 'state.race', 'state.countdown', 'state.paused', 'state.driving', 'state.replay', 'race.reverse', 'race.laps', 'race.position', 'race.racers', 'race.bestLap', 'race.length', 'race.driftPending', 'race.driftMultiplier', 'info.power'])
     assert.ok(!has(name), 'unapproved column written: ' + name);
+  const infoAt = head.indexOf('info.recordedAt');
+  assert.ok(infoAt >= 0, 'take metadata column written');
 
   // every row holds the values: no blanking of unchanged columns, no '~'
   const nameAt = head.indexOf('race.name');
   const stateAt = head.indexOf('hydraulics.state');
   const modeAt = head.indexOf('hydraulics.mode');
-  lines.slice(1).forEach((line) => {
+  lines.slice(1).forEach((line, rowIndex) => {
     const cells = line.split(',');
     assert.equal(cells.length, head.length);
     assert.equal(cells[nameAt], 'Test Run');
     assert.equal(cells[stateAt], 'ready');
     assert.equal(cells[modeAt], 'bounce');
+    assert.equal(cells[infoAt], rowIndex === 0 ? cells[infoAt] : '');
+    if (rowIndex === 0) assert.ok(cells[infoAt].length > 0);
     assert.ok(!cells.includes('~'));
   });
 });
@@ -49,6 +54,9 @@ test('suggested file names say where and what was driven', () => {
   // a race, once known, is not replaced by the district of a later message
   notePlace(p, { race: { kind: 'none' }, district: 'Beacon Hill' });
   assert.equal(p.place, 'Olympic Square reverse');
+  // a game-localised reverse name already says reverse; do not append English
+  notePlace(p, { track: 4001, race: { kind: 'circuit', name: 'Внешнее кольцо (разворот)', reverse: true }, carModel: '240SX' });
+  assert.equal(suggestedName(p, d), 'Внешнее кольцо (разворот) - 240SX 2026-12-14_23-30-05');
   notePlace(p, { race: { kind: 'sprint', name: 'A/B: "x"' } });
   assert.equal(suggestedName(p, d), 'A B x - 240SX 2026-12-14_23-30-05');
 });

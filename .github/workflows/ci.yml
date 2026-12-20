@@ -33,6 +33,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # BLACKBOX files without `// @ts-nocheck` must type-check (src/blackbox/types.d.ts)
+      - run: npm run typecheck
       # Fails when the sources changed without the stubs being rebuilt, so a
       # stale stub is never merged.
       - run: npm run build:check

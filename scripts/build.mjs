@@ -18,6 +18,7 @@ const ZIP_DATE = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
+const RESOURCES = path.join(ROOT, 'resources', 'blackbox');
 const OUT = path.join(ROOT, 'build');
 const NEXT = path.join(ROOT, 'build.next');
 const REPO = 'lightmanLP-sketches/nfsu2-revived-tuning-utils';
@@ -63,10 +64,12 @@ const BANNED = new Set([
 const TOOLS = [
   {
     dir: 'accel-graph',
+    source: 'archived/accel-graph',
     userScript: 'nfsu2-accel-meter.user.js',
     namespace: 'nfsu2-accel-meter',
     legacyVersion: '1.1.2',
     analyzer: false,
+    listed: false,
   },
   {
     dir: 'blackbox',
@@ -74,6 +77,17 @@ const TOOLS = [
     namespace: 'nfsu2-blackbox',
     legacyVersion: '2.1.2',
     analyzer: true,
+    shared: true,
+  },
+  {
+    dir: 'live',
+    source: 'live',
+    userScript: 'nfsu2-live-telemetry.user.js',
+    namespace: 'nfsu2-live-telemetry',
+    analyzer: false,
+    listed: true,
+    shared: true,
+    widget: false,
   },
 ];
 
@@ -96,6 +110,17 @@ function src(...parts) {
   return path.join(SRC, ...parts);
 }
 
+// A tool kept under src/archived still builds to its existing build/<dir> paths.
+function toolSrc(tool, ...parts) {
+  return src(tool.source || tool.dir, ...parts);
+}
+
+// Blackbox and live telemetry share the page stylesheet; an archived tool keeps
+// its own stylesheet and does not inherit the shared fonts or icons.
+function panelCss(tool) {
+  return readText(tool.shared ? src('common', 'ui', 'panel.css') : toolSrc(tool, 'ui', 'panel.css'));
+}
+
 // Build output paths are printed as /-separated paths, so the log reads the same
 // on every platform.
 function rel(file) {
@@ -112,6 +137,7 @@ async function bundleText(options) {
     logLevel: 'silent',
     legalComments: 'none',
     ...options,
+    loader: { '.woff2': 'binary', ...(options.loader || {}) },
   });
   return result.outputFiles[0].text;
 }
@@ -199,15 +225,16 @@ function analyzerPage(appText, { inline }) {
 function userScriptHeader(tool, manifest, version, url) {
   const grants = GRANTS.map((grant) => `// @grant       ${grant}\n`).join('');
   const excludes = SANDBOX_EXCLUDES.map((pattern) => `// @exclude    ${pattern}\n`).join('');
+  const matches = manifest.matches
+    .map((pattern) => `// @match       ${pattern}\n`)
+    .join('');
   return `// ==UserScript==
 // @name        ${manifest.name}
 // @version     ${version}
 // @description ${manifest.description}
 // @namespace   ${tool.namespace}
-// @author      lightmanLP & SCANDALOUZ
-// @match       *://nfsu2.xyz/*
-// @match       *://*.nfsu2.xyz/*
-${grants}// @run-at      document-idle
+// @author      ${manifest.author || 'lightmanLP & SCANDALOUZ'}
+${matches}${grants}// @run-at      document-idle
 ${excludes}// @downloadURL ${url}
 // @updateURL   ${url}
 // ==/UserScript==
@@ -220,6 +247,11 @@ function extensionManifest(manifest, resources) {
     name: manifest.name,
     version: manifest.version,
     description: manifest.description,
+    // fixed identity (public half of a key): same extension and saved data
+    // whichever folder it is loaded from
+    ...(manifest.key ? { key: manifest.key } : {}),
+    ...(manifest.permissions ? { permissions: manifest.permissions } : {}),
+    ...(manifest.icons ? { icons: manifest.icons } : {}),
     content_scripts: [
       {
         matches: manifest.matches,
@@ -243,7 +275,7 @@ function widgetManifest(source, manifest) {
     id: source.id,
     name: manifest.name,
     version: manifest.version,
-    author: 'lightmanLP & SCANDALOUZ',
+    author: manifest.author || 'lightmanLP & SCANDALOUZ',
     description: manifest.description,
     games: ['ug2'],
     layer: source.layer,
@@ -270,32 +302,41 @@ function escapeHtml(text) {
   return text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 }
 
-function row(href, label, note) {
-  return `<tr><td><a href="${href}">${escapeHtml(label)}</a></td><td>${escapeHtml(note)}</td></tr>`;
+function escapeAttr(text) {
+  return escapeHtml(text).replace(/"/g, '&quot;');
+}
+
+// One download button on the landing page, with the version beside it.
+function button(href, text, version, ghost) {
+  return (
+    `<a class="btn${ghost ? ' ghost' : ''}" href="${escapeAttr(href)}">${escapeHtml(text)}</a>` +
+    `<span class="ver">Version ${escapeHtml(version)}</span>`
+  );
 }
 
 // The Pages site is the build output itself: analyzer page, widget bundles and
 // extension folders, behind a page that says where each one goes. The page lives
-// in src/landing/index.html and its stylesheet in src/landing/landing.css; the
-// build fills the link tables and emits both files next to each other.
+// in src/landing/index.html, its stylesheet in src/landing/landing.css and its
+// pictures in src/landing/img; the build fills the version, the hero button and the
+// download buttons, and emits them next to each other (with the fonts and the icon).
+// Tools marked `listed: false` are built but not offered here.
 function landingPage(entries) {
   const shell = readText(src('landing', 'index.html'));
   if (!shell.includes('<link rel="stylesheet" href="landing.css">')) {
     throw new Error('src/landing/index.html: missing the landing.css link');
   }
+  const shown = entries.filter((e) => e.listed !== false);
+  const main = shown.find((e) => e.dir === 'blackbox') || shown[0];
+  const short = (v) => String(v).split('.').slice(0, 2).join('.');
+  // with one tool the buttons need no name; with more, each says which tool it is
+  const named = (e, text) => (shown.length > 1 ? `${text}: ${e.name}` : text);
 
   const slots = {
-    userscripts: entries.map((e) => row(`${RELEASE_BASE}/${e.userScript}`, e.name, e.description)),
-    extensions: entries.map((e) =>
-      row(
-        `${RELEASE_BASE}/${e.extension}`,
-        `${e.name} extension`,
-        'Manifest V3 zip; unzip it and load the folder unpacked.'
-      )
-    ),
-    widgets: entries.map((e) =>
-      row(`./${e.dir}/widget/${e.id}.zip`, `${e.name} widget`, 'In-app widget bundle for nfsu2.xyz.')
-    ),
+    version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} stable`] : [],
+    hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
+    extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
+    userscripts: shown.map((e) => button(`${RELEASE_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
+    widgets: shown.filter((e) => e.widget).map((e) => button(`./${e.dir}/widget/${e.id}.zip`, named(e, 'Download the widget'), e.version, true)),
   };
 
   return Object.entries(slots).reduce((page, [name, rows]) => {
@@ -304,6 +345,20 @@ function landingPage(entries) {
     // Replace with a function: the manifest text may contain `$` sequences.
     return page.replace(marker, () => rows.join('\n      '));
   }, shell);
+}
+
+// The landing page's pictures, its two fonts (the same Saira Semi Condensed as the
+// panel) and the icon, copied next to it.
+function landingFiles() {
+  const copy = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); };
+  const img = src('landing', 'img');
+  for (const name of fs.readdirSync(img)) copy(path.join(img, name), path.join(NEXT, 'img', name));
+  for (const weight of ['500', '800']) {
+    const name = `saira-semi-condensed-latin-${weight}-normal.woff2`;
+    copy(path.join(RESOURCES, 'fonts', name), path.join(NEXT, 'fonts', name));
+  }
+  copy(path.join(RESOURCES, 'fonts', 'LICENSE.txt'), path.join(NEXT, 'fonts', 'LICENSE.txt'));
+  copy(path.join(RESOURCES, 'icons', '128.png'), path.join(NEXT, 'img', 'icon.png'));
 }
 
 async function landingCss() {
@@ -363,12 +418,24 @@ function zipDirectory(dir, target) {
 async function buildExtension(tool, manifest, appBundle) {
   const dir = path.join(NEXT, tool.dir, 'extension');
   const content = await bundleText({
-    entryPoints: [src(tool.dir, 'targets', 'extension', 'index.ts')],
+    entryPoints: [toolSrc(tool, 'targets', 'extension', 'index.ts')],
   });
   writeText(path.join(dir, 'content.js'), content);
-  writeText(path.join(dir, 'app.css'), readText(src(tool.dir, 'ui', 'panel.css')));
+  writeText(path.join(dir, 'app.css'), panelCss(tool));
 
-  const resources = tool.analyzer ? ['analyzer.html', 'analyzer.js'] : [];
+  const resources = [...(tool.analyzer ? ['analyzer.html', 'analyzer.js'] : [])];
+  if (tool.shared) {
+    const fontDir = path.join(RESOURCES, 'fonts');
+    const iconDir = path.join(RESOURCES, 'icons');
+    if (fs.existsSync(fontDir)) resources.push('fonts/*.woff2');
+    for (const [from, name] of [[fontDir, 'fonts'], [iconDir, 'icons']]) {
+      if (!fs.existsSync(from)) continue;
+      fs.mkdirSync(path.join(dir, name), { recursive: true });
+      for (const file of fs.readdirSync(from)) {
+        fs.copyFileSync(path.join(from, file), path.join(dir, name, file));
+      }
+    }
+  }
   writeText(
     path.join(dir, 'manifest.json'),
     JSON.stringify(extensionManifest(manifest, resources), null, 2) + '\n'
@@ -397,7 +464,7 @@ async function buildUserScript(tool, manifest, appBundle) {
     ? [analyzerAssetsPlugin(appBundle, shadowCss)]
     : [];
   const code = await bundleText({
-    entryPoints: [src(tool.dir, 'targets', 'script', 'index.ts')],
+    entryPoints: [toolSrc(tool, 'targets', 'script', 'index.ts')],
     target: ['chrome100'],
     loader: { '.css': 'text' },
     plugins,
@@ -405,15 +472,15 @@ async function buildUserScript(tool, manifest, appBundle) {
   // The stub and the published script advertise the same URL: whatever an install
   // currently runs, its next update lands on the release asset.
   const url = `${RELEASE_BASE}/${tool.userScript}`;
-  const legacy = path.join(NEXT, tool.userScript);
+  const legacy = tool.legacyVersion ? path.join(NEXT, tool.userScript) : null;
   const current = path.join(NEXT, publishedRel(tool));
-  writeText(legacy, userScriptHeader(tool, manifest, tool.legacyVersion, url) + code);
+  if (legacy) writeText(legacy, userScriptHeader(tool, manifest, tool.legacyVersion, url) + code);
   writeText(current, userScriptHeader(tool, manifest, manifest.version, url) + code);
   return { legacy, current };
 }
 
 async function buildWidget(tool, manifest, appBundle) {
-  const widgetDir = src(tool.dir, 'targets', 'widget');
+  const widgetDir = toolSrc(tool, 'targets', 'widget');
   const source = JSON.parse(readText(path.join(widgetDir, 'widget.json')));
   const plugins = tool.analyzer
     ? [analyzerAssetsPlugin(appBundle, analyzerCss)]
@@ -429,7 +496,7 @@ async function buildWidget(tool, manifest, appBundle) {
     () => `<title>${manifest.name}</title>`
   );
   const css =
-    readText(src(tool.dir, 'ui', 'panel.css')) +
+    panelCss(tool) +
     '\n' +
     readText(path.join(widgetDir, 'page.css'));
 
@@ -481,34 +548,38 @@ async function run() {
 
   const entries = [];
   for (const tool of TOOLS) {
-    const manifest = JSON.parse(readText(src(tool.dir, 'manifest.json')));
+    const manifest = JSON.parse(readText(toolSrc(tool, 'manifest.json')));
     const extension = await buildExtension(tool, manifest, appBundle);
     const scripts = await buildUserScript(tool, manifest, appBundle);
-    const widget = await buildWidget(tool, manifest, appBundle);
+    const widget = tool.widget === false ? null : await buildWidget(tool, manifest, appBundle);
     entries.push({
       dir: tool.dir,
       name: manifest.name,
       description: manifest.description,
+      version: manifest.version,
+      listed: tool.listed,
       userScript: tool.userScript,
       extension: extensionAsset(tool),
-      id: widget.manifest.id,
+      id: widget ? widget.manifest.id : null,
+      widget: Boolean(widget),
     });
     console.log(
-      `build: ${rel(scripts.legacy)} (stub ${tool.legacyVersion}), ` +
+      (scripts.legacy ? `${rel(scripts.legacy)} (stub ${tool.legacyVersion}), ` : '') +
         `${rel(scripts.current)} (${manifest.version}), ` +
-        `${rel(extension.target)}, ${rel(widget.target)} ` +
-        `(${(widget.total / 1024).toFixed(1)} kB)`
+        `${rel(extension.target)}` +
+        (widget ? `, ${rel(widget.target)} (${(widget.total / 1024).toFixed(1)} kB)` : '')
     );
   }
   writeText(path.join(NEXT, 'index.html'), landingPage(entries));
   writeText(path.join(NEXT, 'landing.css'), await landingCss());
+  landingFiles();
 
   // `--check` proves the committed stubs still match the sources, which is what
   // CI runs on pull requests. Every other output is a throwaway artifact, so it
   // is dropped instead of compared.
   if (CHECK) {
     const stale = TOOLS.filter(
-      (tool) => !sameFile(path.join(OUT, tool.userScript), path.join(NEXT, tool.userScript))
+      (tool) => tool.legacyVersion && !sameFile(path.join(OUT, tool.userScript), path.join(NEXT, tool.userScript))
     ).map((tool) => `build/${tool.userScript}`);
     fs.rmSync(NEXT, { recursive: true, force: true });
     if (stale.length) {

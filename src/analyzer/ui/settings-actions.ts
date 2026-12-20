@@ -16,6 +16,8 @@ type SettingsActionsDeps = {
   render: Action;
   refresh: (reset?: boolean) => void;
   applyLook: Action;
+  announceTheme: Action;
+  requestReload: Action;
   toast: (t: string) => void;
   msg: (t: string) => void;
   saveFile: (name: string, blob: Blob) => Promise<unknown>;
@@ -42,7 +44,7 @@ export interface SettingsUi {
 }
 
 export function createSettingsActions(deps: SettingsActionsDeps) {
-  const { $, document, sel, DEF, keep, render, refresh, applyLook, toast, msg, saveFile, stampName, reparseAll, themeEditor } =
+  const { $, document, sel, DEF, keep, render, refresh, applyLook, announceTheme, requestReload, toast, msg, saveFile, stampName, reparseAll, themeEditor } =
     deps;
 
   function loadMine(name: string) {
@@ -75,6 +77,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
           keep();
           applyLook();
           render();
+          announceTheme();
           msg('Theme “' + sel.S.custom.name + '” is on.');
         } catch (error) {
           const e = error as { message?: string };
@@ -107,6 +110,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       keep();
       applyLook();
       render();
+      announceTheme();
     },
     accentdef: () => {
       sel.S.accent = DEF.accent;
@@ -127,7 +131,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
     exportset: () =>
       saveFile(stampName('settings', 'json'), new Blob([JSON.stringify(settingsFile(sel.S), null, 1)], { type: 'application/json' })),
     importset: () => $('file').click(),
-    reloadall: () => location.reload(),
+    reloadall: () => requestReload(),
     defaults: () => {
       if (!confirm('Put every setting back to how it came? Recordings, groups and your presets are kept.')) return;
       const s = sel.S;

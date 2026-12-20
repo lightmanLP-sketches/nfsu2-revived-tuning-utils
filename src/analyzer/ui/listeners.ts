@@ -34,6 +34,7 @@ type CreateListenersDeps = {
   SETUP: string[];
   addEventListener: (type: string, listener: (event: Event) => void, options?: AddEventListenerOptions | boolean) => void;
   applyLook: Action;
+  announceTheme: Action;
   applyPreset: (name: string) => unknown;
   armed: (button: HTMLButtonElement, label: string, action: Action) => void;
   ask: (question: string) => Promise<void> | void;
@@ -274,6 +275,7 @@ export class AppListeners {
         this.deps.keep();
         if (this.deps.sel.SEGS.length) this.deps.render();
         else this.deps.applyLook();
+        this.deps.announceTheme();
         return;
       }
       if (t.id === 'refsel') return this.deps.setRef(v);
@@ -410,6 +412,7 @@ export class AppListeners {
         }
         (this.deps.sel.S as unknown as Record<string, unknown>)[k] = val;
         if (k === 'theme' || k === 'accent') this.deps.applyLook();
+        if (k === 'theme') this.deps.announceTheme();
         this.deps.keep();
         if (/^(thr|brk|str)/.test(k)) {
           this.deps.reparseAll();
@@ -566,6 +569,7 @@ export class AppListeners {
         this.deps.keep();
         if (this.deps.sel.SEGS.length) this.deps.render();
         else this.deps.applyLook();
+        this.deps.announceTheme();
       };
 
     this.deps.$('drop').onkeydown = (e) => {
