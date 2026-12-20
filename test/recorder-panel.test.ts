@@ -27,6 +27,13 @@ test('Live is hidden without live telemetry and removed for the widget', () => {
   assert.match(read('src/common/ui/panel.css'), /\.bx-no-live \.bx-livebtn/);
 });
 
+test('panel stylesheet fold markers keep their real arrow glyphs', () => {
+  const css = read('src/common/ui/panel.css');
+  assert.doesNotMatch(css, /в–ё|в–ѕ|в–ґ/, 'mojibake in CSS content strings');
+  assert.match(css, /::before \{ content: "▸ ";/);
+  assert.match(css, /::after \{ content: '▾';/);
+});
+
 test('fonts are loaded from resources/blackbox and packaged for extension and inline hosts', () => {
   const inline = read('src/common/ui/fonts-inline.ts');
   assert.match(inline, /resources\/blackbox\/fonts/);
