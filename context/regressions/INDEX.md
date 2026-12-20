@@ -40,3 +40,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0034](0034-buttons-layout-four-buttons-title.md) | Buttons layout hides the title on four buttons (PR layout) and keeps it on three | fixed | blackbox / recorder panel layout |
 | [REG-0035](0035-csv-last-resizes-panel.md) | The CSV (last) state resized the Blackbox panel | fixed | blackbox / recorder panel layout |
 | [REG-0036](0036-bare-live-icons-gap.md) | Fixed gap between Live settings icons crowded the bare three-button row | fixed | blackbox / recorder panel layout |
+| [REG-0037](0037-replay-tick-lost-this.md) | Replay stopped after one frame because the tick callback lost its controller receiver | fixed | analyzer / replay clock |

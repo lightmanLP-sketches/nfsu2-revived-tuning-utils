@@ -405,7 +405,7 @@ export class ReplayController {
   if (b) b.textContent = 'Play';
   }
 
-  private tick(now) {
+  private readonly tick = (now: number): void => {
   if (!this.playing || this.isTorn()) return;
   const list = this.selected(),
     d = this.graphics.span(list),
@@ -419,7 +419,7 @@ export class ReplayController {
   }
   this.replayFrame();
   if (this.playing) requestAnimationFrame(this.tick);
-  }
+  };
 
   playPause() {
   if (this.playing) return this.stop();
