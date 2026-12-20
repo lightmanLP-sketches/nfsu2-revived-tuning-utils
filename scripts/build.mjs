@@ -1,10 +1,10 @@
 // One build stage for every host: extension folders and their release zips,
-// the published userscripts (in build/scripts/), the in-app widget zips, the
-// standalone analyzer page and the Pages landing page. esbuild does all
+// the published userscripts (under build/<tool>/script/), the in-app widget zips,
+// the standalone analyzer page and the Pages landing page. esbuild does all
 // bundling and minification; this file only wires targets to outputs.
 //
 // `build/` is a CI artifact, not a source tree. Nothing under it is committed:
-// the published userscripts belong in build/scripts/ and must not move.
+// every tool's outputs sit under its own build/<tool>/ folder.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +34,7 @@ const EXTENSION_BASE = EXPERIMENTAL
   ? `${PAGES_URL}/experimental/extensions`
   : `${REPO_URL}/releases/latest/download`;
 const USERSCRIPT_BASE = EXPERIMENTAL
-  ? `${PAGES_URL}/experimental/scripts`
+  ? `${PAGES_URL}/experimental`
   : `${REPO_URL}/releases/latest/download`;
 
 // The site hosts widgets in iframes of widget-sandbox.html, which matches
@@ -345,7 +345,11 @@ function landingPage(entries) {
     version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${EXPERIMENTAL ? 'experimental' : 'stable'}`] : [],
     hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
     extensions: shown.map((e) => button(`${EXTENSION_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
-    userscripts: shown.map((e) => button(`${USERSCRIPT_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
+    userscripts: shown.map((e) => button(
+      EXPERIMENTAL ? `${USERSCRIPT_BASE}/${e.dir}/script/${e.userScript}` : `${USERSCRIPT_BASE}/${e.userScript}`,
+      named(e, 'Install the userscript'),
+      e.version,
+    )),
     widgets: shown.filter((e) => e.widget).map((e) => button(`./${e.dir}/widget/${e.id}.zip`, named(e, 'Download the widget'), e.version, true)),
   };
 
@@ -454,11 +458,10 @@ async function buildExtension(tool, manifest, appBundle) {
   return { dir, target };
 }
 
-// Published scripts are staged flat so that a plain
-// `gh release upload … build/scripts/*.user.js` keeps the asset names the update
-// URLs expect.
+// Every tool keeps its own outputs: build/<tool>/script/<name>.user.js sits next
+// to build/<tool>/extension/ and build/<tool>/widget/.
 function publishedRel(tool) {
-  return path.join('scripts', tool.userScript);
+  return path.join(tool.dir, 'script', tool.userScript);
 }
 
 async function buildUserScript(tool, manifest, appBundle) {
@@ -472,7 +475,9 @@ async function buildUserScript(tool, manifest, appBundle) {
     plugins,
   });
   // An experimental build only changes the published script's URL.
-  const url = `${USERSCRIPT_BASE}/${tool.userScript}`;
+  const url = EXPERIMENTAL
+    ? `${USERSCRIPT_BASE}/${tool.dir}/script/${tool.userScript}`
+    : `${USERSCRIPT_BASE}/${tool.userScript}`;
   const current = path.join(NEXT, publishedRel(tool));
   writeText(current, userScriptHeader(tool, manifest, manifest.version, url) + code);
   return { current };

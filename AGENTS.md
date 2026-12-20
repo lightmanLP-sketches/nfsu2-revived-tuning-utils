@@ -12,7 +12,7 @@ NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, A
 - `npm run typecheck` — TypeScript check for `src/blackbox` and `src/lib`.
 - `npm run build` — build all outputs into `build/`.
 
-`build/` is a CI artifact; nothing under it is committed. Built userscripts live in `build/scripts/` — that folder must not move.
+`build/` is a CI artifact; nothing under it is committed. Built userscripts live in `build/<tool>/script/` — that layout must not move.
 
 ## Context and records
 

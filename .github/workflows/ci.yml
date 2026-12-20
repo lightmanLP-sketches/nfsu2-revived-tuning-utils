@@ -97,9 +97,8 @@ jobs:
           cp -R "$RUNNER_TEMP/site-stable/build/." site/
           cp -R "$RUNNER_TEMP/site-experimental/build/." site/experimental/
 
-      # The asset names are what the install and update URLs point at, so the
-      # stable build stages the published scripts and extension zips flat in
-      # site/scripts/ and site/extensions/.
+      # Release asset names are basenames, so upload each tool's script straight
+      # from site/<tool>/script/; the extension zips stay flat in site/extensions/.
       - name: Attach the stable userscripts and extensions to the rolling release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -111,7 +110,7 @@ jobs:
               --title "Latest build" \
               --notes "Rolling stable build of the userscripts and extensions. The install and update URLs point here."
           fi
-          gh release upload latest site/scripts/*.user.js site/extensions/*.zip --clobber
+          gh release upload latest site/*/script/*.user.js site/extensions/*.zip --clobber
           # Keeps this the release that `releases/latest/download` resolves to,
           # even after a versioned release is published.
           gh release edit latest --latest
@@ -123,7 +122,7 @@ jobs:
             echo
             echo "**Stable (`master`)**"
             echo
-            for file in site/scripts/*.user.js; do
+            for file in site/*/script/*.user.js; do
               version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
               echo "- \`$(basename "$file")\` $version"
             done
@@ -134,7 +133,7 @@ jobs:
             echo
             echo "**Experimental (`experimental/main`)** — /experimental"
             echo
-            for file in site/experimental/scripts/*.user.js; do
+            for file in site/experimental/*/script/*.user.js; do
               version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
               echo "- \`$(basename "$file")\` $version"
             done

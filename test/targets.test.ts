@@ -51,9 +51,12 @@ test('analyzer viewer sends takes only to the extension frame origin', () => {
 test('experimental channel publishes under /experimental with site-local downloads', () => {
   const build = read('scripts/build.mjs');
   assert.match(build, /--experimental/);
-  assert.match(build, /experimental\/scripts/);
+  assert.match(build, /EXPERIMENTAL \? `\$\{USERSCRIPT_BASE\}\/\$\{e\.dir\}\/script\/\$\{e\.userScript\}`/);
+  assert.match(build, /\$\{USERSCRIPT_BASE\}\/\$\{tool\.dir\}\/script\/\$\{tool\.userScript\}`/);
   assert.match(build, /experimental\/extensions/);
-  assert.match(build, /function publishedRel\(tool\) \{\s*return path\.join\('scripts', tool\.userScript\);\s*\}/);
+  assert.match(build, /function publishedRel\(tool\) \{\s*return path\.join\(tool\.dir, 'script', tool\.userScript\);\s*\}/);
+  assert.doesNotMatch(build, /path\.join\('scripts'/);
+  assert.doesNotMatch(read('.github/workflows/ci.yml'), /site\/scripts/);
   assert.doesNotMatch(build, /legacyVersion|legacyUrl|legacy\b/);
   assert.equal(existsSync('build/nfsu2-blackbox.user.js'), false);
   assert.equal(existsSync('build/nfsu2-accel-meter.user.js'), false);
