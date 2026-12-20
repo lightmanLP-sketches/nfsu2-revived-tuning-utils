@@ -268,12 +268,16 @@ export function installBrakingPoint(): void {
       },
     },
     section: `<details class="bxl-sec" data-sec="braking"><summary>Braking point</summary>
-      <label>Show it <select data-bplead><option value="2">2 s ahead</option><option value="3">3 s ahead</option><option value="4">4 s ahead</option></select></label>
+      <label>Show it <input type="number" class="bxl-spin" data-bplead min="1" max="6" step="1" value="3"> s ahead</label>
       <label><input type="checkbox" data-bplift> LIFT: off the gas without braking</label>
       <label><input type="checkbox" data-bpthr> THROTTLE / NOS: back on the gas (NOS where that lap hit the nitrous)</label>
       <div class="bxl-note">A corner guide from the lap you race against (see Delta times), for corners only (a lift or a dab of the brake on a straight is left out): <b>BRAKE</b> where that lap braked, lit for as long as it held the brake, with the speed it slowed to; <b>TAP</b> for a quick touch of the brake; <b>HANDBRAKE</b> where it pulled the handbrake alone (with the brake too, BRAKE says + handbrake); <b>LIFT</b> where it came off the gas without braking; <b>THROTTLE</b> where it got back on the gas (<b>NOS</b> where that lap also hit the nitrous). Each is counted down as you get there. Races only, like the delta. Laps saved before 3.0.6 give BRAKE and TAP only.</div></details>`,
     input(el) {
-      if ('bplead' in el.dataset) { opts.lead = Number(el.value) || 3; el.blur(); }
+      if ('bplead' in el.dataset) {
+        const lead = Math.round(Number(el.value));
+        if (!Number.isFinite(lead) || lead < 1) return true;
+        opts.lead = Math.min(6, Math.max(1, lead));
+      }
       else if ('bplift' in el.dataset) opts.lift = el.checked;
       else if ('bpthr' in el.dataset) opts.throttle = el.checked;
       else return false;

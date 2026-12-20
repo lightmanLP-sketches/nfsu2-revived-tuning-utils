@@ -239,14 +239,14 @@ function attach(panel: HTMLElement, button: Element): void {
   window.addEventListener('nfsu2-blackbox-menu', (event) => { if (event.detail !== 'live' && !menu.hidden) { menu.hidden = true; changed(); } });
 
   box.addEventListener('mousedown', (event) => {
-    if (!event.target.closest('input[type=range],input[type=text],select')) event.preventDefault();
+    if (!event.target.closest('input[type=range],input[type=text],input[type=number],select')) event.preventDefault();
   });
   // Nothing in the menu keeps the keyboard (Space or Enter in the game would press the
   // last button again), except a text box while you type in it. One listener covers the
   // parts of the menu that are drawn later too (the lap lists, the theme maker, add-ons).
   box.addEventListener('focusin', (event) => {
     const el = event.target;
-    if (el instanceof HTMLElement && !el.matches('input[type=text],select')) el.blur();
+    if (el instanceof HTMLElement && !el.matches('input[type=text],input[type=number],select')) el.blur();
   });
   box.addEventListener('click', (event) => {
     const el = event.target.closest('button');
@@ -363,12 +363,12 @@ function attach(panel: HTMLElement, button: Element): void {
     const a = document.activeElement;
     if (a && a.tagName === 'SELECT' && box.contains(a)) { event.preventDefault(); a.blur(); }
     // Enter or Esc in a text box hands the keyboard back to the game
-    else if (a && a.matches && a.matches('input[type=text]') && box.contains(a) && (event.key === 'Enter' || event.key === 'Escape')) { event.preventDefault(); a.blur(); }
+    else if (a && a.matches && a.matches('input[type=text],input[type=number]') && box.contains(a) && (event.key === 'Enter' || event.key === 'Escape')) { event.preventDefault(); a.blur(); }
   }, true);
   document.addEventListener('pointerdown', (event) => {
     if (!menu.hidden && !box.contains(event.target) && !grp.contains(event.target)) { menu.hidden = true; const a = document.activeElement; if (a && box.contains(a)) a.blur(); ctx.refreshControls(); }
   }, true);
-  menu.addEventListener('change', (event) => { if (event.target.tagName === 'SELECT') event.target.blur(); });
+  menu.addEventListener('change', (event) => { if (event.target.tagName === 'SELECT' || event.target.matches('input[type=number]')) event.target.blur(); });
   document.addEventListener('fullscreenchange', () => {
     setTimeout(() => { if (state.open) { mount(); ctx.dirty = true; ctx.place(); } }, 0);
   });
