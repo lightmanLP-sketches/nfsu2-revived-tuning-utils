@@ -1,4 +1,4 @@
-# REG-0029 — Built userscripts belong in build/scripts, not the repo tree
+# REG-0029 — Built userscripts live under build/<tool>/script, not a flat build/scripts
 
 - **Status:** fixed
 - **Area:** build / userscript output layout
@@ -13,5 +13,7 @@ The files were dead weight: published builds ship through the rolling `latest` r
 Pages artifact, not the repo tree.
 
 The stubs, their `legacyVersion` machinery, `build:check`, the pre-commit hook and the LFS rules
-for `build/` are deleted. **Built userscripts are written to `build/scripts/` and nowhere else.
-If that folder ever starts moving again, panic — do not "helpfully" relocate it.**
+for `build/` are deleted. A flat `build/scripts/` staging folder is gone too: scripts sit
+under their own tool. **Built userscripts are written to `build/<tool>/script/` next to `extension/` and
+`widget/`. That per-tool layout must not move — if you see the userscript folder
+starting to wander, panic.**

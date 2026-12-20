@@ -97,8 +97,8 @@ itself.
 Open an install link in a browser that has the manager installed and accept the
 prompt.
 
-No build output is committed to the repo. Locally built userscripts live in
-`build/scripts/`.
+No build output is committed to the repo. Locally built userscripts live next to
+their tool under `build/<tool>/script/`.
 
 ### Analyzer
 
@@ -117,7 +117,7 @@ into it, and `.github/workflows/ci.yml` decides where each part goes:
 
 | Output | Destination |
 |---|---|
-| `build/scripts/*.user.js` | assets of the rolling `latest` release — the install and update URLs |
+| `build/<tool>/script/*.user.js` | assets of the rolling `latest` release — the install and update URLs |
 | `build/extensions/*.zip` | assets of the rolling `latest` release — the extension folders, zipped |
 | `build/index.html`, `build/landing.css`, `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact |
 | experimental build (`node scripts/build.mjs --experimental`) | the same site tree published under <https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/> |
@@ -126,7 +126,7 @@ The workflow runs on every pull request (tests and type check when configured)
 and on pushes to `master` or `experimental/main` (build both channels, upload the
 stable userscripts and extension zips to the `latest` release, deploy Pages with
 stable at the root and experimental under `/experimental`). Experimental
-downloads stay site-local under `/experimental/scripts/` and
+downloads stay site-local under each tool's `/experimental/<tool>/script/` and
 `/experimental/extensions/` and never touch the stable release.
 
 One-time repository setup: **Settings → Pages → Build and deployment → Source:
@@ -140,7 +140,7 @@ GitHub Actions**.
    redeploys Pages.
 
 The `@version` in the published header is what makes a manager install the new
-build. Built userscripts are written to `build/scripts/`; that folder is fixed —
+build. Built userscripts are written to `build/<tool>/script/`; that layout is fixed —
 do not move it.
 
 ## Maintenance
