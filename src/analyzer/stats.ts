@@ -138,10 +138,20 @@ export function stats(s: Segment, settings: StatsSettings = {}): SegmentStats {
     turn: number[] = [],
     g: number[] = [],
     shift: Record<string, number[]> = {};
+  const kmh = s.kmh,
+    slip0 = c.wheel_slip_long_0,
+    slip1 = c.wheel_slip_long_0 ? (c.wheel_slip_long_1 as Channel) : null,
+    slip2 = c.wheel_slip_long_0 ? (c.wheel_slip_long_2 as Channel) : null,
+    slip3 = c.wheel_slip_long_0 ? (c.wheel_slip_long_3 as Channel) : null,
+    surf0 = c.wheel_surface_0,
+    surf1 = c.wheel_surface_0 ? (c.wheel_surface_1 as Channel) : null,
+    surf2 = c.wheel_surface_0 ? (c.wheel_surface_2 as Channel) : null,
+    surf3 = c.wheel_surface_0 ? (c.wheel_surface_3 as Channel) : null;
   for (let i = 1; i < s.n; i++) {
     const dt = Math.max(0, s.t[i] - s.t[i - 1]),
       th = c.throttle ? c.throttle[i] : 0,
-      br = c.brake ? c.brake[i] : 0;
+      br = c.brake ? c.brake[i] : 0,
+      speed = kmh[i];
     T += dt;
     if (th >= fullAt) thr += dt;
     else if (th > pOn) part += dt;
@@ -155,20 +165,23 @@ export function stats(s: Segment, settings: StatsSettings = {}): SegmentStats {
     if (br > pOn && Math.abs(c.steer?.[i] || 0) > 0.15) trail += dt;
     if (c.steer) move += Math.abs(c.steer[i] - c.steer[i - 1]);
     /* slipLong is m/s: positive spinning, negative locked */
-    if (c.wheel_slip_long_0) {
-      const sl = [0, 1, 2, 3].map((k) => Number((c['wheel_slip_long_' + k] as Channel)[i]));
-      if (th > 0.5 && s.kmh[i] > 3 && Math.max(...sl) > 1.5) spin += dt;
-      if ((br > 0.1 || c.handbrake?.[i] > 0.1) && s.kmh[i] > 15 && Math.min(...sl) < -1.5) lock += dt;
+    if (slip0) {
+      const sl0 = Number(slip0[i]),
+        sl1 = Number(slip1![i]),
+        sl2 = Number(slip2![i]),
+        sl3 = Number(slip3![i]);
+      if (th > 0.5 && speed > 3 && Math.max(sl0, sl1, sl2, sl3) > 1.5) spin += dt;
+      if ((br > 0.1 || (c.handbrake?.[i] ?? 0) > 0.1) && speed > 15 && Math.min(sl0, sl1, sl2, sl3) < -1.5) lock += dt;
     }
     if (c.nitrous_on?.[i]) nos += dt;
     if (c.nitrous) nosUsed += Math.max(0, c.nitrous[i - 1] - c.nitrous[i]);
-    if (c.handbrake?.[i] > 0.5) hand += dt;
+    if ((c.handbrake?.[i] ?? 0) > 0.5) hand += dt;
     {
       const top = c.rpm_max?.[i] || c.rpm_redline?.[i];
-      if (top && c.gear?.[i] > 0 && th > 0.9 && c.rpm[i] >= top * 0.985) limit += dt;
+      if (top && (c.gear?.[i] ?? 0) > 0 && th > 0.9 && c.rpm && c.rpm[i] >= top * 0.985) limit += dt;
     }
-    if (c.slip_deg && s.kmh[i] > 40 && !c.airborne?.[i]) slides.push(Math.abs(c.slip_deg[i]));
-    if (c.wheel_surface_0 && [0, 1, 2, 3].some((k) => String(c['wheel_surface_' + k][i]).startsWith('ROUGH')))
+    if (c.slip_deg && speed > 40 && !c.airborne?.[i]) slides.push(Math.abs(c.slip_deg[i]));
+    if (surf0 && (String(surf0[i]).startsWith('ROUGH') || String(surf1![i]).startsWith('ROUGH') || String(surf2![i]).startsWith('ROUGH') || String(surf3![i]).startsWith('ROUGH')))
       rough += dt;
     if (c.airborne && c.airborne[i]) air += dt;
     if (c.steer) {
@@ -179,7 +192,7 @@ export function stats(s: Segment, settings: StatsSettings = {}): SegmentStats {
         if (sign && q !== sign) flips++;
         sign = q;
       }
-      if (s.kmh[i] > 60 && Math.abs(v) > 0.5) turn.push(i);
+      if (speed > 60 && Math.abs(v) > 0.5) turn.push(i);
     }
     // w is normalized to the measured ang_vel_z scale (derived uses YAW_G).
     if (w) g.push(Math.abs(c.speed_mps[i] * w[i]) / 9.81);
