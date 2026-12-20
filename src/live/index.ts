@@ -282,6 +282,7 @@ function attach(panel: HTMLElement, button: Element): void {
       el.blur();
     }
     else if ('borderless' in el.dataset) state.borderless = el.checked;
+    else if ('reversed' in el.dataset) state.reversed = el.checked;
     else if ('bare' in el.dataset) state.bare = el.checked;
     else if ('outline' in el.dataset) { state.outline = el.value; el.blur(); }
     else if ('plate' in el.dataset) state.plate = Number(el.value);

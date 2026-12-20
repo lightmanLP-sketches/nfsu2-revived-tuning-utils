@@ -22,7 +22,8 @@ export function createPainter(ctx) {
     if (!ctx.menu.hidden) arranged(1500);
     const d = ctx.kit.best();
     const hide = (id) => RACES_ONLY.has(id) && performance.now() > ctx.arrangeUntil && (d.status === 'roam' || (READY[id] && !READY[id](d)));
-    return ctx.WIDGETS.map((w) => w[0]).filter((id) => state.show.includes(id) && !(state.noSpeedo && ctx.SPEEDO.includes(id)) && !hide(id));
+    const ids = ctx.WIDGETS.map((w) => w[0]).filter((id) => state.show.includes(id) && !(state.noSpeedo && ctx.SPEEDO.includes(id)) && !hide(id));
+    return state.reversed ? ids.reverse() : ids;
   };
 
   // Draws the given parts into one canvas, `cssW` pixels wide. True when it changed size.
