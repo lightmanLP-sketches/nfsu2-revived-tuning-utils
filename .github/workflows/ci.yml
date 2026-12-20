@@ -1,22 +1,24 @@
-# Checks every pull request, and publishes master.
+# Checks every pull request, publishes master as the site root and also publishes
+# experimental/main under /experimental. Every deployment contains both channels,
+# so publishing one branch never wipes the other.
 #
 # Published outputs are never committed: the build lands in a Pages artifact and
-# the userscripts and extension zips in a rolling GitHub release. The only files
-# the build owns in the repo are the two legacy stubs (`build/nfsu2-*.user.js`),
+# the stable userscripts and extension zips in a rolling GitHub release. The only
+# files the build owns in the repo are the two legacy stubs (`build/nfsu2-*.user.js`),
 # which stay put because older installs still poll their raw URL.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, experimental/main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -33,47 +35,88 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # BLACKBOX files without `// @ts-nocheck` must type-check when the branch has tsc configured.
+      - name: Type check when configured
+        run: |
+          if [ -f tsconfig.blackbox.json ]; then npm run typecheck; fi
       # Fails when the sources changed without the stubs being rebuilt, so a
       # stale stub is never merged.
       - run: npm run build:check
 
   build:
-    name: Build and publish
+    name: Build and publish (stable + experimental)
     needs: check
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # rolling release with the userscripts and extension zips
+      contents: write # rolling release with the stable userscripts and extension zips
       pages: write
       id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           lfs: true # dataset/ is LFS content; a missing take fails the tests
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
 
-      - name: Fail if the build disagrees with the committed stubs
-        run: git diff --exit-code -- build/
+      # Build both channels in disposable worktrees. The stable branch owns the
+      # site root and the rolling release; experimental/main is staged under
+      # /experimental and never writes to the stable release.
+      - name: Prepare stable and experimental worktrees
+        shell: bash
+        run: |
+          git fetch origin \
+            +refs/heads/master:refs/remotes/origin/master \
+            +refs/heads/experimental/main:refs/remotes/origin/experimental/main
+          for entry in "stable:origin/master" "experimental:origin/experimental/main"; do
+            name="${entry%%:*}"
+            ref="${entry#*:}"
+            dir="$RUNNER_TEMP/site-$name"
+            rm -rf "$dir"
+            git worktree add --detach "$dir" "$ref"
+            ln -s "$GITHUB_WORKSPACE/node_modules" "$dir/node_modules"
+            git -C "$dir" lfs pull
+          done
+
+      - name: Build stable channel (master)
+        working-directory: ${{ runner.temp }}/site-stable
+        run: |
+          npm run build
+          git diff --exit-code -- build/
+
+      - name: Build experimental channel (/experimental)
+        working-directory: ${{ runner.temp }}/site-experimental
+        run: |
+          node scripts/build.mjs --experimental
+          git diff --exit-code -- build/
+
+      - name: Assemble the Pages site
+        shell: bash
+        run: |
+          rm -rf site
+          mkdir -p site/experimental
+          cp -R "$RUNNER_TEMP/site-stable/build/." site/
+          cp -R "$RUNNER_TEMP/site-experimental/build/." site/experimental/
 
       # The asset names are what the install and update URLs point at, so the
-      # build stages the published scripts and extension zips flat in
-      # build/scripts/ and build/extensions/.
-      - name: Attach the userscripts and extensions to the rolling release
+      # stable build stages the published scripts and extension zips flat in
+      # site/scripts/ and site/extensions/.
+      - name: Attach the stable userscripts and extensions to the rolling release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          stable_sha=$(git rev-parse origin/master)
           if ! gh release view latest >/dev/null 2>&1; then
             gh release create latest \
-              --target "$GITHUB_SHA" \
+              --target "$stable_sha" \
               --title "Latest build" \
-              --notes "Rolling build of the userscripts and extensions. The install and update URLs point here."
+              --notes "Rolling stable build of the userscripts and extensions. The install and update URLs point here."
           fi
-          gh release upload latest build/scripts/*.user.js build/extensions/*.zip --clobber
+          gh release upload latest site/scripts/*.user.js site/extensions/*.zip --clobber
           # Keeps this the release that `releases/latest/download` resolves to,
           # even after a versioned release is published.
           gh release edit latest --latest
@@ -83,11 +126,24 @@ jobs:
           {
             echo "### Published"
             echo
-            for file in build/scripts/*.user.js; do
+            echo "**Stable (`master`)**"
+            echo
+            for file in site/scripts/*.user.js; do
               version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
               echo "- \`$(basename "$file")\` $version"
             done
-            for file in build/extensions/*.zip; do
+            for file in site/extensions/*.zip; do
+              version=$(unzip -p "$file" manifest.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+              echo "- \`$(basename "$file")\` $version"
+            done
+            echo
+            echo "**Experimental (`experimental/main`)** — /experimental"
+            echo
+            for file in site/experimental/scripts/*.user.js; do
+              version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
+              echo "- \`$(basename "$file")\` $version"
+            done
+            for file in site/experimental/extensions/*.zip; do
               version=$(unzip -p "$file" manifest.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
               echo "- \`$(basename "$file")\` $version"
             done
@@ -98,7 +154,7 @@ jobs:
       - name: Stage the Pages site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build
+          path: site
 
   deploy:
     name: Deploy the Pages site
