@@ -47,3 +47,16 @@ test('analyzer viewer sends takes only to the extension frame origin', () => {
   const script = read('src/blackbox/targets/script/viewer.ts');
   assert.match(script, /if \(!csv\)/);
 });
+
+test('experimental channel publishes under /experimental with site-local downloads', () => {
+  const build = read('scripts/build.mjs');
+  assert.match(build, /--experimental/);
+  assert.match(build, /experimental\/scripts/);
+  assert.match(build, /experimental\/extensions/);
+  assert.match(build, /legacyUrl = `\$\{REPO_URL\}\/releases\/latest\/download/);
+  const ci = read('.github/workflows/ci.yml');
+  assert.match(ci, /branches: \[master, experimental\/main\]/);
+  assert.match(ci, /scripts\/build\.mjs --experimental/);
+  assert.match(ci, /site-experimental\/build/);
+  assert.match(ci, /site\/experimental/);
+});

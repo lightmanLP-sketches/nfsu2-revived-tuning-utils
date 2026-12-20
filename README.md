@@ -124,11 +124,15 @@ into it, and `.github/workflows/ci.yml` decides where each part goes:
 | `build/extensions/*.zip` | assets of the rolling `latest` release — the extension folders, zipped |
 | `build/index.html`, `build/landing.css`, `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact |
 | `build/nfsu2-*.user.js` | committed to the repo, as the legacy stubs |
+| experimental build (`node scripts/build.mjs --experimental`) | the same site tree published under <https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/> |
 
 The workflow runs on every pull request (tests, plus `npm run build:check`, which
-fails when the sources changed without the stubs being rebuilt) and on `master`
-(build, upload the userscripts and extension zips to the `latest` release, deploy
-Pages). The pre-commit hook runs the same check.
+fails when the sources changed without the stubs being rebuilt) and on pushes to
+`master` or `experimental/main` (build both channels, upload the stable
+userscripts and extension zips to the `latest` release, deploy Pages with stable
+at the root and experimental under `/experimental`). Experimental downloads stay
+site-local under `/experimental/scripts/` and `/experimental/extensions/` and
+never touch the stable release. The pre-commit hook runs the same check.
 
 One-time repository setup: **Settings → Pages → Build and deployment → Source:
 GitHub Actions**.
