@@ -235,9 +235,9 @@ test('the stop-after checkbox and controls stay together on the left', () => {
 test('the menu spinner wears the same skin as selects and keeps its arrows on the right', () => {
   const css = read('src/common/ui/panel.css');
   const look = read('src/blackbox/settings/theme-look.ts');
-  assert.match(css, /#nfsu2-blackbox \.bx-stop-sec,\s+#nfsu2-blackbox-menu input\[type=number\] \{[^}]*color: #eafff4; background: #0a2623; border: 1px solid rgba\(59, 214, 230, 0\.4\); border-radius: 4px;/);
-  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\] \{ width: 48px; height: 22px; padding: 0 1px 0 4px;/);
-  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\]::-webkit-inner-spin-button \{ opacity: 1; margin-left: auto; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-sec,\s+#nfsu2-blackbox-menu input\[type=number\],\s+#nfsu2-blackbox-live \.bxl-menu input\[type=number\] \{[^}]*color: #eafff4; background: #0a2623; border: 1px solid rgba\(59, 214, 230, 0\.4\); border-radius: 4px;/);
+  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\],\s+#nfsu2-blackbox-live \.bxl-menu input\[type=number\] \{ width: 48px; height: 22px; padding: 0 1px 0 4px;/);
+  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\]::-webkit-inner-spin-button,\s+#nfsu2-blackbox-live \.bxl-menu input\[type=number\]::-webkit-inner-spin-button \{ opacity: 1; margin-left: auto; \}/);
   for (const theme of ['map', 'min', 'retro', 'digi', 'claude']) {
     assert.match(css, new RegExp(`:root\\[data-bx-rec="${theme}"\\] #nfsu2-blackbox-menu input\\[type=number\\]`));
   }
@@ -280,4 +280,19 @@ test('Save pop-up closes after uses the same numeric spinner as Stop after', () 
   assert.doesNotMatch(options, /select\('promptSeconds'/);
   assert.match(options, /name === 'idleSeconds' \|\| name === 'promptSeconds'/);
   assert.match(options, /this\.opts\[name\] = Math\.min\(60, Math\.max\(1, seconds\)\)/);
+});
+
+
+test('live Braking point lead uses a numeric spinner with the shared skin', () => {
+  const addon = read('src/live/addons/braking-point.ts');
+  const live = read('src/live/index.ts');
+  const css = read('src/common/ui/panel.css');
+  const look = read('src/blackbox/settings/theme-look.ts');
+  assert.match(addon, /Show it <input type="number" class="bxl-spin" data-bplead min="1" max="6" step="1" value="3"> s ahead/);
+  assert.doesNotMatch(addon, /<select data-bplead/);
+  assert.match(addon, /opts\.lead = Math\.min\(6, Math\.max\(1, lead\)\)/);
+  assert.match(live, /input\[type=text\],input\[type=number\],select/);
+  assert.match(live, /input\[type=range\],input\[type=text\],input\[type=number\],select/);
+  assert.match(css, /#nfsu2-blackbox-live \.bxl-menu input\[type=number\][\s\S]*?border-radius: 4px/);
+  assert.match(look, /\$\{prefix\} \.bxl-menu input\[type=number\]/);
 });
