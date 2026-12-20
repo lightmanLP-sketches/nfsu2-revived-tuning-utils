@@ -39,22 +39,22 @@ is a related loading-screen input buffering trick, not the same start logic.
 
 ## What the game code does
 
-Source basis: lifted/recompiled C under `.tmp/game-sources/gen-local`, runtime
-comments in `.tmp/game-sources/revived-web`, and the IDC/struct dumps in
-`.tmp/game-sources/nfsu2-re`. Function names such as `sub_00407400` are lifted
+Source basis: lifted/recompiled C under `.local/game-sources/gen-local`, runtime
+comments in `.local/game-sources/revived-web`, and the IDC/struct dumps in
+`.local/game-sources/nfsu2-re`. Function names such as `sub_00407400` are lifted
 names, not original symbols.
 
 ### Availability and race restrictions
 
-- `sub_00407370` (`.tmp/game-sources/gen-local/shard_0031.c:354-440`) checks:
+- `sub_00407370` (`.local/game-sources/gen-local/shard_0031.c:354-440`) checks:
   - hydraulic master enable `G_HYD_ON` (`0x007e94a0`);
   - race-type restrictions via `G_DRIFTRACE` (`0x0089e7d9`), debug drift switch
     (`0x00890104`), Street X short-track byte at `G_RACEPARAMS + 0x43`
     (`0x0089e7e3`), and Street X debug switch (`0x0089010c`);
   - vehicle speed via `Car + 0x430` scaled by the game's speed factor.
 - The drift byte and Street X flag are documented in
-  `.tmp/game-sources/revived-web/runtime/drift.c:7-8,173` and
-  `.tmp/game-sources/revived-web/runtime/discord.c:812-813`.
+  `.local/game-sources/revived-web/runtime/drift.c:7-8,173` and
+  `.local/game-sources/revived-web/runtime/discord.c:812-813`.
 - Drag has its own flag `G_DRAGRACE` at `0x0089e7d8`
   (`revived-web/runtime/drift.c:172`), **not** tested by `sub_00407370`.
   Therefore the code does not block hydraulics in drag races; drift and
@@ -76,15 +76,15 @@ names, not original symbols.
   - the action actually starts **0.22 s after the press**, but only if the car
     is then at **10 mph or less** and hydraulics are allowed;
   - a key held from above 30 mph never starts hydraulics.
-- `sub_00407400` (`.tmp/game-sources/gen-local/shard_0000.c:315-679`) owns the
+- `sub_00407400` (`.local/game-sources/gen-local/shard_0000.c:315-679`) owns the
   per-car hydraulic controller: press/hold timers, wheel selection and the
-  active mode byte. `sub_004078a0` (`.tmp/game-sources/gen-local/shard_0004.c:363-395`)
+  active mode byte. `sub_004078a0` (`.local/game-sources/gen-local/shard_0004.c:363-395`)
   dispatches the 10 hydraulic input events (`0xA5..0xAE`); the input handlers
   record press/release and per-wheel directions.
-- `sub_00407a30` (`.tmp/game-sources/gen-local/shard_0011.c:429-1022`) applies
+- `sub_00407a30` (`.local/game-sources/gen-local/shard_0011.c:429-1022`) applies
   the hydraulic state to the car and writes `Car + 0x438`; per-wheel hydraulic
   state comes from `sub_005ed470`
-  (`.tmp/game-sources/gen-local/shard_0019.c:36647-36663`): `0` down, `1` up,
+  (`.local/game-sources/gen-local/shard_0019.c:36647-36663`): `0` down, `1` up,
   `2` rising, `3` lowering when active.
 - The runtime describes the physical effect as lifting the body off its
   wheels / changing wheel heights: `revived-web/runtime/roam_game.c:67-70`,
@@ -109,11 +109,11 @@ names, not original symbols.
 - The game's Racebreaker system refills nitrous for style actions. The game
   strings include `STYLE_BURNOUT` (`D7832E9E`) and hydraulic styles
   `STYLE_HYDRAULIC_BOUNCE` (`A57BEB8F`) / `STYLE_HYDRAULIC_EXTEND` (`AD1D90BB`)
-  (`.tmp/game-sources/nfsu2-re/docs/enums.html` and `language_english.txt`).
-- `sub_006016a0` (`.tmp/game-sources/gen-local/shard_0008.c:40138-40340`)
+  (`.local/game-sources/nfsu2-re/docs/enums.html` and `language_english.txt`).
+- `sub_006016a0` (`.local/game-sources/gen-local/shard_0008.c:40138-40340`)
   calculates a style/bonus amount and calls `sub_00592640`, which adds it to
   the car's nitrous store (`NOS + 0x41c`, clamped by `NOS + 0x414`)
-  (`.tmp/game-sources/gen-local/shard_0011.c:31631-32020`). This confirms the
+  (`.local/game-sources/gen-local/shard_0011.c:31631-32020`). This confirms the
   nitrous-refill mechanism; the exact mapping of every style event to its
   award amount is not decoded here.
 - Thus the guide's “burnout bonus” is consistent with Racebreaker awarding

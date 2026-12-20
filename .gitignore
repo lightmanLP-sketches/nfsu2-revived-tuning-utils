@@ -394,3 +394,6 @@ vite.config.ts.timestamp-*
 
 # Scratch output from scripts/test.mjs
 /.tmp/
+
+# Local-only research sources and extracted game data (not for the repo)
+/.local/

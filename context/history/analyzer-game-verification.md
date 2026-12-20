@@ -8,9 +8,9 @@ Verification split:
   after the original game source era; it is closed-source site code, not an
   original game function. Feed fields, units and event semantics are verified
   against the feed contract `.tmp/feeds.txt`.
-- Original game code (`.tmp/game-sources/gen-local` lifted `SPEED2.EXE`,
-  duplicated research notes `.tmp/game-sources/revived-web/runtime/*.c`,
-  reverse-engineering docs `.tmp/game-sources/nfsu2-re/docs/`) verifies physics,
+- Original game code (`.local/game-sources/gen-local` lifted `SPEED2.EXE`,
+  duplicated research notes `.local/game-sources/revived-web/runtime/*.c`,
+  reverse-engineering docs `.local/game-sources/nfsu2-re/docs/`) verifies physics,
   car facts the site derives from, and track/map storage.
 - Site code for extra cities/maps is in `.tmp/site-main.js` (downloaded from
   nfsu2.xyz).
@@ -103,8 +103,8 @@ Status: `[x]` verified, `[!]` mismatch, `[~]` analyzer heuristic/policy
 - Track map textures live in `TRACKS/TRACKMAP<track>.BIN` (e.g.
   `TRACKS/TRACKMAP4000.BIN`), each a TPK texture container holding resource
   `TRACKMAP<number>` (hash dump:
-  `.tmp/game-sources/nfsu2-re/docs/dumps/hashes.txt` lines 5268-5375).
-- TPK layout observed in v1.2 files (`.tmp/game-sources/revived-web/tools/texpack/texpack.py`):
+  `.local/game-sources/nfsu2-re/docs/dumps/hashes.txt` lines 5268-5375).
+- TPK layout observed in v1.2 files (`.local/game-sources/revived-web/tools/texpack/texpack.py`):
   `0xB3300000 TPK > 0xB3310000 info > 0x33310004 TextureInfo[0x7C]`
   (`name` latin1 at +0x0C, image offset +0x30, size +0x38, w/h at +0x44/+0x46,
   compression +0x4A, mips +0x4E, pixel data 128-byte aligned), platform records
@@ -122,7 +122,7 @@ Status: `[x]` verified, `[!]` mismatch, `[~]` analyzer heuristic/policy
 - Route/marker gameplay data (not drawable map image):
   `TRACKS/ROUTESL4R%c/Paths%d.bin`, bin section `0x3414A` nested in
   `0x80034147`; markers load to `PathsData+0x43C`, count +0x434, 22-entry type
-  index +0x440 (`.tmp/game-sources/nfsu2-re/docs/docs.txt:3909-3928`).
+  index +0x440 (`.local/game-sources/nfsu2-re/docs/docs.txt:3909-3928`).
   Money marker config: section `0x34A1E`. `.bin`/`.BUN` use nested BinSection
   chunks with 8-byte headers; magic 0 padding, 8-prefixed nested.
 
@@ -156,15 +156,15 @@ SPEED2.EXE:**
   1/8 m, road index in `+0x0C` low 11 bits. Joints: `G_JOINTS` `0x00883DB0`,
   count `0x00883DB4`, stride `0x20`, two road indices at `+0x08/+0x0A`, their
   node indices at `+0x04/+0x06`. Source:
-  `.tmp/game-sources/revived-web/runtime/walls.c:1-70`,
-  `.tmp/game-sources/revived-web/runtime/travel.c:251,383-430`. This is the
+  `.local/game-sources/revived-web/runtime/walls.c:1-70`,
+  `.local/game-sources/revived-web/runtime/travel.c:251,383-430`. This is the
   road centerline network suitable for map drawing; static extractor for the
   static loader found: bin section magic `0x34121` -> handler `0x5DEB80`
   `LoadBinSection34121_34122_34123_34124` (`sub_005deb80`) -> `sub_005de1c0`
   walks records `0x8C` header + `nodes*0x38` and stores pointers into
   `G_ROADS` (`0x88A334+index*4`). Sections `0x34122/3/4` map to joints and
   related tables at `0x883DB0..0x883DC8`; unload `0x5E4820`. Expected asset:
-  `TRACKS/L4R<region>.BUN` (verify). Details in `.tmp/map-data-export/`.
+  `TRACKS/L4R<region>.BUN` (verify). Details in `context/game-docs/map-data-export/`.
 - `Paths%d.bin` nested section `0x80034147` holds `0x34148` (start/layout line:
   first node start, second heading, `travel.c:15-17`), `0x34149`, `0x3414A`
   (markers), `0x3414C`, `0x3414D`.
@@ -215,7 +215,7 @@ Required exports per track/map key:
 
 ## 6. Analyzer calculation audit (subagent pass)
 
-Full report: `.tmp/verify-calc-report.md`. Audit was read-only; fixes applied in CH-057 (`test/analyzer-audit-fixes.test.ts`).
+Full audit record is summarized in [blackbox-4.2-changelog.md](blackbox-4.2-changelog.md) CH-057/CH-058. Audit was read-only; fixes applied in CH-057 (`test/analyzer-audit-fixes.test.ts`).
 
 Found defects / edges (all fixed unless noted):
 1. **`format.ts` true median** — `med()` returns upper middle on even-length
@@ -288,7 +288,7 @@ Verified correct in the same audit:
 - Still pending: physics/routes subagent free-form reports (their main findings
   are already reflected in tables); site map asset download path if needed later.
 - Calculation subagent pass complete: 12 defects/edges + minor notes recorded in
-  section 6 (full report `.tmp/verify-calc-report.md`); core physics/units and
+  section 6 (summarized in `blackbox-4.2-changelog.md` CH-057/CH-058); core physics/units and
   balance port verified correct.
 - Audit fixes applied in CH-057/CH-058: `npm test` 71/71 with regression file
   `test/analyzer-audit-fixes.test.ts`; all 13 audit items addressed (remaining
