@@ -17,8 +17,20 @@ export const PRESETS: Record<string, { bare: boolean; show: Record<string, boole
 };
 const DEFAULTS = {
   bare: false, show: PRESETS.Standard.show, alpha: 0.85, scale: 1, locked: false,
-  shrink: false, borderless: false, v: 3, idleSeconds: 5, promptSeconds: 6, autoStart: 'off',
+  shrink: false, borderless: false, v: 4, idleSeconds: 5, promptSeconds: 6, autoStart: 'off',
 };
+
+
+/** Options migrations: older saves are brought to the current shape before use. */
+export function migrateRecorderOptions(kept: Record<string, any>): void {
+  // Version 3's Buttons preset forced the bare (title-less) layout; that layout made
+  // the button row uneven without live telemetry, so it no longer sets bare.
+  const oldButtonsPreset = kept.bare === true
+    && kept.show && kept.show.csv === true && kept.show.view === true && kept.show.live === true
+    && !kept.show.stats && !kept.show.car && !kept.show.autos;
+  if ((Number(kept.v) || 0) < 4 && oldButtonsPreset) kept.bare = false;
+  kept.v = 4;
+}
 
 interface RecorderOptionsState extends Record<string, any> {
   bare: boolean;
@@ -74,7 +86,8 @@ export class RecorderOptionsMenu {
       delete kept.hotkey;
       delete kept.theme;
       delete kept.analyzerTheme;
-      Object.assign(options, kept, { v: 3 });
+      migrateRecorderOptions(kept);
+      Object.assign(options, kept, { v: 4 });
     } catch (_) { /* defaults */ }
     return options;
   }
@@ -333,7 +346,8 @@ export class RecorderOptionsMenu {
         delete kept.hotkey;
         delete kept.theme;
         delete kept.analyzerTheme;
-        Object.assign(this.opts, kept, { v: 3 });
+        migrateRecorderOptions(kept);
+        Object.assign(this.opts, kept, { v: 4 });
         this.apply();
         this.panel.dispatchEvent(new CustomEvent('bx-refit'));
         this.place();

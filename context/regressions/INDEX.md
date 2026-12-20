@@ -31,3 +31,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0025](0025-collapsed-menu-section-tall.md) | Collapsed menu sections kept full heading spacing | fixed | blackbox / menus layout |
 | [REG-0026](0026-buttons-preset-hid-title.md) | Buttons preset hid the panel title and was wider without Live | fixed | blackbox / recorder presets |
 | [REG-0027](0027-menu-fold-arrow-and-gaps.md) | Fold arrows sat off-centre and menu sections had extra gaps | fixed | blackbox / menus layout |
+| [REG-0028](0028-saved-bare-preset-and-arrow-centre.md) | Saved Buttons preset kept bare layout; arrows sat low in Chrome | fixed | blackbox / presets and fold arrows |

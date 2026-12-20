@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { PRESETS } from '../src/blackbox/ui/options';
+import { migrateRecorderOptions, PRESETS } from '../src/blackbox/ui/options';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -32,8 +32,8 @@ test('menu summary arrows are self-contained and use the rotating border shape',
   const css = read('src/common/ui/panel.css');
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary::before,[\s\S]*?content: ""/);
   assert.match(css, /border-width: 0 2px 2px 0/);
-  assert.match(css, /transform: translate\(-2px, 0\) rotate\(-45deg\)/);
-  assert.match(css, /transform: translate\(0, -2px\) rotate\(45deg\)/);
+  assert.match(css, /transform: translate\(-2px, -0\.9px\) rotate\(-45deg\)/);
+  assert.match(css, /transform: translate\(0, -3\.5px\) rotate\(45deg\)/);
   for (const block of css.split('}').filter((b) => b.includes('summary') && b.includes('::before'))) {
     assert.doesNotMatch(block, /content:\s*["'][▸▾▴]/);
   }
@@ -62,6 +62,20 @@ test('recorder presets keep the title with and without the Live button', () => {
   assert.match(css, /\.bx-hide-live \.bx-livegrp,[\s\S]*?\.bx-hide-live \.bx-livebtn/);
   assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: fit-content !important; min-width: 212px; max-width: 300px; \}/);
   assert.doesNotMatch(read('src/blackbox/ui/options.ts'), /Buttons: \{ bare: true/);
+});
+
+test('saved v3 Buttons preset states drop bare but manual bare stays', () => {
+  const oldButtons = { v: 3, bare: true, show: { csv: true, view: true, live: true } };
+  migrateRecorderOptions(oldButtons);
+  assert.equal(oldButtons.bare, false);
+  assert.equal(oldButtons.v, 4);
+  const manual = { v: 3, bare: true, show: { csv: true, view: true, live: true, stats: true } };
+  migrateRecorderOptions(manual);
+  assert.equal(manual.bare, true);
+  assert.equal(manual.v, 4);
+  const current = { v: 4, bare: true, show: { csv: true, view: true, live: true } };
+  migrateRecorderOptions(current);
+  assert.equal(current.bare, true);
 });
 
 test('menu section gaps stay compact after the presets and before Reload BLACKBOX', () => {
