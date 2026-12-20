@@ -27,6 +27,7 @@ export function createPainter(ctx) {
 
   // Draws the given parts into one canvas, `cssW` pixels wide. True when it changed size.
   function paint(cv, ids, columns, cssW) {
+    if (!ctx.message) return false;
     const g = ctx.g = cv.getContext('2d');
     const heights = new Array(columns).fill(0);
     const layout = ids.map((id) => {
@@ -49,22 +50,18 @@ export function createPainter(ctx) {
     }
     g.setTransform(scale * ratio, 0, 0, scale * ratio, 0, 0);
     g.clearRect(0, 0, logicalW, logicalH);
-    if (!ctx.message) {
-      ctx.kit.text('waiting for the game…', 8, 16, 10, ctx.C.soft);
-    } else {
-      layout.forEach(({ id, x, y, h }) => {
-        g.save();
-        g.translate(x, y);
-        if (state.plate > 0) {
-          g.fillStyle = `rgba(0,0,0,${state.plate})`;
-          g.beginPath();
-          if (g.roundRect) g.roundRect(1, -1, BASE_W - 2, h + 2, 7); else g.rect(1, -1, BASE_W - 2, h + 2);
-          g.fill();
-        }
-        drawPart(id, ctx.message, BASE_W);
-        g.restore();
-      });
-    }
+    layout.forEach(({ id, x, y, h }) => {
+      g.save();
+      g.translate(x, y);
+      if (state.plate > 0) {
+        g.fillStyle = `rgba(0,0,0,${state.plate})`;
+        g.beginPath();
+        if (g.roundRect) g.roundRect(1, -1, BASE_W - 2, h + 2, 7); else g.rect(1, -1, BASE_W - 2, h + 2);
+        g.fill();
+      }
+      drawPart(id, ctx.message, BASE_W);
+      g.restore();
+    });
     ctx.g = ctx.mainG;
     return resized;
   }
@@ -73,6 +70,7 @@ export function createPainter(ctx) {
   function draw() {
     if (!state.open || document.hidden || !ctx.dirty) return;
     ctx.dirty = false;
+    if (!ctx.message) return;
     const shown = shownIds();
     if (state.free) {
       ctx.drawPieces(shown);
