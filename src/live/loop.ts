@@ -10,11 +10,20 @@ export function createLoop(ctx) {
   let lastDraw = 0;
   const stats = { draws: 0, ms: 0, looping: false };
   let timer = 0;
+  let active = false;
+
+  function schedule() {
+    if (active && !timer) timer = requestAnimationFrame(frame);
+  }
 
   function frame(now) {
-    stats.looping = state.open;
-    if (!state.open) return;
-    timer = requestAnimationFrame(frame);
+    timer = 0;
+    if (!active) { stats.looping = false; return; }
+    // No reference frame can be shown before the game sends a car message, and a
+    // hidden tab needs no drawing; stay idle until woken by a message or visibility.
+    if (!state.open || !ctx.message || document.hidden) { stats.looping = false; return; }
+    stats.looping = true;
+    schedule();
     if (now - lastDraw < capOf()) return;
     if (!ctx.dirty) return;
     lastDraw = now;
@@ -26,7 +35,9 @@ export function createLoop(ctx) {
 
   return {
     stats,
-    start() { timer = requestAnimationFrame(frame); },
-    stop() { cancelAnimationFrame(timer); stats.looping = false; },
+    start() { active = true; stats.looping = true; schedule(); },
+    stop() { active = false; if (timer) cancelAnimationFrame(timer); timer = 0; stats.looping = false; },
+    wake() { schedule(); },
+    running: () => active,
   };
 }

@@ -75,7 +75,18 @@ export function createKit(ctx) {
   }
 
   // The delta times (delta/DeltaRuntime.ts): the lap raced against and how far ahead or behind.
-  const best = () => deltaApi().read();
+  // Read at most once per car message / settings change, not once per drawn part per frame.
+  let bestMessage: unknown = null;
+  let bestVersion = -1;
+  let bestValue: any = null;
+  const best = () => {
+    const version = ctx.deltaVersion || 0;
+    if (bestValue && bestMessage === ctx.message && bestVersion === version) return bestValue;
+    bestMessage = ctx.message;
+    bestVersion = version;
+    bestValue = deltaApi().read();
+    return bestValue;
+  };
 
   // What one tire is doing: spinning (more wheel speed than road), locking (less),
   // sliding sideways, slipping a little (a tire working hard: good, so green), or gripping

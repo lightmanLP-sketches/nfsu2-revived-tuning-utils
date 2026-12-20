@@ -72,7 +72,11 @@ function attach(panel: HTMLElement, button: Element): void {
     FULL: new Set(),
     /** the floating parts of the free layout, by id */
     pieces: new Map(),
-    theme: () => (common ? common.base('live') : 'ug'),
+    /** cached theme name; refreshed with the controls, never queried per drawn label */
+    themeName: common ? common.base('live') : 'ug',
+    /** bumped whenever settings or delta state may have changed, to invalidate the per-frame delta read */
+    deltaVersion: 0,
+    theme: () => ctx.themeName,
     styleOf: (id) => { const list = ctx.STYLES[id]; if (!list) return ''; const s = ctx.state.style && ctx.state.style[id]; return list.some((q) => q[0] === s) ? s : list[0][0]; },
     heightOf: (id) => { const list = ctx.STYLES[id]; return list ? list.find((q) => q[0] === ctx.styleOf(id))[2] : ctx.HEIGHT[id]; },
   };
@@ -355,7 +359,7 @@ function attach(panel: HTMLElement, button: Element): void {
     ctx.dirty = true;
     ctx.nosSeen = Math.max(ctx.nosSeen, kit.num(m.nitrous));
     if (!state.open) return;
-    if (firstMessage) { ctx.refreshControls(); ctx.place(); }
+    if (firstMessage) { ctx.refreshControls(); ctx.place(); loop.wake(); }
     const time = performance.now();
     const history = ctx.history;
     history.push({ time, speed: kit.num(m.speed) * 3.6, r: kit.num(m.rpm) / kit.redline(m), t: kit.num(m.throttle), b: kit.num(m.brake) });
@@ -363,6 +367,7 @@ function attach(panel: HTMLElement, button: Element): void {
   });
 
   window.addEventListener('resize', () => { if (state.open) { ctx.place(); ctx.placeMenu(); ctx.dirty = true; draw(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.open) { ctx.dirty = true; loop.wake(); draw(); } });
   // A key pressed while one of the menu's lists still has focus goes to the game, not to the list.
   window.addEventListener('keydown', (event) => {
     const a = document.activeElement;

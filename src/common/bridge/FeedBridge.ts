@@ -7,8 +7,19 @@ const RETRY_INTERVAL_MS = 2000;
 export const FEED_BUS_EVENT = 'SLPTuningUtils_NFSU2Feed';
 
 export class FeedBridge {
+  private liveListening(): boolean {
+    try {
+      return Boolean(document.querySelector('#nfsu2-blackbox[data-slp-live]'));
+    } catch (_) {
+      return false;
+    }
+  }
+
   private publish(relayEvent: string, detail: unknown): void {
     window.dispatchEvent(new CustomEvent(relayEvent, { detail }));
+    // Only the separately installed live overlay listens on the shared document bus.
+    // Do not stringify and dispatch every car message when it is not present.
+    if (!this.liveListening()) return;
     try {
       document.dispatchEvent(new CustomEvent(FEED_BUS_EVENT, { detail: JSON.stringify(detail) }));
     } catch (_) {
