@@ -27,6 +27,18 @@ test('Live is hidden without live telemetry and removed for the widget', () => {
   assert.match(read('src/common/ui/panel.css'), /\.bx-no-live \.bx-livebtn/);
 });
 
+test('menu summary arrows are self-contained and use the rotating border shape', () => {
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary::before,[\s\S]*?content: ""/);
+  assert.match(css, /border-width: 0 2px 2px 0/);
+  assert.match(css, /transform: rotate\(-45deg\)/);
+  assert.match(css, /transform: rotate\(45deg\)/);
+  for (const block of css.split('}').filter((b) => b.includes('summary') && b.includes('::before'))) {
+    assert.doesNotMatch(block, /content:\s*["'][▸▾▴]/);
+  }
+  assert.doesNotMatch(css, /в–/);
+});
+
 test('fonts are loaded from resources/blackbox and packaged for extension and inline hosts', () => {
   const inline = read('src/common/ui/fonts-inline.ts');
   assert.match(inline, /resources\/blackbox\/fonts/);
