@@ -311,6 +311,7 @@ function attach(panel: HTMLElement, button: Element): void {
       apply(origin, event.clientX - origin.px, event.clientY - origin.py);
       arranged();
       ctx.place();
+      ctx.placeMenu();
     });
     const end = () => { if (origin) { origin = null; save(); } };
     handle.addEventListener('pointerup', end);
@@ -326,12 +327,13 @@ function attach(panel: HTMLElement, button: Element): void {
     state.w = Math.round(Math.max(160, Math.min(900, state.w * (event.deltaY < 0 ? 1.06 : 1 / 1.06))));
     arranged();
     ctx.place();
+    ctx.placeMenu();
     ctx.dirty = true;
     draw();
     clearTimeout(wheelSave);
     wheelSave = setTimeout(save, 300);
   }, { passive: false });
-  canvas.addEventListener('dblclick', () => { if (state.locked || state.free) return; state.w = BASE_W * (state.columns === 2 ? 2 : 1); ctx.place(); ctx.dirty = true; draw(); save(); });
+  canvas.addEventListener('dblclick', () => { if (state.locked || state.free) return; state.w = BASE_W * (state.columns === 2 ? 2 : 1); ctx.place(); ctx.placeMenu(); ctx.dirty = true; draw(); save(); });
 
   fitHint = createFitHint(ctx);
   dragger(box.querySelector('.bxl-grip'), (o, dx) => {

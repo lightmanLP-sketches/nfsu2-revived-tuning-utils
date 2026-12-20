@@ -58,19 +58,20 @@ export function setUpSections(ctx) {
 }
 
 // The menu opens beside the recorder (where its ⚙ is): to the right when there is room,
-// else to the left. It is fixed to the viewport, so dragging or resizing the live
-// telemetry window does not drag the settings menu with it.
+// else to the left. Its offsets are relative to the overlay box and are refreshed when
+// that box is dragged or resized, so the menu stays next to the recorder.
 const MENU_W = 300;
 export function placeMenu(ctx) {
-  const { menu, panel } = ctx;
+  const { menu, box, panel } = ctx;
   if (menu.hidden) return;
+  const b = box.getBoundingClientRect();
   const a = panel.getBoundingClientRect();
   const set = (n, v) => menu.style.setProperty(n, v, 'important');
   const need = Math.min(menu.scrollHeight + 4, window.innerHeight - 16);
   set('max-height', need + 'px');
   const right = a.right + 6 + MENU_W <= window.innerWidth - 8;
   const left = right ? a.right + 6 : a.left - 6 - MENU_W >= 8 ? a.left - 6 - MENU_W : window.innerWidth - MENU_W - 8;
-  set('left', left + 'px');
-  set('top', Math.max(8, Math.min(a.top, window.innerHeight - need - 8)) + 'px');
+  set('left', (left - b.left) + 'px');
+  set('top', (Math.max(8, Math.min(a.top, window.innerHeight - need - 8)) - b.top) + 'px');
   set('bottom', 'auto');
 }
