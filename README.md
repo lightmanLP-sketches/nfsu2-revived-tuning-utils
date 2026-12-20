@@ -97,12 +97,6 @@ itself.
 Open an install link in a browser that has the manager installed and accept the
 prompt.
 
-The only build output under version control is a pair of stubs,
-`build/nfsu2-blackbox.user.js` and `build/nfsu2-accel-meter.user.js`. They exist
-because installs made before the move to releases still poll their old raw URL;
-they carry the previous patch version and send those installs on to the release
-assets.
-
 ### Analyzer
 
 Open the standalone page in a browser (works offline), or use Blackbox **View**:
@@ -120,15 +114,16 @@ into it, and `.github/workflows/ci.yml` decides where each part goes:
 
 | Output | Destination |
 |---|---|
-| `build/scripts/*.user.js` | assets of the rolling `latest` release — the install and update URLs |
-| `build/extensions/*.zip` | assets of the rolling `latest` release — the extension folders, zipped |
-| `build/index.html`, `build/landing.css`, `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact |
-| `build/nfsu2-*.user.js` | committed to the repo, as the legacy stubs |
+| `build/main/<tool>/script/*.user.js`, `extension/*.zip`, `widget/*.zip` (CI layout) | assets of the rolling `latest` release — the install and update URLs |
+| `build/experimental/<tool>/script/*.user.js`, `extension/*.zip`, `widget/*.zip` | assets of the rolling `preview` release |
+| `build/main/landing/` + `build/main/analyzer/` | the GitHub Pages site root |
+| `build/experimental/landing/` + `build/experimental/analyzer/` | the Pages site under <https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/> |
 
-The workflow runs on every pull request (tests, plus `npm run build:check`, which
-fails when the sources changed without the stubs being rebuilt) and on `master`
-(build, upload the userscripts and extension zips to the `latest` release, deploy
-Pages). The pre-commit hook runs the same check.
+The workflow runs on every pull request (tests and type check when configured)
+and on pushes to `master` or `experimental/main` (build both channels, upload the
+stable assets to the `latest` release and experimental assets to the `preview`
+release, deploy Pages with the stable landing and analyzer at the root and
+experimental under `/experimental`).
 
 One-time repository setup: **Settings → Pages → Build and deployment → Source:
 GitHub Actions**.
@@ -136,15 +131,12 @@ GitHub Actions**.
 ### Releasing a version
 
 1. Bump `version` in `src/<tool>/manifest.json`.
-2. `npm run build`, then commit the sources together with the rebuilt
-   `build/nfsu2-*.user.js` stubs.
+2. Commit the sources.
 3. Push to `master`; CI attaches the new scripts to the `latest` release and
    redeploys Pages.
 
 The `@version` in the published header is what makes a manager install the new
-build. `legacyVersion` in `scripts/build.mjs` is separate: it is the header
-version of the committed stubs, and it only needs bumping when an update has to
-reach installs that are still on the pre-release raw URLs.
+build.
 
 ## Maintenance
 

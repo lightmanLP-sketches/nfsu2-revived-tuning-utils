@@ -1,12 +1,12 @@
-// One build stage for every host: extension folders and their release zips, the
-// two legacy userscript stubs, the published userscripts, the in-app widget zips,
-// the standalone analyzer page and the Pages landing page. esbuild does all bundling and
-// minification; this file only wires targets to outputs.
+// One build stage for every host: extension folders and their release zips,
+// published userscripts, in-app widget zips, the standalone analyzer page and the
+// landing page. esbuild does all bundling and minification; this file only wires
+// targets to outputs.
 //
-// `build/` is a CI artifact, not a source tree. The only files committed from it
-// are the two legacy stubs (`build/nfsu2-*.user.js`): their raw URL is what older
-// installs still check, so they have to stay put and keep steering those installs
-// at the release assets.
+// `build/` is a CI artifact, not a source tree. Nothing under it is committed.
+// Locally `npm run build` writes the current tree straight into build/: landing/,
+// analyzer/ and <tool>/{script,extension,widget}/. CI builds the two branch
+// worktrees separately and lays them out as build/main/ and build/experimental/.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,19 +18,19 @@ const ZIP_DATE = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
-const OUT = path.join(ROOT, 'build');
 const NEXT = path.join(ROOT, 'build.next');
-const REPO = 'lightmanLP-sketches/nfsu2-revived-tuning-utils';
-const REPO_URL = `https://github.com/${REPO}`;
-const PAGES_URL = 'https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils';
+const REPO_URL = 'https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils';
 
-// The published userscripts are assets of a rolling release, not files in the
-// repo. `latest/download` always follows the newest release, so the update URLs
-// stay valid without pinning a version in the built header.
-const RELEASE_BASE = `${REPO_URL}/releases/latest/download`;
-
-// Written by the build, committed to the repo, never fetched from the artifacts.
-const CHECK = process.argv.includes('--check');
+// Published userscripts, extension zips and widget bundles are assets of a
+// rolling release, not files in the repo. Stable builds use the `latest` release;
+// experimental builds use the separate `preview` release so they never overwrite
+// or auto-update from stable.
+const EXPERIMENTAL = process.argv.includes('--experimental');
+const OUT = path.join(ROOT, 'build');
+const RELEASE_TAG = EXPERIMENTAL ? 'preview' : 'latest';
+const RELEASE_BASE = EXPERIMENTAL
+  ? `${REPO_URL}/releases/download/${RELEASE_TAG}`
+  : `${REPO_URL}/releases/latest/download`;
 
 // The site hosts widgets in iframes of widget-sandbox.html, which matches
 // `*://nfsu2.xyz/*`; userscripts must not be injected there (the sandbox locks
@@ -65,23 +65,15 @@ const TOOLS = [
     dir: 'accel-graph',
     userScript: 'nfsu2-accel-meter.user.js',
     namespace: 'nfsu2-accel-meter',
-    legacyVersion: '1.1.2',
     analyzer: false,
   },
   {
     dir: 'blackbox',
     userScript: 'nfsu2-blackbox.user.js',
     namespace: 'nfsu2-blackbox',
-    legacyVersion: '2.1.2',
     analyzer: true,
   },
 ];
-
-// `legacyVersion` is the header version of the committed stub in `build/`. Older
-// installs still poll that raw URL, so the stub keeps its place and simply points
-// its update URL at the release asset; bumping its patch version is what makes a
-// poll pick the stub up and finish the migration. `manifest.version` is the
-// version of the published script, which is what the stub then installs.
 
 function readText(file) {
   return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -102,9 +94,8 @@ function rel(file) {
   return path.relative(NEXT, file).split(path.sep).join('/');
 }
 
-// esbuild's text loader keeps the source file's line endings. Git checks out
-// CRLF on Windows, which would make the committed stubs differ by platform;
-// read CSS through the same LF normalizer as the other source reads.
+// esbuild's text loader keeps the source file's line endings; normalize CSS
+// reads to LF like every other source read so outputs are platform-independent.
 const cssTextLfPlugin = {
   name: 'css-text-lf',
   setup(build) {
@@ -142,11 +133,10 @@ const shadowCss =
   analyzerCss.replace(/:root/g, ':host') +
   '\n:host{display:block;height:100%;overflow:auto;box-sizing:border-box}\n';
 
-async function buildAnalyzer(minify) {
+async function buildAnalyzer() {
   return bundleText({
     entryPoints: [src('analyzer', 'standalone.ts')],
     target: ['chrome100'],
-    minify,
   });
 }
 
@@ -288,10 +278,9 @@ function row(href, label, note) {
   return `<tr><td><a href="${href}">${escapeHtml(label)}</a></td><td>${escapeHtml(note)}</td></tr>`;
 }
 
-// The Pages site is the build output itself: analyzer page, widget bundles and
-// extension folders, behind a page that says where each one goes. The page lives
-// in src/landing/index.html and its stylesheet in src/landing/landing.css; the
-// build fills the link tables and emits both files next to each other.
+// The landing page lives in src/landing/index.html and its stylesheet in
+// src/landing/landing.css; the build fills the link tables and emits them
+// together in build/landing/.
 function landingPage(entries) {
   const shell = readText(src('landing', 'index.html'));
   if (!shell.includes('<link rel="stylesheet" href="landing.css">')) {
@@ -308,7 +297,7 @@ function landingPage(entries) {
       )
     ),
     widgets: entries.map((e) =>
-      row(`./${e.dir}/widget/${e.id}.zip`, `${e.name} widget`, 'In-app widget bundle for nfsu2.xyz.')
+      row(`${RELEASE_BASE}/${e.id}.zip`, `${e.name} widget`, 'In-app widget bundle for nfsu2.xyz.')
     ),
   };
 
@@ -327,14 +316,6 @@ async function landingCss() {
     legalComments: 'none',
   });
   return result.code;
-}
-
-function sameFile(a, b) {
-  try {
-    return fs.readFileSync(a).equals(fs.readFileSync(b));
-  } catch {
-    return false;
-  }
 }
 
 // Release asset name for the packed extension folder. A download has to unzip
@@ -395,15 +376,13 @@ async function buildExtension(tool, manifest, appBundle) {
 
   // The same folder is published as a release asset: CI never commits it, so
   // this zip is how someone installs the extension without a local build.
-  const target = zipDirectory(dir, path.join(NEXT, 'extensions', extensionAsset(tool)));
-  return { dir, target };
+  return zipDirectory(dir, path.join(dir, extensionAsset(tool)));
 }
 
-// Published scripts are staged flat so that a plain
-// `gh release upload … build/scripts/*.user.js` keeps the asset names the update
-// URLs expect.
+// Every tool keeps its own outputs: build/<tool>/script/<name>.user.js sits next
+// to build/<tool>/extension/ and build/<tool>/widget/.
 function publishedRel(tool) {
-  return path.join('scripts', tool.userScript);
+  return path.join(tool.dir, 'script', tool.userScript);
 }
 
 async function buildUserScript(tool, manifest, appBundle) {
@@ -416,14 +395,10 @@ async function buildUserScript(tool, manifest, appBundle) {
     loader: { '.css': 'text' },
     plugins,
   });
-  // The stub and the published script advertise the same URL: whatever an install
-  // currently runs, its next update lands on the release asset.
   const url = `${RELEASE_BASE}/${tool.userScript}`;
-  const legacy = path.join(NEXT, tool.userScript);
   const current = path.join(NEXT, publishedRel(tool));
-  writeText(legacy, userScriptHeader(tool, manifest, tool.legacyVersion, url) + code);
   writeText(current, userScriptHeader(tool, manifest, manifest.version, url) + code);
-  return { legacy, current };
+  return current;
 }
 
 async function buildWidget(tool, manifest, appBundle) {
@@ -488,7 +463,7 @@ async function run() {
 
   // The source is formatted for reading; minification belongs to the build, so
   // every output (the report payload included) carries the minified bundle.
-  const appBundle = await buildAnalyzer(true);
+  const appBundle = await buildAnalyzer();
   assertEmbeddable(appBundle, 'the analyzer bundle');
 
   writeText(path.join(NEXT, 'analyzer', 'index.html'), analyzerPage(appBundle, { inline: true }));
@@ -496,8 +471,8 @@ async function run() {
   const entries = [];
   for (const tool of TOOLS) {
     const manifest = JSON.parse(readText(src(tool.dir, 'manifest.json')));
-    const extension = await buildExtension(tool, manifest, appBundle);
-    const scripts = await buildUserScript(tool, manifest, appBundle);
+    const extensionZip = await buildExtension(tool, manifest, appBundle);
+    const userScript = await buildUserScript(tool, manifest, appBundle);
     const widget = await buildWidget(tool, manifest, appBundle);
     entries.push({
       dir: tool.dir,
@@ -508,30 +483,12 @@ async function run() {
       id: widget.manifest.id,
     });
     console.log(
-      `build: ${rel(scripts.legacy)} (stub ${tool.legacyVersion}), ` +
-        `${rel(scripts.current)} (${manifest.version}), ` +
-        `${rel(extension.target)}, ${rel(widget.target)} ` +
-        `(${(widget.total / 1024).toFixed(1)} kB)`
+      `${rel(userScript)} (${manifest.version}), ${rel(extensionZip)}, ` +
+        `${rel(widget.target)} (${(widget.total / 1024).toFixed(1)} kB)`
     );
   }
-  writeText(path.join(NEXT, 'index.html'), landingPage(entries));
-  writeText(path.join(NEXT, 'landing.css'), await landingCss());
-
-  // `--check` proves the committed stubs still match the sources, which is what
-  // CI runs on pull requests. Every other output is a throwaway artifact, so it
-  // is dropped instead of compared.
-  if (CHECK) {
-    const stale = TOOLS.filter(
-      (tool) => !sameFile(path.join(OUT, tool.userScript), path.join(NEXT, tool.userScript))
-    ).map((tool) => `build/${tool.userScript}`);
-    fs.rmSync(NEXT, { recursive: true, force: true });
-    if (stale.length) {
-      console.error(`build: ${stale.join(', ')} out of date; run npm run build and commit it`);
-      process.exit(1);
-    }
-    console.log('build: committed userscripts are up to date');
-    return;
-  }
+  writeText(path.join(NEXT, 'landing', 'index.html'), landingPage(entries));
+  writeText(path.join(NEXT, 'landing', 'landing.css'), await landingCss());
 
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.renameSync(NEXT, OUT);
