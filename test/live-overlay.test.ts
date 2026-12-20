@@ -168,3 +168,13 @@ test('live overlay reversed layout option flips the order of parts', () => {
   assert.match(index, /'reversed' in el\.dataset\) state\.reversed = el\.checked/);
   assert.match(paint, /return state\.reversed \? ids\.reverse\(\) : ids;/);
 });
+
+test('live settings menu stays fixed to the recorder while the telemetry overlay is dragged', () => {
+  const read = (path: string) => readFileSync(path, 'utf8');
+  const css = read('src/common/ui/panel.css');
+  const menu = read('src/live/menu.ts');
+  assert.match(css, /#nfsu2-blackbox-live \.bxl-menu \{\s+position: fixed;/);
+  assert.match(menu, /set\('left', left \+ 'px'\);/);
+  assert.match(menu, /set\('top', Math\.max\(8, Math\.min\(a\.top, window\.innerHeight - need - 8\)\) \+ 'px'\);/);
+  assert.doesNotMatch(menu, /b\.left|b\.top|box\.getBoundingClientRect/);
+});
