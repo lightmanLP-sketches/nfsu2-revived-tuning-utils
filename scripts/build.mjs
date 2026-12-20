@@ -102,6 +102,19 @@ function rel(file) {
   return path.relative(NEXT, file).split(path.sep).join('/');
 }
 
+// esbuild's text loader keeps the source file's line endings. Git checks out
+// CRLF on Windows, which would make the committed stubs differ by platform;
+// read CSS through the same LF normalizer as the other source reads.
+const cssTextLfPlugin = {
+  name: 'css-text-lf',
+  setup(build) {
+    build.onLoad({ filter: /\.css$/ }, (args) => ({
+      contents: readText(args.path),
+      loader: 'text',
+    }));
+  },
+};
+
 async function bundleText(options) {
   const result = await esbuild.build({
     bundle: true,
@@ -112,6 +125,7 @@ async function bundleText(options) {
     logLevel: 'silent',
     legalComments: 'none',
     ...options,
+    plugins: [...(options.plugins || []), cssTextLfPlugin],
   });
   return result.outputFiles[0].text;
 }
