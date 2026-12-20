@@ -57,3 +57,5 @@ printed to the console and were not persisted.
 
 Current local pipeline timings are recorded in
 `perf/baseline/timings-2026-12-21.md`.
+The December 2026 pre/post reader baseline recovered from the old pi session is
+in `perf/baseline/timings-2026-12-14.md`.
