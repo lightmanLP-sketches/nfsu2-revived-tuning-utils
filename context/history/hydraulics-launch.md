@@ -101,7 +101,7 @@ names, not original symbols.
 ### Why nitrous / “burnout bonus” appears
 
 - Feed fields `hydraulics.state`, `hydraulics.mode` (`off`, `pressurize`,
-  `bounce`) are documented at `.tmp/feeds.txt:233-234`; session CSV can carry
+  `bounce`) are documented at `context/game-docs/snapshots/2026-12-21/feeds.txt:233-234`; session CSV can carry
   them if the recorder keeps the `hydraulics` object
   (`src/blackbox/recorder/RecorderFields.ts:27-44` includes it, and
   `src/lib/csv.ts` flattens nested keys to `hydraulics.state` /
@@ -211,7 +211,7 @@ when those columns are absent, analyzer behavior must stay as today.
 
 ## Related files
 
-- Feed contract: `.tmp/feeds.txt:228-234`, `.tmp/feeds.txt:686-733`.
+- Feed contract: `context/game-docs/snapshots/2026-12-21/feeds.txt:228-234`, `context/game-docs/snapshots/2026-12-21/feeds.txt:686-733`.
 - Current recorder whitelist: `src/blackbox/recorder/RecorderFields.ts`.
 - Current analyzer extra columns: `src/analyzer/feed-columns.ts`.
 - Site-export compatibility: `src/common/telemetry/compat-in.ts`,

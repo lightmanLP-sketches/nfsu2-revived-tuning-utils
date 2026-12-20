@@ -7,12 +7,12 @@ Verification split:
 - The **feed layer** (`car`, `car-info`) was added by the nfsu2.xyz site long
   after the original game source era; it is closed-source site code, not an
   original game function. Feed fields, units and event semantics are verified
-  against the feed contract `.tmp/feeds.txt`.
+  against the feed contract `context/game-docs/snapshots/2026-12-21/feeds.txt`.
 - Original game code (`.local/game-sources/gen-local` lifted `SPEED2.EXE`,
   duplicated research notes `.local/game-sources/revived-web/runtime/*.c`,
   reverse-engineering docs `.local/game-sources/nfsu2-re/docs/`) verifies physics,
   car facts the site derives from, and track/map storage.
-- Site code for extra cities/maps is in `.tmp/site-main.js` (downloaded from
+- Site code for extra cities/maps is in `.local/site-main.js` (downloaded from
   nfsu2.xyz).
 
 Status: `[x]` verified, `[!]` mismatch, `[~]` analyzer heuristic/policy
@@ -22,7 +22,7 @@ Status: `[x]` verified, `[!]` mismatch, `[~]` analyzer heuristic/policy
 
 | ID | Analyzer claim | Where | Evidence | Status |
 |---|---|---|---|---|
-| F-01 | Feed units are SI: metres, seconds, m/s, radians; z-up, x/y ground; yaw from +x toward +y. | `parse.ts`, `routes.ts`, `features/performance.ts`, `analysis/*` | `.tmp/feeds.txt` Conventions | [x] |
+| F-01 | Feed units are SI: metres, seconds, m/s, radians; z-up, x/y ground; yaw from +x toward +y. | `parse.ts`, `routes.ts`, `features/performance.ts`, `analysis/*` | `context/game-docs/snapshots/2026-12-21/feeds.txt` Conventions | [x] |
 | F-02 | Horizontal distance uses `pos_x`,`pos_y`; slope uses `pos_z` | `parse.ts`, `features/performance.ts`, `features/gears.ts` | feed Conventions: z up | [x] |
 | F-03 | m/s→km/h ×3.6; m/s→mph ×0.621371 | `format.ts`, `features/performance.ts`, `stats.ts` | feed `speed` m/s; `units` | [x] |
 | F-04 | `state.finished` kept in model for future recorder; not used by finish detection | `feed-columns.ts`, `model.ts` | mapped/parsed but no analyzer consumer; `sprintFinish` uses impact/length, test keeps it for future merge | [x] |
@@ -128,7 +128,7 @@ Status: `[x]` verified, `[!]` mismatch, `[~]` analyzer heuristic/policy
 
 **Site nfsu2.xyz extra maps (UG1/Rockport/Palmont) — take from site, not
 SPEED2.EXE:**
-- `.tmp/site-main.js` (downloaded from nfsu2.xyz) resolves maps in `zpt(n)`:
+- `.local/site-main.js` (downloaded from nfsu2.xyz) resolves maps in `zpt(n)`:
   - track 0 / base: `TRACKS/TRACKMAP4000.BIN`;
   - entries in `Fi[]`: path `TRACKS/TRACKMAP<key>.BIN`, and if entry has
     `pack` → `MODPACKS/<UG1|ROCKPORT|PALMONT>/TRACKS/TRACKMAP<key>.BIN`.
@@ -198,7 +198,7 @@ Required exports per track/map key:
    `TRACKS\TRACKMAP<key>.BIN` (or `MODPACKS/<pack>/TRACKS/TRACKMAP<key>.BIN`
    for UG1/Rockport/Palmont) to a normal browser image (PNG/WebP), preserving
    the original aspect and noting original resolution; site bundle already has
-   decoder logic (`Xpt`, `Ypt`, `Kpt`, `hy`, `jpt` in `.tmp/site-main.js`).
+   decoder logic (`Xpt`, `Ypt`, `Kpt`, `hy`, `jpt` in `.local/site-main.js`).
 3. **World→map transform** — telemetry `pos_x`, `pos_y` must map predictably
    onto the exported image/geometry. Store an explicit transform (origin,
    scale/size, rotation if any, world bounds, image dimensions) per map/track,
