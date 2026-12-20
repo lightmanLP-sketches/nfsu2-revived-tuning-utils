@@ -57,7 +57,7 @@ test('collapsed menu sections are only their text row', () => {
   );
   assert.match(
     css,
-    /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 5px 0 3px; min-height: 0; \}/,
+    /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 7px 0 5px; min-height: 0; \}/,
   );
 });
 
@@ -129,8 +129,8 @@ test('a dragged panel keeps its width and the bare row stays tight with three bu
 
 test('folded-section labels sit centred vertically in their row', () => {
   const css = read('src/common/ui/panel.css');
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary, #nfsu2-blackbox-live \.bxl-sec > summary \{ padding: 5px 0 5px; \}/);
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 5px 0 3px; min-height: 0; \}/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary, #nfsu2-blackbox-live \.bxl-sec > summary \{ padding: 7px 0 3px; \}/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 7px 0 5px; min-height: 0; \}/);
 });
 
 test('Buttons layout hides the title on four buttons like the PR and keeps it on three', () => {

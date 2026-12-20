@@ -10,5 +10,5 @@
 The flex summary centred the line box, but the condensed font's glyphs sit above the
 middle of that line box. Collapsed headings therefore looked about a pixel higher than
 their row and arrow; open headings differed from the arrow too. The summary padding is
-now slightly top-heavy while keeping the same total height (closed `5px 0 3px`, open
-`5px 0 5px`), and the open arrow transform is compensated to match the text baseline.
+now slightly top-heavy (closed `7px 0 5px`, open `7px 0 3px`), and the open arrow
+transform is compensated to match the text baseline.
