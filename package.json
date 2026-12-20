@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/test.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.blackbox.json"
+    "typecheck": "tsc --noEmit -p tsconfig.blackbox.json",
+    "perf": "node scripts/perf.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
