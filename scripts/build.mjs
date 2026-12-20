@@ -1,12 +1,10 @@
-// One build stage for every host: extension folders and their release zips, the
-// two legacy userscript stubs, the published userscripts, the in-app widget zips,
-// the standalone analyzer page and the Pages landing page. esbuild does all bundling and
-// minification; this file only wires targets to outputs.
+// One build stage for every host: extension folders and their release zips,
+// the published userscripts (in build/scripts/), the in-app widget zips, the
+// standalone analyzer page and the Pages landing page. esbuild does all
+// bundling and minification; this file only wires targets to outputs.
 //
-// `build/` is a CI artifact, not a source tree. The only files committed from it
-// are the two legacy stubs (`build/nfsu2-*.user.js`): their raw URL is what older
-// installs still check, so they have to stay put and keep steering those installs
-// at the release assets.
+// `build/` is a CI artifact, not a source tree. Nothing under it is committed:
+// the published userscripts belong in build/scripts/ and must not move.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,9 +36,6 @@ const EXTENSION_BASE = EXPERIMENTAL
 const USERSCRIPT_BASE = EXPERIMENTAL
   ? `${PAGES_URL}/experimental/scripts`
   : `${REPO_URL}/releases/latest/download`;
-
-// Written by the build, committed to the repo, never fetched from the artifacts.
-const CHECK = process.argv.includes('--check');
 
 // The site hosts widgets in iframes of widget-sandbox.html, which matches
 // `*://nfsu2.xyz/*`; userscripts must not be injected there (the sandbox locks
@@ -76,7 +71,6 @@ const TOOLS = [
     source: 'archived/accel-graph',
     userScript: 'nfsu2-accel-meter.user.js',
     namespace: 'nfsu2-accel-meter',
-    legacyVersion: '1.1.2',
     analyzer: false,
     listed: false,
   },
@@ -84,7 +78,6 @@ const TOOLS = [
     dir: 'blackbox',
     userScript: 'nfsu2-blackbox.user.js',
     namespace: 'nfsu2-blackbox',
-    legacyVersion: '2.1.2',
     analyzer: true,
     shared: true,
   },
@@ -100,11 +93,6 @@ const TOOLS = [
   },
 ];
 
-// `legacyVersion` is the header version of the committed stub in `build/`. Older
-// installs still poll that raw URL, so the stub keeps its place and simply points
-// its update URL at the release asset; bumping its patch version is what makes a
-// poll pick the stub up and finish the migration. `manifest.version` is the
-// version of the published script, which is what the stub then installs.
 
 function readText(file) {
   return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -136,9 +124,8 @@ function rel(file) {
   return path.relative(NEXT, file).split(path.sep).join('/');
 }
 
-// esbuild's text loader keeps the source file's line endings. Git checks out
-// CRLF on Windows, which would make the committed stubs differ by platform;
-// read CSS through the same LF normalizer as the other source reads.
+// esbuild's text loader keeps the source file's line endings; normalize CSS
+// reads to LF like every other source read so outputs are platform-independent.
 const cssTextLfPlugin = {
   name: 'css-text-lf',
   setup(build) {
@@ -393,14 +380,6 @@ async function landingCss() {
   return result.code;
 }
 
-function sameFile(a, b) {
-  try {
-    return fs.readFileSync(a).equals(fs.readFileSync(b));
-  } catch {
-    return false;
-  }
-}
-
 // Release asset name for the packed extension folder. A download has to unzip
 // into the folder Chrome loads unpacked, so the archive keeps the files at its
 // root and the name only says which tool it belongs to.
@@ -492,15 +471,11 @@ async function buildUserScript(tool, manifest, appBundle) {
     loader: { '.css': 'text' },
     plugins,
   });
-  // The committed legacy stub always steers old installs at the stable rolling
-  // release; an experimental build only changes the published script's URL.
+  // An experimental build only changes the published script's URL.
   const url = `${USERSCRIPT_BASE}/${tool.userScript}`;
-  const legacyUrl = `${REPO_URL}/releases/latest/download/${tool.userScript}`;
-  const legacy = tool.legacyVersion ? path.join(NEXT, tool.userScript) : null;
   const current = path.join(NEXT, publishedRel(tool));
-  if (legacy) writeText(legacy, userScriptHeader(tool, manifest, tool.legacyVersion, legacyUrl) + code);
   writeText(current, userScriptHeader(tool, manifest, manifest.version, url) + code);
-  return { legacy, current };
+  return { current };
 }
 
 async function buildWidget(tool, manifest, appBundle) {
@@ -588,8 +563,7 @@ async function run() {
       widget: Boolean(widget),
     });
     console.log(
-      (scripts.legacy ? `${rel(scripts.legacy)} (stub ${tool.legacyVersion}), ` : '') +
-        `${rel(scripts.current)} (${manifest.version}), ` +
+      `${rel(scripts.current)} (${manifest.version}), ` +
         `${rel(extension.target)}` +
         (widget ? `, ${rel(widget.target)} (${(widget.total / 1024).toFixed(1)} kB)` : '')
     );
@@ -597,22 +571,6 @@ async function run() {
   writeText(path.join(NEXT, 'index.html'), landingPage(entries));
   writeText(path.join(NEXT, 'landing.css'), await landingCss());
   landingFiles();
-
-  // `--check` proves the committed stubs still match the sources, which is what
-  // CI runs on pull requests. Every other output is a throwaway artifact, so it
-  // is dropped instead of compared.
-  if (CHECK) {
-    const stale = TOOLS.filter(
-      (tool) => tool.legacyVersion && !sameFile(path.join(OUT, tool.userScript), path.join(NEXT, tool.userScript))
-    ).map((tool) => `build/${tool.userScript}`);
-    fs.rmSync(NEXT, { recursive: true, force: true });
-    if (stale.length) {
-      console.error(`build: ${stale.join(', ')} out of date; run npm run build and commit it`);
-      process.exit(1);
-    }
-    console.log('build: committed userscripts are up to date');
-    return;
-  }
 
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.renameSync(NEXT, OUT);

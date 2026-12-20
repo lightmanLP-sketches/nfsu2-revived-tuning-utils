@@ -3,9 +3,7 @@
 # so publishing one branch never wipes the other.
 #
 # Published outputs are never committed: the build lands in a Pages artifact and
-# the stable userscripts and extension zips in a rolling GitHub release. The only
-# files the build owns in the repo are the two legacy stubs (`build/nfsu2-*.user.js`),
-# which stay put because older installs still poll their raw URL.
+# the stable userscripts and extension zips in a rolling GitHub release.
 name: CI
 
 on:
@@ -23,7 +21,7 @@ concurrency:
 
 jobs:
   check:
-    name: Test and check the committed userscripts
+    name: Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,9 +37,6 @@ jobs:
       - name: Type check when configured
         run: |
           if [ -f tsconfig.blackbox.json ]; then npm run typecheck; fi
-      # Fails when the sources changed without the stubs being rebuilt, so a
-      # stale stub is never merged.
-      - run: npm run build:check
 
   build:
     name: Build and publish (stable + experimental)

@@ -387,11 +387,8 @@ vite.config.ts.timestamp-*
 /.pi
 /.codegraph/
 
-# build/ is a CI artifact (`npm run build`). The only committed outputs are the
-# two legacy userscript stubs: their raw URL is what older installs still poll.
+# build/ is a CI artifact (`npm run build`); nothing in it is committed.
 /build/*
-!/build/nfsu2-accel-meter.user.js
-!/build/nfsu2-blackbox.user.js
 !/src/lib/
 !/src/lib/**
 

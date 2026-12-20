@@ -97,11 +97,8 @@ itself.
 Open an install link in a browser that has the manager installed and accept the
 prompt.
 
-The only build output under version control is a pair of stubs,
-`build/nfsu2-blackbox.user.js` and `build/nfsu2-accel-meter.user.js`. They exist
-because installs made before the move to releases still poll their old raw URL;
-they carry the previous patch version and send those installs on to the release
-assets.
+No build output is committed to the repo. Locally built userscripts live in
+`build/scripts/`.
 
 ### Analyzer
 
@@ -123,16 +120,14 @@ into it, and `.github/workflows/ci.yml` decides where each part goes:
 | `build/scripts/*.user.js` | assets of the rolling `latest` release — the install and update URLs |
 | `build/extensions/*.zip` | assets of the rolling `latest` release — the extension folders, zipped |
 | `build/index.html`, `build/landing.css`, `build/analyzer/`, `build/<tool>/widget/`, `build/<tool>/extension/` | the GitHub Pages site, deployed from the build artifact |
-| `build/nfsu2-*.user.js` | committed to the repo, as the legacy stubs |
 | experimental build (`node scripts/build.mjs --experimental`) | the same site tree published under <https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/> |
 
-The workflow runs on every pull request (tests, plus `npm run build:check`, which
-fails when the sources changed without the stubs being rebuilt) and on pushes to
-`master` or `experimental/main` (build both channels, upload the stable
-userscripts and extension zips to the `latest` release, deploy Pages with stable
-at the root and experimental under `/experimental`). Experimental downloads stay
-site-local under `/experimental/scripts/` and `/experimental/extensions/` and
-never touch the stable release. The pre-commit hook runs the same check.
+The workflow runs on every pull request (tests and type check when configured)
+and on pushes to `master` or `experimental/main` (build both channels, upload the
+stable userscripts and extension zips to the `latest` release, deploy Pages with
+stable at the root and experimental under `/experimental`). Experimental
+downloads stay site-local under `/experimental/scripts/` and
+`/experimental/extensions/` and never touch the stable release.
 
 One-time repository setup: **Settings → Pages → Build and deployment → Source:
 GitHub Actions**.
@@ -140,15 +135,13 @@ GitHub Actions**.
 ### Releasing a version
 
 1. Bump `version` in `src/<tool>/manifest.json`.
-2. `npm run build`, then commit the sources together with the rebuilt
-   `build/nfsu2-*.user.js` stubs.
+2. Commit the sources.
 3. Push to `master`; CI attaches the new scripts to the `latest` release and
    redeploys Pages.
 
 The `@version` in the published header is what makes a manager install the new
-build. `legacyVersion` in `scripts/build.mjs` is separate: it is the header
-version of the committed stubs, and it only needs bumping when an update has to
-reach installs that are still on the pre-release raw URLs.
+build. Built userscripts are written to `build/scripts/`; that folder is fixed —
+do not move it.
 
 ## Maintenance
 
