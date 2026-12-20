@@ -4,6 +4,7 @@
 'use strict';
 import { esc, fmtT, km, med, num, spd as spdOf, unit as unitOf } from '../format';
 import { DEF, PAL, SETUP } from '../settings/defaults';
+import { migrateSavedSettings } from '../settings/migrate';
 import { makeRun, makeRunInSlices, record } from '../parse';
 import { createDraw } from '../draw';
 import { createLayout } from '../report/layout';
@@ -72,7 +73,11 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const setEmbedParentOrigin = env.setEmbedParentOrigin.bind(env);
   /* ================= basics ================= */
   let S: Settings = { ...DEF };
-  env.loadSettings(S);
+  const saved = migrateSavedSettings(env.readSettings(), DEF);
+  if (saved) {
+    Object.assign(S, saved.settings);
+    if (saved.changed) env.keepSettings(S);
+  }
   if (HOST?.theme) {
     const wanted = String(HOST.theme);
     S.theme = wanted === 'map' ? 'menu' : wanted;
