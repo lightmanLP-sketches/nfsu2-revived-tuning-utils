@@ -4,8 +4,9 @@
 // targets to outputs.
 //
 // `build/` is a CI artifact, not a source tree. Nothing under it is committed.
-// `npm run build` writes one channel's tree to build/main/ (or build/experimental/
-// with --experimental): landing/, analyzer/ and <tool>/{script,extension,widget}/.
+// Locally `npm run build` writes the current tree straight into build/: landing/,
+// analyzer/ and <tool>/{script,extension,widget}/. CI builds the two branch
+// worktrees separately and lays them out as build/main/ and build/experimental/.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,23 +20,18 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
 const RESOURCES = path.join(ROOT, 'resources', 'blackbox');
 const NEXT = path.join(ROOT, 'build.next');
-const REPO = 'lightmanLP-sketches/nfsu2-revived-tuning-utils';
-const REPO_URL = `https://github.com/${REPO}`;
+const REPO_URL = 'https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils';
 
 // Published userscripts, extension zips and widget bundles are assets of a
 // rolling release, not files in the repo. Stable builds use the `latest` release;
 // experimental builds use the separate `preview` release so they never overwrite
 // or auto-update from stable.
 const EXPERIMENTAL = process.argv.includes('--experimental');
-const CHANNEL = EXPERIMENTAL ? 'experimental' : 'main';
-const OUT = path.join(ROOT, 'build', CHANNEL);
+const OUT = path.join(ROOT, 'build');
 const RELEASE_TAG = EXPERIMENTAL ? 'preview' : 'latest';
 const RELEASE_BASE = EXPERIMENTAL
   ? `${REPO_URL}/releases/download/${RELEASE_TAG}`
   : `${REPO_URL}/releases/latest/download`;
-const EXTENSION_BASE = RELEASE_BASE;
-const USERSCRIPT_BASE = RELEASE_BASE;
-const WIDGET_BASE = RELEASE_BASE;
 
 // The site hosts widgets in iframes of widget-sandbox.html, which matches
 // `*://nfsu2.xyz/*`; userscripts must not be injected there (the sandbox locks
@@ -164,11 +160,10 @@ const shadowCss =
   analyzerCss.replace(/:root/g, ':host') +
   '\n:host{display:block;height:100%;overflow:auto;box-sizing:border-box}\n';
 
-async function buildAnalyzer(minify) {
+async function buildAnalyzer() {
   return bundleText({
     entryPoints: [src('analyzer', 'standalone.ts')],
     target: ['chrome100'],
-    minify,
   });
 }
 
@@ -324,12 +319,10 @@ function button(href, text, version, ghost) {
   );
 }
 
-// The Pages site is the build output itself: analyzer page, widget bundles and
-// extension folders, behind a page that says where each one goes. The page lives
-// in src/landing/index.html, its stylesheet in src/landing/landing.css and its
-// pictures in src/landing/img; the build fills the version, the hero button and the
-// download buttons, and emits them together in build/landing/ (with the fonts and
-// the icon). CI copies that folder to the Pages root.
+// The landing page lives in src/landing/index.html, its stylesheet in
+// src/landing/landing.css and its pictures in src/landing/img; the build fills the
+// version, hero and download buttons, and emits them together in build/landing/
+// (with the fonts and the icon). It links releases for installs, never local files.
 // Tools marked `listed: false` are built but not offered here.
 function landingPage(entries) {
   const shell = readText(src('landing', 'index.html'));
@@ -345,9 +338,9 @@ function landingPage(entries) {
   const slots = {
     version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${EXPERIMENTAL ? 'preview' : 'stable'}`] : [],
     hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
-    extensions: shown.map((e) => button(`${EXTENSION_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
-    userscripts: shown.map((e) => button(`${USERSCRIPT_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
-    widgets: shown.filter((e) => e.widget).map((e) => button(`${WIDGET_BASE}/${e.id}.zip`, named(e, 'Download the widget'), e.version, true)),
+    extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
+    userscripts: shown.map((e) => button(`${RELEASE_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
+    widgets: shown.filter((e) => e.widget).map((e) => button(`${RELEASE_BASE}/${e.id}.zip`, named(e, 'Download the widget'), e.version, true)),
   };
 
   return Object.entries(slots).reduce((page, [name, rows]) => {
@@ -360,17 +353,21 @@ function landingPage(entries) {
 
 // The landing page's pictures, its two fonts (the same Saira Semi Condensed as the
 // panel) and the icon, copied into build/landing/ next to its html and css.
+function copyFile(from, to) {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.copyFileSync(from, to);
+}
+
 function landingFiles() {
   const base = path.join(NEXT, 'landing');
-  const copy = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); };
   const img = src('landing', 'img');
-  for (const name of fs.readdirSync(img)) copy(path.join(img, name), path.join(base, 'img', name));
+  for (const name of fs.readdirSync(img)) copyFile(path.join(img, name), path.join(base, 'img', name));
   for (const weight of ['500', '800']) {
     const name = `saira-semi-condensed-latin-${weight}-normal.woff2`;
-    copy(path.join(RESOURCES, 'fonts', name), path.join(base, 'fonts', name));
+    copyFile(path.join(RESOURCES, 'fonts', name), path.join(base, 'fonts', name));
   }
-  copy(path.join(RESOURCES, 'fonts', 'LICENSE.txt'), path.join(base, 'fonts', 'LICENSE.txt'));
-  copy(path.join(RESOURCES, 'icons', '128.png'), path.join(base, 'img', 'icon.png'));
+  copyFile(path.join(RESOURCES, 'fonts', 'LICENSE.txt'), path.join(base, 'fonts', 'LICENSE.txt'));
+  copyFile(path.join(RESOURCES, 'icons', '128.png'), path.join(base, 'img', 'icon.png'));
 }
 
 async function landingCss() {
@@ -399,6 +396,7 @@ function zipDirectory(dir, target) {
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const item of items) {
       const full = path.join(current, item.name);
+      if (full === target) continue;
       if (item.isDirectory()) {
         walk(full);
         continue;
@@ -452,8 +450,7 @@ async function buildExtension(tool, manifest, appBundle) {
 
   // The same folder is published as a release asset: CI never commits it, so
   // this zip is how someone installs the extension without a local build.
-  const target = zipDirectory(dir, path.join(dir, extensionAsset(tool)));
-  return { dir, target };
+  return zipDirectory(dir, path.join(dir, extensionAsset(tool)));
 }
 
 // Every tool keeps its own outputs: build/<tool>/script/<name>.user.js sits next
@@ -472,10 +469,10 @@ async function buildUserScript(tool, manifest, appBundle) {
     loader: { '.css': 'text' },
     plugins,
   });
-  const url = `${USERSCRIPT_BASE}/${tool.userScript}`;
+  const url = `${RELEASE_BASE}/${tool.userScript}`;
   const current = path.join(NEXT, publishedRel(tool));
   writeText(current, userScriptHeader(tool, manifest, manifest.version, url) + code);
-  return { current };
+  return current;
 }
 
 async function buildWidget(tool, manifest, appBundle) {
@@ -540,7 +537,7 @@ async function run() {
 
   // The source is formatted for reading; minification belongs to the build, so
   // every output (the report payload included) carries the minified bundle.
-  const appBundle = await buildAnalyzer(true);
+  const appBundle = await buildAnalyzer();
   assertEmbeddable(appBundle, 'the analyzer bundle');
 
   writeText(path.join(NEXT, 'analyzer', 'index.html'), analyzerPage(appBundle, { inline: true }));
@@ -548,13 +545,12 @@ async function run() {
   const entries = [];
   for (const tool of TOOLS) {
     const manifest = JSON.parse(readText(toolSrc(tool, 'manifest.json')));
-    const extension = await buildExtension(tool, manifest, appBundle);
-    const scripts = await buildUserScript(tool, manifest, appBundle);
+    const extensionZip = await buildExtension(tool, manifest, appBundle);
+    const userScript = await buildUserScript(tool, manifest, appBundle);
     const widget = tool.widget === false ? null : await buildWidget(tool, manifest, appBundle);
     entries.push({
       dir: tool.dir,
       name: manifest.name,
-      description: manifest.description,
       version: manifest.version,
       listed: tool.listed,
       userScript: tool.userScript,
@@ -563,8 +559,8 @@ async function run() {
       widget: Boolean(widget),
     });
     console.log(
-      `${rel(scripts.current)} (${manifest.version}), ` +
-        `${rel(extension.target)}` +
+      `${rel(userScript)} (${manifest.version}), ` +
+        `${rel(extensionZip)}` +
         (widget ? `, ${rel(widget.target)} (${(widget.total / 1024).toFixed(1)} kB)` : '')
     );
   }
@@ -573,7 +569,6 @@ async function run() {
   landingFiles();
 
   fs.rmSync(OUT, { recursive: true, force: true });
-  fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.renameSync(NEXT, OUT);
   console.log('build: done');
 }

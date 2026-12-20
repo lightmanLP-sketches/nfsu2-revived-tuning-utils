@@ -71,7 +71,7 @@ can be inspected without leaving the game.
      and/or [`nfsu2-accel-meter-extension.zip`](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-accel-meter-extension.zip)
      from the rolling `latest` release, or
    - build it yourself: `npm install && npm run build`, then use
-     `build/main/blackbox/extension` and/or `build/main/accel-graph/extension`.
+     `build/blackbox/extension` and/or `build/accel-graph/extension`.
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Turn on **Developer mode**.
 4. **Load unpacked** and pick the Blackbox and/or Accel Meter folder.
@@ -97,11 +97,11 @@ itself.
 Open an install link in a browser that has the manager installed and accept the
 prompt.
 
-No build output is committed to the repo. `npm run build` writes the stable channel
-to `build/main/` (experimental uses `--experimental` and writes `build/experimental/`):
+No build output is committed to the repo. `npm run build` writes the current tree to
+`build/`:
 
 ```text
-build/main/
+build/
   landing/
   analyzer/
   <tool>/
@@ -110,15 +110,16 @@ build/main/
     widget/       widget bundle zip
 ```
 
-CI builds both channels, serves only the landing pages and analyzers from `build/site/`,
-and attaches the userscripts, extension zips and widget zips to the rolling releases
-(`latest` for main, `preview` for experimental).
+CI builds the stable and experimental worktrees with the same script, lays them out as
+`build/main/` and `build/experimental/`, serves only the landing pages and analyzers from
+`build/site/`, and attaches the userscripts, extension zips and widget zips to the rolling
+releases (`latest` for main, `preview` for experimental).
 
 ### Analyzer
 
 Open the standalone page in a browser (works offline), or use Blackbox **View**:
 
-- built locally: `build/main/analyzer/index.html` (source: `src/analyzer/`)
+- built locally: `build/analyzer/index.html` (source: `src/analyzer/`)
 - hosted: <https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/analyzer/index.html>
 
 GitHub Pages serves the whole build output, with a landing page at
@@ -131,7 +132,7 @@ into it, and `.github/workflows/ci.yml` decides where each part goes:
 
 | Output | Destination |
 |---|---|
-| `build/main/<tool>/script/*.user.js`, `extension/*.zip`, `widget/*.zip` | assets of the rolling `latest` release — the install and update URLs |
+| `build/main/<tool>/script/*.user.js`, `extension/*.zip`, `widget/*.zip` (CI layout) | assets of the rolling `latest` release — the install and update URLs |
 | `build/experimental/<tool>/script/*.user.js`, `extension/*.zip`, `widget/*.zip` | assets of the rolling `preview` release |
 | `build/main/landing/` + `build/main/analyzer/` | the GitHub Pages site root |
 | `build/experimental/landing/` + `build/experimental/analyzer/` | the Pages site under <https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/> |
@@ -153,8 +154,8 @@ GitHub Actions**.
    redeploys Pages.
 
 The `@version` in the published header is what makes a manager install the new
-build. Built userscripts are written to `build/<channel>/<tool>/script/`; that layout is
-fixed — do not move it.
+build. Built userscripts are written to `build/<tool>/script/` locally (and `build/<channel>/<tool>/script/`
+in CI); that layout is fixed — do not move it.
 
 ## Maintenance
 
