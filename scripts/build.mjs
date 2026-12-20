@@ -1,10 +1,11 @@
 // One build stage for every host: extension folders and their release zips,
-// the published userscripts (under build/<tool>/script/), the in-app widget zips,
-// the standalone analyzer page and the Pages landing page. esbuild does all
-// bundling and minification; this file only wires targets to outputs.
+// published userscripts, in-app widget zips, the standalone analyzer page and the
+// landing page. esbuild does all bundling and minification; this file only wires
+// targets to outputs.
 //
-// `build/` is a CI artifact, not a source tree. Nothing under it is committed:
-// every tool's outputs sit under its own build/<tool>/ folder.
+// `build/` is a CI artifact, not a source tree. Nothing under it is committed.
+// `npm run build` writes one channel's tree to build/main/ (or build/experimental/
+// with --experimental): landing/, analyzer/ and <tool>/{script,extension,widget}/.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,25 +18,24 @@ const ZIP_DATE = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
 const RESOURCES = path.join(ROOT, 'resources', 'blackbox');
-const OUT = path.join(ROOT, 'build');
 const NEXT = path.join(ROOT, 'build.next');
 const REPO = 'lightmanLP-sketches/nfsu2-revived-tuning-utils';
 const REPO_URL = `https://github.com/${REPO}`;
-const PAGES_URL = 'https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils';
 
-// The published userscripts are assets of a rolling release, not files in the
-// repo. `latest/download` always follows the newest release, so the update URLs
-// stay valid without pinning a version in the built header.
-// Stable installs point at GitHub's rolling `latest` release; experimental
-// builds are served from the Pages site under /experimental, so they must not
-// overwrite or auto-update from the stable release.
+// Published userscripts, extension zips and widget bundles are assets of a
+// rolling release, not files in the repo. Stable builds use the `latest` release;
+// experimental builds use the separate `preview` release so they never overwrite
+// or auto-update from stable.
 const EXPERIMENTAL = process.argv.includes('--experimental');
-const EXTENSION_BASE = EXPERIMENTAL
-  ? `${PAGES_URL}/experimental/extensions`
+const CHANNEL = EXPERIMENTAL ? 'experimental' : 'main';
+const OUT = path.join(ROOT, 'build', CHANNEL);
+const RELEASE_TAG = EXPERIMENTAL ? 'preview' : 'latest';
+const RELEASE_BASE = EXPERIMENTAL
+  ? `${REPO_URL}/releases/download/${RELEASE_TAG}`
   : `${REPO_URL}/releases/latest/download`;
-const USERSCRIPT_BASE = EXPERIMENTAL
-  ? `${PAGES_URL}/experimental`
-  : `${REPO_URL}/releases/latest/download`;
+const EXTENSION_BASE = RELEASE_BASE;
+const USERSCRIPT_BASE = RELEASE_BASE;
+const WIDGET_BASE = RELEASE_BASE;
 
 // The site hosts widgets in iframes of widget-sandbox.html, which matches
 // `*://nfsu2.xyz/*`; userscripts must not be injected there (the sandbox locks
@@ -343,15 +343,11 @@ function landingPage(entries) {
   const named = (e, text) => (shown.length > 1 ? `${text}: ${e.name}` : text);
 
   const slots = {
-    version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${EXPERIMENTAL ? 'experimental' : 'stable'}`] : [],
+    version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${EXPERIMENTAL ? 'preview' : 'stable'}`] : [],
     hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
     extensions: shown.map((e) => button(`${EXTENSION_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
-    userscripts: shown.map((e) => button(
-      EXPERIMENTAL ? `${USERSCRIPT_BASE}/${e.dir}/script/${e.userScript}` : `${USERSCRIPT_BASE}/${e.userScript}`,
-      named(e, 'Install the userscript'),
-      e.version,
-    )),
-    widgets: shown.filter((e) => e.widget).map((e) => button(`./${e.dir}/widget/${e.id}.zip`, named(e, 'Download the widget'), e.version, true)),
+    userscripts: shown.map((e) => button(`${USERSCRIPT_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
+    widgets: shown.filter((e) => e.widget).map((e) => button(`${WIDGET_BASE}/${e.id}.zip`, named(e, 'Download the widget'), e.version, true)),
   };
 
   return Object.entries(slots).reduce((page, [name, rows]) => {
@@ -456,7 +452,7 @@ async function buildExtension(tool, manifest, appBundle) {
 
   // The same folder is published as a release asset: CI never commits it, so
   // this zip is how someone installs the extension without a local build.
-  const target = zipDirectory(dir, path.join(NEXT, 'extensions', extensionAsset(tool)));
+  const target = zipDirectory(dir, path.join(dir, extensionAsset(tool)));
   return { dir, target };
 }
 
@@ -476,10 +472,7 @@ async function buildUserScript(tool, manifest, appBundle) {
     loader: { '.css': 'text' },
     plugins,
   });
-  // An experimental build only changes the published script's URL.
-  const url = EXPERIMENTAL
-    ? `${USERSCRIPT_BASE}/${tool.dir}/script/${tool.userScript}`
-    : `${USERSCRIPT_BASE}/${tool.userScript}`;
+  const url = `${USERSCRIPT_BASE}/${tool.userScript}`;
   const current = path.join(NEXT, publishedRel(tool));
   writeText(current, userScriptHeader(tool, manifest, manifest.version, url) + code);
   return { current };
@@ -580,6 +573,7 @@ async function run() {
   landingFiles();
 
   fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.renameSync(NEXT, OUT);
   console.log('build: done');
 }

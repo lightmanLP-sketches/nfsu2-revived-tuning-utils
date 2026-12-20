@@ -1,4 +1,4 @@
-# REG-0029 — Built userscripts live under build/<tool>/script, not a flat build/scripts
+# REG-0029 — Built userscripts live under build/<channel>/<tool>/script, not a flat build/scripts
 
 - **Status:** fixed
 - **Area:** build / userscript output layout
@@ -14,6 +14,6 @@ Pages artifact, not the repo tree.
 
 The stubs, their `legacyVersion` machinery, `build:check`, the pre-commit hook and the LFS rules
 for `build/` are deleted. A flat `build/scripts/` staging folder is gone too: scripts sit
-under their own tool. **Built userscripts are written to `build/<tool>/script/` next to `extension/` and
+under their own tool. **Built userscripts are written to `build/<channel>/<tool>/script/` next to `extension/` and
 `widget/`. That per-tool layout must not move — if you see the userscript folder
 starting to wander, panic.**

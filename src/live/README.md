@@ -1,8 +1,8 @@
 # Live telemetry
 
 Separate page module for the live telemetry overlay. It is built as its own
-extension (`build/extensions/nfsu2-live-telemetry-extension.zip`) and userscript
-(`build/live/script/nfsu2-live-telemetry.user.js`), not bundled into Blackbox.
+extension (`build/main/live/extension/nfsu2-live-telemetry-extension.zip`) and userscript
+(`build/main/live/script/nfsu2-live-telemetry.user.js`), not bundled into Blackbox.
 Blackbox only renders the Live button in its panel and hides it until the live
 module attaches and removes the hiding class.
 
