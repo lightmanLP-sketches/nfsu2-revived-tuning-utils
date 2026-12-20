@@ -263,3 +263,21 @@ test('expanded menu sections do not add a gap above their summary', () => {
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary,[\s\S]*?#nfsu2-blackbox-live \.bxl-sec > summary \{[^}]*margin: 0;/);
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec\[open\] \{ padding-top: 0; \}/);
 });
+
+
+test('theme rows stretch their selects to the right edge like the key rows', () => {
+  const themes = read('src/blackbox/settings/theme-section.ts');
+  const css = read('src/common/ui/panel.css');
+  assert.match(themes, /class="\$\{classes\.line\} bxc-theme-row">Recorder /);
+  assert.match(themes, /class="\$\{classes\.line\} bxc-theme-row">All tools /);
+  assert.match(css, /\.bxc \.bxc-theme-row \{ justify-content: space-between; white-space: nowrap; \}/);
+  assert.match(css, /\.bxc \.bxc-theme-row select \{ flex: 1 1 auto; min-width: 0; \}/);
+});
+
+test('Save pop-up closes after uses the same numeric spinner as Stop after', () => {
+  const options = read('src/blackbox/ui/options.ts');
+  assert.match(options, /Save pop-up closes after <input type="number" class="bxm-spin" data-n="promptSeconds" min="1" max="60" step="1" value="6"> s/);
+  assert.doesNotMatch(options, /select\('promptSeconds'/);
+  assert.match(options, /name === 'idleSeconds' \|\| name === 'promptSeconds'/);
+  assert.match(options, /this\.opts\[name\] = Math\.min\(60, Math\.max\(1, seconds\)\)/);
+});
