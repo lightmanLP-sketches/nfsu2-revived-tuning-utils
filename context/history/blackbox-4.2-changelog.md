@@ -910,3 +910,9 @@ behavior impact, and anything to correct/review.
 - **Build channels:** `scripts/build.mjs --experimental` writes a landing page whose downloads point to `/experimental/scripts/` and `/experimental/extensions/`; published experimental userscripts use those URLs for `@downloadURL`/`@updateURL`, while committed legacy stubs keep pointing at the stable rolling release.
 - **Workflow:** `.github/workflows/ci.yml` triggers on `master` and `experimental/main`. It builds both branches (stable in `site/`, experimental in `site/experimental/`), uploads only stable scripts/zips to the `latest` release, and deploys one combined Pages artifact so neither channel wipes the other.
 - **Docs/tests:** README publishing section and targets regression test updated. `npm run typecheck`, `npm test` 119/119, `npm run build`, `npm run build:check` pass.
+
+## CH-083 — Keep CSS text builds identical on Windows and Linux
+
+- **Build:** `scripts/build.mjs` loads `.css` imports through `readText`, normalizing CRLF to LF, so the embedded CSS (and therefore committed userscript stubs) no longer differs between a Windows checkout and CI's Linux build.
+- **Stubs:** rebuilt `build/nfsu2-blackbox.user.js` and `build/nfsu2-accel-meter.user.js` with LF output matching Linux.
+- **Verification:** `npm run typecheck`, `npm test` 119/119, `npm run build:check` pass.
