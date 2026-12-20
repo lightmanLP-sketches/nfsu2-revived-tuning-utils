@@ -916,3 +916,9 @@ behavior impact, and anything to correct/review.
 - **Build:** `scripts/build.mjs` loads `.css` imports through `readText`, normalizing CRLF to LF, so the embedded CSS (and therefore committed userscript stubs) no longer differs between a Windows checkout and CI's Linux build.
 - **Stubs:** rebuilt `build/nfsu2-blackbox.user.js` and `build/nfsu2-accel-meter.user.js` with LF output matching Linux.
 - **Verification:** `npm run typecheck`, `npm test` 119/119, `npm run build:check` pass.
+
+## CH-084 — Migrate old saved visual settings to the release look
+
+- **Migration:** added `src/analyzer/settings/migrate.ts`; loading `bbx-settings` now resets the saved theme (and the old `#6f8cf0` default accent) once when `skin` is older than `DEF.skin`, then persists the migrated settings. Non-visual settings, a user-picked accent and custom theme files survive.
+- **Wiring:** `AnalyzerEnvironment.readSettings()` exposes the raw saved JSON and `createAnalyzer` applies the migration before host theme overrides.
+- **Tests:** added `test/analyzer-settings-migration.test.ts`; `npm run typecheck`, `npm test` 122/122, `npm run build`, `npm run build:check` pass.

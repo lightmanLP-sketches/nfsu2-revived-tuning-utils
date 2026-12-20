@@ -61,10 +61,18 @@ export class AnalyzerEnvironment {
     );
   }
 
-  loadSettings(target: object): void {
+  readSettings(): unknown {
+    if (this.report || this.embed) return null;
     try {
-      if (!this.report && !this.embed) Object.assign(target, JSON.parse(localStorage.getItem('bbx-settings')) || {});
-    } catch (e) {}
+      return JSON.parse(localStorage.getItem('bbx-settings')) || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  loadSettings(target: object): void {
+    const saved = this.readSettings();
+    if (saved && typeof saved === 'object') Object.assign(target, saved);
   }
 
   keepSettings(settings: unknown): void {
