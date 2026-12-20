@@ -138,7 +138,7 @@ export class RecorderOptionsMenu {
     </span></div>
     <div class="bxm-note">Once: starts the next time you move off, then turns itself off. Always: starts whenever the car moves off after standing still.</div>
     <label class="bxm-line"><input type="checkbox" data-c="bx-stop-cb"> Stop when off the throttle</label>
-    <label class="bxm-line">Stop after ${select('idleSeconds', [3, 5, 8, 10, 15], 's')}</label>
+    <label class="bxm-line">Stop after <input type="number" class="bxm-spin" data-n="idleSeconds" min="1" max="60" step="1" value="5"> s</label>
     <label class="bxm-line">Save pop-up closes after ${select('promptSeconds', [4, 6, 10, 15], 's')}</label>
     <div class="bxm-note" data-keynote></div>`;
     return menu;
@@ -218,11 +218,11 @@ export class RecorderOptionsMenu {
   private bindMenuEvents(cog: HTMLButtonElement, unlock: HTMLButtonElement): void {
     const menu = this.menu;
     menu.addEventListener('mousedown', (event) => {
-      if (!(event.target as Element).closest('select,input[type=range],input[type=radio],input[type=text]')) event.preventDefault();
+      if (!(event.target as Element).closest('select,input[type=range],input[type=radio],input[type=text],input[type=number]')) event.preventDefault();
     });
     menu.addEventListener('focusin', (event) => {
       const target = event.target;
-      if (target instanceof HTMLElement && !target.matches('input[type=text],select')) target.blur();
+      if (target instanceof HTMLElement && !target.matches('input[type=text],input[type=number],select')) target.blur();
     });
 
     cog.addEventListener('mousedown', (event) => event.preventDefault());
@@ -269,7 +269,13 @@ export class RecorderOptionsMenu {
         if (element.dataset.b === 'bare') this.opts.autoBare = false;
       }
       else if (element.dataset.r) this.opts[element.dataset.r] = Number(element.value);
-      else if (element.dataset.n) this.opts[element.dataset.n] = Number(element.value);
+      else if (element.dataset.n) {
+        if (element.dataset.n === 'idleSeconds') {
+          const seconds = Math.round(Number(element.value));
+          if (!Number.isFinite(seconds) || seconds < 1) return;
+          this.opts.idleSeconds = Math.min(60, Math.max(1, seconds));
+        } else this.opts[element.dataset.n] = Number(element.value);
+      }
       else if ('auto' in element.dataset) {
         this.opts.autoStart = element.value;
         this.syncPanelAuto(element.value);
@@ -285,7 +291,7 @@ export class RecorderOptionsMenu {
     });
     menu.addEventListener('change', (event) => {
       const target = event.target as HTMLElement;
-      if (target.tagName === 'SELECT') target.blur();
+      if (target.tagName === 'SELECT' || target.matches('input[type=number]')) target.blur();
     });
 
     document.addEventListener('pointerdown', (event) => {
@@ -352,6 +358,13 @@ export class RecorderOptionsMenu {
       const detail = (event as CustomEvent).detail;
       if (this.opts.autoStart === detail) return;
       this.opts.autoStart = detail;
+      this.changed();
+    });
+    this.panel.addEventListener('bx-idleseconds', (event) => {
+      const raw = Math.round(Number((event as CustomEvent).detail));
+      const seconds = Number.isFinite(raw) && raw > 0 ? Math.min(60, Math.max(1, raw)) : 5;
+      if (this.opts.idleSeconds === seconds) return;
+      this.opts.idleSeconds = seconds;
       this.changed();
     });
     if (this.common) {
@@ -460,8 +473,11 @@ export class RecorderOptionsMenu {
     });
     this.menu.querySelector<HTMLElement>('[data-keynote]')!.textContent = `Record / stop key: ${keyName(opts.hotkey)} · change it under Keys.`;
     this.recordButton.title = opts.hotkey ? `Record / stop (${keyName(opts.hotkey)})` : 'Record / stop';
-    const stopLabel = this.panel.querySelector<HTMLElement>('.bx-stop-text');
-    if (stopLabel) stopLabel.textContent = `stop after ${opts.idleSeconds} s off throttle`;
+    const stopSeconds = this.panel.querySelector<HTMLInputElement>('.bx-stop-sec');
+    if (stopSeconds) {
+      const seconds = Math.round(Number(opts.idleSeconds));
+      stopSeconds.value = String(Number.isFinite(seconds) && seconds > 0 ? Math.min(60, Math.max(1, seconds)) : 5);
+    }
   }
 
   private changed(): void {

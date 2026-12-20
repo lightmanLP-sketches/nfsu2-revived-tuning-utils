@@ -180,10 +180,11 @@ test('the CSV (last) state keeps the panel width of the normal CSV state', () =>
 test('panel text keeps its own compact line-height on host pages', () => {
   const css = read('src/common/ui/panel.css');
   assert.match(css, /font-size: 11px;\s+line-height: 1\.2;/);
-  assert.match(css, /#nfsu2-blackbox \.bx-auto-label \{ display: inline-block; line-height: 1\.05; text-align: right; margin-left: auto; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-auto-label \{ display: inline-block; line-height: 1\.05; text-align: left; \}/);
   assert.match(css, /#nfsu2-blackbox \.bx-auto-opt \{[^}]*color: #6f8f8a; \}/);
-  assert.match(css, /#nfsu2-blackbox \.bx-stop-row \{ justify-content: flex-end; \}/);
-  assert.match(css, /#nfsu2-blackbox \.bx-stop-row \.bx-stop-text \{ text-align: right; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-row \{ gap: 5px; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-row \.bx-stop-cb \{ margin: 0; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-row \.bx-stop-text, #nfsu2-blackbox \.bx-stop-row \.bx-stop-unit \{ text-align: left; \}/);
 });
 
 
@@ -203,4 +204,55 @@ test('bare no-title layout packs the Live icons with no gap but keeps the right 
   const css = read('src/common/ui/panel.css');
   assert.match(css, /#nfsu2-blackbox \.bx-liveicons \{[^}]*right: 3px;[^}]*justify-content: flex-end; gap: 2px;/);
   assert.match(css, /#nfsu2-blackbox\.bx-bare \.bx-liveicons \{ gap: 0; \}/);
+});
+
+
+test('stop after uses a themed numeric spinner defaulting to 5 seconds', () => {
+  const panel = read('src/blackbox/ui/panel.ts');
+  const control = read('src/blackbox/ui/control.ts');
+  const options = read('src/blackbox/ui/options.ts');
+  const css = read('src/common/ui/panel.css');
+  assert.match(panel, /class="bx-stop-sec" min="1" max="60" step="1" value="5"/);
+  assert.match(panel, /stopSeconds: panel\.querySelector\('\.bx-stop-sec'\)/);
+  assert.match(control, /bx-idleseconds/);
+  assert.match(options, /data-n="idleSeconds" min="1" max="60" step="1" value="5"/);
+  assert.match(options, /bx-idleseconds/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-sec,[\s\S]*?#nfsu2-blackbox-menu input\[type=number\]/);
+  for (const theme of ['map', 'min', 'retro', 'digi', 'claude']) {
+    assert.match(css, new RegExp(`:root\\[data-bx-rec="${theme}"\\] #nfsu2-blackbox \\.bx-stop-sec`));
+  }
+});
+
+
+test('the stop-after checkbox and controls stay together on the left', () => {
+  const panel = read('src/blackbox/ui/panel.ts');
+  assert.match(panel, /<label class="bx-auto bx-stop-row"[^>]*><input type="checkbox" class="bx-stop-cb"[^>]*> <span class="bx-stop-controls">/);
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-row \{ gap: 5px; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-row \.bx-stop-cb \{ margin: 0; \}/);
+});
+
+test('the menu spinner wears the same skin as selects and keeps its arrows on the right', () => {
+  const css = read('src/common/ui/panel.css');
+  const look = read('src/blackbox/settings/theme-look.ts');
+  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\] \{ background: #0a2623; color: #eafff4; border: 1px solid rgba\(59, 214, 230, 0\.4\); border-radius: 4px; \}/);
+  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\] \{ width: 48px; height: 22px; padding: 0 1px 0 4px;/);
+  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\]::-webkit-inner-spin-button \{ opacity: 1; margin-left: auto; \}/);
+  for (const theme of ['map', 'min', 'retro', 'digi', 'claude']) {
+    assert.match(css, new RegExp(`:root\\[data-bx-rec="${theme}"\\] #nfsu2-blackbox-menu input\\[type=number\\]`));
+  }
+  assert.match(look, /\$\{prefix\}-menu input\[type=number\]/);
+});
+
+test('long settings notes get a three-line preview with a Show more / Show less control', () => {
+  const helper = read('src/blackbox/settings/note-fold.ts');
+  const menu = read('src/blackbox/settings/menu.ts');
+  const css = read('src/common/ui/panel.css');
+  assert.match(helper, /const NOTE_SELECTOR = '\.bxm-note, \.bxl-note, \.bxc-note'/);
+  assert.match(helper, /'Show less' : 'Show more'/);
+  assert.match(menu, /import \{ foldNotes \} from '\.\/note-fold'/);
+  assert.match(menu, /foldNotes\(element, this\.noteResize\.get\(element\)\)/);
+  assert.match(menu, /foldNotes\(container, onResize\)/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxf-note-collapsed, #nfsu2-blackbox-live \.bxf-note-collapsed, \.bxc \.bxf-note-collapsed \{[^}]*-webkit-line-clamp: 3;/);
+  assert.match(css, /button\.bxf-note-toggle\[data-bxf-toggle\]/);
 });
