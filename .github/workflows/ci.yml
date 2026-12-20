@@ -94,31 +94,41 @@ jobs:
         run: |
           rm -rf site
           mkdir -p site/experimental
-          cp -R "$RUNNER_TEMP/site-stable/build/." site/
-          # The landing page lives in build/landing/ but is served from the site root.
-          cp -R "$RUNNER_TEMP/site-stable/build/landing/." site/
-          rm -rf site/landing
-          cp -R "$RUNNER_TEMP/site-experimental/build/." site/experimental/
-          cp -R "$RUNNER_TEMP/site-experimental/build/landing/." site/experimental/
-          rm -rf site/experimental/landing
+          # Only the landing page and analyzer are served; tools, widgets and
+          # extensions live in the rolling releases.
+          cp -R "$RUNNER_TEMP/site-stable/build/main/landing/." site/
+          cp -R "$RUNNER_TEMP/site-stable/build/main/analyzer" site/analyzer
+          cp -R "$RUNNER_TEMP/site-experimental/build/experimental/landing/." site/experimental/
+          cp -R "$RUNNER_TEMP/site-experimental/build/experimental/analyzer" site/experimental/analyzer
 
-      # Release asset names are basenames, so upload each tool's script straight
-      # from site/<tool>/script/; the extension zips stay flat in site/extensions/.
-      - name: Attach the stable userscripts and extensions to the rolling release
+      # Stable assets go to the rolling `latest` release; experimental assets go to
+      # the separate rolling `preview` release.
+      - name: Attach the channel assets to the rolling releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          stable="$RUNNER_TEMP/site-stable/build/main"
+          experimental="$RUNNER_TEMP/site-experimental/build/experimental"
           stable_sha=$(git rev-parse origin/master)
           if ! gh release view latest >/dev/null 2>&1; then
             gh release create latest \
               --target "$stable_sha" \
               --title "Latest build" \
-              --notes "Rolling stable build of the userscripts and extensions. The install and update URLs point here."
+              --notes "Rolling stable build of the userscripts, extensions and widgets. The install and update URLs point here."
           fi
-          gh release upload latest site/*/script/*.user.js site/extensions/*.zip --clobber
+          gh release upload latest "$stable"/*/script/*.user.js "$stable"/*/extension/*.zip "$stable"/*/widget/*.zip --clobber
           # Keeps this the release that `releases/latest/download` resolves to,
           # even after a versioned release is published.
           gh release edit latest --latest
+          experimental_sha=$(git rev-parse origin/experimental/main)
+          if ! gh release view preview >/dev/null 2>&1; then
+            gh release create preview \
+              --target "$experimental_sha" \
+              --prerelease \
+              --title "Preview build" \
+              --notes "Rolling preview build of the experimental userscripts, extensions and widgets."
+          fi
+          gh release upload preview "$experimental"/*/script/*.user.js "$experimental"/*/extension/*.zip "$experimental"/*/widget/*.zip --clobber
 
       - name: Report the published versions
         run: |
@@ -127,22 +137,22 @@ jobs:
             echo
             echo "**Stable (`master`)**"
             echo
-            for file in site/*/script/*.user.js; do
+            for file in "$RUNNER_TEMP/site-stable/build/main"/*/script/*.user.js; do
               version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
               echo "- \`$(basename "$file")\` $version"
             done
-            for file in site/extensions/*.zip; do
+            for file in "$RUNNER_TEMP/site-stable/build/main"/*/extension/*.zip; do
               version=$(unzip -p "$file" manifest.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
               echo "- \`$(basename "$file")\` $version"
             done
             echo
             echo "**Experimental (`experimental/main`)** — /experimental"
             echo
-            for file in site/experimental/*/script/*.user.js; do
+            for file in "$RUNNER_TEMP/site-experimental/build/experimental"/*/script/*.user.js; do
               version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
               echo "- \`$(basename "$file")\` $version"
             done
-            for file in site/experimental/extensions/*.zip; do
+            for file in "$RUNNER_TEMP/site-experimental/build/experimental"/*/extension/*.zip; do
               version=$(unzip -p "$file" manifest.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
               echo "- \`$(basename "$file")\` $version"
             done

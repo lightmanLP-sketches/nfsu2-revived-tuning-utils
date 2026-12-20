@@ -8,6 +8,6 @@
 ## What regressed
 
 `npm run build` wrote `index.html`, `landing.css`, `img/` and `fonts/` directly into the root
-of `build/` next to the tool folders. The whole landing now builds into `build/landing/`; CI copies
+of `build/` next to the tool folders. The whole landing now builds into `build/<channel>/landing/`; CI copies
 that folder's contents to the Pages site root (`site/` and `site/experimental/`) and removes the
 duplicate `landing/` directory. The build root should contain folders only.
