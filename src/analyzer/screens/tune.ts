@@ -1,35 +1,37 @@
 // Tune vs tune: groups of recordings compared by their best and average.
 // The settings and the laps travel in as the `sel` struct, the cursor hook as `viewState`.
-import type { Sel, View } from '../contracts';
+import type { EscapeHtml, HtmlBuilder, LabelText, Sel, SpeedText, TableBuilder, TableModel, TextBuilder, TimeText, TuneGroup, TunePair, UnitText, View } from '../contracts';
+import type { ThemePalette } from '../model';
+import type { ChartKit, MapCard } from '../contracts';
 
 type CreateTuneDeps = {
   /** the settings (the groups) and the lap list */
   sel: Sel;
   /** the cursor hook the map installs */
   viewState: View;
-  add: any;
-  h: any;
-  h3: any;
-  esc: (v: any) => string;
+  add: HtmlBuilder;
+  h: TextBuilder;
+  h3: TextBuilder;
+  esc: EscapeHtml;
   keep: () => void;
-  emptyGroups: () => any[];
-  label: any;
-  fmtT: any;
+  emptyGroups: () => TuneGroup[];
+  label: LabelText;
+  fmtT: TimeText;
   circuit: () => boolean;
-  groupPair: any;
-  groupVerdict: any;
-  groupStatTable: any;
-  unit: any;
-  chart: any;
-  series: any;
-  spd: any;
-  getTheme: () => any;
-  diffChannel: any;
-  mapCard: any;
-  versusTable: any;
-  groupSectionTable: any;
-  groupSetupTable: any;
-  htmlTable: any;
+  groupPair: () => TunePair | null;
+  groupVerdict: (pair: TunePair) => string[];
+  groupStatTable: TableBuilder;
+  unit: UnitText;
+  chart: ChartKit['chart'];
+  series: ChartKit['series'];
+  spd: SpeedText;
+  getTheme: () => ThemePalette;
+  diffChannel: ChartKit['diffChannel'];
+  mapCard: MapCard;
+  versusTable: TableBuilder;
+  groupSectionTable: TableBuilder;
+  groupSetupTable: TableBuilder;
+  htmlTable: (table: TableModel) => string;
 };
 
 export function createTune(deps: CreateTuneDeps) {
@@ -46,58 +48,80 @@ export function createTune(deps: CreateTuneDeps) {
       sel.S.groups = emptyGroups();
       keep();
     }
-    add(
-      '<div class="row"><button data-act="gadd">+ New group</button><span class="dim">Or fill groups automatically:</span><button data-auto="car">One per car</button><button data-auto="setup">One per setup</button><button data-auto="file">One per recording</button></div>',
-    );
     const pair = groupPair(),
       all = new Set(sel.SEGS.map((s) => s.key));
+    const mode = sel.S.groupsAuto === true ? 'setup' : sel.S.groupsAuto || 'manual';
+    const MODES: [string, string, string][] = [
+      ['setup', 'By tune', 'One group per tune, told apart by car data and typed setup values.'],
+      ['file', 'By recording', 'One group per recording file.'],
+      ['car', 'By car', 'One group per car.'],
+      ['manual', 'Manual', 'Build the groups yourself: tick laps or add CSV files.'],
+    ];
+    if (mode === 'setup')
+      add(
+        '<details class="card"><summary>How are tunes told apart?</summary><p>Tunes are told apart by the optional car data the recorder saves with a recording: power, torque curve, weight, drive, gear ratios, final drive, nitrous and turbo. A change in any of them is a new tune. The Dyno slot is shown as a label only: the game reports which slot is active, not the values inside it. Car data may be absent (old recorder or no car-info for this car); then tunes are known only by their car and any values you type on Tuning (springs, shocks, sway bars, ride height).</p></details>',
+      );
     add(
-      '<div class="grid">' +
-        sel.S.groups
-          .map((g) => {
-            const n = g.keys.filter((k) => all.has(k)).length,
-              other = g.keys.length - n;
-            return (
-              '<div class="card"><div class="row" style="margin-top:0"><input data-gname="' +
-              g.id +
-              '" value="' +
-              esc(g.name) +
-              '" aria-label="Group name" style="flex:1;min-width:0"><button data-gdel="' +
-              g.id +
-              '" title="Remove group">×</button></div>' +
-              '<div class="row"><button class="primary" data-gfiles="' +
-              g.id +
-              '">Add CSV files to this group</button><button data-gclear="' +
-              g.id +
-              '">Empty</button></div>' +
-              '<div style="max-height:200px;overflow:auto">' +
-              sel.SEGS.map(
-                (s) =>
-                  '<label style="display:block"><input type="checkbox" data-gkey="' +
-                  g.id +
-                  '" value="' +
-                  esc(s.key) +
-                  '"' +
-                  (g.keys.includes(s.key) ? ' checked' : '') +
-                  '> ' +
-                  esc(label(s)) +
-                  ' <span class="dim">' +
-                  (s.complete ? fmtT(s.time) : 'incomplete') +
-                  ' · ' +
-                  esc(s.car) +
-                  '</span></label>',
-              ).join('') +
-              '</div>' +
-              '<span class="dim">' +
-              n +
-              ' selected' +
-              (other ? ' (' + other + ' more on other routes or filtered out)' : '') +
-              '</span></div>'
-            );
-          })
-          .join('') +
-        '</div>',
+      '<div class="row"><span class="seg"><span class="dim">Groups</span>' +
+        MODES.map(([k, t, tip]) => '<button data-auto="' + k + '" title="' + esc(tip) + '"' + (mode === k ? ' class="on"' : '') + '>' + t + '</button>').join('') +
+        '</span><span class="dim">' + esc(mode === 'setup' ? 'One group per tune the recorder told apart.' : MODES.find((m) => m[0] === mode)[2]) + '</span></div>',
     );
+    if (mode !== 'manual') {
+      add(
+        '<div class="row"><span class="dim">' +
+          sel.S.groups.map((g) => esc(g.name) + ' (' + g.keys.filter((k) => all.has(k)).length + ')').join(' · ') +
+          '</span><button data-auto="manual" title="Keep these groups and change them by hand">Edit groups by hand</button></div>',
+      );
+    } else {
+      add('<div class="row"><button data-act="gadd">+ New group</button></div>');
+      add(
+        '<div class="grid">' +
+          sel.S.groups
+            .map((g) => {
+              const n = g.keys.filter((k) => all.has(k)).length,
+                other = g.keys.length - n;
+              return (
+                '<div class="card"><div class="row" style="margin-top:0"><input data-gname="' +
+                g.id +
+                '" value="' +
+                esc(g.name) +
+                '" aria-label="Group name" style="flex:1;min-width:0"><button data-gdel="' +
+                g.id +
+                '" title="Remove group">×</button></div>' +
+                '<div class="row"><button class="primary" data-gfiles="' +
+                g.id +
+                '">Add CSV files to this group</button><button data-gclear="' +
+                g.id +
+                '">Empty</button></div>' +
+                '<div style="max-height:200px;overflow:auto">' +
+                sel.SEGS.map(
+                  (s) =>
+                    '<label style="display:block"><input type="checkbox" data-gkey="' +
+                    g.id +
+                    '" value="' +
+                    esc(s.key) +
+                    '"' +
+                    (g.keys.includes(s.key) ? ' checked' : '') +
+                    '> ' +
+                    esc(label(s)) +
+                    ' <span class="dim">' +
+                    (s.complete ? fmtT(s.time) : 'incomplete') +
+                    ' · ' +
+                    esc(s.car) +
+                    '</span></label>',
+                ).join('') +
+                '</div>' +
+                '<span class="dim">' +
+                n +
+                ' selected' +
+                (other ? ' (' + other + ' more on other routes or filtered out)' : '') +
+                '</span></div>'
+              );
+            })
+            .join('') +
+          '</div>',
+      );
+    }
     if (!pair) {
       add(
         '<p class="card" style="margin-top:12px">Put at least one complete ' +
@@ -125,22 +149,35 @@ export function createTune(deps: CreateTuneDeps) {
         B.color +
         '"></span>' +
         esc(B.g.name) +
-        '</span><span class="dim">solid: best, dashed: average</span></div>',
+        '</span><span class="seg" style="margin-left:auto"><span class="dim">Lines</span>' +
+        [['best', 'Best'], ['avg', 'Average'], ['both', 'Both']]
+          .map(([v, t]) => '<button data-gshow="' + v + '"' + (sel.S.gshow === v ? ' class="on"' : '') + '>' + t + '</button>')
+          .join('') +
+        '</span><span class="dim">' +
+        (sel.S.gshow === 'both' ? 'solid: best, dashed: average' : sel.S.gshow === 'best' ? "each group's best" : "each group's average") +
+        '</span></div>',
     );
-    const l = [A.best, B.best, A.avg, B.avg];
+    const l = sel.S.gshow === 'best' ? [A.best, B.best] : sel.S.gshow === 'both' ? [A.best, B.best, A.avg, B.avg] : [A.avg, B.avg];
     chart(
       'Speed (' + unit() + ')',
       series(l, (s) => s.kmh).map((q) => ({ ...q, f: (x) => spd(q.f(x)) })),
       260,
     );
-    chart(
-      'Time gap of the averages (s): above 0 means ' + B.g.name + ' is behind',
-      [{ color: getTheme().fg, f: diffChannel(A.avg, B.avg) }],
-      130,
-      true,
-    );
-    chart('Time gap of the bests (s)', [{ color: getTheme().fg, f: diffChannel(A.best, B.best) }], 130, true);
-    for (const [t, get, ht] of [
+    if (sel.S.gshow !== 'best')
+      chart(
+        'Time gap of the averages (s): above 0 means ' + B.g.name + ' is behind',
+        [{ color: getTheme().fg, f: diffChannel(A.avg, B.avg) }],
+        130,
+        true,
+      );
+    if (sel.S.gshow !== 'avg')
+      chart(
+        'Time gap of the bests (s): above 0 means ' + B.g.name + ' is behind',
+        [{ color: getTheme().fg, f: diffChannel(A.best, B.best) }],
+        130,
+        true,
+      );
+    const charts: [string, (segment: import('../model').Segment) => number[] | null | undefined, number][] = [
       ['Throttle', (s) => s.c.throttle, 100],
       ['Brake', (s) => s.c.brake, 100],
       ['Steering', (s) => s.c.steer, 110],
@@ -148,12 +185,12 @@ export function createTune(deps: CreateTuneDeps) {
       ['Gear', (s) => s.c.gear, 90],
       ['Front tyre side slip', (s) => s.slipF, 110],
       ['Rear tyre side slip', (s) => s.slipR, 110],
-    ])
-      chart(t, series(l, get), ht);
-    viewState.onCursor = mapCard(() => ({ mode: 'diff', lap: A.best, other: B.best }), 'Which group is faster where (bests)');
+    ];
+    for (const [title, get, ht] of charts) chart(title, series(l, get), ht);
+    viewState.onCursor = mapCard(() => ({ mode: 'diff', lap: A.best, other: B.best, fixed: true }), 'Which group is faster where (bests)');
     add(h3('Sections') + htmlTable(groupSectionTable(pair)));
     add(h3('Corners, average against average') + htmlTable(versusTable(A.avg, B.avg)));
-    add(h3('Setup differences', 'Entered on the Setups & notes tab.') + htmlTable(groupSetupTable(pair)));
+    add(h3('Setup differences', 'Car data from the recorder plus the values you typed on Tuning.') + htmlTable(groupSetupTable(pair)));
   };
   return { view };
 }

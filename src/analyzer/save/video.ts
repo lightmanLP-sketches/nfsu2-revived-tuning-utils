@@ -2,9 +2,10 @@
 // MediaRecorder and keeps the result for the Save video button.
 export function createVideo(deps) {
   const { $, esc, canvas, text, drawRace, drawHud, selected, span, clipOff, refPoints } = deps;
-  const { route, clip, getFollow, getLeader, stop, job, msg, toast, theme, setTheme, fmtT, document } = deps;
+  const { route, clip, camera, stop, job, msg, toast, theme, setTheme, fmtT, document } = deps;
 
-    let video = null;
+    interface VideoState { pct: number; title: string; blob?: Blob; url?: string; ext?: string }
+    let video: VideoState | null = null;
     function renderVideo() {
       const out = $('videoout');
       if (!out || !video) return;
@@ -47,10 +48,10 @@ export function createVideo(deps) {
         dur = span(list),
         [cv, g] = canvas(1280, 720),
         shot = theme(),
-        opt = { follow: getFollow(), leader: getLeader(), pts: refPoints(), off: clipOff(list) },
+        opt = { ...(camera ? camera(list) : {}), pts: refPoints(), off: clipOff(list) },
         title = route().name + (clip() ? ' · ' + clip().title : '');
       let cancelled = false;
-      const me: any = (video = { pct: 0, title });
+      const me: VideoState = (video = { pct: 0, title });
       const show = () => job('Recording video… ' + me.pct + '%', { stop: () => (cancelled = true) });
       show();
       renderVideo();

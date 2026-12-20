@@ -2,26 +2,30 @@
 // own pin, so `mapModes` (per tab) and `pinned` live here; the current tab, the map
 // mode, the map lap and the shared cursor travel in as `viewState` and the laps and
 // reference lap as `sel`.
-import type { Sel, View } from '../contracts';
+import type { CanvasFit, EscapeHtml, HtmlBuilder, LabelText, MapCard, Sel, SelectedSegments, TableModel, View } from '../contracts';
+import type { NosBurst, Segment } from '../model';
+import type { createDraw } from '../draw';
+
+type DrawApi = ReturnType<typeof createDraw>;
 
 type CreateMapsDeps = {
-  document: any;
-  add: any;
+  document: Document;
+  add: HtmlBuilder;
   /** the laps and the reference lap */
   sel: Sel;
   /** the current tab, the map mode, the map lap, the cursor and the linked charts */
   viewState: View;
-  esc: (v: any) => string;
-  label: any;
-  htmlTable: any;
-  refPoints: any;
-  drawMap: any;
-  fit: any;
-  MODES: any;
-  MAPKEY: any;
-  nosBursts: any;
-  nosTable: any;
-  selected: () => any[];
+  esc: EscapeHtml;
+  label: LabelText;
+  htmlTable: (table: TableModel) => string;
+  refPoints: DrawApi['refPoints'];
+  drawMap: DrawApi['drawMap'];
+  fit: CanvasFit;
+  MODES: DrawApi['MODES'];
+  MAPKEY: DrawApi['MAPKEY'];
+  nosBursts: (segment: Segment) => NosBurst[];
+  nosTable: import('../ui/nitrous').NitrousTable;
+  selected: SelectedSegments;
   circuit: () => boolean;
   repaint: () => void;
 };
@@ -31,17 +35,17 @@ export function createMaps(deps: CreateMapsDeps) {
   const { document, add, esc, label, htmlTable, refPoints, drawMap, fit, MODES, MAPKEY, nosBursts, nosTable, selected, circuit, repaint } = deps;
 
   /* every map carries its own controls */
-  function mapCard(o, title) {
+  function mapCard(o: import('../contracts').MapRequest, title?: string): () => void {
     const d = add(
       '<div class="card mapcard" style="margin-top:10px"><div class="maphead"><b>' +
         (title || 'Track map') +
         '</b><label class="pin"><input type="checkbox" class="pinmap"> Pin</label><select class="maplap" aria-label="Lap on the map">' +
         sel.SEGS.map((s) => '<option value="' + esc(s.key) + '">' + esc(label(s)) + '</option>').join('') +
         '</select></div><div class="seg"></div><canvas></canvas><div class="dim mapkey"></div><div class="mapextra"></div></div>',
-    ).firstChild;
-    const cv = d.querySelector('canvas'),
-      seg = d.querySelector('.seg'),
-      pick = d.querySelector('.maplap'),
+    ).firstElementChild as HTMLElement;
+    const cv = d.querySelector('canvas') as HTMLCanvasElement,
+      seg = d.querySelector('.seg') as HTMLElement,
+      pick = d.querySelector('.maplap') as HTMLSelectElement,
       first = o();
     let mode = first.mode || 'speed',
       chosen = viewState.tab === 'charts' ? viewState.mapMode : mode,
@@ -94,7 +98,7 @@ export function createMaps(deps: CreateMapsDeps) {
       pick.value = lapOf(base).key;
       const lap = chosen === 'diff' ? base.lap || lapOf(base) : lapOf(base),
         other = otherOf(base, lap);
-      d.querySelector('.mapkey').innerHTML =
+      (d.querySelector('.mapkey') as HTMLElement).innerHTML =
         chosen === 'diff'
           ? '<span class="sw" style="background:' +
             lap.color +
@@ -106,7 +110,7 @@ export function createMaps(deps: CreateMapsDeps) {
             esc(label(other)) +
             ' faster'
           : MAPKEY[chosen] + (base.hits ? ' Crosses mark hard hits.' : '');
-      d.querySelector('.mapextra').innerHTML =
+      (d.querySelector('.mapextra') as HTMLElement).innerHTML =
         chosen !== 'nos'
           ? ''
           : nosBursts(lap).length
@@ -114,10 +118,10 @@ export function createMaps(deps: CreateMapsDeps) {
             : '<p>No nitrous was used on this ' + (circuit() ? 'lap' : 'run') + '.</p>';
     };
     seg.onclick = (e) => {
-      const b = e.target.closest('[data-mm]');
+      const b = (e.target as HTMLElement).closest('[data-mm]');
       if (!b) return;
       e.stopPropagation();
-      chosen = b.dataset.mm;
+      chosen = (b as HTMLElement).dataset.mm;
       mapModes[viewState.tab] = chosen;
       if (viewState.tab === 'charts') viewState.mapMode = chosen;
       chrome();
@@ -129,7 +133,7 @@ export function createMaps(deps: CreateMapsDeps) {
       chrome();
       paintMap();
     };
-    const pin = d.querySelector('.pinmap');
+    const pin = d.querySelector('.pinmap') as HTMLInputElement;
     pin.checked = !!d.closest('.side') && pinned;
     d.closest('.side')?.classList.toggle('pinned', pinned);
     pin.onchange = (e) => {

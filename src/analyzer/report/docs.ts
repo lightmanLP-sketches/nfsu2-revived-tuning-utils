@@ -1,7 +1,7 @@
 // The three documents the analyzer can export: the summary, the full analysis and
 // the corner-by-corner picture set. All of them paint through layout.ts.
 export function createDocs(deps) {
-  const { document_, withTheme, PW, PH, M, theme, section, circuit, len, ref, refState } = deps;
+  const { document_, withTheme, PW, M, theme, section, circuit, len, ref, refState } = deps;
   const { valid, segs, selected, corners, answers, library, fastest, at, detail, reasons } = deps;
   const { label, cornerName, unit, spd, num, km, series, diffChannel, startAffected, who, WHEELS } = deps;
   const { text, routeLine } = deps;
@@ -300,5 +300,5 @@ export function createDocs(deps) {
       DOCNAME = { summary: 'summary', full: 'full-analysis', corners: 'corners' };
 
 
-  return { summaryDoc, fullDoc, cornerDoc, DOCS, DOCNAME };
+  return { cornerDoc, DOCS, DOCNAME };
 }

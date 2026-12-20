@@ -85,3 +85,89 @@ In `context/history/field-coverage.csv` the two hydraulics rows now show
   absent, every row carries the values, and the existing comma/file-name/
   analyzer-compatibility checks still pass).
 - `npm run build:check`: clean after rebuilding `build/nfsu2-blackbox.user.js`.
+
+## Later decision — `units` field is unnecessary
+
+`units` is not needed outside the analyzer, and the analyzer does not need it
+either: the recorder will not record it. The PR 4.2 auto-unit idea
+(`unitsPicked` and the `units` extra/sticky feed column) was never wired and
+was removed. Speed display stays a user setting (`units`: `kmh` / `mph`).
+This is a historical decision note: do not add `units` back to the recorder
+or to the analyzer's feed columns.
+
+## Later decision — `input.device` / `input.family` are unnecessary
+
+The recorder will not record `input.device` or `input.family`. No consumer
+needs them: `input.family` had none, and `input.device` was only a cosmetic
+label in the Driving "Input detected" summary. Analog/on-off pedal and steering
+detection is computed from the control channels (`inputKind` / `inputRanges`),
+not from these columns. The PR 4.2 feature document only mentioned input device
+in the recorder CSV appendix, never as an analyzer requirement. Removed from
+the analyzer's extra/sticky columns and the Driving display.
+
+## Future recorder fixes (for the blackbox merge)
+
+Decisions from the analyzer-session field review (for the future blackbox
+recorder merge; no recorder code is changed on `experimental/main`):
+
+State:
+- `state.paused` is **not recorded as a column**. Telemetry capture must pause
+  while the game is paused (do not append paused-frame samples; resume after).
+- `state.driving`, `state.replay` and `state.race` have no CSV consumer and are
+  not recorded (live code reads them straight from the message where needed).
+- `state.finished` is useful (finish time / start-finish detection) and **shall
+  be recorded**.
+- `state.countdown` has no demonstrated analyzer benefit; do not record it.
+  The analyzer's countdown-start parsing (`r.green`/`r.i0`) is removed.
+
+Race:
+- **Keep for the blackbox merge:** `race.lapTime` and `race.raceTime`
+  (player's current lap clock and seconds since race start; the analyzer's
+  `start-finish` uses them as fallback game-finish times, with `race.lastLap`).
+  The analyzer itself does not map them now; document for later.
+- **Do not record:** `race.racers` (live overlay only), `race.bestLap` (no
+  consumer; not `info.bestLap`), `race.driftPending`, `race.driftMultiplier`.
+- `race.reverse`, `race.length`, `race.position` are not recorded in CSV:
+  `reverse` is only useful live (suggested file name / display), `length` has
+  no consumer, `position` is live-overlay only (reads the live feed). The
+  analyzer keeps `race.reverse` mapping for route naming; `race.length` and
+  `race.position` mappings are removed.
+- `input.device`, `input.family` and `units` stay rejected (CH-023/024).
+- Approved existing fields (`race.driftScore`, `race.kind`, `race.lap`,
+  `race.lastLap`, `race.name`, `race.progress`, `track`, `map`, `district`)
+  remain recorded.
+
+Optional car-data block (separate from feed columns; analyzer side exists now,
+recorder side is the blackbox merge plan):
+- Car facts come from the game's `car-info` message and are optional: written
+  only when the recorder has a matching car-info for the driven car; absent
+  takes/old recorders/site exports have none.
+- Write car facts as `info.*` columns on **one row per car/tune state**: the
+  take's first row, then a single row whenever the car or any car fact (tune)
+  changes; between changes `info.*` stays blank. A take can hold several
+  tunes/cars. This is the single accepted one-row-per-change exception; all
+  other CSV columns stay full on every row, and no `ON_CHANGE`/`onlyChanges()`/
+  `~` compression is used anywhere (REG-0003). Take metadata is separate:
+  `info.recordedAt` is the recorder's wall-clock start on the first row;
+  `info.bestLap` is optional extra metadata. Neither is a game car fact.
+- Keep car facts: `info.drivetrain`, `info.rearShare`, `info.mass`,
+  `info.power`, `info.topSpeed`, `info.gears`, `info.gearRatios.*`,
+  `info.reverseRatio`, `info.finalDrive.*`, `info.curve.rpm.*`, `info.curve.torque.*`,
+  `info.nitrousMax`, `info.boostMax`. `topSpeed`/`gears` stay with car data.
+- Keep the Dyno slot as a non-counted label: `info.dyno.setup`, `info.dyno.custom`
+  (the game reports the active slot and custom flag, not the values inside it).
+- Drop: `info.name` (use `carModel`), and cosmetics `info.rating`,
+  `info.stance.*` (`stance` may only change looks).
+- Analyzer canonical names follow the site's `suggested` snake_case style in
+  `src/analyzer/car-info.ts` (`rear_share`, `gear_ratios`, `reverse_ratio`, `final_drive`,
+  `curve_rpm`, `curve_torque`, `nitrous_max`, `boost_max`, `dyno_setup`,
+  `dyno_custom`, `drivetrain`, `mass`, `power`, `top_speed`, `gears`);
+  `recorded_at`/`best_lap` are
+  separate take metadata. When the block is absent `run.info` is `null` and
+  every consumer degrades explicitly.
+
+
+### Blackbox merge task: recorder writes sparse car-info snapshots
+
+- [ ] In the blackbox recorder (`pr/blackbox-4.2` / merge), store a complete car-info snapshot on the row where the take starts and on the single row where any car fact or the car changes; leave `info.*` blank on all other rows. The snapshot includes `info.dyno.setup` and `info.dyno.custom` (displayed label, not tune evidence); do not write `info.stance.*`, `info.rating` or `info.name`. `info.recordedAt` stays take-start metadata on the first row. Do not add on-change compression for any other column (REG-0003). Today's PR recorder writes car facts on the first row only; it must emit the same snapshot again at each car/tune change (including tune changes during one take).
+- [x] Analyzer follow-up (this branch): row-scoped `info.*` snapshots implemented in `car-info.ts`/`parse.ts`; segments resolve active snapshot via `infoAt`; grouping/cards/gears/Claude use active tune. Keep first-snapshot fallback for old takes.

@@ -18,24 +18,15 @@
 // The elements keep their own event handlers, which were bound to the state that
 // built them, and the little a screen registers on the app while it is built (the
 // linked charts, for the cursor) is kept beside the nodes and put back with them.
-import type { View } from '../contracts';
+import type { LinkedChart, View } from '../contracts';
 
 interface KeptScreen {
   /** the tab's nodes, in the order they were drawn */
   nodes: Node[];
   /** the linked charts the screen registered (viewState.linked) */
-  linked: any[];
+  linked: LinkedChart[];
   /** the cursor hook it registered (viewState.onCursor) */
-  onCursor: any;
-}
-
-export interface ScreenCache {
-  /** keep what the tab just built */
-  keep(tab: string, view: Element, viewState: View): void;
-  /** put that back in place of what is showing; false when there is nothing kept */
-  reuse(tab: string, view: Element, viewState: View): boolean;
-  /** drop everything kept */
-  forget(): void;
+  onCursor: (() => void) | null;
 }
 
 /** Tabs whose content is live state rather than a rendered report. */
@@ -45,33 +36,37 @@ const LIVE = new Set(['replay']);
  *  enough that a few big canvases are the whole cost. */
 const MAX = 3;
 
-export function createScreenCache(): ScreenCache {
-  const kept = new Map<string, KeptScreen>();
+/** Stores the last rendered DOM of recent tabs so switching back is instant. */
+export class ScreenCache {
+  private readonly kept = new Map<string, KeptScreen>();
 
-  return {
-    keep(tab, view, viewState) {
-      if (LIVE.has(tab)) return;
-      // re-set so the map order is "least recently built first"
-      kept.delete(tab);
-      kept.set(tab, {
-        nodes: [...view.childNodes],
-        linked: viewState.linked,
-        onCursor: viewState.onCursor,
-      });
-      while (kept.size > MAX) kept.delete(kept.keys().next().value as string);
-    },
-    reuse(tab, view, viewState) {
-      const screen = kept.get(tab);
-      if (!screen || LIVE.has(tab)) return false;
-      // the nodes that were showing belong to their own tab's entry, so they are
-      // only detached here; replaceChildren moves the kept ones in in one go
-      view.replaceChildren(...screen.nodes);
-      viewState.linked = screen.linked;
-      viewState.onCursor = screen.onCursor;
-      return true;
-    },
-    forget() {
-      kept.clear();
-    },
-  };
+  /** keep what the tab just built */
+  keep(tab: string, view: Element, viewState: View): void {
+    if (LIVE.has(tab)) return;
+    // re-set so the map order is "least recently built first"
+    this.kept.delete(tab);
+    this.kept.set(tab, {
+      nodes: [...view.childNodes],
+      linked: viewState.linked,
+      onCursor: viewState.onCursor,
+    });
+    while (this.kept.size > MAX) this.kept.delete(this.kept.keys().next().value as string);
+  }
+
+  /** put that back in place of what is showing; false when there is nothing kept */
+  reuse(tab: string, view: Element, viewState: View): boolean {
+    const screen = this.kept.get(tab);
+    if (!screen || LIVE.has(tab)) return false;
+    // the nodes that were showing belong to their own tab's entry, so they are
+    // only detached here; replaceChildren moves the kept ones in in one go
+    view.replaceChildren(...screen.nodes);
+    viewState.linked = screen.linked;
+    viewState.onCursor = screen.onCursor;
+    return true;
+  }
+
+  /** drop everything kept */
+  forget(): void {
+    this.kept.clear();
+  }
 }

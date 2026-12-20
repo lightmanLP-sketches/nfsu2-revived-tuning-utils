@@ -36,5 +36,5 @@ export function createReplayPage(deps) {
     const saveReplayPage = () =>
       saveFile(stampName('ghost-replay', 'html'), new Blob([replayPage()], { type: 'text/html' }));
 
-  return { replayPage, saveReplayPage };
+  return { saveReplayPage };
 }

@@ -2,36 +2,38 @@
 // traces and the events list. gripDraw and WHEELS paint the same pictures in the PNG
 // and PDF exports, so they are returned as well as the view. The laps and the
 // suspension pick travel in as `sel` and `viewState`.
-import type { Sel, View } from '../contracts';
+import type { AtQuery, CanvasFit, CanvasText, EscapeHtml, HtmlBuilder, LabelText, PartBuilder, Sel, SelectedSegments, TableBuilder, TableModel, TextBuilder, View } from '../contracts';
+import type { ThemePalette } from '../model';
 
 type CreateCarDeps = {
   /** the lap list */
   sel: Sel;
   /** the suspension pick */
   viewState: View;
-  selected: () => any[];
-  add: any;
-  h: any;
-  h3: any;
-  esc: (v: any) => string;
-  label: any;
-  fit: any;
-  chart: any;
-  at: any;
-  opts: any;
-  htmlTable: any;
-  handlingTable: any;
-  suspensionTable: any;
-  eventTable: any;
-  text: any;
-  getTheme: () => any;
+  selected: SelectedSegments;
+  add: HtmlBuilder;
+  part: PartBuilder;
+  h3: TextBuilder;
+  esc: EscapeHtml;
+  label: LabelText;
+  fit: CanvasFit;
+  chart: import('../contracts').ChartKit['chart'];
+  at: AtQuery;
+  opts: (list: import('../model').Segment[], current: string | null) => string;
+  htmlTable: (table: TableModel) => string;
+  handlingTable: TableBuilder;
+  phaseTable: TableBuilder;
+  suspensionTable: TableBuilder;
+  eventTable: TableBuilder;
+  text: CanvasText;
+  getTheme: () => ThemePalette;
   circuit: () => boolean;
 };
 
 export function createCar(deps: CreateCarDeps) {
   const { sel, viewState } = deps;
-  const { selected, add, h, h3, esc, label, fit, chart, at, opts, htmlTable } = deps;
-  const { handlingTable, suspensionTable, eventTable, text } = deps;
+  const { selected, add, part, h3, esc, label, fit, chart, at, opts, htmlTable } = deps;
+  const { handlingTable, phaseTable, suspensionTable, eventTable, text } = deps;
   const { getTheme, circuit } = deps;
 
   function gripDraw(g, X, Y, W, H, s) {
@@ -74,8 +76,19 @@ export function createCar(deps: CreateCarDeps) {
   ];
   const view = () => {
     const shown = selected();
-    add(h('Car & grip', 'Handling balance, how much grip gets used, and what the suspension is doing.'));
-    add(h3('Balance', 'From how much the front and rear tyres slide while turning.') + htmlTable(handlingTable(shown)));
+    part('Car & grip', 'Handling balance, how much grip gets used, and what the suspension is doing.');
+    add(
+      h3(
+        'Balance',
+        "Share of cornering time spent oversteering (the car pointing further into the turn than it travels, countersteering, or the rear slipping more than the front) or understeering (the front tires slipping clearly more than the rears while you steer). Worked out from each axle's real slip angle; jumps, landings, hits and the handbrake are left out.",
+      ) + htmlTable(handlingTable(shown)),
+    );
+    add(
+      h3(
+        'Balance by corner phase',
+        'The same, split into entry (braking or turning in), mid-corner and exit (on the throttle while unwinding). Tells you where in the corner the car is unhappy. The last column is how many degrees more the fronts slip than the rears, typically.',
+      ) + htmlTable(phaseTable(shown)),
+    );
     if (shown.every((s) => s.c['accel_x'] && s.c['accel_y'])) {
       add(h3('Grip circle', 'Each dot is one moment. A fuller circle means braking and cornering are being combined.'));
       const box = add(
@@ -112,7 +125,7 @@ export function createCar(deps: CreateCarDeps) {
         ['Front travel (mm)', [0, 1]],
         ['Rear travel (mm)', [2, 3]],
       ] as [string, number[]][]) {
-        const v = w.map((i) => R.c['wheel_susp_' + i].map((x) => x * 1000));
+        const v = w.map((i) => (R.c['wheel_susp_' + i] as number[]).map((x) => x * 1000));
         chart(
           t +
             ' · ' +

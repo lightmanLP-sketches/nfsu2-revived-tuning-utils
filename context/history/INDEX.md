@@ -11,3 +11,11 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [blackbox-pr1-review-1.md](blackbox-pr1-review-1.md) | 2026-12-15 | PR1 review 1: comma-sanitising hot-path regression |
 | [blackbox-pr1-review-2.md](blackbox-pr1-review-2.md) | 2026-12-15 | PR1 review 2: approved fields only, no on-change CSV compression |
 | [field-coverage.csv](field-coverage.csv) | — | Feed field coverage table (approved/recommended/recorded/analyzer use) |
+
+| [blackbox-4.2-updates.md](blackbox-4.2-updates.md) | 2026-12-19 | Full 21-commit PR/blackbox-4.2 feature/updates table and deferral list |
+| [blackbox-4.2-analyzer-merge.md](blackbox-4.2-analyzer-merge.md) | 2026-12-19 | Analyzer-only merge feature ledger and status |
+| [blackbox-4.2-changelog.md](blackbox-4.2-changelog.md) | 2026-12-19 | Detailed audit changelog of analyzer port changes |
+
+| [blackbox-4.2-build-diff.md](blackbox-4.2-build-diff.md) | 2026-12-20 | Current analyzer build compared with `pr/blackbox-4.2` build |
+| [blackbox-4.2-pdf-diff.md](blackbox-4.2-pdf-diff.md) | 2026-12-20 | Analyzer compared with BLACKBOX 4.2 feature PDF |
+| [analyzer-game-verification.md](analyzer-game-verification.md) | 2026-12-20 | Analyzer-vs-game verification checklist, evidence and map-storage note |

@@ -8,573 +8,703 @@
 //
 // `x = v` became `setX(v)`, which returns the value just like an assignment, so
 // the arrow bodies that used to return it still do.
-import type { Clock, Sel, View } from '../contracts';
+import type { Action, Clock, Corner, ElementLookup, Sel, View, SelectedSegments } from '../contracts';
+import type { RouteGroup, Run, Settings, TuneGroup } from '../model';
+import type { RecordingRuns } from './runs';
+import type { createScreens } from '../screens';
+import type { DisplayOptions } from '../display/options';
+import type { TablesDisplay } from '../display/tables';
+import type { LapsPanel } from '../display/laps';
+import type { TabSpec } from '../screens/nav';
 import { byOrder } from '../stats';
+
+const targetOf = <T extends HTMLElement = HTMLInputElement>(event: Event): T & HTMLElement =>
+  event.target as T & HTMLElement;
+
+type StoredAnswer = { q: string; a: string };
+type RunsApi = RecordingRuns;
+type ScreensApi = ReturnType<typeof createScreens>;
+type OptionsApi = DisplayOptions;
+type TablesApi = TablesDisplay;
+type LapsPanelApi = LapsPanel;
 type CreateListenersDeps = {
-  $: any;
-  ACT: any;
-  PKEYS: any;
-  QUESTIONS: any;
-  SETUP: any;
-  addEventListener: any;
-  applyLook: any;
-  applyPreset: any;
-  armed: any;
-  ask: any;
-  autoFill: any;
-  canAsk: any;
-  copyBrief: any;
-  corners: any;
-  curRoute: any;
-  custom: any;
-  document: any;
-  getAnswers: any;
-  handGroups: any;
-  jumpTo: any;
-  keep: any;
-  load: any;
-  msg: any;
-  playPause: any;
-  refresh: any;
-  removeRecording: any;
-  render: any;
-  replayFrame: any;
-  restoreRecordings: any;
-  run: any;
-  saveRun: any;
-  screens: any;
-  scroll: any;
-  selected: any;
-  setAnswers: any;
-  setDraft: any;
-  setPendingGroup: any;
-  setRef: any;
-  showTab: any;
-  span: any;
-  stop: any;
-  store: any;
-  toast: any;
-  visibleTabs: any;
-  watch: any;
-  getREPORT: any;
+  $: ElementLookup;
+  ACT: Record<string, () => unknown>;
+  QUESTIONS: [string, string][];
+  SETUP: string[];
+  addEventListener: (type: string, listener: (event: Event) => void, options?: AddEventListenerOptions | boolean) => void;
+  applyLook: Action;
+  applyPreset: (name: string) => unknown;
+  armed: (button: HTMLButtonElement, label: string, action: Action) => void;
+  ask: (question: string) => Promise<void> | void;
+  autoFill: (mode: string, quiet?: boolean) => boolean;
+  canAsk: () => boolean;
+  copyBrief: (question: string) => Promise<void> | void;
+  corners: () => Corner[];
+  cropper?: { open: Action };
+  curRoute: () => RouteGroup;
+  document: Document;
+  getAnswers: () => StoredAnswer[];
+  handGroups: Action;
+  jumpTo: (element: HTMLElement | null) => void;
+  jumpHeads: () => HTMLElement[];
+  keep: Action;
+  load: (files: File[]) => Promise<void>;
+  msg: (text: string) => void;
+  playPause: Action;
+  refresh: (reset?: boolean) => void;
+  removeRecording: (id: string) => Promise<void>;
+  render: Action;
+  replayFrame: Action;
+  replaySeek: (t: number) => void;
+  replayCycleCam: Action;
+  replayZoom: (factor: number) => void;
+  restoreRecordings: RunsApi['restoreRecordings'];
+  run: (id: string) => Run | undefined;
+  saveRun: (run: Run) => Promise<unknown> | unknown;
+  screens: ScreensApi;
+  scroll: { to: (options: { top: number; behavior?: ScrollBehavior }) => void; get y(): number };
+  selected: SelectedSegments;
+  setAnswers: (answers: StoredAnswer[]) => void;
+  setDraft: (text: string) => void;
+  setPendingGroup: (group: string | null) => void;
+  setRef: (key: string | null) => void;
+  showTab: (tab: string) => void;
+  span: (list: import('../model').Segment[]) => number;
+  stop: Action;
+  store: (mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest | void) => Promise<unknown>;
+  toast: (text: string, undo?: Action) => void;
+  visibleTabs: () => TabSpec[];
+  watch: (key: string, other: string, a: number, b: number, title: string) => void;
+  openMoment: (key: string, other: string, a: number, b: number, corner: string, title: string) => void;
+  options: OptionsApi;
+  tables: TablesApi;
+  lapsPanel: LapsPanelApi;
+  settingsUI: import('./settings-actions').SettingsUi;
+  reparseAll: Action;
+  getREPORT: () => boolean;
   view: View;
   sel: Sel;
   clock: Clock;
 };
-export function createListeners(deps: CreateListenersDeps) {
-  const {
-    clock: clockState,
-    sel,
-    view: viewState,
-    $,
-    ACT,
-    PKEYS,
-    QUESTIONS,
-    SETUP,
-    addEventListener,
-    applyLook,
-    applyPreset,
-    armed,
-    ask,
-    autoFill,
-    canAsk,
-    copyBrief,
-    corners,
-    curRoute,
-    custom,
-    document,
-    getAnswers,
-    handGroups,
-    jumpTo,
-    keep,
-    load,
-    msg,
-    playPause,
-    refresh,
-    removeRecording,
-    render,
-    replayFrame,
-    restoreRecordings,
-    run,
-    saveRun,
-    screens,
-    scroll,
-    selected,
-    setAnswers,
-    setDraft,
-    setPendingGroup,
-    setRef,
-    showTab,
-    span,
-    stop,
-    store,
-    toast,
-    visibleTabs,
-    watch,
-  } = deps;
+/** Owns document/window listeners, drag/resize timers and analyzer teardown. */
+export class AppListeners {
+  private dragTimer = 0;
+  private rt: ReturnType<typeof setTimeout> | undefined;
+  private lastW = innerWidth;
+  private torn = false;
 
-  // REPORT stays a binding of app.ts, so it arrives as an accessor.
-  const { getREPORT } = deps;
+  constructor(private readonly deps: CreateListenersDeps) {
+    this.install();
+  }
 
-  document.addEventListener('click', async (e) => {
-    if (viewState.lapsOpen && !e.target.closest('.lapsbox') && e.target.isConnected) {
-      viewState.lapsOpen = false;
-      const c = $('chips');
-      if (c) c.hidden = true;
-    }
-    const t = e.target.closest('button,tr[data-lib],tr[data-corner],th[data-sort]');
-    if (!t) return;
-    const d = t.dataset;
-    if (d.watch) {
-      const [k, o, a, b, title] = d.watch.split('|');
-      return watch(k, o, +a, +b, title);
-    }
-    if (d.ref != null) return setRef(d.ref);
-    if (d.tab) return showTab(d.tab);
-    if (d.act) return ACT[d.act]?.();
-    if (d.sort) {
-      viewState.sort = {
-        k: d.sort,
-        dir: viewState.sort.k === d.sort ? -viewState.sort.dir : d.sort === 'top' || d.sort === 'avg' || d.sort === 'thr' ? -1 : 1,
-      };
-      return render();
-    }
-    if (d.lib != null) {
-      const x = sel.library[+d.lib];
-      sel.routeId = x.g.id;
-      sel.carSel = x.car;
-      refresh(true);
-      return showTab('overview');
-    }
-    if (d.corner != null) {
-      viewState.cornerSel = +d.corner;
-      if (viewState.tab !== 'corners') showTab('corners');
-      else render();
-      if (innerWidth < 1000) jumpTo($('closeup'));
-      return;
-    }
-    if (d.q != null) {
-      $('question').value = QUESTIONS[+d.q][1];
-      if (canAsk()) ask(QUESTIONS[+d.q][1]);
-      else copyBrief(QUESTIONS[+d.q][1]);
-      return;
-    }
-    if (d.auto) {
-      autoFill(d.auto);
-      return handGroups();
-    }
-    if (d.gfiles) {
-      handGroups();
-      setPendingGroup(d.gfiles);
-      $('file').click();
-      return;
-    }
-    if (d.gclear) {
-      handGroups();
-      sel.S.groups.find((g) => g.id === d.gclear).keys = [];
-      keep();
-      return render();
-    }
-    if (d.gdel) {
-      handGroups();
-      sel.S.groups = sel.S.groups.filter((g) => g.id !== d.gdel);
-      keep();
-      return render();
-    }
-    if (d.preset) return applyPreset(d.preset);
-    if (d.pick) {
-      const by = (a) =>
-        [...sel.VALID]
-          .sort(a)
-          .slice(0, 3)
-          .map((s) => s.key);
-      viewState.clip = null;
-      viewState.picked =
-        d.pick === 'auto'
-          ? null
-          : new Set(
-              d.pick === 'all'
-                ? sel.SEGS.map((s) => s.key)
-                : d.pick === 'best'
-                  ? by((a, b) => a.time - b.time)
-                  : by((a, b) => byOrder(b, a)),
-            );
-      return render();
-    }
-    if (d.del) return armed(t, 'Click again to delete', () => removeRecording(d.del));
-    if (d.copy) {
-      const src = run(d.copy);
-      let n = 0;
-      for (const r of new Set<any>(sel.SEGS.map((s) => s.run)))
-        if (r !== src && !SETUP.some((k) => r.setup[k])) {
-          r.setup = { ...src.setup };
-          await saveRun(r);
-          n++;
-        }
-      render();
-      msg('Setup copied to ' + n + ' recording' + (n === 1 ? '' : 's') + '.');
-    }
-  });
+  private hasFiles(event: Event): boolean {
+    return [...(((event as DragEvent).dataTransfer?.types || []) as string[])].includes('Files');
+  }
 
-  document.addEventListener('change', (e) => {
-    const t = e.target,
-      d = t.dataset,
-      v = t.value;
-    if (t.id === 'file') {
-      const f = [...t.files];
-      t.value = '';
-      return f.length && load(f);
-    }
-    if (t.id === 'preset') return applyPreset(v);
-    if (t.id === 'refsel') return setRef(v);
-    if (t.id === 'jump') {
-      const el = screens.view().querySelectorAll('h3,.card>b')[+v];
-      t.value = '';
-      return jumpTo(el);
-    }
-    if (t.id === 'route') {
-      sel.routeId = v;
-      sel.carSel = 'all';
-      refresh(true);
-      return render();
-    }
-    if (t.id === 'car') {
-      sel.carSel = v;
-      refresh(true);
-      return render();
-    }
-    if (t.id === 'circuit') {
-      sel.S.circuit = v;
-      custom();
-      refresh(true);
-      msg(
-        v === 'on' && !sel.isCircuit
-          ? 'No lap found on this route (the car never passed its start again), so it is shown as a point-to-point run.'
-          : '',
-      );
-      return render();
-    }
-    if (t.id === 'crop') {
-      sel.S.crop = t.checked;
-      custom();
-      refresh(true);
-      return render();
-    }
-    if (t.id === 'startmode') {
-      sel.S.startMode = v === 'outer' ? 'outer' : 'inner';
-      custom();
-      // no reset: the alignment only moves the clock inside the same route
-      refresh();
-      return render();
-    }
-    if (t.id === 'finish') {
-      const m = +v * 1000;
-      if (!(m > 50)) return render();
-      for (const r of curRoute().runs) {
-        r.fin = m;
-        saveRun(r);
+  private install(): void {
+    this.deps.document.addEventListener('click', async (e) => {
+      if ((this.deps.view.lapsOpen || this.deps.options.open || this.deps.lapsPanel.open) && !targetOf(e).closest('.lapsbox') && targetOf(e).isConnected) {
+        this.deps.view.lapsOpen = false;
+        this.deps.options.toggle(false);
+        this.deps.lapsPanel.setOpen(false);
+        this.deps.document.querySelectorAll<HTMLElement>('#dock .pop').forEach((c) => (c.hidden = true));
       }
-      refresh();
-      return render();
-    }
-    if (d.incl) {
-      const s = sel.SEGS.find((q) => q.key === d.incl),
-        r = s.run;
-      r.excl = t.checked ? r.excl.filter((x) => x !== s.lap) : [...r.excl, s.lap];
-      saveRun(r);
-      refresh();
-      return render();
-    }
-    if (d.chip) {
-      const set = new Set(selected().map((s) => s.key));
-      t.checked ? set.add(d.chip) : set.delete(d.chip);
-      if (!set.size) {
-        t.checked = true;
+      if (this.deps.settingsUI.click(e)) return;
+      if (this.deps.options.click(e)) return;
+      if (this.deps.tables.click(e)) return;
+      if (this.deps.lapsPanel.click(e)) return;
+      const t = targetOf(e).closest<HTMLElement>('button,tr[data-lib],tr[data-corner],th[data-sort],th[data-mx]');
+      if (!t) return;
+      const d = t.dataset;
+      if (d.moment) {
+        const [k, o, a, b, corner, title] = d.moment.split('|');
+        return this.deps.openMoment(k, o, +a, +b, corner, title);
+      }
+      if (d.watch) {
+        const [k, o, a, b, title] = d.watch.split('|');
+        return this.deps.watch(k, o, +a, +b, title);
+      }
+      if (d.ref != null) return this.deps.setRef(d.ref);
+      if (d.part) {
+        const el = this.deps.document.getElementById(d.part);
+        if (el) this.deps.jumpTo(el);
         return;
       }
-      viewState.picked = set;
-      viewState.clip = null;
-      return render();
-    }
-    if (d.gkey) {
-      handGroups();
-      const g = sel.S.groups.find((x) => x.id === d.gkey);
-      g.keys = t.checked ? [...g.keys, v] : g.keys.filter((k) => k !== v);
-      keep();
-      const box = t.closest('div').scrollTop;
-      render();
-      const el = document.querySelector('[data-gkey="' + d.gkey + '"]');
-      if (el) el.closest('div').scrollTop = box;
-      return;
-    }
-    if (d.gname) {
-      handGroups();
-      sel.S.groups.find((x) => x.id === d.gname).name = v || 'Group';
-      keep();
-      return render();
-    }
-    if (d.name) {
-      const r = run(d.name);
-      r.name = v.trim() || r.name;
-      saveRun(r);
-      return render();
-    }
-    if (d.setup) {
-      const r = run(d.setup);
-      r.setup[d.k] = v.trim();
-      saveRun(r);
-      return toast('Setup saved.');
-    }
-    if (d.notes) {
-      const r = run(d.notes);
-      r.notes = v;
-      saveRun(r);
-      return toast('Note saved.');
-    }
-    if (d.set) {
-      const k = d.set;
-      let val = v;
-      if (k === 'simple') val = v === 'true';
-      else if (!['units', 'theme', 'accent'].includes(k)) {
-        val = +v;
-        if (!isFinite(val) || v === '' || val < +t.min) return render();
+      if (d.tab) return this.deps.showTab(d.tab);
+      if (d.act) return this.deps.ACT[d.act]?.();
+      if (d.chart) {
+        const set = new Set(this.deps.sel.S.charts || []);
+        set.has(d.chart) ? set.delete(d.chart) : set.add(d.chart);
+        this.deps.sel.S.charts = [...set];
+        this.deps.keep();
+        return this.deps.render();
       }
-      sel.S[k] = val;
-      if (PKEYS.includes(k)) custom();
-      else keep();
-      refresh();
-      return render();
-    }
-    const simple = {
-      va: () => (viewState.va = v),
-      vb: () => (viewState.vb = v),
-      ga: () => {
-        sel.S.ga = v;
-        keep();
-      },
-      gb: () => {
-        sel.S.gb = v;
-        keep();
-      },
-      cornersel: () => (viewState.cornerSel = +v),
-      susp: () => (viewState.suspKey = v),
-      extra: () => (viewState.extra = v),
-      pdfstyle: () => {
-        sel.S.pdf = v;
-        keep();
-      },
-    };
-    if (simple[t.id]) {
-      simple[t.id]();
-      return render();
-    }
-    if (t.id === 'rate') clockState.rate = +v;
-    if (t.id === 'follow') {
-      clockState.follow = t.checked;
-      replayFrame();
-    }
-    if (t.id === 'leader') {
-      clockState.leader = v;
-      replayFrame();
-    }
-  });
-
-  document.addEventListener('input', (e) => {
-    if (e.target.id === 'question') setDraft(e.target.value);
-    if (e.target.id === 'scrub') {
-      stop();
-      clockState.clock = +e.target.value;
-      replayFrame();
-    }
-  });
-
-  $('add').onclick = () => {
-    setPendingGroup(null);
-    $('file').click();
-  };
-
-  $('clearall').onclick = () =>
-    armed($('clearall'), 'Click again: delete all ' + sel.ALL.length, async () => {
-      const gone = sel.ALL,
-        groups = sel.S.groups,
-        talk = getAnswers(),
-        back = sel.routeId;
-      sel.ALL = [];
-      setAnswers([]);
-      sel.S.groups = [];
-      keep();
-      await store('readwrite', (s) => s.clear());
-      sel.routeId = null;
-      sel.carSel = 'all';
-      viewState.tab = 'overview';
-      refresh(true);
-      render();
-      toast('Removed all ' + gone.length + ' recordings.', () => restoreRecordings(gone, groups, back, talk));
+      if (d.mx != null) {
+        const cur = this.deps.view.mxSort || { c: -1, dir: 1 };
+        this.deps.view.mxSort = { c: +d.mx, dir: cur.c === +d.mx ? -cur.dir : 1 };
+        return this.deps.render();
+      }
+      if (d.sort) {
+        this.deps.view.sort = {
+          k: d.sort,
+          dir: this.deps.view.sort.k === d.sort ? -this.deps.view.sort.dir : d.sort === 'top' || d.sort === 'avg' || d.sort === 'thr' ? -1 : 1,
+        };
+        return this.deps.render();
+      }
+      if (d.lib != null) {
+        const x = this.deps.sel.library[+d.lib];
+        this.deps.sel.routeId = x.g.id;
+        this.deps.sel.carSel = x.car;
+        this.deps.refresh(true);
+        return this.deps.showTab('overview');
+      }
+      if (d.mshow != null) {
+        this.deps.view.stretch = null;
+        this.deps.view.cornerSel = this.deps.corners().length + (+d.mshow);
+        return this.deps.render();
+      }
+      if (d.mdel) {
+        const mine = (this.deps.sel.S.manual && this.deps.sel.S.manual[this.deps.sel.routeId]) || [];
+        this.deps.sel.S.manual = { ...(this.deps.sel.S.manual || {}), [this.deps.sel.routeId]: mine.filter((m) => m.id !== d.mdel) };
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (d.avg) {
+        this.deps.sel.S.avgMode = d.avg;
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (d.corner != null) {
+        this.deps.view.stretch = null;
+        this.deps.view.cornerSel = +d.corner;
+        if (this.deps.view.tab !== 'corners') this.deps.showTab('corners');
+        else this.deps.render();
+        if (innerWidth < 1000) this.deps.jumpTo(this.deps.$('closeup'));
+        return;
+      }
+      if (d.q != null) {
+        this.deps.$('question').value = this.deps.QUESTIONS[+d.q][1];
+        if (this.deps.canAsk()) this.deps.ask(this.deps.QUESTIONS[+d.q][1]);
+        else this.deps.copyBrief(this.deps.QUESTIONS[+d.q][1]);
+        return;
+      }
+      if (d.auto) {
+        if (d.auto === 'manual') {
+          this.deps.handGroups();
+          return this.deps.render();
+        }
+        this.deps.autoFill(d.auto);
+        return;
+      }
+      if (d.gshow) {
+        this.deps.sel.S.gshow = d.gshow;
+        this.deps.keep();
+        const sc = this.deps.document.scrollingElement || this.deps.document.documentElement;
+        const y = sc.scrollTop;
+        this.deps.render();
+        sc.scrollTop = y;
+        return;
+      }
+      if (d.gfiles) {
+        this.deps.handGroups();
+        this.deps.setPendingGroup(d.gfiles);
+        this.deps.$('file').click();
+        return;
+      }
+      if (d.gclear) {
+        this.deps.handGroups();
+        this.deps.sel.S.groups.find((g) => g.id === d.gclear).keys = [];
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (d.gdel) {
+        this.deps.handGroups();
+        this.deps.sel.S.groups = this.deps.sel.S.groups.filter((g) => g.id !== d.gdel);
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (d.preset) return this.deps.applyPreset(d.preset);
+      if (d.pick) {
+        const by = (a) =>
+          [...this.deps.sel.VALID]
+            .sort(a)
+            .slice(0, 3)
+            .map((s) => s.key);
+        this.deps.view.clip = null;
+        this.deps.view.picked =
+          d.pick === 'auto'
+            ? null
+            : new Set(
+                d.pick === 'all'
+                  ? this.deps.sel.SEGS.map((s) => s.key)
+                  : d.pick === 'best'
+                    ? by((a, b) => a.time - b.time)
+                    : by((a, b) => byOrder(b, a)),
+              );
+        return this.deps.render();
+      }
+      if (d.del) return this.deps.armed(t as HTMLButtonElement, 'Click again to delete', () => this.deps.removeRecording(d.del));
+      if (d.copy) {
+        const src = this.deps.run(d.copy);
+        let n = 0;
+        for (const r of new Set<Run>(this.deps.sel.SEGS.map((s) => s.run)))
+          if (r !== src && !this.deps.SETUP.some((k) => r.setup[k])) {
+            r.setup = { ...src.setup };
+            await this.deps.saveRun(r);
+            n++;
+          }
+        this.deps.render();
+        this.deps.msg('Setup copied to ' + n + ' recording' + (n === 1 ? '' : 's') + '.');
+      }
     });
 
-  $('undo').onclick = () => {
-    const f = screens.getUndo();
-    toast('');
-    f?.();
-  };
-
-  $('toastx').onclick = () => toast('');
-
-  $('jobstop').onclick = () => viewState.jobStop?.();
-
-  $('topbtn').onclick = () => scroll.to({ top: 0, behavior: 'smooth' });
-
-  addEventListener(
-    'scroll',
-    () => {
-      $('topbtn').hidden = scroll.y < 500 || $('layout').hidden;
-    },
-    { passive: true },
-  );
-
-  $('helpbtn').onclick = () => $('help').showModal();
-
-  $('helpclose').onclick = () => $('help').close();
-
-  $('help').onclick = (e) => {
-    if (e.target === $('help')) $('help').close();
-  };
-
-  $('themebtn').onclick = () => {
-    sel.S.theme = sel.S.theme === 'dark' ? 'light' : 'dark';
-    keep();
-    if (sel.SEGS.length) render();
-    else applyLook();
-  };
-
-  $('drop').onkeydown = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      $('file').click();
-    }
-  };
-
-  $('rename').onclick = () => {
-    const b = $('rename'),
-      g = curRoute(),
-      i = document.createElement('input');
-    i.value = g.name;
-    i.setAttribute('aria-label', 'Route name');
-    b.replaceWith(i);
-    i.focus();
-    i.select();
-    let done = false;
-    const end = (save) => {
-      if (done) return;
-      done = true;
-      const name = i.value.trim();
-      i.replaceWith(b);
-      if (save && name) {
-        for (const r of g.runs) {
-          r.routeName = name;
-          saveRun(r);
+    this.deps.document.addEventListener('change', (e) => {
+      const t = targetOf(e),
+        d = t.dataset,
+        v = t.value;
+      if (t.id === 'file') {
+        const f = [...t.files];
+        t.value = '';
+        return f.length && this.deps.load(f);
+      }
+      if (t.id === 'preset') return this.deps.applyPreset(v);
+      if (t.id === 'themesel') {
+        this.deps.sel.S.theme = v;
+        this.deps.keep();
+        if (this.deps.sel.SEGS.length) this.deps.render();
+        else this.deps.applyLook();
+        return;
+      }
+      if (t.id === 'refsel') return this.deps.setRef(v);
+      if (this.deps.options.change(t)) return;
+      if (this.deps.lapsPanel.change(t)) return;
+      if (t.id === 'jump') {
+        const el = this.deps.jumpHeads()[+v];
+        t.value = '';
+        return this.deps.jumpTo(el || null);
+      }
+      if (t.id === 'route') {
+        this.deps.sel.routeId = v;
+        this.deps.sel.carSel = 'all';
+        this.deps.refresh(true);
+        return this.deps.render();
+      }
+      if (t.id === 'car') {
+        this.deps.sel.carSel = v;
+        this.deps.refresh(true);
+        return this.deps.render();
+      }
+      if (t.id === 'circuit') {
+        this.deps.sel.S.circuit = v;
+        this.deps.keep();
+        this.deps.refresh(true);
+        this.deps.msg(
+          v === 'on' && !this.deps.sel.isCircuit
+            ? 'No lap found on this route (the car never passed its start again), so it is shown as a point-to-point run.'
+            : '',
+        );
+        return this.deps.render();
+      }
+      if (t.id === 'crop') {
+        this.deps.sel.S.crop = t.checked;
+        this.deps.keep();
+        this.deps.refresh(true);
+        return this.deps.render();
+      }
+      if (t.id === 'startmode') {
+        this.deps.sel.S.startMode = v === 'outer' ? 'outer' : 'inner';
+        this.deps.keep();
+        // no reset: the alignment only moves the clock inside the same route
+        this.deps.refresh();
+        return this.deps.render();
+      }
+      if (t.id === 'finish') {
+        const m = +v * 1000;
+        if (!(m > 50)) return this.deps.render();
+        for (const r of this.deps.curRoute().runs) {
+          r.fin = m;
+          this.deps.saveRun(r);
         }
-        refresh();
-        render();
+        this.deps.refresh();
+        return this.deps.render();
+      }
+      if (d.incl) {
+        const s = this.deps.sel.SEGS.find((q) => q.key === d.incl),
+          r = s.run;
+        r.excl = t.checked ? r.excl.filter((x) => x !== s.lap) : [...r.excl, s.lap];
+        this.deps.saveRun(r);
+        this.deps.refresh();
+        return this.deps.render();
+      }
+      if (d.chip) {
+        const set = new Set(this.deps.selected().map((s) => s.key));
+        t.checked ? set.add(d.chip) : set.delete(d.chip);
+        if (!set.size) {
+          t.checked = true;
+          return;
+        }
+        this.deps.view.picked = set;
+        this.deps.view.clip = null;
+        return this.deps.render();
+      }
+      if (d.gkey) {
+        this.deps.handGroups();
+        const g = this.deps.sel.S.groups.find((x) => x.id === d.gkey);
+        g.keys = t.checked ? [...g.keys, v] : g.keys.filter((k) => k !== v);
+        this.deps.keep();
+        const box = t.closest('div').scrollTop;
+        this.deps.render();
+        const el = this.deps.document.querySelector('[data-gkey="' + d.gkey + '"]');
+        if (el) el.closest('div').scrollTop = box;
+        return;
+      }
+      if (d.gname) {
+        this.deps.handGroups();
+        this.deps.sel.S.groups.find((x) => x.id === d.gname).name = v || 'Group';
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (d.name) {
+        const r = this.deps.run(d.name);
+        r.name = v.trim() || r.name;
+        this.deps.saveRun(r);
+        return this.deps.render();
+      }
+      if (d.setup) {
+        const r = this.deps.run(d.setup);
+        r.setup[d.k] = v.trim();
+        this.deps.saveRun(r);
+        return this.deps.toast('Setup saved.');
+      }
+      if (d.notes) {
+        const r = this.deps.run(d.notes);
+        r.notes = v;
+        r.why = '';
+        this.deps.saveRun(r);
+        return this.deps.toast('Note saved.');
+      }
+      if (d.why) {
+        const r = this.deps.run(d.why);
+        r.why = v.trim();
+        this.deps.saveRun(r);
+        return this.deps.toast('Saved.');
+      }
+      if (d.tabpick) {
+        const set = new Set(this.deps.sel.S.tabs || []);
+        t.checked ? set.add(d.tabpick) : set.delete(d.tabpick);
+        this.deps.sel.S.tabs = [...set];
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (d.set) {
+        const k = d.set;
+        let val: string | number | boolean | string[] = v;
+        if (t.type === 'checkbox') val = t.checked;
+        else if (k === 'simple') val = v === 'true';
+        else if (
+          !['units', 'theme', 'accent', 'bestMode', 'bestScope', 'secView', 'lapView', 'lapOrder', 'matrixRows', 'matrixCols'].includes(k)
+        ) {
+          val = +v;
+          if (!isFinite(val) || v === '' || val < +t.min) return this.deps.render();
+        }
+        (this.deps.sel.S as unknown as Record<string, unknown>)[k] = val;
+        if (k === 'theme' || k === 'accent') this.deps.applyLook();
+        this.deps.keep();
+        if (/^(thr|brk|str)/.test(k)) {
+          this.deps.reparseAll();
+          this.deps.refresh(true);
+        } else this.deps.refresh();
+        return this.deps.render();
+      }
+      const simple = {
+        va: () => (this.deps.view.va = v),
+        vb: () => (this.deps.view.vb = v),
+        ga: () => {
+          this.deps.sel.S.ga = v;
+          this.deps.keep();
+        },
+        gb: () => {
+          this.deps.sel.S.gb = v;
+          this.deps.keep();
+        },
+        cornersel: () => (this.deps.view.cornerSel = +v),
+        susp: () => (this.deps.view.suspKey = v),
+        extra: () => (this.deps.view.extra = v),
+        pdfstyle: () => {
+          this.deps.sel.S.pdf = v;
+          this.deps.keep();
+        },
+      };
+      if (simple[t.id]) {
+        simple[t.id]();
+        return this.deps.render();
+      }
+      if (t.id === 'rate') this.deps.clock.rate = +v;
+      if (t.id === 'follow') {
+        this.deps.clock.follow = t.checked;
+        this.deps.replayFrame();
+      }
+      if (t.id === 'leader') {
+        this.deps.clock.leader = v;
+        this.deps.replayFrame();
+      }
+      if (['bestMode', 'bestScope', 'secView', 'lapView', 'lapOrder', 'matrixRows', 'matrixCols', 'avgwho', 'gearCar', 'tuneCar'].includes(t.id)) {
+        this.deps.sel.S[t.id] = v;
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (['bestJoin', 'perfNos', 'perfFlat', 'slowmo', 'marks', 'tyres', 'vslow'].includes(t.id)) {
+        this.deps.sel.S[t.id] = t.checked;
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (t.id === 'mxsec') {
+        this.deps.sel.S.section = +v;
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (['vcam', 'vq', 'vfps', 'vspeed'].includes(t.id)) {
+        this.deps.sel.S[t.id] = t.id === 'vcam' || t.id === 'vq' ? v : +v;
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (t.id === 'tirecol') {
+        this.deps.sel.S.tyres = t.checked;
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (t.id === 'slowrate') {
+        this.deps.sel.S.slowrate = +v;
+        this.deps.keep();
+        return this.deps.render();
+      }
+      if (t.id === 'cardlap') {
+        this.deps.sel.S.cardKey = v;
+        this.deps.keep();
+        const sc = this.deps.document.scrollingElement || this.deps.document.documentElement;
+        const y = sc.scrollTop;
+        this.deps.render();
+        sc.scrollTop = y;
+        return;
+      }
+    });
+
+    this.deps.document.addEventListener('toggle', (e) => this.deps.tables.onToggle(e), true);
+    this.deps.document.addEventListener('pointerdown', (e) => this.deps.tables.pointerDown(e));
+    this.deps.document.addEventListener('pointermove', (e) => this.deps.tables.pointerMove(e));
+    this.deps.document.addEventListener('pointerup', () => this.deps.tables.pointerUp());
+    this.deps.document.addEventListener('pointercancel', () => this.deps.tables.pointerUp());
+
+    this.deps.document.addEventListener('input', (e) => {
+      if (this.deps.tables.input(targetOf(e))) return;
+      if (this.deps.lapsPanel.input(targetOf(e))) return;
+      if (targetOf(e).id === 'question') this.deps.setDraft(targetOf(e).value);
+      if (targetOf(e).id === 'scrub') {
+        this.deps.stop();
+        this.deps.clock.clock = +targetOf(e).value;
+        this.deps.replayFrame();
+      }
+    });
+
+    this.deps.$('add').onclick = () => {
+      this.deps.setPendingGroup(null);
+      this.deps.$('file').click();
+    };
+
+    this.deps.$('clearall').onclick = () =>
+      this.deps.armed(this.deps.$('clearall') as unknown as HTMLButtonElement, 'Click again: delete all ' + this.deps.sel.ALL.length, async () => {
+        const gone = this.deps.sel.ALL,
+          groups = this.deps.sel.S.groups,
+          talk = this.deps.getAnswers(),
+          back = this.deps.sel.routeId;
+        this.deps.sel.ALL = [];
+        this.deps.setAnswers([]);
+        this.deps.sel.S.groups = [];
+        this.deps.keep();
+        await this.deps.store('readwrite', (s) => s.clear());
+        this.deps.sel.routeId = null;
+        this.deps.sel.carSel = 'all';
+        this.deps.view.tab = 'overview';
+        this.deps.refresh(true);
+        this.deps.render();
+        this.deps.toast('Removed all ' + gone.length + ' recordings.', () => this.deps.restoreRecordings(gone, groups, back, talk));
+      });
+
+    this.deps.$('undo').onclick = () => {
+      const f = this.deps.screens.getUndo();
+      this.deps.toast('');
+      f?.();
+    };
+
+    this.deps.$('toastx').onclick = () => this.deps.toast('');
+
+    this.deps.$('jobstop').onclick = () => this.deps.view.jobStop?.();
+
+    this.deps.$('topbtn').onclick = () => this.deps.scroll.to({ top: 0, behavior: 'smooth' });
+
+    this.deps.addEventListener(
+      'scroll',
+      () => {
+        this.deps.$('topbtn').hidden = this.deps.scroll.y < 500 || this.deps.$('layout').hidden;
+      },
+      { passive: true },
+    );
+
+    const dialogOf = (id: string): HTMLDialogElement => this.deps.$((id)) as unknown as HTMLDialogElement;
+    this.deps.$('helpbtn').onclick = () => dialogOf('help').showModal();
+
+    this.deps.$('helpclose').onclick = () => dialogOf('help').close();
+
+    this.deps.$('help').onclick = (e) => {
+      if (e.target === this.deps.$('help')) dialogOf('help').close();
+    };
+
+    if (this.deps.$('themebtn'))
+      this.deps.$('themebtn').onclick = () => {
+        this.deps.sel.S.theme = this.deps.sel.S.theme === 'dark' ? 'light' : 'dark';
+        this.deps.keep();
+        if (this.deps.sel.SEGS.length) this.deps.render();
+        else this.deps.applyLook();
+      };
+
+    this.deps.$('drop').onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.deps.$('file').click();
       }
     };
-    i.onkeydown = (e) => {
-      if (e.key === 'Enter') end(true);
-      if (e.key === 'Escape') end(false);
+
+    this.deps.$('rename').onclick = () => {
+      const b = this.deps.$('rename'),
+        g = this.deps.curRoute(),
+        i = this.deps.document.createElement('input');
+      i.value = g.name;
+      i.setAttribute('aria-label', 'Route name');
+      b.replaceWith(i);
+      i.focus();
+      i.select();
+      let done = false;
+      const end = (save) => {
+        if (done) return;
+        done = true;
+        const name = i.value.trim();
+        i.replaceWith(b);
+        if (save && name) {
+          for (const r of g.runs) {
+            r.routeName = name;
+            this.deps.saveRun(r);
+          }
+          this.deps.refresh();
+          this.deps.render();
+        }
+      };
+      i.onkeydown = (e) => {
+        if (e.key === 'Enter') end(true);
+        if (e.key === 'Escape') end(false);
+      };
+      i.onblur = () => end(true);
     };
-    i.onblur = () => end(true);
-  };
 
-  $('finauto').onclick = () => {
-    for (const r of curRoute().runs) {
-      r.fin = null;
-      saveRun(r);
-    }
-    refresh();
-    render();
-  };
-
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('help').open) return;
-    if (e.key === '?') return $('help').showModal();
-    if (e.key === 'Escape' && viewState.lapsOpen) {
-      viewState.lapsOpen = false;
-      const c = $('chips');
-      if (c) c.hidden = true;
-      return;
-    }
-    if (!sel.SEGS.length) return;
-    const list = visibleTabs(),
-      i = list.findIndex((t) => t[0] === viewState.tab);
-    if (e.key >= '1' && e.key <= '9' && list[e.key - 1]) showTab(list[e.key - 1][0]);
-    else if (e.key === '[' || e.key === ']')
-      showTab(list[(i + (e.key === ']' ? 1 : list.length - 1)) % list.length][0]);
-    else if (e.key === 'z') {
-      ACT.unzoom();
-    } else if (viewState.tab === 'corners' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && corners().length) {
-      e.preventDefault();
-      ACT[e.key === 'ArrowLeft' ? 'cprev' : 'cnext']();
-    } else if (viewState.tab === 'replay' && e.key === ' ' && e.target.tagName !== 'BUTTON') {
-      e.preventDefault();
-      playPause();
-    } else if (viewState.tab === 'replay' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-      e.preventDefault();
-      stop();
-      clockState.clock = Math.max(0, Math.min(span(selected()), clockState.clock + (e.key === 'ArrowRight' ? 1 : -1)));
-      replayFrame();
-    }
-  });
-
-  let dragTimer = 0;
-
-  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
-
-  addEventListener('dragover', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    if (getREPORT()) return;
-    $('dragover').hidden = false;
-    clearTimeout(dragTimer);
-    dragTimer = setTimeout(() => ($('dragover').hidden = true), 200);
-  });
-
-  addEventListener('drop', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    $('dragover').hidden = true;
-    if (getREPORT()) return;
-    setPendingGroup(null);
-    if (e.dataTransfer.files.length) load([...e.dataTransfer.files]);
-  });
-
-  let rt,
-    lastW = innerWidth;
-
-  addEventListener('resize', () => {
-    clearTimeout(rt);
-    rt = setTimeout(() => {
-      if (innerWidth !== lastW) {
-        lastW = innerWidth;
-        render();
+    if (this.deps.cropper) this.deps.$('cropedit')?.addEventListener('click', () => this.deps.cropper.open());
+    this.deps.$('finauto').onclick = () => {
+      for (const r of this.deps.curRoute().runs) {
+        r.fin = null;
+        this.deps.saveRun(r);
       }
-    }, 200);
-  });
+      this.deps.refresh();
+      this.deps.render();
+    };
 
-  let torn = false;
+    this.deps.document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(targetOf(e).tagName) || dialogOf('help').open) return;
+      if (e.key === '?') return dialogOf('help').showModal();
+      if (e.key === 'Escape' && (this.deps.view.lapsOpen || this.deps.options.open || this.deps.lapsPanel.open)) {
+        this.deps.view.lapsOpen = false;
+        this.deps.options.toggle(false);
+        this.deps.lapsPanel.setOpen(false);
+        this.deps.document.querySelectorAll<HTMLElement>('#dock .pop').forEach((c) => (c.hidden = true));
+        return;
+      }
+      if (!this.deps.sel.SEGS.length) return;
+      const list = this.deps.visibleTabs(),
+        i = list.findIndex((t) => t[0] === this.deps.view.tab);
+      const digit = Number(e.key);
+      if (digit >= 1 && digit <= 9 && list[digit - 1]) this.deps.showTab(list[digit - 1][0]);
+      else if (e.key === '[' || e.key === ']')
+        this.deps.showTab(list[(i + (e.key === ']' ? 1 : list.length - 1)) % list.length][0]);
+      else if (e.key === 'z') {
+        this.deps.ACT.unzoom();
+      } else if (this.deps.view.tab === 'corners' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && this.deps.corners().length) {
+        e.preventDefault();
+        this.deps.ACT[e.key === 'ArrowLeft' ? 'cprev' : 'cnext']();
+      } else if (this.deps.view.tab === 'replay' && e.key === ' ' && targetOf(e).tagName !== 'BUTTON') {
+        e.preventDefault();
+        this.deps.playPause();
+      } else if (this.deps.view.tab === 'replay' && (e.key === ',' || e.key === '.')) {
+        this.deps.replaySeek(this.deps.clock.clock + (e.key === '.' ? 1 : -1) / 60);
+      } else if (this.deps.view.tab === 'replay' && e.key === 'r') {
+        this.deps.replaySeek(0);
+      } else if (this.deps.view.tab === 'replay' && e.key === 'c') {
+        this.deps.replayCycleCam();
+      } else if (this.deps.view.tab === 'replay' && (e.key === '+' || e.key === '=' || e.key === '-')) {
+        this.deps.replayZoom(e.key === '-' ? 1 / 1.3 : 1.3);
+      } else if (this.deps.view.tab === 'replay' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        this.deps.stop();
+        this.deps.clock.clock = Math.max(0, Math.min(this.deps.span(this.deps.selected()), this.deps.clock.clock + (e.key === 'ArrowRight' ? 1 : -1)));
+        this.deps.replayFrame();
+      }
+    });
 
-  function teardown() {
-    torn = true;
-    stop();
-    screens.clearTimer();
-    clearTimeout(dragTimer);
-    clearTimeout(rt);
-    const stopping = viewState.jobStop;
-    viewState.jobStop = null;
+
+
+    this.deps.addEventListener('dragover', (e) => {
+      if (!this.hasFiles(e)) return;
+      e.preventDefault();
+      if (this.deps.getREPORT()) return;
+      this.deps.$('dragover').hidden = false;
+      clearTimeout(this.dragTimer);
+      this.dragTimer = setTimeout(() => (this.deps.$('dragover').hidden = true), 200);
+    });
+
+    this.deps.addEventListener('drop', (e) => {
+      if (!this.hasFiles(e)) return;
+      e.preventDefault();
+      this.deps.$('dragover').hidden = true;
+      if (this.deps.getREPORT()) return;
+      this.deps.setPendingGroup(null);
+      if ((e as DragEvent).dataTransfer!.files.length) this.deps.load([...(e as DragEvent).dataTransfer!.files]);
+    });
+
+
+    this.deps.addEventListener('resize', () => {
+      clearTimeout(this.rt);
+      this.rt = setTimeout(() => {
+        if (innerWidth !== this.lastW) {
+          this.lastW = innerWidth;
+          this.deps.render();
+        }
+      }, 200);
+    });
+
+  }
+
+  teardown(): void {
+    this.torn = true;
+    this.deps.stop();
+    this.deps.screens.clearTimer();
+    clearTimeout(this.dragTimer);
+    clearTimeout(this.rt);
+    const stopping = this.deps.view.jobStop;
+    this.deps.view.jobStop = null;
     if (stopping)
       try {
         stopping();
       } catch (_) {}
   }
 
-  return { teardown, isTorn: () => torn };
+  isTorn(): boolean {
+    return this.torn;
+  }
 }

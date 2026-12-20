@@ -1,17 +1,31 @@
 // Delivering a file: the host hook the widget sandbox provides, the assistant's
 // downloads handle when the page runs inside Claude, and a plain anchor otherwise.
-export function createSaveHost(deps) {
+export interface SaveHost {
+  askFileName: (suggested: string) => string | null | Promise<string | null>;
+  saveFile: (filename: string, blob: Blob) => Promise<unknown>;
+  stampName: (what: string, ext: string) => string;
+}
+
+interface HostGlobals {
+  NFSU2AskFileName?: (suggested: string) => string | null;
+  NFSU2SaveFile?: (filename: string, blob: Blob) => Promise<unknown>;
+  claude?: { use: (name: string) => Promise<{ save: (file: { filename: string; data: Blob }) => Promise<void> } | null> };
+}
+
+type SaveHostDeps = { document: Document; msg: (text: string) => void };
+
+export function createSaveHost(deps: SaveHostDeps): SaveHost {
   const { document, msg } = deps;
-  let dl = null;
+  let dl: { save: (file: { filename: string; data: Blob }) => Promise<void> } | null = null;
   // A host without downloads (the in-app widget sandbox stages files instead, and
   // cannot open a prompt) can answer the file name and take the file over.
-  function askFileName(suggested) {
+  function askFileName(suggested: string): string | null {
     // host hooks the widget sandbox injects; not part of lib.dom
-    const host = (globalThis as any).NFSU2AskFileName;
+    const host = (globalThis as unknown as HostGlobals).NFSU2AskFileName;
     return typeof host === 'function' ? host(suggested) : window.prompt('Enter a file name for the CSV:', suggested);
   }
-  async function saveFile(filename, blob) {
-    const w = globalThis as any;
+  async function saveFile(filename: string, blob: Blob): Promise<unknown> {
+    const w = globalThis as unknown as HostGlobals;
     const host = w.NFSU2SaveFile;
     if (typeof host === 'function') return host(filename, blob);
     try {
@@ -34,11 +48,12 @@ export function createSaveHost(deps) {
         }, 8000);
       }
       msg('Saved ' + filename);
-    } catch (e) {
-      if (e && e.code !== 'declined') msg('Could not save the file: ' + ((e && e.message) || String(e)));
+    } catch (error) {
+      const e = error as { code?: string; message?: string };
+      if (e && e.code !== 'declined') msg('Could not save the file: ' + (e.message || String(error)));
     }
   }
-  const stampName = (what, ext) => 'blackbox-' + what + '-' + new Date().toISOString().slice(0, 10) + '.' + ext;
+  const stampName = (what: string, ext: string): string => 'blackbox-' + what + '-' + new Date().toISOString().slice(0, 10) + '.' + ext;
 
   return { askFileName, saveFile, stampName };
 }

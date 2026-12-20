@@ -3,180 +3,235 @@
 // state it resets and reads arrive as the `sel`, `viewState` and `clock` structs,
 // and every helper or `const` that is still declared later in app.ts comes in as a
 // thunk, so nothing here is captured before it exists.
-import type { Clock, Sel, View } from '../contracts';
+import type { Action, AnalyzerElement, Clock, CurrentRoute, ElementLookup, RouteGroup, Scope, Sel, StateFlag, View } from '../contracts';
+import type { Preset } from './presets';
 import { esc } from '../format';
 import type { ScreenCache } from './screen-cache';
 
 type CreateFrameDeps = {
-  document: any;
-  scroll: any;
-  $: (id: string) => any;
-  REPORT: any;
-  V: any;
+  document: Document;
+  scroll: Scope['scroll'];
+  $: ElementLookup;
+  REPORT: boolean;
+  V: Record<string, Action>;
   /** the loaded routes, laps, reference lap, route length and current run/car */
   sel: Sel;
   /** the tab, the selections a reset clears, and the column target */
   viewState: View;
   /** the replay position and camera a reset clears */
   clock: Clock;
-  circuit: () => boolean;
-  torn: () => boolean;
-  presets: () => Record<string, any>;
-  stop: () => void;
-  rebuild: () => void;
-  keep: () => void;
+  circuit: StateFlag;
+  torn: StateFlag;
+  presets: () => Record<string, Preset>;
+  stop: Action;
+  rebuild: Action;
+  keep: Action;
   msg: (t: string) => void;
-  applyLook: () => void;
-  view: () => any;
+  applyLook: Action;
+  view: () => HTMLElement;
   /** the built screen of each tab, kept across a switch */
   screens: ScreenCache;
-  measure: () => void;
-  renderDock: () => void;
-  renderVideo: () => void;
-  visibleTabs: () => any[];
-  navHtml: (list: any, tab: string) => string;
-  curRoute: () => any;
+  measure: Action;
+  renderDock: Action;
+  renderVideo: Action;
+  visibleTabs: () => import('../screens/nav').TabSpec[];
+  navHtml: (list: import('../screens/nav').TabSpec[], tab: string) => string;
+  curRoute: CurrentRoute;
+  afterRender: Action;
 };
 
-export function createFrame(deps: CreateFrameDeps) {
-  /** true only while a tab switch is rendering: the one render that may reuse */
-  let switching = false;
-  const { sel, viewState, clock: clockState } = deps;
-  const { document, scroll, $, REPORT, V, screens } = deps;
-  const { keep, msg, applyLook, view, measure, renderDock, renderVideo, visibleTabs, navHtml, curRoute } = deps;
-  const { presets, circuit, torn, stop, rebuild } = deps;
+/** Drives refresh, tab switching and full renders over the application state. */
+export class ScreenFrame {
+  private switching = false;
+  private readonly sel: Sel;
+  private readonly viewState: View;
+  private readonly clockState: Clock;
+  private readonly document: Document;
+  private readonly scroll: Scope['scroll'];
+  private readonly $: ElementLookup;
+  private readonly REPORT: boolean;
+  private readonly V: Record<string, Action>;
+  private readonly screens: ScreenCache;
+  private readonly keep: Action;
+  private readonly msg: (t: string) => void;
+  private readonly applyLook: Action;
+  private readonly view: () => HTMLElement;
+  private readonly measure: Action;
+  private readonly renderDock: Action;
+  private readonly renderVideo: Action;
+  private readonly visibleTabs: () => import('../screens/nav').TabSpec[];
+  private readonly navHtml: (list: import('../screens/nav').TabSpec[], tab: string) => string;
+  private readonly curRoute: CurrentRoute;
+  private readonly presets: () => Record<string, Preset>;
+  private readonly circuit: StateFlag;
+  private readonly torn: StateFlag;
+  private readonly stop: Action;
+  private readonly rebuild: Action;
+  private readonly afterRender: Action;
+
+  constructor(deps: CreateFrameDeps) {
+    this.sel = deps.sel;
+    this.viewState = deps.viewState;
+    this.clockState = deps.clock;
+    this.document = deps.document;
+    this.scroll = deps.scroll;
+    this.$ = deps.$;
+    this.REPORT = deps.REPORT;
+    this.V = deps.V;
+    this.screens = deps.screens;
+    this.keep = deps.keep;
+    this.msg = deps.msg;
+    this.applyLook = deps.applyLook;
+    this.view = deps.view;
+    this.measure = deps.measure;
+    this.renderDock = deps.renderDock;
+    this.renderVideo = deps.renderVideo;
+    this.visibleTabs = deps.visibleTabs;
+    this.navHtml = deps.navHtml;
+    this.curRoute = deps.curRoute;
+    this.presets = deps.presets;
+    this.circuit = deps.circuit;
+    this.torn = deps.torn;
+    this.stop = deps.stop;
+    this.rebuild = deps.rebuild;
+    this.afterRender = deps.afterRender;
+  }
 
   /* ================= screen frame ================= */
-  /* recompute laps and routes; reset selections that depend on them */
-  function refresh(reset) {
-    stop();
-    screens.forget();
-    sel.cornerCache = null;
-    if (reset) {
-      viewState.clip = null;
-      viewState.mapLap = '';
-      viewState.picked = null;
-      viewState.zoom = null;
-      viewState.cursor = null;
-      viewState.va = null;
-      viewState.vb = null;
-      viewState.cornerSel = 0;
-      clockState.clock = 0;
-      sel.refKey = null;
-      clockState.leader = null;
-      viewState.suspKey = null;
-    }
-    if (sel.ALL.length) rebuild();
-    else {
-      sel.ROUTES = [];
-      sel.SEGS = [];
-      sel.VALID = [];
-      sel.library = [];
-    }
+  /** Recompute laps and routes; reset selections that depend on them. */
+  refresh(reset?: boolean): void {
+  this.stop();
+  this.screens.forget();
+  this.sel.cornerCache = null;
+  if (reset) {
+    this.viewState.clip = null;
+    this.viewState.mapLap = '';
+    this.viewState.picked = null;
+    this.viewState.zoom = null;
+    this.viewState.cursor = null;
+    this.viewState.va = null;
+    this.viewState.vb = null;
+    this.viewState.cornerSel = 0;
+    this.viewState.stretch = null;
+    this.viewState.cornerAuto = false;
+    this.clockState.clock = 0;
+    this.sel.refKey = null;
+    this.clockState.leader = null;
+    this.viewState.suspKey = null;
   }
-  function showTab(t) {
-    if (t !== 'replay') viewState.clip = null;
-    viewState.lapsOpen = false;
-    viewState.tab = t;
-    sel.S.tab = t;
-    keep();
-    // the only switch that keeps what the other tabs built: nothing a screen
-    // shows has changed, so the one we are leaving is still good
-    switching = true;
-    try {
-      render();
-    } finally {
-      switching = false;
-    }
-    scroll.to(0, 0);
+  if (this.sel.ALL.length) this.rebuild();
+  else {
+    this.sel.ROUTES = [];
+    this.sel.SEGS = [];
+    this.sel.VALID = [];
+    this.sel.library = [];
   }
-  function render() {
-    if (torn()) return;
-    stop();
-    if (!switching) screens.forget();
-    applyLook();
-    const y = scroll.y,
-      have = sel.SEGS.length > 0,
-      focus = document.activeElement,
-      fid = focus?.id,
-      fkey = focus && Object.entries(focus.dataset || {})[0];
-    if (have && !REPORT && (sel.S.tab !== viewState.tab || sel.S.route !== sel.routeId)) {
-      sel.S.tab = viewState.tab;
-      sel.S.route = sel.routeId;
-      keep();
-    }
-    $('loading').hidden = true;
-    $('drop').hidden = have;
-    $('layout').hidden = !have;
-    $('clearall').hidden = !sel.ALL.length;
-    $('add').hidden = !have;
-    $('preset').hidden = !have;
-    $('preset').innerHTML =
-      '<option value="">Preset: custom</option>' +
-      Object.entries(presets())
-        .map(([k, p]) => '<option value="' + k + '"' + (sel.S.preset === k ? ' selected' : '') + '>' + p.name + '</option>')
-        .join('');
-    if (!have) {
-      if (sel.ALL.length) msg('The loaded recordings are too short to analyze (under 200 m). Add a longer one.');
-      return;
-    }
-    const list = visibleTabs();
-    if (!list.some((t) => t[0] === viewState.tab)) viewState.tab = 'overview';
-    $('nav').innerHTML = navHtml(list, viewState.tab);
-    const g = curRoute();
-    $('route').innerHTML = sel.ROUTES.map(
-      (r) =>
-        '<option value="' +
-        r.id +
-        '"' +
-        (r.id === sel.routeId ? ' selected' : '') +
-        '>' +
-        esc(r.name) +
-        ' (' +
-        r.runs.length +
-        ' file' +
-        (r.runs.length > 1 ? 's' : '') +
-        ')</option>',
-    ).join('');
-    const cars = [...new Set((g.cache || []).map((s) => s.car))];
-    $('car').innerHTML =
-      '<option value="all">All cars</option>' +
-      cars.map((c) => '<option' + (c === sel.carSel ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
-    $('circuit').value = sel.S.circuit;
-    $('crop').checked = sel.S.crop;
-    $('startmode').value = sel.S.startMode === 'outer' ? 'outer' : 'inner';
-    $('finbox').hidden = circuit() || !sel.S.crop;
-    if (!circuit()) $('finish').value = (g.finish / 1000).toFixed(2);
-    viewState.linked = [];
-    viewState.onCursor = null;
-    viewState.target = null;
-    $('dock').innerHTML = '';
-    // a switch puts back what that tab built; anything else draws it again
-    if (switching && screens.reuse(viewState.tab, view(), viewState)) {
-      measure();
-    } else {
-      view().innerHTML = '';
-      measure();
-      V[viewState.tab]();
-      screens.keep(viewState.tab, view(), viewState);
-    }
-    renderDock();
-    measure();
-    renderVideo();
-    scroll.to(0, y);
-    /* keep keyboard focus where it was, and the current tab in sight on narrow screens */
-    if (fid && $(fid) && document.activeElement !== $(fid)) $(fid).focus({ preventScroll: true });
-    else if (fkey && !focus.isConnected) {
-      const el = [...document.querySelectorAll('#layout button,#layout input,#layout select')].find(
-        (e) => Object.entries(e.dataset)[0]?.join() === fkey.join() && e.value === focus.value,
-      );
-      el?.focus({ preventScroll: true });
-    }
-    const nav = $('nav'),
-      on = nav.querySelector('.on');
-    if (on && nav.scrollWidth > nav.clientWidth)
-      nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
   }
 
-  return { refresh, showTab, render };
+  showTab(t: string) {
+  if (t !== 'replay') this.viewState.clip = null;
+  this.viewState.lapsOpen = false;
+  this.viewState.tab = t;
+  this.sel.S.tab = t;
+  this.keep();
+  // the only switch that keeps what the other tabs built: nothing a screen
+  // shows has changed, so the one we are leaving is still good
+  this.switching = true;
+  try {
+    this.render();
+  } finally {
+    this.switching = false;
+  }
+  this.scroll.to(0, 0);
+  }
+
+  render() {
+  if (this.torn()) return;
+  this.stop();
+  if (!this.switching) this.screens.forget();
+  this.applyLook();
+  const y = this.scroll.y,
+    have = this.sel.SEGS.length > 0,
+    focus = this.document.activeElement as HTMLElement | null,
+    fid = focus?.id,
+    fkey = focus && Object.entries(focus.dataset || {})[0];
+  if (have && !this.REPORT && (this.sel.S.tab !== this.viewState.tab || this.sel.S.route !== this.sel.routeId)) {
+    this.sel.S.tab = this.viewState.tab;
+    this.sel.S.route = this.sel.routeId;
+    this.keep();
+  }
+  this.$('loading').hidden = true;
+  this.$('drop').hidden = have;
+  this.$('layout').hidden = !have;
+  this.$('clearall').hidden = !this.sel.ALL.length;
+  this.$('add').hidden = !have;
+  this.$('preset').hidden = !have;
+  this.$('preset').innerHTML = Object.entries(this.presets())
+      .map(([k, p]) => '<option value="' + k + '"' + (this.sel.S.level === k ? ' selected' : '') + '>' + 'View: ' + p.name + '</option>')
+      .join('');
+  if (!have) {
+    if (this.sel.ALL.length) this.msg('The loaded recordings are too short to analyze (under 200 m). Add a longer one.');
+    return;
+  }
+  const list = this.visibleTabs();
+  if (!list.some((t) => t[0] === this.viewState.tab)) this.viewState.tab = 'overview';
+  this.$('nav').innerHTML = this.navHtml(list, this.viewState.tab);
+  const g = this.curRoute() as RouteGroup;
+  this.$('route').innerHTML = this.sel.ROUTES.map(
+    (r) =>
+      '<option value="' +
+      r.id +
+      '"' +
+      (r.id === this.sel.routeId ? ' selected' : '') +
+      '>' +
+      esc(r.name) +
+      ' (' +
+      r.runs.length +
+      ' file' +
+      (r.runs.length > 1 ? 's' : '') +
+      ')</option>',
+  ).join('');
+  const cars = [...new Set((g.cache || []).map((s) => s.car))];
+  this.$('car').innerHTML =
+    '<option value="all">All cars</option>' +
+    cars.map((c) => '<option' + (c === this.sel.carSel ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+  this.$('circuit').value = this.sel.S.circuit;
+  this.$('crop').checked = this.sel.S.crop;
+  this.$('startmode').value = this.sel.S.startMode === 'outer' ? 'outer' : 'inner';
+  this.$('finbox').hidden = this.circuit() || !this.sel.S.crop;
+  if (!this.circuit()) this.$('finish').value = (g.finish / 1000).toFixed(2);
+  const tr = g.runs.find((r) => r.trim)?.trim;
+  if (this.$('cropsum')) this.$('cropsum').textContent = tr ? 'set by hand: ' + (tr.from || 0).toFixed(1) + ' m to ' + (tr.to ? tr.to.toFixed(1) + ' m' : 'the end') : 'automatic';
+  this.viewState.linked = [];
+  this.viewState.onCursor = null;
+  this.viewState.target = null;
+  this.$('dock').innerHTML = '';
+  // a switch puts back what that tab built; anything else draws it again
+  if (this.switching && this.screens.reuse(this.viewState.tab, this.view(), this.viewState)) {
+    this.afterRender();
+    this.measure();
+  } else {
+    this.view().innerHTML = '';
+    this.measure();
+    this.V[this.viewState.tab]();
+    this.afterRender();
+    this.screens.keep(this.viewState.tab, this.view(), this.viewState);
+  }
+  this.renderDock();
+  this.measure();
+  this.renderVideo();
+  this.scroll.to(0, y);
+  /* keep keyboard focus where it was, and the current tab in sight on narrow screens */
+  if (fid && this.$(fid) && this.document.activeElement !== this.$(fid)) this.$(fid).focus({ preventScroll: true });
+  else if (fkey && !focus.isConnected) {
+    const el = [...this.document.querySelectorAll<AnalyzerElement>('#layout button,#layout input,#layout select')].find(
+      (e) => Object.entries(e.dataset)[0]?.join() === fkey.join() && e.value === (focus as AnalyzerElement).value,
+    );
+    el?.focus({ preventScroll: true });
+  }
+  const nav = this.$('nav'),
+    on = nav.querySelector('.on');
+  if (on && nav.scrollWidth > nav.clientWidth)
+    nav.scrollLeft = (on as HTMLElement).offsetLeft - nav.offsetLeft - (nav.clientWidth - (on as HTMLElement).offsetWidth) / 2;
+  }
 }

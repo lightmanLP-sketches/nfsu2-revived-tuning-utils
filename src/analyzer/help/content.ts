@@ -1,0 +1,160 @@
+// Help copy: field-by-field explanations, table column glosses, tab descriptions
+// and the word list used by the Help & guide screen. Pure data and matchers.
+export const BRAND_SVG =
+  '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="5" width="54" height="54" rx="13" fill="#07090b" stroke="currentColor" stroke-opacity=".55" stroke-width="3"/><path d="M12 39h9l5-15 7 23 5-15 5 6h9" fill="none" stroke="var(--acc,#b6f12a)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="52" cy="38" r="3.6" fill="var(--acc,#b6f12a)"/></svg>';
+
+export const HELP: [RegExp, string[]][] = [
+  [/^Fastest lap|^Fastest run/, ['Your quickest complete lap or run on this route with this car.', 'Untick laps on Laps & sections to leave them out.', 'The number to beat.']],
+  [/^Newest lap|^Newest run/, ['The last complete lap or run you recorded, and how far it is off your best.', 'Record more to update it.', 'Shows whether today is going better or worse.']],
+  [/^Typical lap|^Typical run/, ['The middle time of all your complete laps (the median), so one great or awful lap does not skew it.', 'Leave out bad laps on Laps & sections.', 'Your real pace, not your lucky one.']],
+  [/^Best possible/, ['Your fastest pieces of track stitched together: the lap you could do if every part went like your best attempt at it.', 'Choose how pieces are cut (sections, corners, every 100 m) in its own card.', 'The gap to it is the time you have already proven you can find.']],
+  [/^Leaderboard/, ['Every lap or run, fastest first, with the main numbers beside it.', 'Click a heading to sort; press Set to measure everything against that lap.', 'See at a glance what made the fast laps fast.']],
+  [/^Where to find time/, ['The places where your laps lost the most against the fastest lap there, with the likely reason.', 'Press ▶ to watch the moment in the replay.', 'A short to-do list for your next session.']],
+  [/^Personal bests/, ['Your best time on every route and car loaded, not just this one.', 'Click a row to open that route.', 'A quick overview of all your records.']],
+  [/^Which lap supplies each piece/, ['Which of your laps gave each piece of the best possible lap.', 'Change how pieces are cut in the Best possible card.', 'Shows which lap to study for each part of the track.']],
+  [/^Lap times|^Run times/, ['Each lap time as a bar: shorter is faster.', 'Pick laps with the Laps button at the top or the leaderboard.', 'Spot slow laps and trends at a glance.']],
+  [/^Recordings/, ['The files loaded for this route.', 'Rename a recording or delete it (Undo appears for a few seconds).', 'Keep your library tidy.']],
+  [/^(Laps|Runs) counted/, ['Choose which laps count on every screen: whole recordings, single laps, or a quick filter (flying laps only, clean only, fastest 3 or 5, newest recording).', 'Untick to leave out, tick to bring back. Nothing is deleted.', 'Keep crashes, resets and warm-up laps out of your bests, averages, maps and replays.']],
+  [/^Include or leave out/, ['Untick a lap to leave it out of bests, averages and the best possible lap.', 'Tick it again to bring it back; nothing is deleted.', 'Drop laps with crashes, resets and cut corners so they do not skew results.']],
+  [/^Section by section/, ['Every lap against every section or corner, in the measure you pick: time, seconds behind the fastest, against the reference, or speeds.', 'Pick the value, sections or corners as columns, and every lap or the best per recording, tune or car as rows. Click a heading to sort.', 'Find exactly where each lap gains or loses.']],
+  [/^Time lost per section/, ['How many seconds each lap lost in each section against the fastest lap there.', 'Section length is set above the section table.', 'The red bars are where to focus.']],
+  [/is [\d.]+ s faster$|^Corner by corner/, ['Two laps compared corner by corner: who was faster where, and by how much.', 'Pick the two laps in the pinned toolbar; ⇄ swaps them.', 'Learn exactly where one lap beats the other.']],
+  [/^Where the time goes/, ['A grid of every lap against every section or corner, coloured by time lost.', 'Choose rows and columns above the grid; click a heading to sort.', 'Your weakest spots stand out in one look.']],
+  [/^Best and average, side by side|^Verdict/, ['Two groups of laps (for example two tunes) compared by their best and their average.', 'Put laps into groups above; choose which groups to compare in the toolbar.', 'Tells you which setup is really faster, not just luckier.']],
+  [/^Sections$/, ['Section times of the two groups.', 'Section length is set on Settings.', 'See where one setup gains and the other loses.']],
+  [/^Corners, average against average/, ['Corner times of the two groups\' average laps.', 'Group membership is set above.', 'Shows which kinds of corners a setup suits.']],
+  [/^Setup differences/, ['The optional car data the recorder saved about each group\'s car (power, torque, gearing; Dyno slot as a label) and the suspension values you typed, side by side.', 'Type extra values on Tuning, under Your own setup values.', 'Ties the time differences to what you changed.']],
+  [/^T\d+ |^M\d+ /, ['The corner close-up: every lap\'s line through this corner, with braking, slowest point and back-to-full-throttle marks.', 'Pick another corner with the buttons above or ← →; change the line difference, highlight a lap or play it.', 'See why one line is faster through the same corner.']],
+  [/^Speed through the corner/, ['Speed of each lap through this corner, from entry to exit.', 'Pick laps with the Laps button at the top.', 'A higher, smoother curve usually means a faster corner.']],
+  [/^Average speed through each corner/, ['Average speed through every corner, for each lap or against everyone\'s average.', 'Switch between Each on its own and Against everyone\'s average.', 'Find the corners where you are slower than you can be.']],
+  [/^Biggest losses/, ['The corners where the laps shown lost the most time, with the likely reason.', 'Press ▶ to watch it.', 'The fastest way to improve: fix the top line first.']],
+  [/^Consistency/, ['How much your time through each corner varies between laps.', 'Uses every complete lap.', 'A wide spread is the easiest time to win back.']],
+  [/^Pick your own stretch/, ['Mark any part of the track as your own corner or stretch, with a name.', 'Click the map twice (start, end) or type the distances.', 'Study a complex, a jump or a straight the automatic detection does not split the way you want.']],
+  [/^Laps on screen|^Laps:|^Runs:/, ['Which laps are drawn on this screen, grouped by recording.', 'Click a lap to add or remove it, or use Fastest 2, Best of each recording and so on.', 'Fewer lines read better; compare exactly what you want.']],
+  [/^Speed \(|^Speed$/, ['Speed along the lap for every lap shown.', 'Drag across a chart to zoom, double-click to zoom out.', 'Higher and earlier is better; dips show braking.']],
+  [/^Time gap/, ['How far ahead or behind one lap is, metre by metre. A rising line means losing time there.', 'Change the reference in the pinned toolbar.', 'Pinpoints the exact metres where time goes.']],
+  [/^Throttle$/, ['How far the throttle was pressed, 0 to 100%.', 'Pedal dead zones are on Settings.', 'Getting to full throttle earlier out of corners is usually the biggest gain.']],
+  [/^Brake$/, ['How hard the brake was pressed, 0 to 100%.', 'Pedal dead zones are on Settings.', 'Compare where and how hard each lap brakes.']],
+  [/^Steering$/, ['Steering input, left to right.', 'Steering dead zone is on Settings.', 'Smooth, single inputs are usually faster than sawing at the wheel.']],
+  [/^Gear$/, ['The gear selected along the lap.', '—', 'Spot early or late shifts and missed gears.']],
+  [/^RPM$/, ['Engine revs along the lap.', '—', 'Shows shift points and time spent on the rev limiter.']],
+  [/tire side slip|^Front tire|^Rear tire/, ['How much the tires slide sideways.', '—', 'Front slipping clearly more than the rear is understeer; rear more than front, with the car rotated, is oversteer (see Balance).']],
+  [/^Key moments/, ['Where time was lost or something happened, numbered in the order you reach them.', 'Watch opens the corner close-up.', 'Jump straight to what matters in the replay.']],
+  [/^Display and video/, ['What the replay draws (trails, tags, dashboard), slow motion, and the video and replay-page downloads.', 'Change any option; the replay updates at once.', 'Set the replay up the way you like to watch it.']],
+  [/^Gap to the camera car/, ['How far each car is behind the car the camera follows, over the whole race.', 'Change the camera car above the replay; click the graph to jump there.', 'See where the gaps open and close.']],
+  [/^All of them|^Newest .* against fastest/, ['Driving technique numbers for each lap: wheelspin, lock-ups, coasting, braking and more.', 'Click a heading to sort.', 'Shows habits that cost time, not just where.']],
+  [/^Shift points/, ['The revs at which you shifted up, gear by gear.', '—', 'Shifting at the same revs every time is consistent and usually faster.']],
+  [/^Nitrous use/, ['Every nitrous burst: where it started, how long, speed in and out.', '—', 'Use nitrous where it gains the most: long full-throttle pulls.']],
+  [/^Pull in each gear|^Acceleration \(/, ['How hard the car accelerates in each gear at each speed.', '—', 'The crossing points between gears are the ideal shift speeds.']],
+  [/^Engine/, ['The torque curve the game reports for the car, and the power it makes at each rpm.', 'The power band starts at peak torque.', 'The game\'s red line is only where its dial turns red: the engine revs on to its limiter.']],
+  [/^Gearing/, ['Speed per 1000 rpm and speed at the limiter for every gear.', 'Change gearing in the game\'s tuning.', 'Check that no gear is too short or too long for the track.']],
+  [/^Balance by corner phase/, ['Balance split by where you are in the corner: entry (braking or turning in), mid-corner, and exit (on the throttle while unwinding).', 'Each moment is sorted by pedals and whether the turn is tightening or opening. Last column: the typical number of degrees the front tires slip more than the rears.', 'Entry understeer: brake bias, front springs, front sway bar. Exit oversteer: rear grip, throttle, rear sway bar, differential.']],
+  [/^Balance/, ['Whether the car understeers or oversteers in slow, medium and fast corners: the share of cornering time spent in each, and where in the corner it happens most.', 'From each axle\'s real slip angle (sideways tire slip against speed). Oversteer: countersteering, the body slip angle over your setting, or the rear slipping more than the front. Understeer: the fronts slipping more than the rears by your setting while you steer. Jumps, landings, hits, the handbrake and wheels off the ground are left out.', 'Guides suspension and aero tuning.']],
+  [/^Grip circle/, ['Every moment of the lap as a dot: braking/acceleration against cornering force.', '—', 'A fuller circle means you use more of the tires\' grip.']],
+  [/^Suspension|travel \(mm\)/, ['How far each wheel\'s suspension moved, and how bumpy the lap was.', '—', 'Hitting the limits often means the springs are too soft or the car too low.']],
+  [/^Events/, ['Impacts, resets, landings, repairs and nitrous starts during the lap.', 'Hard hit threshold is on Settings.', 'Explains slow laps and sudden losses.']],
+  [/^Best per recording|^By setup|^0–100|^100–200|^0–200|^400 m|^200–100|^100–0/, ['Standing starts and stops found automatically in your recordings: 0–100, 100–200, 400 m and braking distances.', 'Do a full-throttle start or a hard stop while recording and it appears here.', 'Compare engines, gearing and brakes with numbers.']],
+  [/^Time in seconds, lower is faster/, ['Your best and typical time on this route, recording by recording.', '—', 'Shows whether you and your setups are getting faster over time.']],
+  [/^Numbers against/, ['This recording measured against the one before: times, speeds, tests, balance and hits.', '—', 'Shows what a change of tune really did.']],
+  [/^Time trend/, ['Your best and typical time per recording, oldest to newest.', 'Dashed lines mark a change of tune.', 'Shows whether you and your tunes are getting faster.']],
+  [/^Your own setup values/, ['Setup values the recorder cannot read, like springs, shocks and sway bars.', 'Type them here; Copy fills recordings that have none.', 'They count toward which tune a recording belongs to.']],
+  [/^Performance tests/, ['Standing starts, top speed runs and stops, found automatically in every recording.', 'Record a full-throttle start or a hard stop.', 'Compare cars and tunes with numbers.']],
+  [/^Tunes tried/, ['Every tune of this car on this route, with its times and how it handled in slow, medium and fast corners.', 'Tunes are told apart by power, torque and gearing (optional car data which the recorder saves) plus any suspension values you typed. The Dyno slot is a label only.', 'Keep the tunes that worked.']],
+  [/^Summary report/, ['A short PDF or picture: results, leaderboard, lap and section times, the track and snapshots of the run.', 'Choose the image style above.', 'Easy to share with friends or a team.']],
+  [/^Full analysis report/, ['Every table, chart and map as a PDF with clickable contents, or as pictures.', '—', 'A complete record of the session.']],
+  [/^Interactive report/, ['This whole app with your recordings inside, as one web page.', '—', 'Anyone can open it and explore every screen, with nothing to install.']],
+  [/^Images/, ['Pictures of the leaderboard, section and lap tables.', '—', 'Ready to post in a chat or forum.']],
+  [/^Ghost replay/, ['A smooth video of the laps shown racing, or a web page with the full replay.', 'Pick the camera, slow motion, quality and speed before making it.', 'Show off a lap or study it with others.']],
+  [/^Corner by corner$/, ['Every corner on its own page: close-up map, speed through it and the numbers.', '—', 'A printable corner guide for a track.']],
+  [/^Spreadsheets/, ['The tables as CSV files.', '—', 'For your own analysis in Sheets or Excel.']],
+  [/^For other loggers/, ['The recordings in the site\'s own session export format.', '—', 'Use your laps in other tools.']],
+  [/^Backup and restore/, ['One file with every recording, name, setup, note and group.', 'Restore it here or in another browser.', 'Never lose your library.']],
+  [/^Share card/, ['A picture of one lap made for posting: time, car, track coloured by speed, speed trace.', 'Pick the lap; the style follows the image style above.', 'Share a personal best in one click.']],
+  [/^How much to show/, ['How many screens the analyzer shows.', 'Simple, Detailed, Full or pick your own with Custom.', 'Start simple, add screens as you need them.']],
+  [/^Customise/, ['Units, theme, accent colour and the numbers that decide what counts as full throttle, a hard hit and so on.', 'Change a value; everything updates at once.', 'Make the analyzer fit how you drive and read.']],
+  [/^Controller, wheel and pedal calibration/, ['Dead zones and top points for throttle, brake and steering.', 'Raise a dead zone if a pedal shows input while released.', 'Correct numbers for pads, wheels and worn pedals.']],
+  [/^Keyboard/, ['Keys that move around the analyzer.', '—', 'Faster than the mouse once you know them.']],
+  [/^My presets/, ['Your own saved setups of the analyzer: view, screens, sections shown, theme, units, calibration.', 'Save the current setup, load one with a click, or move them with a settings file.', 'Switch between a quick-look and a deep-dive setup instantly.']],
+];
+
+export const COLHELP: [RegExp, string][] = [
+  [/^Lap time|^Time\b|^Time s$/, 'The lap or run time. Lower is faster.'],
+  [/^Gap$|^To ref|^Behind s/, 'Seconds behind the fastest lap (or the reference lap, if you set one).'],
+  [/^Top /, 'Highest speed reached.'],
+  [/^Avg /, 'Average speed over the whole lap: distance divided by time.'],
+  [/^Full throttle %/, 'Share of the lap at full throttle. Higher usually means faster.'],
+  [/^Part throttle %/, 'Share of the lap with the throttle partly pressed.'],
+  [/^Braking %/, 'Share of the lap spent braking.'],
+  [/^Hard hits/, 'Impacts strong enough to change your speed by more than the hard-hit setting.'],
+  [/^Rough road %/, 'Share of the lap with a wheel on rough ground (off the road or on a kerb).'],
+  [/^Balance/, 'Worked out from each axle\'s slip angle: the sideways slip of the tires against the car\'s speed. Oversteer: countersteering, the body pointing further into the turn than it travels (over your setting), or the rear slipping more than the front. Understeer: the fronts slipping more than the rears by your setting while you steer, with the fronts past 5°. Jumps, landings, hits, the handbrake and wheels off the ground are left out. Both thresholds are on Settings.'],
+  [/^Spread/, 'How much your lap times vary (standard deviation). Smaller is more consistent.'],
+  [/^Best$/, 'Your best time in this row.'],
+  [/^Average$/, 'Your average time in this row.'],
+  [/^Typical/, 'The middle time (median): not skewed by one bad lap.'],
+  [/^Total$/, 'All laps added up: the race time.'],
+  [/^Lost$|^Seconds$/, 'Seconds lost here against the fastest lap through the same stretch.'],
+  [/^Fastest there/, 'The lap that was fastest through this stretch.'],
+  [/^Likely reason/, 'Worked out from braking, speeds and throttle: what the slower lap did differently.'],
+  [/^Entry /, 'Speed when entering the corner.'],
+  [/^Slowest /, 'Lowest speed in the corner (the apex speed). Usually the most important corner number.'],
+  [/^Exit /, 'Speed when leaving the corner. Carries on down the next straight.'],
+  [/^Brakes at/, 'Where the brake was first pressed. Later is braver, but only faster if the corner still works.'],
+  [/^Full throttle at/, 'Where full throttle came back after the corner. Earlier is usually faster.'],
+  [/^Wheelspin/, 'Seconds with the driven wheels spinning faster than the car moves.'],
+  [/^Wheels locked/, 'Seconds with wheels locked under braking.'],
+  [/^On the rev limit/, 'Seconds bouncing on the rev limiter: shift earlier.'],
+  [/^Coasting/, 'Seconds with neither throttle nor brake pressed.'],
+  [/^Brake presses/, 'How many times the brake was pressed.'],
+  [/^Full-lock presses/, 'How often you steered to full lock, per km. Lots of these usually means sliding or correcting.'],
+  [/^Left-right changes/, 'How often the steering changed direction, per km. Fewer is smoother.'],
+  [/^Throttle \+ brake/, 'Seconds with throttle and brake pressed together.'],
+  [/^Average brake pressure/, 'How hard you press the brake on average while braking.'],
+  [/^Braking while turning/, 'Seconds braking with the wheel turned (trail braking).'],
+  [/^Steering movement/, 'Total steering movement per km. Less is smoother.'],
+  [/^Gear \d/, 'Revs at which you shifted between these gears.'],
+  [/^rpm per km\/h/, 'Engine revs for each km/h in this gear.'],
+  [/^Speed at the limit/, 'The top speed this gear reaches at the limiter, where the engine stops revving.'],
+  [/^Bumpiness/, 'How much the suspension moved per km: a rough track or soft springs.'],
+  [/^Gained/, 'How much speed the burst added, from start to end.'],
+  [/^Since last/, 'Change against the recording before.'],
+  [/^Ref$/, 'Press Set to measure every gap, chart and corner against that lap instead of your fastest.'],
+];
+
+export const PARTHELP: Record<string, string[]> = {
+  'Compare all': ['Every lap against every section or corner in one grid.', 'Choose rows and columns above the grid.', 'Find patterns across many laps.'],
+  'Gears & shifting': ['How the car pulls in each gear and where to shift.', '—', 'Better shift points and gearing.'],
+  'Car & grip': ['Balance, grip, suspension and events.', 'Thresholds are on Settings.', 'Tuning help from the data.'],
+  Technique: ['Wheelspin, lock-ups, rev limiter, coasting and nitrous for every lap.', 'Red cells mark where your newest is clearly worse than your fastest.', 'Habits that cost time.'],
+};
+
+export const TABHELP: Record<string, string[]> = {
+  overview: ['Your results for this route and car at a glance.', 'Pick the route and car in the top bar.', 'Start here after every session.'],
+  laps: ['Every lap and section time, and the recordings behind them.', 'Leave laps out with the Laps button at the top; pick what the grid shows above it.', 'Find which laps and which parts of the track are slow.'],
+  versus: ['Two laps side by side, corner by corner, with charts.', 'Pick the two laps in the pinned toolbar.', 'The clearest way to see how one lap beats another.'],
+  groups: ['Two groups of laps compared, for example two tunes.', 'By tune is automatic: power, torque and gearing (optional car data saved by the recorder) tell tunes apart; the Dyno slot is a label only; suspension sliders are not reported, so type them on Tuning. By recording, By car, or Manual to build groups yourself. Pick the two groups in the pinned toolbar.', 'Decide which tune to keep with real numbers.'],
+  corners: ['Each corner in close-up: lines, speeds, braking and losses.', 'Pick laps, a corner, or mark your own stretch.', 'Fix your slowest corners one by one.'],
+  charts: ['Speed, inputs and more along the lap, linked to a map.', 'Toggle charts with the buttons; drag to zoom.', 'Read exactly what happened at any point of the lap.'],
+  replay: ['Your laps racing each other as ghosts on the track.', 'Pick laps, camera and options; make a video or a replay page.', 'See the race, not just the numbers.'],
+  driving: ['Your driving technique, the gearing and the car: wheelspin, lock-ups, coasting, nitrous, where to shift, balance, grip and suspension.', 'Thresholds are on Settings; hide parts with Display.', 'Habits that cost time, and what the car is doing.'],
+  tuning: ['Every recording in order with the optional car data the recorder captured (power, torque, gearing; Dyno slot as a label), what changed, whether it got faster, and your performance tests.', 'Type a short note per recording; open Your own setup values for springs, shocks and the like.', 'See which changes made the car faster, and keep a diary of your tunes.'],
+  export: ['PDFs, pictures, videos, spreadsheets and backups.', 'Choose the image style at the top.', 'Share and keep your sessions.'],
+  ask: ['Ask Claude about your driving, with your data attached.', 'Pick a question or write your own.', 'A second opinion from the numbers.'],
+  settings: ['Views, theme, units, thresholds, calibration and your presets.', 'Change anything; it is saved in this browser.', 'Make the analyzer yours.'],
+  guide: ['How everything works, a glossary, and who made BLACKBOX.', '—', 'Read once, use better forever.'],
+};
+
+export const tipFor = (list: [RegExp, string | string[]][], text: string) => {
+  const t = text.replace(/[▲▼?]/g, '').trim();
+  for (const [re, v] of list) if (re.test(t)) return v;
+  return null;
+};
+export const glossName = (re: RegExp) => {
+  const n = re.source
+    .split('|')[0]
+    .replace(/[\^$]|\\b/g, '')
+    .replace(/\\d/, 'X → Y')
+    .replace(/\\/g, '')
+    .trim();
+  return ({ 'Lap time': 'Lap time', Gap: 'Gap', Top: 'Top speed', Avg: 'Average speed', Lost: 'Lost', Spread: 'Spread' } as Record<string, string>)[n] || n;
+};

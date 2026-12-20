@@ -2,6 +2,7 @@
 // exactly as sent. No calculations and no derived columns. All approved fields
 // are written on every row; CSV is not a compressed format.
 import { columnsOf, rowFrom, makeCsv } from '../../lib/csv';
+import { EXTRA_FIELDS } from './extra-fields';
 
 export const FEED_EVENT = 'nfsu2-blackbox-feed';
 export const MAX_ROWS = 300000;
@@ -31,9 +32,8 @@ export const CAR_FIELDS = [
   'events.impactWith', 'events.landings', 'events.landingSpeed',
   'events.landingAir', 'events.nitrousStarts', 'events.resets',
   'events.repairs',
-  // fields marked in the field-coverage table: race key numbers, track
-  'race.driftScore', 'race.kind', 'race.lap', 'race.lastLap', 'race.name',
-  'race.progress', 'track',
+  // fields marked in the field-coverage table and approved additions
+  ...EXTRA_FIELDS,
 ];
 
 /** Where a take was driven, for its suggested file name. */

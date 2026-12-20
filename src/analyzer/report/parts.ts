@@ -2,7 +2,7 @@
 // times and the freeze-frames of one run.
 export function createParts(deps) {
   const { PW, PH, M, text, wrapText, drawMap, drawRace, barsChart, fmtT, duration } = deps;
-  const { theme, fastest, valid, ref, label, summaryTiles, routeLine, circuit } = deps;
+  const { theme, fastest, valid, ref, label, summaryTiles, routeLine, circuit, lapOrder, lapView } = deps;
 
     function cover(d, title, list) {
       d.page();
@@ -33,11 +33,15 @@ export function createParts(deps) {
     }
     const lapBars = (d) => {
       if (valid().length < 2) return;
-      d.heading(
-        circuit() ? 'Lap times in order' : 'Run times in order',
-        'In the order they were driven. Taller is faster.',
-        260,
-      );
+      const lv = lapView(),
+        ord = lapOrder() === 'time' ? ', fastest first' : ' in order',
+        sub =
+          lv === 'gap'
+            ? 'Gap to the fastest in seconds.'
+            : lv === 'avg'
+              ? 'Average speed; taller is faster.'
+              : 'In the order they were driven. Taller is faster.';
+      d.heading((circuit() ? 'Lap times' : 'Run times') + ord, sub, 260);
       d.block(210, (g, x, y, w, h) => barsChart(g, w, h, x, y));
     };
     function snapshots(d, list) {
