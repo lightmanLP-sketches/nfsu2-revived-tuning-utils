@@ -2,14 +2,13 @@
 
 - **Status:** fixed
 - **Area:** blackbox / recorder presets
-- **Source:** src/blackbox/ui/options.ts
-- **Guard:** test/recorder-panel.test.ts — "recorder presets keep the title with and without the Live button"
+- **Source:** src/blackbox/ui/options.ts, src/blackbox/ui/panel-layout.ts
+- **Guard:** test/recorder-panel.test.ts — "recorder presets keep the title on three buttons and drop it only on four"
 
 ## What regressed
 
-The built-in `Buttons` preset set `bare: true`, which hid the BLACKBOX title and put the header
-and button row side by side. With live telemetry the 4 buttons used 2 columns and stayed narrow;
-without the Live button the 3 buttons used 3 columns, so the panel was 291px wide — wider than
-Standard (218px). The preset now leaves `bare: false`: the title stays, and Buttons is 212px wide
-with Live and 218px without, the same as Standard in both cases. The manual "No title bar" checkbox
-still controls `bare`.
+The built-in `Buttons` preset forced `bare: true` regardless of the button count, hiding the
+BLACKBOX title even when Live was absent. That old bare layout also squeezed the three-button
+row wider than Standard. The preset now uses `autoBare`: with Live (4 buttons) the PR layout
+drops the title and puts the head beside the 2×2 grid; without Live (3 buttons) the title stays
+above the row. The manual "No title bar" checkbox still controls `bare` independently.

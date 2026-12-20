@@ -3,14 +3,14 @@
 - **Status:** fixed
 - **Area:** blackbox / recorder presets and fold arrows
 - **Source:** src/blackbox/ui/options.ts, src/common/ui/panel.css
-- **Guard:** test/recorder-panel.test.ts — "saved v3 Buttons preset states drop bare but manual bare stays", "menu summary arrows are self-contained and use the rotating border shape"
+- **Guard:** test/recorder-panel.test.ts — "saved Buttons preset states adopt auto bare but manual bare stays", "menu summary arrows are self-contained and use the rotating border shape"
 
 ## What regressed
 
-Changing `PRESETS.Buttons` to `bare: false` did not migrate saves made by version 3: users
-who had clicked the old Buttons preset kept `bare: true`, so the panel still had no title and
-the bare layout mis-sized its buttons. `migrateRecorderOptions` now clears `bare` only for the
-exact old Buttons preset state (other manual `bare: true` choices survive) and bumps options to v4.
+Changing `PRESETS.Buttons` away from forced `bare: true` did not migrate saves made by older
+versions: users who had clicked the Buttons preset kept a manual bare state. `migrateRecorderOptions`
+now moves exact old Buttons saves (and v4 title-restored Buttons saves) onto `autoBare`, while an
+explicit manual `bare: true` survives, and bumps options to v5.
 
 The chevron compensation was also tuned against Firefox metrics; Chrome placed the text 0.75-1.6px
 higher, leaving the arrow low. The offsets now centre the glyph on Chrome (0px off for both
