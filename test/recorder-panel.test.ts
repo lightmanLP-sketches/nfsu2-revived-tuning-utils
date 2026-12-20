@@ -308,7 +308,9 @@ test('live telemetry is not drawn while waiting for the game', () => {
   assert.match(paint, /ctx\.dirty = false;\s+if \(!ctx\.message\) return;/);
   assert.match(controls, /const waiting = !ctx\.message;/);
   assert.match(controls, /box\.classList\.toggle\('bxl-waiting', waiting\);/);
+  assert.match(controls, /box\.classList\.toggle\('bxl-menu-open', !menu\.hidden\);/);
   assert.match(controls, /free\.classList\.toggle\('bxl-waiting', waiting\);/);
   assert.match(index, /if \(firstMessage\) \{ ctx\.refreshControls\(\); ctx\.place\(\); \}/);
-  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting,\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting\.bxl-menu-open > :not\(\.bxl-menu\) \{ display: none !important; \}/);
 });

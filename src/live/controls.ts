@@ -28,6 +28,7 @@ export function refreshControls(ctx) {
   const { box, menu, free, state, button, grp, setBtn, lockBtn } = ctx;
   const waiting = !ctx.message;
   box.classList.toggle('bxl-waiting', waiting);
+  box.classList.toggle('bxl-menu-open', !menu.hidden);
   free.classList.toggle('bxl-waiting', waiting);
   box.classList.toggle('bxl-locked', state.locked);
   important(box, '--bxl-alpha', String(state.alpha));
