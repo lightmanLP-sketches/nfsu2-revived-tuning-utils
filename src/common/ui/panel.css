@@ -1113,8 +1113,8 @@
   cursor: pointer;
 }
 #nfsu2-blackbox-live .bxl-menu {
-  position: absolute;
-  bottom: 100%;
+  position: fixed;
+  bottom: auto;
   left: 0;
   width: 300px;
   box-sizing: border-box;
