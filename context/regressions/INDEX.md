@@ -33,3 +33,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0027](0027-menu-fold-arrow-and-gaps.md) | Fold arrows sat off-centre and menu sections had extra gaps | fixed | blackbox / menus layout |
 | [REG-0028](0028-saved-bare-preset-and-arrow-centre.md) | Saved Buttons preset kept bare layout; arrows sat low in Chrome | fixed | blackbox / presets and fold arrows |
 | [REG-0029](0029-userscript-output-folder-fixed.md) | Built userscripts live under build/<tool>/script, not a flat build/scripts | fixed | build / userscript output layout |
+| [REG-0030](0030-landing-build-folder.md) | Landing build output spilled into the build root | fixed | build / Pages landing output |

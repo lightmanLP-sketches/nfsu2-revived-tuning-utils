@@ -95,7 +95,12 @@ jobs:
           rm -rf site
           mkdir -p site/experimental
           cp -R "$RUNNER_TEMP/site-stable/build/." site/
+          # The landing page lives in build/landing/ but is served from the site root.
+          cp -R "$RUNNER_TEMP/site-stable/build/landing/." site/
+          rm -rf site/landing
           cp -R "$RUNNER_TEMP/site-experimental/build/." site/experimental/
+          cp -R "$RUNNER_TEMP/site-experimental/build/landing/." site/experimental/
+          rm -rf site/experimental/landing
 
       # Release asset names are basenames, so upload each tool's script straight
       # from site/<tool>/script/; the extension zips stay flat in site/extensions/.
