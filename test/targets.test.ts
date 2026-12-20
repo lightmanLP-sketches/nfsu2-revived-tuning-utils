@@ -52,8 +52,8 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   const build = read('scripts/build.mjs');
   const ci = read('.github/workflows/ci.yml');
   assert.match(build, /--experimental/);
-  assert.match(build, /const CHANNEL = EXPERIMENTAL \? 'experimental' : 'main';/);
-  assert.match(build, /const OUT = path\.join\(ROOT, 'build', CHANNEL\);/);
+  assert.match(build, /const OUT = path\.join\(ROOT, 'build'\);/);
+  assert.doesNotMatch(build, /build', CHANNEL/);
   assert.match(build, /const RELEASE_TAG = EXPERIMENTAL \? 'preview' : 'latest';/);
   assert.match(build, /\$\{REPO_URL\}\/releases\/latest\/download/);
   assert.match(build, /\$\{REPO_URL\}\/releases\/download\/\$\{RELEASE_TAG\}/);
@@ -67,16 +67,16 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.doesNotMatch(read('.gitignore'), /!\/build\/nfsu2-/);
   assert.match(ci, /branches: \[master, experimental\/main\]/);
   assert.match(ci, /scripts\/build\.mjs --experimental/);
-  assert.match(ci, /site-experimental\/build\/experimental/);
-  assert.match(ci, /site-stable\/build\/main/);
-  assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-stable\/build\/main\/landing\/\." site\//);
-  assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-stable\/build\/main\/analyzer" site\/analyzer/);
+  assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-stable\/build\/\." build\/main\//);
+  assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-experimental\/build\/\." build\/experimental\//);
+  assert.match(ci, /cp -R build\/main\/landing\/\. site\//);
+  assert.match(ci, /cp -R build\/main\/analyzer site\/analyzer/);
   assert.match(ci, /gh release upload preview "\$experimental"\/\*\/script\/\*\.user\.js/);
   assert.match(ci, /gh release upload latest "\$stable"\/\*\/script\/\*\.user\.js/);
   assert.match(build, /writeText\(path\.join\(NEXT, 'landing', 'index\.html'\)/);
   assert.match(build, /writeText\(path\.join\(NEXT, 'landing', 'landing\.css'\)/);
   assert.match(build, /const base = path\.join\(NEXT, 'landing'\)/);
-  assert.match(build, /copy\(path\.join\(RESOURCES, 'icons', '128\.png'\), path\.join\(base, 'img', 'icon\.png'\)\)/);
+  assert.match(build, /copyFile\(path\.join\(RESOURCES, 'icons', '128\.png'\), path\.join\(base, 'img', 'icon\.png'\)\)/);
   assert.doesNotMatch(build, /writeText\(path\.join\(NEXT, 'index\.html'\)/);
 });
 

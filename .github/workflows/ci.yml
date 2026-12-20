@@ -89,17 +89,19 @@ jobs:
           node scripts/build.mjs --experimental
           git diff --exit-code -- build/
 
-      - name: Assemble the Pages site
+      - name: Lay out build channels and assemble the Pages site
         shell: bash
         run: |
-          rm -rf site
-          mkdir -p site/experimental
+          rm -rf build site
+          mkdir -p build/main build/experimental site/experimental
+          cp -R "$RUNNER_TEMP/site-stable/build/." build/main/
+          cp -R "$RUNNER_TEMP/site-experimental/build/." build/experimental/
           # Only the landing page and analyzer are served; tools, widgets and
           # extensions live in the rolling releases.
-          cp -R "$RUNNER_TEMP/site-stable/build/main/landing/." site/
-          cp -R "$RUNNER_TEMP/site-stable/build/main/analyzer" site/analyzer
-          cp -R "$RUNNER_TEMP/site-experimental/build/experimental/landing/." site/experimental/
-          cp -R "$RUNNER_TEMP/site-experimental/build/experimental/analyzer" site/experimental/analyzer
+          cp -R build/main/landing/. site/
+          cp -R build/main/analyzer site/analyzer
+          cp -R build/experimental/landing/. site/experimental/
+          cp -R build/experimental/analyzer site/experimental/analyzer
 
       # Stable assets go to the rolling `latest` release; experimental assets go to
       # the separate rolling `preview` release.
@@ -107,8 +109,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          stable="$RUNNER_TEMP/site-stable/build/main"
-          experimental="$RUNNER_TEMP/site-experimental/build/experimental"
+          stable=build/main
+          experimental=build/experimental
           stable_sha=$(git rev-parse origin/master)
           if ! gh release view latest >/dev/null 2>&1; then
             gh release create latest \
@@ -137,22 +139,22 @@ jobs:
             echo
             echo "**Stable (`master`)**"
             echo
-            for file in "$RUNNER_TEMP/site-stable/build/main"/*/script/*.user.js; do
+            for file in build/main/*/script/*.user.js; do
               version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
               echo "- \`$(basename "$file")\` $version"
             done
-            for file in "$RUNNER_TEMP/site-stable/build/main"/*/extension/*.zip; do
+            for file in build/main/*/extension/*.zip; do
               version=$(unzip -p "$file" manifest.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
               echo "- \`$(basename "$file")\` $version"
             done
             echo
             echo "**Experimental (`experimental/main`)** — /experimental"
             echo
-            for file in "$RUNNER_TEMP/site-experimental/build/experimental"/*/script/*.user.js; do
+            for file in build/experimental/*/script/*.user.js; do
               version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
               echo "- \`$(basename "$file")\` $version"
             done
-            for file in "$RUNNER_TEMP/site-experimental/build/experimental"/*/extension/*.zip; do
+            for file in build/experimental/*/extension/*.zip; do
               version=$(unzip -p "$file" manifest.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
               echo "- \`$(basename "$file")\` $version"
             done
