@@ -93,7 +93,7 @@ ${prefix} .bx-head, ${prefix}-menu .bxm-title, ${prefix}-prompt .bxp-title { col
 ${prefix} .bx-dot { background: ${colors.accent2} !important; }
 ${prefix}.bx-live .bx-dot, ${prefix}.bx-running .bx-dot { background: ${colors.bad} !important; }
 ${prefix}.bx-live .bx-head, ${prefix}.bx-running .bx-head { color: ${colors.bad} !important; }
-${prefix} button, ${prefix}-menu button, ${prefix}-prompt button, ${prefix}-dprompt button, ${prefix} select, ${prefix}-menu select, ${prefix}-menu input[type=number], ${prefix}-prompt input { background: ${colors.panel} !important; border-color: ${colors.line} !important; color: ${colors.text} !important; }
+${prefix} button, ${prefix}-menu button, ${prefix}-prompt button, ${prefix}-dprompt button, ${prefix} select, ${prefix}-menu select, ${prefix}-menu input[type=number], ${prefix} .bx-stop-sec, ${prefix}-prompt input { background: ${colors.panel} !important; border-color: ${colors.line} !important; color: ${colors.text} !important; }
 ${prefix} button:hover:not(:disabled), ${prefix}-menu button:hover, ${prefix}-prompt button:hover { background: ${colors.accent} !important; border-color: ${colors.accent} !important; color: ${colors.background} !important; }
 ${prefix} .bx-rec, ${prefix}-prompt .bxp-save { border-color: ${colors.accent} !important; }
 ${prefix} .bx-stats, ${prefix} .bx-car, ${prefix} .bx-auto, ${prefix}-menu .bxm-note, ${prefix}-prompt .bxp-text { color: ${colors.dim} !important; }
