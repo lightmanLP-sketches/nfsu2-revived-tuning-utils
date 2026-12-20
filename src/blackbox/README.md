@@ -29,7 +29,7 @@ button downloads it when you want it (one take is kept at a time: the next
 Stop replaces it). While a new take is recording, the CSV button still holds the
 **previous** take: the CSV button then reads **CSV (last)** (amber), its tooltip
 names it as the previous take, and its file name says so:
-`previous - <name>.csv` (or `nfsu2-blackbox-prev-<time>.csv`).
+`<name> - previous.csv` (or `nfsu2-blackbox-<time>-prev.csv`).
 The feed only runs while a
 game is loaded; the panel shows `no feed` until the page answers.
 

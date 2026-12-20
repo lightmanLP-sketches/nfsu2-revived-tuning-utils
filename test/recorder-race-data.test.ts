@@ -141,3 +141,16 @@ test('a name with a comma does not add a column', () => {
     assert.equal(l.split(',')[at], 'Test Run');
   });
 });
+
+
+test('the previous take keeps its name and puts the prev marker at the end', () => {
+  const rec = createRecorder({ checked: false });
+  rec.state.fileName = 'Olympic Square reverse - 240SX 2026-12-14_23-30-05.csv';
+  assert.equal(rec.outputFileName(), 'Olympic Square reverse - 240SX 2026-12-14_23-30-05.csv');
+  rec.start();
+  assert.equal(rec.outputFileName(), 'Olympic Square reverse - 240SX 2026-12-14_23-30-05 - previous.csv');
+  rec.stop();
+  rec.state.fileName = 'nfsu2-blackbox-2026-12-14_23-30-05.csv';
+  rec.start();
+  assert.equal(rec.outputFileName(), 'nfsu2-blackbox-2026-12-14_23-30-05-prev.csv');
+});

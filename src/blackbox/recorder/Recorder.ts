@@ -212,9 +212,10 @@ export class Recorder {
   outputFileName(): string {
     const state = this.state;
     if (!state.recording) return state.fileName;
-    return state.fileName.startsWith('nfsu2-blackbox-')
-      ? state.fileName.replace('nfsu2-blackbox-', 'nfsu2-blackbox-prev-')
-      : 'previous - ' + state.fileName;
+    const base = state.fileName.replace(/\.csv$/i, '');
+    return base.startsWith('nfsu2-blackbox-')
+      ? base + '-prev.csv'
+      : base + ' - previous.csv';
   }
 
   handleCarMessage(message: any): void {
