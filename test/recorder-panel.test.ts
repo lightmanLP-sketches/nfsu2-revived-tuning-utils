@@ -251,10 +251,14 @@ test('long settings notes get a three-line preview with a Show more / Show less 
   assert.match(helper, /const NOTE_SELECTOR = '\.bxm-note, \.bxl-note, \.bxc-note'/);
   assert.match(helper, /'Show less' : 'Show more'/);
   assert.match(menu, /import \{ foldNotes \} from '\.\/note-fold'/);
-  assert.match(menu, /foldNotes\(element, this\.noteResize\.get\(element\)\)/);
+  assert.match(menu, /foldNotes\(element\.parentElement \|\| element, this\.noteResize\.get\(element\)\)/);
   assert.match(menu, /foldNotes\(container, onResize\)/);
   assert.match(css, /#nfsu2-blackbox-menu \.bxf-note-collapsed, #nfsu2-blackbox-live \.bxf-note-collapsed, \.bxc \.bxf-note-collapsed \{[^}]*-webkit-line-clamp: 3;/);
   assert.match(css, /button\.bxf-note-toggle\[data-bxf-toggle\]/);
+  assert.match(helper, /note\.scrollHeight > note\.clientHeight \+ 1/);
+  assert.match(helper, /toggle\.hidden = !long;/);
+  assert.match(helper, /if \(note\.hidden\) long = false;/);
+  assert.match(css, /button\.bxf-note-toggle\[data-bxf-toggle\]\[hidden\] \{ display: none !important; \}/);
 });
 
 

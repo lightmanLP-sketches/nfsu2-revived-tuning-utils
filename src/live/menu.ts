@@ -53,7 +53,12 @@ export function setUpSections(ctx) {
   // Which menu sections are open is remembered.
   menu.querySelectorAll('.bxl-sec:not(.bx-common):not(.bxc-delta)').forEach((d) => {
     d.open = (state.sec || { parts: true })[d.dataset.sec] === true;
-    d.addEventListener('toggle', () => { state.sec = Object.assign({}, state.sec, { [d.dataset.sec]: d.open }); ctx.save(); ctx.placeMenu(); });
+    d.addEventListener('toggle', () => {
+      state.sec = Object.assign({}, state.sec, { [d.dataset.sec]: d.open });
+      ctx.save();
+      common?.refresh();
+      ctx.placeMenu();
+    });
   });
 }
 

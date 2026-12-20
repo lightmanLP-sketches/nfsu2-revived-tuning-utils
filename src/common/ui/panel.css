@@ -496,6 +496,9 @@
 #nfsu2-blackbox-menu .bxf-note-collapsed, #nfsu2-blackbox-live .bxf-note-collapsed, .bxc .bxf-note-collapsed {
   display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
 }
+#nfsu2-blackbox-menu button.bxf-note-toggle[data-bxf-toggle][hidden],
+#nfsu2-blackbox-live button.bxf-note-toggle[data-bxf-toggle][hidden],
+.bxc button.bxf-note-toggle[data-bxf-toggle][hidden] { display: none !important; }
 #nfsu2-blackbox-menu button.bxf-note-toggle[data-bxf-toggle],
 #nfsu2-blackbox-live button.bxf-note-toggle[data-bxf-toggle],
 .bxc button.bxf-note-toggle[data-bxf-toggle] {
