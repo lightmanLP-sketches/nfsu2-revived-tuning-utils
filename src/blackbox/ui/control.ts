@@ -68,16 +68,19 @@ export class BlackboxUiController implements BlackboxUi {
   private setAutoMode(value: string): void {
     this.autoStart.mode = value as AutoStart['mode'];
     this.panel.dispatchEvent(new CustomEvent('bx-autostart', { detail: value }));
-    this.elements.autoSelect.value = value;
+    this.elements.autoRadios.forEach((radio) => { radio.checked = radio.value === value; });
   }
 
   private bindPanelControls(): void {
     const { elements, state } = this;
-    elements.autoSelect.addEventListener('mousedown', (event) => event.stopPropagation());
-    elements.autoSelect.addEventListener('change', () => {
-      this.setAutoMode(elements.autoSelect.value);
-      elements.autoSelect.blur();
-      this.updatePanel();
+    elements.autoRadios.forEach((radio) => {
+      radio.addEventListener('mousedown', (event) => event.stopPropagation());
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        this.setAutoMode(radio.value);
+        radio.blur();
+        this.updatePanel();
+      });
     });
 
     try { elements.stopCheckbox.checked = localStorage.getItem(STOP_THROTTLE_KEY) === '1'; } catch (_) { /* default off */ }
@@ -239,7 +242,7 @@ export class BlackboxUiController implements BlackboxUi {
     this.put(elements.viewButton, 'disabled', false);
 
     const holdsPreviousTake = state.recording && Boolean(state.csv);
-    this.put(elements.downloadButton, 'textContent', holdsPreviousTake ? 'CSV (last)' : 'CSV');
+    this.put(elements.downloadLabel, 'textContent', holdsPreviousTake ? 'CSV (last)' : 'CSV');
     this.put(elements.downloadButton, 'title', holdsPreviousTake
       ? 'The previous take, recorded before this one - Stop to finish this run'
       : state.csv ? 'Download the take' : 'Record a take first');
@@ -268,7 +271,8 @@ export class BlackboxUiController implements BlackboxUi {
       stats += autoMode === 'once' ? ' · starts once the car moves' : ' · starts every time the car moves';
     }
     this.put(elements.stats, 'textContent', stats);
-    if (elements.autoSelect.value !== autoMode) elements.autoSelect.value = autoMode!;
+    elements.stats.classList.toggle('bx-nofeed', !state.feedReady);
+    elements.autoRadios.forEach((radio) => { radio.checked = radio.value === autoMode; });
 
     const message = state.latestMessage;
     const mph = message && message.units === 'mph';
