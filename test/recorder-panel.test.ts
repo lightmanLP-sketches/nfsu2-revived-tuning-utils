@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { PRESETS } from '../src/blackbox/ui/options';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -31,8 +32,8 @@ test('menu summary arrows are self-contained and use the rotating border shape',
   const css = read('src/common/ui/panel.css');
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary::before,[\s\S]*?content: ""/);
   assert.match(css, /border-width: 0 2px 2px 0/);
-  assert.match(css, /transform: rotate\(-45deg\)/);
-  assert.match(css, /transform: rotate\(45deg\)/);
+  assert.match(css, /transform: translate\(-2px, 0\) rotate\(-45deg\)/);
+  assert.match(css, /transform: translate\(0, -2px\) rotate\(45deg\)/);
   for (const block of css.split('}').filter((b) => b.includes('summary') && b.includes('::before'))) {
     assert.doesNotMatch(block, /content:\s*["'][▸▾▴]/);
   }
@@ -49,6 +50,26 @@ test('collapsed menu sections are only their text row', () => {
     css,
     /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 4px 0; min-height: 0; \}/,
   );
+});
+
+test('recorder presets keep the title with and without the Live button', () => {
+  for (const [name, preset] of Object.entries(PRESETS)) {
+    assert.equal(preset.bare, false, `${name} keeps the panel title`);
+  }
+  assert.deepEqual(PRESETS.Buttons.show, { csv: true, view: true, live: true });
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /\.bx-no-live \.bx-livegrp,[\s\S]*?\.bx-no-live \.bx-livebtn/);
+  assert.match(css, /\.bx-hide-live \.bx-livegrp,[\s\S]*?\.bx-hide-live \.bx-livebtn/);
+  assert.match(css, /#nfsu2-blackbox:not\(\.bx-bare\) \{ width: fit-content !important; min-width: 212px; max-width: 300px; \}/);
+  assert.doesNotMatch(read('src/blackbox/ui/options.ts'), /Buttons: \{ bare: true/);
+});
+
+test('menu section gaps stay compact after the presets and before Reload BLACKBOX', () => {
+  const css = read('src/common/ui/panel.css');
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-presets \+ \.bxm-sec \{ padding-top: 0; \}/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-presets \+ \.bxm-sec > summary \{ margin-top: 0; \}/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > \.bxm-row:last-child \{ margin-bottom: 0; \}/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxm-row\.bxc-reload \{ margin-top: 0; \}/);
 });
 
 test('fonts are loaded from resources/blackbox and packaged for extension and inline hosts', () => {
