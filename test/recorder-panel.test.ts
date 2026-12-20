@@ -32,6 +32,7 @@ test('panel stylesheet fold markers keep their real arrow glyphs', () => {
   assert.doesNotMatch(css, /в–ё|в–ѕ|в–ґ/, 'mojibake in CSS content strings');
   assert.match(css, /::before \{ content: "▸ ";/);
   assert.match(css, /::after \{ content: '▾';/);
+  assert.match(css, /summary::marker[^}]*content: none/, 'native summary marker must stay hidden');
 });
 
 test('fonts are loaded from resources/blackbox and packaged for extension and inline hosts', () => {
