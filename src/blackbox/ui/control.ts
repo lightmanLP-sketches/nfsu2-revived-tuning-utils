@@ -124,6 +124,7 @@ export class BlackboxUiController implements BlackboxUi {
   private bindRecorderActions(): void {
     this.recorder.onChange.push(() => this.updatePanel());
     setInterval(() => {
+      if (document.hidden) return;
       const mode = this.activeAutoMode();
       if (this.autoStart.mode !== mode) this.autoStart.mode = mode;
     }, 500);
@@ -324,7 +325,7 @@ export class BlackboxUiController implements BlackboxUi {
 
   mount(): void {
     (document.body || document.documentElement).appendChild(this.panel);
-    setInterval(() => this.updatePanel(), 500);
+    setInterval(() => { if (!document.hidden) this.updatePanel(); }, 500);
     this.updatePanel();
   }
 }

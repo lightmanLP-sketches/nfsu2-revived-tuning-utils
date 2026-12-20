@@ -48,6 +48,19 @@ test('analyzer viewer sends takes only to the extension frame origin', () => {
   assert.match(script, /if \(!csv\)/);
 });
 
+test('background loops pause while hidden across analyzer, recorder and accel meter', () => {
+  const host = read('src/blackbox/targets/widget/analyzer-host.ts');
+  assert.match(host, /if \(typeof load\.pause === 'function'\) load\.pause\(\);/);
+  assert.match(read('src/analyzer/app/index.ts'), /\(load as any\)\.pause = \(\) => \{ stop\(\); screens\.pause\(\); \};/);
+  assert.match(read('src/analyzer/screens/corners.ts'), /pause: \(\) => \{ stage\.state\.playing = false; stage\.state\.autoplay = false; \}/);
+  assert.match(read('src/analyzer/screens/index.ts'), /pause: cornersModule\.pause/);
+  assert.match(read('src/analyzer/ui/listeners.ts'), /this\.deps\.screens\.pause\(\);/);
+  const control = read('src/blackbox/ui/control.ts');
+  assert.match(control, /if \(document\.hidden\) return;\s+const mode = this\.activeAutoMode\(\);/);
+  assert.match(control, /setInterval\(\(\) => \{ if \(!document\.hidden\) this\.updatePanel\(\); \}, 500\);/);
+  assert.match(read('src/archived/accel-graph/ui/start.ts'), /if \(!document\.hidden\) renderAccel\(parts\.panel, meter, parts\)/);
+});
+
 test('build channels, release assets and the Pages site keep their fixed layout', () => {
   const build = read('scripts/build.mjs');
   const ci = read('.github/workflows/ci.yml');

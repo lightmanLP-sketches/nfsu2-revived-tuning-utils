@@ -15,7 +15,7 @@ export function startAccel() {
   const parts = createAccelPanel();
   function mount(): void {
     (document.body || document.documentElement).appendChild(parts.panel);
-    setInterval(() => renderAccel(parts.panel, meter, parts), 66);
+    setInterval(() => { if (!document.hidden) renderAccel(parts.panel, meter, parts); }, 66);
     renderAccel(parts.panel, meter, parts);
   }
   if (document.body) mount();
