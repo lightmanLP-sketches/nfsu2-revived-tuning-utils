@@ -1,0 +1,332 @@
+{
+  "schema": "nfsu2-analyzer-map-catalog/v1",
+  "coordinateSystem": {
+    "units": "meters",
+    "axes": "z up, x/y ground",
+    "yaw": "from +x toward +y",
+    "telemetrySource": "site feed pos:[x,y,z], analyzer pos_x/pos_y/pos_z",
+    "reference": ".tmp/feeds.txt"
+  },
+  "mapValues": {
+    "bayview": {
+      "display": "Bayview",
+      "source": "original"
+    },
+    "ug1": {
+      "display": "Olympic City",
+      "source": "site",
+      "pack": "UG1"
+    },
+    "rockport": {
+      "display": "Rockport",
+      "source": "site",
+      "pack": "ROCKPORT"
+    },
+    "palmont": {
+      "display": "Palmont",
+      "source": "site",
+      "pack": "PALMONT"
+    }
+  },
+  "original": {
+    "trackMapPath": "TRACKS/TRACKMAP<key>.BIN",
+    "defaultMapPath": "TRACKS/TRACKMAP4000.BIN",
+    "trackMapContainer": "TPK",
+    "textureName": "TRACKMAP<key>",
+    "minimapHudNames": [
+      "Track2000_map",
+      "Minimap_Mask",
+      "Minimap_North_indicator",
+      "TrackMapTargetRing"
+    ],
+    "trackKeys": [
+      4000,
+      4001,
+      4041,
+      4045,
+      4087,
+      4101,
+      4102,
+      4104,
+      4121,
+      4122,
+      4123,
+      4124,
+      4161,
+      4164,
+      4201,
+      4311,
+      4314,
+      4500,
+      4502,
+      4503,
+      4504,
+      4601,
+      4602,
+      4603,
+      4605,
+      4606,
+      4701,
+      4705,
+      4706,
+      4708,
+      4709
+    ],
+    "siteRaceOnlyEntries": {
+      "4711": "URL: Airport Circuit",
+      "4701": "URL: Bayview Speedway",
+      "4311": "Drift: Stadium",
+      "4301": "Drift: Parkade",
+      "4201": "Drag: Bayview Bridge",
+      "4211": "Drag: Central Station",
+      "4221": "Drag: South Runway",
+      "4601": "Street X: Industrial Park",
+      "4605": "Street X: Parkade"
+    },
+    "pathsChunks": {
+      "container": "TRACKS/ROUTESL4R%c/Paths%d.bin nested 0x80034147",
+      "0x34148": "layout/start line first node start, second node heading",
+      "0x34149": "other path data",
+      "0x3414A": "career markers (PathsData+0x43C, count +0x434, types +0x440)",
+      "0x3414C": "other path data",
+      "0x3414D": "other path data"
+    },
+    "tpk": {
+      "containerMagic": "0xB3300000",
+      "infoMagic": "0xB3310000",
+      "dataMagic": "0xB3320000",
+      "textureInfoMagic": "0x33310004",
+      "platformRecordMagic": "0x33310005",
+      "pixelsMagic": "0x33320002",
+      "textureInfoSize": "0x7C",
+      "platformRecordSize": "0x20",
+      "textureInfoOffsets": {
+        "name": "0x0C (24 bytes)",
+        "imageOffset": "0x30",
+        "paletteOffset": "0x34",
+        "imageSize": "0x38",
+        "paletteSize": "0x3C",
+        "level0Size": "0x40",
+        "width": "0x44 u16",
+        "height": "0x46 u16",
+        "compression": "0x4A (0x08=P8)",
+        "mipLevels": "0x4E"
+      },
+      "platformFourCcOffset": "0x14",
+      "pixelAlignment": 128
+    },
+    "tracksTable": {
+      "file": "GLOBAL/GLOBALB.LZC",
+      "struct": "TrackInfo",
+      "size": "0x128",
+      "trackNumberOffset": "0x8A int16",
+      "calibrationFields": {
+        "TrackMapCalibrationOffsetX": "0xAC",
+        "TrackMapCalibrationOffsetY": "0xB0",
+        "TrackMapCalibrationZoomIn": "0xC0",
+        "MenuMapZoomOffsetX": "0x118",
+        "MenuMapZoomOffsetY": "0x11C",
+        "MenuMapZoomWidth": "0x120"
+      }
+    },
+    "roadNetwork": {
+      "runtimeTable": "G_ROADS @ 0x0088A334 (2048 pointers)",
+      "road": {
+        "ownIndex": "+0x0A s16",
+        "nodeCount": "+0x34 s16",
+        "nodesStart": "+0x8C",
+        "nodeStride": "0x38"
+      },
+      "node": {
+        "x": "+0x00 f32",
+        "y": "+0x04 f32",
+        "z": "+0x12 s16 in 1/8 m",
+        "roadIndex": "+0x0C low 11 bits"
+      },
+      "joints": {
+        "table": "G_JOINTS @ 0x00883DB0",
+        "count": "0x00883DB4",
+        "stride": "0x20",
+        "roadA": "+0x08",
+        "roadB": "+0x0A",
+        "nodeA": "+0x04",
+        "nodeB": "+0x06"
+      },
+      "staticLoader": {
+        "binSectionMagic": "0x34121",
+        "loadHandler": "0x5DEB80 LoadBinSection34121_34122_34123_34124 (sub_005deb80)",
+        "unloadHandler": "0x5E4820 (sub_005e4820)",
+        "roadRecord": "header 0x8C + nodeCount*0x38; index +0x0A s16; nodeCount +0x34 s16; nodes +0x8C",
+        "storedInRuntimeTable": "G_ROADS[roadIndex] = record pointer (0x88A334 + index*4)",
+        "otherSections": {
+          "0x34121": "road records",
+          "0x34122": "joints pointer 0x883DB0, count 0x883DB4, capacity 0x883DB8",
+          "0x34123": "pointer 0x883DBC, count/size 0x883DC0",
+          "0x34124": "pointer 0x883DC4, count/size 0x883DC8"
+        },
+        "expectedFile": "TRACKS/L4R<region>.BUN (verify against actual asset)",
+        "confidence": "handler/format confirmed in gen-local; file archive mapping expected"
+      }
+    }
+  },
+  "site": {
+    "pathResolver": "main.js zpt(n)",
+    "baseMapPath": "TRACKS/TRACKMAP4000.BIN",
+    "packRoot": "MODPACKS/<PACK>/TRACKS/TRACKMAP<key>.BIN",
+    "packs": {
+      "ug1": "UG1",
+      "rockport": "ROCKPORT",
+      "palmont": "PALMONT"
+    },
+    "entries": [
+      {
+        "key": 5002,
+        "name": "Olympic City",
+        "pack": "UG1",
+        "city": true
+      },
+      {
+        "key": 5004,
+        "name": "Downtown and Mission (UG1)",
+        "pack": "UG1"
+      },
+      {
+        "key": 5005,
+        "name": "Highway 1 (UG1)",
+        "pack": "UG1"
+      },
+      {
+        "key": 5006,
+        "name": "Commercial (UG1)",
+        "pack": "UG1"
+      },
+      {
+        "key": 6001,
+        "name": "Rockport (Most Wanted)",
+        "pack": "ROCKPORT",
+        "city": true
+      },
+      {
+        "key": 7001,
+        "name": "Palmont (Carbon)",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7002,
+        "name": "San Juan",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7003,
+        "name": "Drift Arena",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7004,
+        "name": "Journeyman's Bane",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7005,
+        "name": "Lofty Heights Downhill",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7006,
+        "name": "Desperation Ridge",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7007,
+        "name": "Deadfall Junction",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7008,
+        "name": "Gold Valley Run",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7009,
+        "name": "Knife's Edge",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7010,
+        "name": "Copper Ridge",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7011,
+        "name": "Eternity Pass",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7012,
+        "name": "Lookout Point",
+        "pack": "PALMONT",
+        "city": true
+      },
+      {
+        "key": 7013,
+        "name": "Devil's Creek Pass",
+        "pack": "PALMONT",
+        "city": true
+      }
+    ],
+    "readerFunctionsInMainJs": [
+      "zpt",
+      "qpt",
+      "Kpt",
+      "Ypt",
+      "jpt",
+      "Xpt",
+      "hy",
+      "mLe"
+    ],
+    "notes": [
+      "Site map assets are not in original SPEED2.EXE; fetch/decode from site data or site bundle.",
+      "Map values in feed are bayview, ug1, rockport, palmont."
+    ]
+  },
+  "exportTarget": {
+    "perTrack": [
+      "meta.json",
+      "map.png",
+      "geometry.json.gz",
+      "calibration.json"
+    ],
+    "transformRequired": [
+      "origin",
+      "scale",
+      "rotation",
+      "worldBounds",
+      "imageSize"
+    ],
+    "verify": "recorded GPS traces must land on drawn roads for forward and reverse variants"
+  },
+  "sources": [
+    ".tmp/feeds.txt",
+    ".tmp/site-main.js",
+    ".local/game-sources/revived-web/runtime/splitscreen.c",
+    ".local/game-sources/revived-web/runtime/web/texrep_web.c",
+    ".local/game-sources/revived-web/tools/texpacks.py",
+    ".local/game-sources/revived-web/tools/texpack/texpack.py",
+    ".local/game-sources/revived-web/runtime/walls.c",
+    ".local/game-sources/revived-web/runtime/travel.c",
+    ".local/game-sources/nfsu2-re/docs/docs.txt",
+    ".local/game-sources/nfsu2-re/docs/dumps/hashes.txt",
+    "context/history/analyzer-game-verification.md"
+  ]
+}

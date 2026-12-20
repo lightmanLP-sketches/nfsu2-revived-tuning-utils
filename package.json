@@ -7,7 +7,8 @@
     "build": "node scripts/build.mjs",
     "test": "node scripts/test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.blackbox.json",
-    "perf": "node scripts/perf.mjs"
+    "perf": "node scripts/perf.mjs",
+    "game-docs": "node scripts/game-docs.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
