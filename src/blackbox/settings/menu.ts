@@ -63,7 +63,7 @@ export class SettingsMenu {
     this.parts.maker?.renderEditor(query('editor'));
     this.parts.keys?.refresh(element);
     element.querySelectorAll<HTMLElement>('button,input,summary').forEach((item) => { item.tabIndex = -1; });
-    foldNotes(element, this.noteResize.get(element));
+    foldNotes(element.parentElement || element, this.noteResize.get(element));
   }
 
   private onInput(control: EventTarget | null): void {
@@ -111,6 +111,7 @@ export class SettingsMenu {
           const twin = mount.el.querySelector<HTMLDetailsElement>(`details[data-csec="${details.dataset.csec}"]`);
           if (twin && twin !== details && twin.open !== details.open) twin.open = details.open;
         });
+        foldNotes(container, onResize);
         onResize?.();
       });
     });
