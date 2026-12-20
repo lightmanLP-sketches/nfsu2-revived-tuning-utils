@@ -1,6 +1,8 @@
 // Recorder options: the cog on the BLACKBOX window (what to show, its look,
 // recording), with the shared sections under them (keys, themes, the settings file:
 // src/blackbox/settings). Also the recorder's toast (window.SLPTuningUtils_NFSU2Say) and its keys.
+import { shouldUseBareLayout, visibleButtonCount } from './panel-layout';
+
 const STORAGE_KEY = 'nfsu2-blackbox-opts';
 const PARTS: Array<[string, string]> = [
   ['csv', 'CSV button'],
@@ -10,30 +12,40 @@ const PARTS: Array<[string, string]> = [
   ['car', 'Car, gear, revs, speed'],
   ['autos', 'Auto start / stop ticks'],
 ];
-export const PRESETS: Record<string, { bare: boolean; show: Record<string, boolean> }> = {
-  Buttons: { bare: false, show: { csv: true, view: true, live: true } },
+export const PRESETS: Record<string, { bare: boolean; autoBare?: boolean; show: Record<string, boolean> }> = {
+  // Buttons keeps the title on three buttons; with Live (four buttons) it drops
+  // the title and slides the head beside the 2x2 grid, as in the PR layout.
+  Buttons: { bare: false, autoBare: true, show: { csv: true, view: true, live: true } },
   Standard: { bare: false, show: { csv: true, view: true, live: true, stats: true } },
   Everything: { bare: false, show: { csv: true, view: true, live: true, stats: true, car: true, autos: true } },
 };
 const DEFAULTS = {
-  bare: false, show: PRESETS.Standard.show, alpha: 0.85, scale: 1, locked: false,
-  shrink: false, borderless: false, v: 4, idleSeconds: 5, promptSeconds: 6, autoStart: 'off',
+  bare: false, autoBare: false, show: PRESETS.Standard.show, alpha: 0.85, scale: 1, locked: false,
+  shrink: false, borderless: false, v: 5, idleSeconds: 5, promptSeconds: 6, autoStart: 'off',
 };
 
 
 /** Options migrations: older saves are brought to the current shape before use. */
 export function migrateRecorderOptions(kept: Record<string, any>): void {
-  // Version 3's Buttons preset forced the bare (title-less) layout; that layout made
-  // the button row uneven without live telemetry, so it no longer sets bare.
-  const oldButtonsPreset = kept.bare === true
-    && kept.show && kept.show.csv === true && kept.show.view === true && kept.show.live === true
+  const version = Number(kept.v) || 0;
+  const buttonsShow = Boolean(kept.show)
+    && kept.show.csv === true && kept.show.view === true && kept.show.live === true
     && !kept.show.stats && !kept.show.car && !kept.show.autos;
-  if ((Number(kept.v) || 0) < 4 && oldButtonsPreset) kept.bare = false;
-  kept.v = 4;
+  // Version 3's Buttons preset forced bare true unconditionally. The preset now
+  // owns the automatic 3-vs-4 button rule via autoBare; old preset saves are moved
+  // to that rule, while an explicit manual bare stays manual.
+  if (version < 4 && kept.bare === true && buttonsShow) {
+    kept.bare = false;
+    kept.autoBare = true;
+  } else if (version < 5 && buttonsShow && kept.bare === false && typeof kept.autoBare !== 'boolean') {
+    kept.autoBare = true;
+  }
+  kept.v = 5;
 }
 
 interface RecorderOptionsState extends Record<string, any> {
   bare: boolean;
+  autoBare: boolean;
   show: Record<string, boolean>;
   alpha: number;
   scale: number;
@@ -87,7 +99,7 @@ export class RecorderOptionsMenu {
       delete kept.theme;
       delete kept.analyzerTheme;
       migrateRecorderOptions(kept);
-      Object.assign(options, kept, { v: 4 });
+      Object.assign(options, kept, { v: 5 });
     } catch (_) { /* defaults */ }
     return options;
   }
@@ -230,6 +242,7 @@ export class RecorderOptionsMenu {
       if (button.closest('.bxc')) return; // shared sections handle their own buttons
       if (button.dataset.p) {
         this.opts.bare = PRESETS[button.dataset.p].bare;
+        this.opts.autoBare = Boolean(PRESETS[button.dataset.p].autoBare);
         this.opts.show = Object.assign({}, PRESETS[button.dataset.p].show);
       } else if (button.dataset.a === 'lock') {
         this.opts.locked = true;
@@ -246,7 +259,10 @@ export class RecorderOptionsMenu {
       const element = event.target as HTMLInputElement;
       if (element.closest('.bxc')) return;
       if (element.dataset.s) this.opts.show = Object.assign({}, this.opts.show, { [element.dataset.s]: element.checked });
-      else if (element.dataset.b) this.opts[element.dataset.b] = element.checked;
+      else if (element.dataset.b) {
+        this.opts[element.dataset.b] = element.checked;
+        if (element.dataset.b === 'bare') this.opts.autoBare = false;
+      }
       else if (element.dataset.r) this.opts[element.dataset.r] = Number(element.value);
       else if (element.dataset.n) this.opts[element.dataset.n] = Number(element.value);
       else if ('auto' in element.dataset) this.opts.autoStart = element.value;
@@ -347,7 +363,7 @@ export class RecorderOptionsMenu {
         delete kept.theme;
         delete kept.analyzerTheme;
         migrateRecorderOptions(kept);
-        Object.assign(this.opts, kept, { v: 4 });
+        Object.assign(this.opts, kept, { v: 5 });
         this.apply();
         this.panel.dispatchEvent(new CustomEvent('bx-refit'));
         this.place();
@@ -401,7 +417,8 @@ export class RecorderOptionsMenu {
         this.panel.classList.toggle('bx-hide-live', !opts.show[id]);
       } else this.panel.classList.toggle('bx-no-' + id, !opts.show[id]);
     });
-    this.panel.classList.toggle('bx-bare', Boolean(opts.bare));
+    const bare = shouldUseBareLayout(opts, visibleButtonCount(opts.show, noLive));
+    this.panel.classList.toggle('bx-bare', bare);
     this.panel.classList.toggle('bx-shrink', Boolean(opts.shrink));
     this.panel.classList.toggle('bx-locked', Boolean(opts.locked));
     this.panel.classList.toggle('bx-borderless', Boolean(opts.borderless));
@@ -410,7 +427,10 @@ export class RecorderOptionsMenu {
     this.panel.style.setProperty('transform-origin', this.panel.style.left ? 'top left' : 'top right', 'important');
 
     this.menu.querySelectorAll<HTMLInputElement>('[data-s]').forEach((element) => { element.checked = Boolean(opts.show[element.dataset.s!]); });
-    this.menu.querySelectorAll<HTMLInputElement>('[data-b]').forEach((element) => { element.checked = Boolean(opts[element.dataset.b!]); });
+    this.menu.querySelectorAll<HTMLInputElement>('[data-b]').forEach((element) => {
+      const key = element.dataset.b!;
+      element.checked = key === 'bare' ? bare : Boolean(opts[key]);
+    });
     this.menu.querySelectorAll<HTMLInputElement>('[data-r]').forEach((element) => { element.value = String(opts[element.dataset.r!]); });
     this.menu.querySelectorAll<HTMLInputElement>('[data-n]').forEach((element) => { element.value = String(opts[element.dataset.n!]); });
     this.menu.querySelector<HTMLSelectElement>('[data-auto]')!.value = opts.autoStart || 'off';
