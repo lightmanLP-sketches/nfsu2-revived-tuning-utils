@@ -33,7 +33,7 @@ test('archived tools keep their own stylesheet and shared assets stay on shared 
   assert.match(build, /function panelCss\(tool\)/);
   assert.match(build, /tool\.shared \? src\('common', 'ui', 'panel\.css'\) : toolSrc\(tool, 'ui', 'panel\.css'\)/);
   assert.match(build, /if \(tool\.shared\) \{/);
-  assert.ok(build.indexOf('shared: true') > build.indexOf("legacyVersion: '2.1.2'"));
+  assert.ok(build.indexOf('shared: true') > build.indexOf("dir: 'blackbox'"));
   assert.doesNotMatch(build.slice(build.indexOf("dir: 'accel-graph'"), build.indexOf("dir: 'blackbox'")), /shared: true/);
 });
 
@@ -53,7 +53,11 @@ test('experimental channel publishes under /experimental with site-local downloa
   assert.match(build, /--experimental/);
   assert.match(build, /experimental\/scripts/);
   assert.match(build, /experimental\/extensions/);
-  assert.match(build, /legacyUrl = `\$\{REPO_URL\}\/releases\/latest\/download/);
+  assert.match(build, /function publishedRel\(tool\) \{\s*return path\.join\('scripts', tool\.userScript\);\s*\}/);
+  assert.doesNotMatch(build, /legacyVersion|legacyUrl|legacy\b/);
+  assert.equal(existsSync('build/nfsu2-blackbox.user.js'), false);
+  assert.equal(existsSync('build/nfsu2-accel-meter.user.js'), false);
+  assert.doesNotMatch(read('.gitignore'), /!\/build\/nfsu2-/);
   const ci = read('.github/workflows/ci.yml');
   assert.match(ci, /branches: \[master, experimental\/main\]/);
   assert.match(ci, /scripts\/build\.mjs --experimental/);

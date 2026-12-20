@@ -11,9 +11,8 @@ NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, A
 - `npm test` — bundle `test/*.test.ts` with esbuild and run them with `node --test`.
 - `npm run typecheck` — TypeScript check for `src/blackbox` and `src/lib`.
 - `npm run build` — build all outputs into `build/`.
-- `npm run build:check` — fail if committed legacy userscript stubs are stale.
 
-`build/` is a CI artifact. The only committed build outputs are the two legacy userscript stubs.
+`build/` is a CI artifact; nothing under it is committed. Built userscripts live in `build/scripts/` — that folder must not move.
 
 ## Context and records
 
