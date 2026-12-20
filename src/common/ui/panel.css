@@ -476,10 +476,10 @@
 #nfsu2-blackbox-menu .bxm-sec, #nfsu2-blackbox-live .bxl-sec { padding: 4px 0 8px; }
 #nfsu2-blackbox-menu .bxm-sec[open] { padding-top: 0; }
 #nfsu2-blackbox-menu .bxm-sec:not([open]), #nfsu2-blackbox-live .bxl-sec:not([open]) { padding-bottom: 4px; }
-#nfsu2-blackbox-menu .bxm-sec > summary, #nfsu2-blackbox-live .bxl-sec > summary { padding: 5px 0 5px; }
+#nfsu2-blackbox-menu .bxm-sec > summary, #nfsu2-blackbox-live .bxl-sec > summary { padding: 7px 0 3px; }
 /* a folded section is only its text row: no section padding or heading margins around it */
 #nfsu2-blackbox-menu .bxm-sec:not([open]), #nfsu2-blackbox-live .bxl-sec:not([open]) { padding: 0; }
-#nfsu2-blackbox-menu .bxm-sec:not([open]) > summary, #nfsu2-blackbox-live .bxl-sec:not([open]) > summary { margin: 0; padding: 5px 0 3px; min-height: 0; }
+#nfsu2-blackbox-menu .bxm-sec:not([open]) > summary, #nfsu2-blackbox-live .bxl-sec:not([open]) > summary { margin: 0; padding: 7px 0 5px; min-height: 0; }
 /* the presets row already spaces the first section; a section's last row needs no bottom margin */
 #nfsu2-blackbox-menu .bxm-presets + .bxm-sec { padding-top: 0; }
 #nfsu2-blackbox-menu .bxm-presets + .bxm-sec > summary { margin-top: 0; }
