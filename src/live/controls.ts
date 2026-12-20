@@ -55,8 +55,10 @@ export function refreshControls(ctx) {
   free.classList.toggle('bxl-borderless', state.borderless);
   menu.querySelector('[data-nospeedo]').checked = state.noSpeedo;
   SPEEDO.forEach((id) => { const el = menu.querySelector(`[data-w="${id}"]`); el.disabled = state.noSpeedo; el.parentElement.classList.toggle('bxl-off', state.noSpeedo); });
+  ctx.themeName = ctx.common ? ctx.common.base('live') : 'ug';
+  ctx.deltaVersion = (ctx.deltaVersion || 0) + 1;
   ctx.C = lookOf(ctx);
-  document.documentElement.setAttribute('data-bx-live', ctx.theme());
+  document.documentElement.setAttribute('data-bx-live', ctx.themeName);
   button.textContent = 'Live';   // on: the settings and the lock show inside the button
   button.title = state.open ? 'Turn the live telemetry off' : 'Turn the live telemetry on';
   grp.classList.toggle('bx-lv-open', state.open);

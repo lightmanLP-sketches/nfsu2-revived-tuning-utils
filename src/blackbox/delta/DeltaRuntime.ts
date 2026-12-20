@@ -49,7 +49,18 @@ export class DeltaService {
       if (message && message.nfsu2 === 'car') this.tracker.handleCarMessage(message);
     });
     publishService('delta', {
-      read: () => this.read(),
+      read: () => {
+        const state = this.read();
+        if (!state || !state.on || !Array.isArray(state.on.pts)) return state;
+        const on = Object.assign({}, state.on);
+        delete on.pts;
+        return Object.assign({}, state, { on });
+      },
+      points: (payload: any) => {
+        const state = this.read();
+        const on = state && state.on;
+        return on && payload && on.route === payload.route && Array.isArray(on.pts) ? on.pts : null;
+      },
     });
   }
 }

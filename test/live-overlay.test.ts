@@ -6,6 +6,7 @@ import test from 'node:test';
 import { createCatalog, SPEEDO } from '../src/live/catalog';
 import { loadState } from '../src/live/store';
 import { commonApi, menuEvent, publishService } from '../src/common/page-api';
+import { createLoop } from '../src/live/loop';
 
 test('live overlay catalog lists parts, looks and presets', () => {
   const catalog = createCatalog({});
@@ -178,4 +179,59 @@ test('live settings menu stays beside the recorder while the telemetry overlay i
   assert.match(menu, /set\('left', \(left - b\.left\) \+ 'px'\);/);
   assert.match(menu, /set\('top', \(Math\.max\(8, Math\.min\(a\.top, window\.innerHeight - need - 8\)\) - b\.top\) \+ 'px'\);/);
   assert.match(live, /ctx\.place\(\);\s+ctx\.placeMenu\(\);/);
+});
+
+test('live loop sleeps while hidden or before the game sends a message', () => {
+  const prevDoc = (globalThis as any).document;
+  const prevRaf = (globalThis as any).requestAnimationFrame;
+  const prevCancel = (globalThis as any).cancelAnimationFrame;
+  const frames: Array<(now: number) => void> = [];
+  let cancelled = 0;
+  (globalThis as any).document = { hidden: false };
+  (globalThis as any).requestAnimationFrame = (fn: (now: number) => void) => { frames.push(fn); return frames.length; };
+  (globalThis as any).cancelAnimationFrame = () => { cancelled++; };
+  try {
+    const ctx: any = { state: { open: true, fps: 'game' }, message: null, dirty: true, draw: () => { ctx.drawn++; }, drawn: 0 };
+    const loop = createLoop(ctx);
+    loop.start();
+    assert.equal(frames.length, 1);
+    frames.shift()!(0);
+    assert.equal(frames.length, 0, 'no reference frame before the first message must not keep a rAF alive');
+    assert.equal(ctx.drawn, 0);
+    ctx.message = { nfsu2: 'car' };
+    loop.wake();
+    frames.shift()!(16);
+    assert.equal(ctx.drawn, 1);
+    assert.equal(frames.length, 1, 'with a message the loop keeps running while open');
+    (globalThis as any).document.hidden = true;
+    frames.shift()!(32);
+    assert.equal(frames.length, 0, 'a hidden tab must stop scheduling frames');
+    loop.stop();
+    assert.equal(cancelled, 0, 'after the frame stopped there is no pending frame to cancel');
+  } finally {
+    (globalThis as any).document = prevDoc;
+    (globalThis as any).requestAnimationFrame = prevRaf;
+    (globalThis as any).cancelAnimationFrame = prevCancel;
+  }
+});
+
+test('live telemetry uses the shared bridge without per-frame theme and delta round trips', () => {
+  const read = (path: string) => readFileSync(path, 'utf8');
+  const live = read('src/live/index.ts');
+  const controls = read('src/live/controls.ts');
+  const kit = read('src/live/kit.ts');
+  const page = read('src/common/bridge/PageBridge.ts');
+  const feed = read('src/common/bridge/FeedBridge.ts');
+  const delta = read('src/blackbox/delta/DeltaRuntime.ts');
+  assert.match(live, /themeName: common \? common\.base\('live'\) : 'ug'/);
+  assert.match(live, /theme: \(\) => ctx\.themeName/);
+  assert.match(controls, /ctx\.themeName = ctx\.common \? ctx\.common\.base\('live'\) : 'ug';/);
+  assert.match(controls, /ctx\.deltaVersion = \(ctx\.deltaVersion \|\| 0\) \+ 1;/);
+  assert.match(kit, /bestMessage === ctx\.message && bestVersion === version/);
+  assert.match(page, /this\.request\('delta', 'points', \{ route \}\)/);
+  assert.match(page, /private cacheRoute\(/);
+  assert.match(delta, /delete on\.pts/);
+  assert.match(delta, /points: \(payload: any\) =>/);
+  assert.match(feed, /private liveListening\(\): boolean/);
+  assert.match(feed, /if \(!this\.liveListening\(\)\) return;/);
 });

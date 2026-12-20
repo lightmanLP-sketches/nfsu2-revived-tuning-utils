@@ -159,14 +159,30 @@ export class PageBridge {
         if (!data || !data.on) return data || { status: 'idle' };
         const route = data.on.route;
         if (Array.isArray(data.on.pts)) {
-          if (route) this.routePoints.set(route, data.on.pts);
+          if (route) this.cacheRoute(route, data.on.pts);
           return data;
         }
         if (route && this.routePoints.has(route)) data.on.pts = this.routePoints.get(route);
-        else data.on.pts = [];
+        else if (route) {
+          try {
+            const pts = this.request('delta', 'points', { route });
+            if (Array.isArray(pts)) {
+              this.cacheRoute(route, pts);
+              data.on.pts = pts;
+            } else data.on.pts = [];
+          } catch (_) { data.on.pts = []; }
+        } else data.on.pts = [];
         return data;
       },
     };
+  }
+
+  private cacheRoute(route: string, pts: any[]): void {
+    if (!this.routePoints.has(route) && this.routePoints.size >= 16) {
+      const oldest = this.routePoints.keys().next().value;
+      if (oldest !== undefined) this.routePoints.delete(oldest);
+    }
+    this.routePoints.set(route, pts);
   }
 
   menuEvent(selector: string): void {
