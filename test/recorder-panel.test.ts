@@ -296,3 +296,19 @@ test('live Braking point lead uses a numeric spinner with the shared skin', () =
   assert.match(css, /#nfsu2-blackbox-live \.bxl-menu input\[type=number\][\s\S]*?border-radius: 4px/);
   assert.match(look, /\$\{prefix\} \.bxl-menu input\[type=number\]/);
 });
+
+
+test('live telemetry is not drawn while waiting for the game', () => {
+  const paint = read('src/live/paint.ts');
+  const controls = read('src/live/controls.ts');
+  const index = read('src/live/index.ts');
+  const css = read('src/common/ui/panel.css');
+  assert.doesNotMatch(paint, /waiting for the game/);
+  assert.match(paint, /function paint\(cv, ids, columns, cssW\) \{\s+if \(!ctx\.message\) return false;/);
+  assert.match(paint, /ctx\.dirty = false;\s+if \(!ctx\.message\) return;/);
+  assert.match(controls, /const waiting = !ctx\.message;/);
+  assert.match(controls, /box\.classList\.toggle\('bxl-waiting', waiting\);/);
+  assert.match(controls, /free\.classList\.toggle\('bxl-waiting', waiting\);/);
+  assert.match(index, /if \(firstMessage\) \{ ctx\.refreshControls\(\); ctx\.place\(\); \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting,\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
+});

@@ -347,10 +347,12 @@ function attach(panel: HTMLElement, button: Element): void {
     if (!m) return;
     if (m.nfsu2 === 'car-info') { ctx.carInfo = m; return; }
     if (m.nfsu2 !== 'car') return;
+    const firstMessage = !ctx.message;
     ctx.message = m;
     ctx.dirty = true;
     ctx.nosSeen = Math.max(ctx.nosSeen, kit.num(m.nitrous));
     if (!state.open) return;
+    if (firstMessage) { ctx.refreshControls(); ctx.place(); }
     const time = performance.now();
     const history = ctx.history;
     history.push({ time, speed: kit.num(m.speed) * 3.6, r: kit.num(m.rpm) / kit.redline(m), t: kit.num(m.throttle), b: kit.num(m.brake) });

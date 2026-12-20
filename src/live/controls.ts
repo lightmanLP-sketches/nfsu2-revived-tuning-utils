@@ -26,6 +26,9 @@ export const lookOf = (ctx) => (ctx.common && ctx.common.liveLook()) || LOOKS[ct
 
 export function refreshControls(ctx) {
   const { box, menu, free, state, button, grp, setBtn, lockBtn } = ctx;
+  const waiting = !ctx.message;
+  box.classList.toggle('bxl-waiting', waiting);
+  free.classList.toggle('bxl-waiting', waiting);
   box.classList.toggle('bxl-locked', state.locked);
   important(box, '--bxl-alpha', String(state.alpha));
   menu.querySelectorAll('[data-w]').forEach((el) => { el.checked = state.show.includes(el.dataset.w); });
