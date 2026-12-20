@@ -387,8 +387,8 @@ vite.config.ts.timestamp-*
 /.pi
 /.codegraph/
 
-# build/ is a CI artifact (`npm run build`); nothing in it is committed.
-/build/*
+# build/ is a CI artifact (`npm run build`); the whole folder is ignored.
+/build/
 !/src/lib/
 !/src/lib/**
 
