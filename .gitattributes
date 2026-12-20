@@ -1,6 +1,5 @@
 # Everything under build/ is generated with LF endings (widget zips are binary),
-# so core.autocrlf must not rewrite it on checkout and make every rebuild look
-# like a change to the pre-commit hook.
+# so core.autocrlf must not rewrite it on checkout.
 /build/** -text
 
 # Bundled/minified build output lives in Git LFS: userscripts, widget zips,

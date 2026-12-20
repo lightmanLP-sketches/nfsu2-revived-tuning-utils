@@ -5,7 +5,6 @@
   "description": "Build the NFSU2 tuning tools for the game page, the userscript manager and the in-app widget host.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "build:check": "node scripts/build.mjs --check",
     "test": "node scripts/test.mjs"
   },
   "devDependencies": {

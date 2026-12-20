@@ -3,9 +3,7 @@
 # so publishing one branch never wipes the other.
 #
 # Published outputs are never committed: the build lands in a Pages artifact and
-# the stable userscripts and extension zips in a rolling GitHub release. The only
-# files the build owns in the repo are the two legacy stubs (`build/nfsu2-*.user.js`),
-# which stay put because older installs still poll their raw URL.
+# the stable userscripts and extension zips in a rolling GitHub release.
 name: CI
 
 on:
@@ -23,7 +21,7 @@ concurrency:
 
 jobs:
   check:
-    name: Test and check the committed userscripts
+    name: Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,9 +37,6 @@ jobs:
       - name: Type check when configured
         run: |
           if [ -f tsconfig.blackbox.json ]; then npm run typecheck; fi
-      # Fails when the sources changed without the stubs being rebuilt, so a
-      # stale stub is never merged.
-      - run: npm run build:check
 
   build:
     name: Build and publish (stable + experimental)
@@ -94,32 +89,48 @@ jobs:
           node scripts/build.mjs --experimental
           git diff --exit-code -- build/
 
-      - name: Assemble the Pages site
+      - name: Lay out build channels and assemble the Pages site
         shell: bash
         run: |
-          rm -rf site
-          mkdir -p site/experimental
-          cp -R "$RUNNER_TEMP/site-stable/build/." site/
-          cp -R "$RUNNER_TEMP/site-experimental/build/." site/experimental/
+          rm -rf build site
+          mkdir -p build/main build/experimental site/experimental
+          cp -R "$RUNNER_TEMP/site-stable/build/." build/main/
+          cp -R "$RUNNER_TEMP/site-experimental/build/." build/experimental/
+          # Only the landing page and analyzer are served; tools, widgets and
+          # extensions live in the rolling releases.
+          cp -R build/main/landing/. site/
+          cp -R build/main/analyzer site/analyzer
+          cp -R build/experimental/landing/. site/experimental/
+          cp -R build/experimental/analyzer site/experimental/analyzer
 
-      # The asset names are what the install and update URLs point at, so the
-      # stable build stages the published scripts and extension zips flat in
-      # site/scripts/ and site/extensions/.
-      - name: Attach the stable userscripts and extensions to the rolling release
+      # Stable assets go to the rolling `latest` release; experimental assets go to
+      # the separate rolling `preview` release.
+      - name: Attach the channel assets to the rolling releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          stable=build/main
+          experimental=build/experimental
           stable_sha=$(git rev-parse origin/master)
           if ! gh release view latest >/dev/null 2>&1; then
             gh release create latest \
               --target "$stable_sha" \
               --title "Latest build" \
-              --notes "Rolling stable build of the userscripts and extensions. The install and update URLs point here."
+              --notes "Rolling stable build of the userscripts, extensions and widgets. The install and update URLs point here."
           fi
-          gh release upload latest site/scripts/*.user.js site/extensions/*.zip --clobber
+          gh release upload latest "$stable"/*/script/*.user.js "$stable"/*/extension/*.zip "$stable"/*/widget/*.zip --clobber
           # Keeps this the release that `releases/latest/download` resolves to,
           # even after a versioned release is published.
           gh release edit latest --latest
+          experimental_sha=$(git rev-parse origin/experimental/main)
+          if ! gh release view preview >/dev/null 2>&1; then
+            gh release create preview \
+              --target "$experimental_sha" \
+              --prerelease \
+              --title "Preview build" \
+              --notes "Rolling preview build of the experimental userscripts, extensions and widgets."
+          fi
+          gh release upload preview "$experimental"/*/script/*.user.js "$experimental"/*/extension/*.zip "$experimental"/*/widget/*.zip --clobber
 
       - name: Report the published versions
         run: |
@@ -128,22 +139,22 @@ jobs:
             echo
             echo "**Stable (`master`)**"
             echo
-            for file in site/scripts/*.user.js; do
+            for file in build/main/*/script/*.user.js; do
               version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
               echo "- \`$(basename "$file")\` $version"
             done
-            for file in site/extensions/*.zip; do
+            for file in build/main/*/extension/*.zip; do
               version=$(unzip -p "$file" manifest.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
               echo "- \`$(basename "$file")\` $version"
             done
             echo
             echo "**Experimental (`experimental/main`)** — /experimental"
             echo
-            for file in site/experimental/scripts/*.user.js; do
+            for file in build/experimental/*/script/*.user.js; do
               version=$(grep -m1 '@version' "$file" | tr -s ' ' | cut -d' ' -f3)
               echo "- \`$(basename "$file")\` $version"
             done
-            for file in site/experimental/extensions/*.zip; do
+            for file in build/experimental/*/extension/*.zip; do
               version=$(unzip -p "$file" manifest.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
               echo "- \`$(basename "$file")\` $version"
             done
