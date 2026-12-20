@@ -443,7 +443,6 @@ export class AppListeners {
         simple[t.id]();
         return this.deps.render();
       }
-      if (t.id === 'rate') this.deps.clock.rate = +v;
       if (t.id === 'follow') {
         this.deps.clock.follow = t.checked;
         this.deps.replayFrame();
