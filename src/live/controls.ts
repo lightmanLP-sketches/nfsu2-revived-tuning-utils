@@ -34,6 +34,7 @@ export function refreshControls(ctx) {
   menu.querySelectorAll('[data-w]').forEach((el) => { el.checked = state.show.includes(el.dataset.w); });
   menu.querySelector('[data-alpha]').value = state.alpha;
   menu.querySelector('[data-two]').checked = state.columns === 2;
+  menu.querySelector('[data-reversed]').checked = Boolean(state.reversed);
   menu.querySelector('[data-fps]').value = String(state.fps);
   menu.querySelectorAll('[data-style]').forEach((el) => { el.value = ctx.styleOf(el.dataset.style); });
   ctx.EXTRA.forEach((x) => x.refresh && x.refresh(menu));

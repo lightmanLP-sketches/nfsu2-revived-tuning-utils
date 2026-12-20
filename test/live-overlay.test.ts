@@ -152,3 +152,19 @@ test('page bridge answers synchronous service calls and mount requests', () => {
     (globalThis as any).CustomEvent = prevEvent;
   }
 });
+
+
+test('live overlay reversed layout option flips the order of parts', () => {
+  const read = (path: string) => readFileSync(path, 'utf8');
+  const store = read('src/live/store.ts');
+  const menu = read('src/live/menu.ts');
+  const controls = read('src/live/controls.ts');
+  const index = read('src/live/index.ts');
+  const paint = read('src/live/paint.ts');
+  assert.match(store, /'free', 'reversed'/);
+  assert.match(store, /free: false, reversed: false/);
+  assert.match(menu, /data-reversed> Reversed layout \(parts in reverse order\)/);
+  assert.match(controls, /menu\.querySelector\('\[data-reversed\]'\)\.checked = Boolean\(state\.reversed\)/);
+  assert.match(index, /'reversed' in el\.dataset\) state\.reversed = el\.checked/);
+  assert.match(paint, /return state\.reversed \? ids\.reverse\(\) : ids;/);
+});

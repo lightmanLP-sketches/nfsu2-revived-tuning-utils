@@ -11,7 +11,7 @@ const PART = /^[a-z0-9-]{1,32}$/;
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 function checkState(state, presets) {
   const base = { x: null, y: null, w: 260, alpha: 0.6, columns: 1, fps: 'game', outline: 'normal', plate: 0 };
-  ['open', 'locked', 'noSpeedo', 'borderless', 'bare', 'free'].forEach((k) => { if (typeof state[k] !== 'boolean') state[k] = false; });
+  ['open', 'locked', 'noSpeedo', 'borderless', 'bare', 'free', 'reversed'].forEach((k) => { if (typeof state[k] !== 'boolean') state[k] = false; });
   if (typeof state.fitHint !== 'boolean') state.fitHint = true;
   ['x', 'y'].forEach((k) => { if (state[k] !== null && !num(state[k], -10000, 100000)) state[k] = null; });
   if (!num(state.w, 80, 2000)) state.w = base.w;
@@ -38,7 +38,7 @@ function checkState(state, presets) {
 
 export function loadState(presets) {
   const state = { open: false, locked: false, x: null, y: null, w: 260, alpha: 0.6, columns: 1, fps: 'game', noSpeedo: false, v: 3, sec: { parts: true }, show: presets.Racing.slice(),
-    borderless: false, bare: false, outline: 'normal', plate: 0, free: false, pos: {}, wscale: {}, style: {}, fitHint: true };
+    borderless: false, bare: false, outline: 'normal', plate: 0, free: false, reversed: false, pos: {}, wscale: {}, style: {}, fitHint: true };
   try {
     const kept = JSON.parse(localStorage.getItem(STORE_KEY));
     if (kept) {
