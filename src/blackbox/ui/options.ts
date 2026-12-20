@@ -10,8 +10,8 @@ const PARTS: Array<[string, string]> = [
   ['car', 'Car, gear, revs, speed'],
   ['autos', 'Auto start / stop ticks'],
 ];
-const PRESETS: Record<string, { bare: boolean; show: Record<string, boolean> }> = {
-  Buttons: { bare: true, show: { csv: true, view: true, live: true } },
+export const PRESETS: Record<string, { bare: boolean; show: Record<string, boolean> }> = {
+  Buttons: { bare: false, show: { csv: true, view: true, live: true } },
   Standard: { bare: false, show: { csv: true, view: true, live: true, stats: true } },
   Everything: { bare: false, show: { csv: true, view: true, live: true, stats: true, car: true, autos: true } },
 };
