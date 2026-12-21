@@ -6,6 +6,7 @@ const MIME_TYPES: Record<string, string> = {
   json: 'application/json',
   jsonl: 'application/x-ndjson',
   png: 'image/png',
+  zip: 'application/zip',
 };
 const MAX_EXPORT_BYTES = 16 * 1024 * 1024;
 
@@ -34,6 +35,10 @@ export class WidgetHost {
     (window as any).SLPTuningUtils_NFSU2AskFileName = (suggested: string) => suggested;
     (window as any).SLPTuningUtils_NFSU2DeliverCsv = (text: string, fileName: string) =>
       this.stage(fileName, 'text/csv', text);
+    (window as any).SLPTuningUtils_NFSU2DeliverFile = (bytes: Uint8Array, fileName: string) =>
+      this.stage(fileName, 'application/zip', bytes);
+    (window as any).SLPTuningUtils_NFSU2DeliverJsonl = (text: string, fileName: string) =>
+      this.stage(fileName, 'application/x-ndjson', text);
     (window as any).SLPTuningUtils_NFSU2SaveFile = async (fileName: string, blob: Blob) => {
       const extension = String(fileName).slice(String(fileName).lastIndexOf('.') + 1).toLowerCase();
       const mime = MIME_TYPES[extension];

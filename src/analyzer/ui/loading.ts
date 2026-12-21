@@ -6,6 +6,7 @@
 import type { Sel } from '../contracts';
 import type { JobOptions } from './busy';
 import type { Run, StoredRun, TrimRange } from '../model';
+import { readZipIfCompressed, siteCsvAdapter } from '../../common/telemetry/compat';
 
 export interface LoadFile {
   name: string;
@@ -79,9 +80,22 @@ export class RecordingLoader {
       await painted();
       if (torn()) return;
       try {
-        const txt = /\.zip$/i.test(f.name) ? await unzipText(f as File) : await f.text();
+        let txt = '';
+        let compressedTake = false;
+        if (/\.zip$/i.test(f.name)) {
+          const bytes = f.arrayBuffer ? await f.arrayBuffer() : await (f as File).arrayBuffer();
+          const takeFromZip = await readZipIfCompressed(bytes);
+          if (takeFromZip) {
+            txt = siteCsvAdapter.write(takeFromZip, 'csv');
+            compressedTake = true;
+          } else {
+            txt = await unzipText(f as File);
+          }
+        } else {
+          txt = await f.text();
+        }
         if (torn()) return;
-        if (/\.(json|zip)$/i.test(f.name)) {
+        if (!compressedTake && /\.(json|zip)$/i.test(f.name)) {
           for (const rec of fromBackup(txt)) {
             if (torn()) return;
             await take(rec);

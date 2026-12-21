@@ -14,6 +14,12 @@ startBlackbox({
   downloadCsv: (text, fileName) => {
     (window as any).SLPTuningUtils_NFSU2DeliverCsv?.(text, fileName);
   },
+  downloadZip: (bytes, fileName) => {
+    (window as any).SLPTuningUtils_NFSU2DeliverFile?.(bytes, fileName);
+  },
+  downloadJsonl: (text, fileName) => {
+    (window as any).SLPTuningUtils_NFSU2DeliverJsonl?.(text, fileName);
+  },
   askFileName: (suggested) => suggested,
   openAnalyzer: (csv, name) => analyzerHost(csv, name),
 }, { live: false, drag: false });

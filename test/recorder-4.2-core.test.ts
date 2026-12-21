@@ -73,7 +73,7 @@ test('dynamic columns: fields appearing later are added and earlier rows are pad
   rec.stop();
   const lines = rec.state.csv.trim().split('\r\n');
   const head = lines[0].split(',');
-  const nameAt = head.indexOf('race.name');
+  const nameAt = head.indexOf('race_name');
   assert.ok(nameAt >= 0);
   assert.equal(lines[1].split(',').length, head.length);
   assert.equal(lines[1].split(',')[nameAt], '');
@@ -100,16 +100,16 @@ test('optional car-info writes a full snapshot on every fact change and blanks b
   const head = lines[0].split(',');
   const at = (name: string) => head.indexOf(name);
   for (const bad of ['info.name', 'info.rating', 'info.stance.camber']) assert.equal(at(bad), -1);
-  assert.ok(at('info.recordedAt') >= 0);
+  assert.ok(at('recorded_at') >= 0);
   assert.ok(at('info.power') >= 0);
 
   const value = (line: string, name: string) => line.split(',')[at(name)];
   assert.equal(value(lines[1], 'info.power'), '150000');
   assert.equal(value(lines[1], 'info.mass'), '1100');
   assert.equal(value(lines[1], 'info.dyno.setup'), 'circuit');
-  assert.equal(value(lines[1], 'info.recordedAt').length > 0, true);
+  assert.equal(value(lines[1], 'recorded_at').length > 0, true);
   assert.equal(value(lines[2], 'info.power'), '');
-  assert.equal(value(lines[2], 'info.recordedAt'), '');
+  assert.equal(value(lines[2], 'recorded_at'), '');
   assert.equal(value(lines[3], 'info.power'), '160000');
   assert.equal(value(lines[3], 'info.dyno.custom'), 'true');
   assert.equal(value(lines[4], 'info.power'), '');

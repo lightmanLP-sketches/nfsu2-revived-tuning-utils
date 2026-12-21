@@ -65,13 +65,13 @@ export interface CarInfo {
 
 /** Take metadata: wall-clock start written by the recorder (ISO), never a game field. */
 export function takeRecordedAt(c: RunColumns): string | null {
-  const x = c['info.recordedAt']?.[0];
+  const x = c['recorded_at']?.[0] ?? c['info.recordedAt']?.[0];
   return x === '' || x == null ? null : String(x);
 }
 
 /** Optional extra fact supplied by the recorder (best lap of the take), if present. */
 export function takeBestLap(c: RunColumns): string | null {
-  const x = c['info.bestLap']?.[0];
+  const x = c['best_lap']?.[0] ?? c['info.bestLap']?.[0];
   return x === '' || x == null ? null : String(x);
 }
 
@@ -82,8 +82,26 @@ export interface CarInfoSnapshot {
 }
 
 function infoAtRow(c: RunColumns, row: number): CarInfo {
+  const legacy: Record<string, string> = {
+    rear_share: 'rearShare',
+    top_speed: 'topSpeed',
+    gear_ratios: 'gearRatios',
+    reverse_ratio: 'reverseRatio',
+    final_drive: 'finalDrive',
+    nitrous_max: 'nitrousMax',
+    boost_max: 'boostMax',
+  };
   const raw = (key: string): CellValue | undefined => {
-    const x = c['info.' + key]?.[row];
+    let x = c['info.' + key]?.[row];
+    if (x === '' || x == null) {
+      const dot = key.indexOf('.');
+      const head = dot < 0 ? key : key.slice(0, dot);
+      const oldHead = legacy[head];
+      if (oldHead) {
+        const oldKey = dot < 0 ? oldHead : oldHead + key.slice(dot);
+        x = c['info.' + oldKey]?.[row];
+      }
+    }
     return x === '' || x == null || x === '~' ? null : x;
   };
   const v = (key: string): number | null => {
@@ -109,18 +127,18 @@ function infoAtRow(c: RunColumns, row: number): CarInfo {
   };
   return {
     drivetrain: raw('drivetrain') == null ? null : String(raw('drivetrain')),
-    rear_share: v('rearShare'),
+    rear_share: v('rear_share'),
     mass: v('mass'),
     power: v('power'),
-    top_speed: v('topSpeed'),
+    top_speed: v('top_speed'),
     gears: v('gears'),
-    gear_ratios: arr('gearRatios.'),
-    reverse_ratio: v('reverseRatio'),
-    final_drive: arr('finalDrive.'),
+    gear_ratios: arr('gear_ratios.'),
+    reverse_ratio: v('reverse_ratio'),
+    final_drive: arr('final_drive.'),
     curve_rpm: arr('curve.rpm.'),
     curve_torque: arr('curve.torque.'),
-    nitrous_max: v('nitrousMax'),
-    boost_max: v('boostMax'),
+    nitrous_max: v('nitrous_max'),
+    boost_max: v('boost_max'),
     dyno_setup: raw('dyno.setup') == null ? null : String(raw('dyno.setup')),
     dyno_custom: bool('dyno.custom'),
   };

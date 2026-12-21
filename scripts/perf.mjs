@@ -9,7 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { build } from 'esbuild';
 
 const [name, ...args] = process.argv.slice(2);
-const scripts = new Set(['pipeline', 'parse', 'parity', 'diff-parity']);
+const scripts = new Set(['pipeline', 'parse', 'parity', 'diff-parity', 'compat', 'recorder']);
 if (!name || !scripts.has(name)) {
   console.error('usage: npm run perf -- <' + [...scripts].join('|') + '> [args...]');
   process.exit(1);

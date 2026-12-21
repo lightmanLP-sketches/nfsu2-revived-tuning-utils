@@ -4,9 +4,15 @@
 import { BlackboxPanel } from './panel';
 import { buttonColumns } from './panel-layout';
 import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
+import { recorderSaveFormat } from './options';
+import { siteCsvAdapter, siteJsonlAdapter, writeZip } from '../../common/telemetry/compat';
+import type { SaveTakeOptions } from '../../common/io/BrowserDownload';
 
 export interface BlackboxActions {
   downloadCsv(text: string, fileName: string): void;
+  downloadZip?(bytes: Uint8Array, fileName: string): void;
+  downloadJsonl?(text: string, fileName: string): void;
+  saveTakeFile?(options: SaveTakeOptions): Promise<void> | void;
   askFileName(suggested: string): string | null;
   openAnalyzer(csv: string, fileName: string): void;
 }
@@ -222,13 +228,34 @@ export class BlackboxUiController implements BlackboxUi {
     }, 50);
   }
 
+  private async saveTakeWith(baseName: string): Promise<void> {
+    const format = recorderSaveFormat();
+    const csv = this.state.csv;
+    const take = () => siteCsvAdapter.read(csv, 'take.csv');
+    const zip = () => writeZip(take());
+    const jsonl = () => siteJsonlAdapter.write(take(), 'jsonl');
+    if (this.actions.saveTakeFile) {
+      await this.actions.saveTakeFile({ baseName, format, csv, jsonl, zip });
+      return;
+    }
+    if (format === 'zip') {
+      if (this.actions.downloadZip) this.actions.downloadZip(zip(), baseName + '.zip');
+      else this.actions.downloadCsv(csv, baseName + '.csv');
+    } else if (format === 'jsonl') {
+      if (this.actions.downloadJsonl) this.actions.downloadJsonl(jsonl(), baseName + '.jsonl');
+      else this.actions.downloadCsv(csv, baseName + '.csv');
+    } else {
+      this.actions.downloadCsv(csv, baseName + '.csv');
+    }
+  }
+
   private saveTake(): void {
     if (!this.state.csv) return;
-    const suggested = this.recorder.outputFileName().replace(/\.csv$/i, '');
+    const suggested = this.recorder.outputFileName().replace(/\.(csv|zip|jsonl)$/i, '');
     const entered = this.actions.askFileName(suggested);
     if (entered === null) return;
     const safeName = entered.trim()
-      .replace(/\.csv$/i, '')
+      .replace(/\.(csv|zip|jsonl)$/i, '')
       .replace(/[\\/:*?\"<>|\x00-\x1f]/g, '-')
       .replace(/[. ]+$/g, '')
       .trim();
@@ -236,15 +263,15 @@ export class BlackboxUiController implements BlackboxUi {
       window.alert('Please enter a valid file name.');
       return;
     }
-    this.actions.downloadCsv(this.state.csv, safeName + '.csv');
+    void this.saveTakeWith(safeName);
   }
 
   private saveTakeAs(name?: string): boolean {
     if (!this.state.csv) return false;
-    const safe = String(name || '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/[. ]+$/g, '').trim();
-    const stamp = this.state.fileName.replace(/\.csv$/i, '').match(/\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/);
-    const fileName = (safe ? safe + (stamp ? ' ' + stamp[0] : '') : this.state.fileName.replace(/\.csv$/i, '')) + '.csv';
-    this.actions.downloadCsv(this.state.csv, fileName);
+    const safe = String(name || '').replace(/[\\/:*?\"<>|\x00-\x1f]/g, '-').replace(/[. ]+$/g, '').trim();
+    const stamp = this.state.fileName.replace(/\.(csv|zip|jsonl)$/i, '').match(/\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/);
+    const base = safe ? safe + (stamp ? ' ' + stamp[0] : '') : this.state.fileName.replace(/\.(csv|zip|jsonl)$/i, '');
+    void this.saveTakeWith(base);
     return true;
   }
 
@@ -259,7 +286,7 @@ export class BlackboxUiController implements BlackboxUi {
     this.put(elements.viewButton, 'disabled', false);
 
     const holdsPreviousTake = state.recording && Boolean(state.csv);
-    this.put(elements.downloadLabel, 'textContent', holdsPreviousTake ? 'CSV (last)' : 'CSV');
+    this.put(elements.downloadLabel, 'textContent', holdsPreviousTake ? 'Save (last)' : 'Save');
     this.put(elements.downloadButton, 'title', holdsPreviousTake
       ? 'The previous take, recorded before this one - Stop to finish this run'
       : state.csv ? 'Download the take' : 'Record a take first');
@@ -281,7 +308,7 @@ export class BlackboxUiController implements BlackboxUi {
         + durationSeconds.toFixed(1)
         + ' s'
         + (rate ? ' · ' + rate + ' Hz' : '')
-        + (!state.recording && state.csv ? ' · CSV ready' : '')
+        + (!state.recording && state.csv ? ' · ready' : '')
       : 'no feed';
     const autoMode = this.activeAutoMode();
     if (autoMode !== 'off' && !state.recording) {

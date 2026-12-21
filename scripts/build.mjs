@@ -370,6 +370,31 @@ function landingFiles() {
   copyFile(path.join(RESOURCES, 'icons', '128.png'), path.join(base, 'img', 'icon.png'));
 }
 
+// --- Converter page --------------------------------------------------------
+
+async function buildConverterJs() {
+  const result = await esbuild.build({
+    entryPoints: [src('converter', 'converter.ts')],
+    bundle: true,
+    format: 'iife',
+    target: ['chrome100', 'firefox115', 'safari16'],
+    minify: true,
+    write: false,
+    logLevel: 'silent',
+    legalComments: 'none',
+  });
+  return result.outputFiles[0].text;
+}
+
+async function converterCss() {
+  const result = await esbuild.transform(readText(src('converter', 'converter.css')), {
+    loader: 'css',
+    minify: true,
+    legalComments: 'none',
+  });
+  return result.code;
+}
+
 async function landingCss() {
   const result = await esbuild.transform(readText(src('landing', 'landing.css')), {
     loader: 'css',
@@ -567,6 +592,10 @@ async function run() {
   writeText(path.join(NEXT, 'landing', 'index.html'), landingPage(entries));
   writeText(path.join(NEXT, 'landing', 'landing.css'), await landingCss());
   landingFiles();
+
+  writeText(path.join(NEXT, 'converter', 'index.html'), readText(src('converter', 'index.html')));
+  writeText(path.join(NEXT, 'converter', 'converter.css'), await converterCss());
+  writeText(path.join(NEXT, 'converter', 'converter.js'), await buildConverterJs());
 
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.renameSync(NEXT, OUT);

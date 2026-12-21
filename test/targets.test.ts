@@ -91,5 +91,8 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.match(build, /const base = path\.join\(NEXT, 'landing'\)/);
   assert.match(build, /copyFile\(path\.join\(RESOURCES, 'icons', '128\.png'\), path\.join\(base, 'img', 'icon\.png'\)\)/);
   assert.doesNotMatch(build, /writeText\(path\.join\(NEXT, 'index\.html'\)/);
+  assert.match(build, /writeText\(path\.join\(NEXT, 'converter', 'index\.html'\)/);
+  assert.match(ci, /if \[ -d build\/main\/converter \]; then cp -R build\/main\/converter site\/converter; fi/);
+  assert.match(ci, /if \[ ! -d site\/experimental\/converter \] && \[ -d build\/main\/converter \]/);
 });
 

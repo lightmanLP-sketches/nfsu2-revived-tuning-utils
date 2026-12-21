@@ -19,18 +19,18 @@ test('only the approved table fields are added, and every row carries them', () 
   const has = (name: string) => head.includes(name);
 
   // the additions marked in sketches/field-coverage.csv
-  for (const name of ['race.driftScore', 'race.kind', 'race.lap', 'race.lastLap', 'race.name', 'race.progress', 'track', 'map', 'district', 'hydraulics.state', 'hydraulics.mode', 'state.finished', 'race.lapTime', 'race.raceTime'])
+  for (const name of ['drift_score', 'race_kind', 'lap', 'lap_time_s', 'race_name', 'progress', 'track', 'map', 'district', 'hydraulics_state', 'hydraulics_mode', 'state_finished', 'race_lap_time', 'race_time_s'])
     assert.ok(has(name), 'missing approved column ' + name);
   // fields PR1 proposed that the field-coverage table did not mark are left out
-  for (const name of ['units', 'input.device', 'input.family', 'state.race', 'state.countdown', 'state.paused', 'state.driving', 'state.replay', 'race.reverse', 'race.laps', 'race.position', 'race.racers', 'race.bestLap', 'race.length', 'race.driftPending', 'race.driftMultiplier', 'info.power'])
+  for (const name of ['units', 'input_device', 'input_family', 'state_race', 'state_countdown', 'state_paused', 'state_driving', 'state_replay', 'race_reverse', 'race_laps', 'race_position', 'race_racers', 'race_best_lap', 'race_length', 'race_drift_pending', 'race_drift_multiplier', 'info.power'])
     assert.ok(!has(name), 'unapproved column written: ' + name);
-  const infoAt = head.indexOf('info.recordedAt');
+  const infoAt = head.indexOf('recorded_at');
   assert.ok(infoAt >= 0, 'take metadata column written');
 
   // every row holds the values: no blanking of unchanged columns, no '~'
-  const nameAt = head.indexOf('race.name');
-  const stateAt = head.indexOf('hydraulics.state');
-  const modeAt = head.indexOf('hydraulics.mode');
+  const nameAt = head.indexOf('race_name');
+  const stateAt = head.indexOf('hydraulics_state');
+  const modeAt = head.indexOf('hydraulics_mode');
   lines.slice(1).forEach((line, rowIndex) => {
     const cells = line.split(',');
     assert.equal(cells.length, head.length);
@@ -104,9 +104,9 @@ test('a take with race and hydraulics data reads the same in the analyzer', () =
   const csv = rec.state.csv;
   const lines = csv.trim().split('\r\n');
   const head = lines[0].split(',');
-  assert.ok(head.includes('race.name'));
-  assert.equal(lines[1].split(',')[head.indexOf('race.name')], 'Test Run');
-  assert.equal(lines[2].split(',')[head.indexOf('race.name')], 'Test Run');
+  assert.ok(head.includes('race_name'));
+  assert.equal(lines[1].split(',')[head.indexOf('race_name')], 'Test Run');
+  assert.equal(lines[2].split(',')[head.indexOf('race_name')], 'Test Run');
   assert.equal(lines.length, msgs.length + 1);
   assert.ok(rec.state.fileName.startsWith('Test Run - '));
 
@@ -135,7 +135,7 @@ test('a name with a comma does not add a column', () => {
   rec.stop();
   const lines = rec.state.csv.trim().split('\r\n');
   const width = lines[0].split(',').length;
-  const at = lines[0].split(',').indexOf('race.name');
+  const at = lines[0].split(',').indexOf('race_name');
   lines.slice(1).forEach((l) => {
     assert.equal(l.split(',').length, width);
     assert.equal(l.split(',')[at], 'Test Run');

@@ -23,7 +23,9 @@ document.documentElement.appendChild(style);
 
 
 const ui = startBlackbox({
-  downloadCsv: (text, fileName) => new BrowserDownload().saveText(text, fileName, 'text/csv;charset=utf-8'),
+  downloadCsv: (text, fileName) => { void new BrowserDownload().saveText(text, fileName, 'text/csv;charset=utf-8'); },
+  downloadZip: (bytes, fileName) => { void new BrowserDownload().saveBytes(bytes, fileName, 'application/zip'); },
+  saveTakeFile: (options) => new BrowserDownload().saveTake(options),
   askFileName: (suggested) => window.prompt('Enter a file name for the CSV:', suggested),
   openAnalyzer,
 });

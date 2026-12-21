@@ -112,6 +112,8 @@ interface Window {
   SLPTuningUtils_NFSU2_NO_STORE?: boolean;
   SLPTuningUtils_NFSU2Theme?: any;
   SLPTuningUtils_NFSU2DeliverCsv?: (text: string, fileName: string) => boolean;
+  SLPTuningUtils_NFSU2DeliverFile?: (bytes: Uint8Array, fileName: string) => boolean;
+  SLPTuningUtils_NFSU2DeliverJsonl?: (text: string, fileName: string) => boolean;
   SLPTuningUtils_NFSU2SaveFile?: (fileName: string, blob: Blob) => Promise<void>;
   SLPTuningUtils_NFSU2AskFileName?: (suggested: string) => string | null;
   nfsu2Widget?: any;

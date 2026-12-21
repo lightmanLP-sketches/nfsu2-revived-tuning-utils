@@ -29,6 +29,9 @@ npm run perf -- diff-parity perf/baseline/parity-2026-12-14-v2.json .tmp/perf/cu
   (columns, laps, stats, corners, sections, details, theoretical best).
 - `diff-parity.ts` — compares two fingerprints: numeric deltas, structural
   differences, changed keys, column sets.
+- `compat.ts` — analyzer parse/streaming plus every compat format and naming
+  variant (site/v3/v2/legacy CSV, rig-array/flat-snake/v2/legacy JSONL) and the
+  compressed ZIP+Parquet round-trip (`npm run perf -- compat <take.csv>`).
 
 ## Baseline snapshots
 

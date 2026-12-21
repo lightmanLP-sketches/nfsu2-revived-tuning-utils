@@ -38,7 +38,7 @@ test('a new best lap is captured with info.bestLap and its offer metadata', () =
     assert.equal(p.time, 30.123);
     assert.equal(p.race, 'Track 1');
     assert.match(p.name, /Track 1 best lap 0m30\.12s/);
-    assert.ok(p.csv.includes('info.bestLap'));
+    assert.ok(p.csv.includes('best_lap'));
     assert.ok(p.csv.includes('30.123'));
     assert.equal(p.saved, false);
 

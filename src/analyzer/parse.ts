@@ -268,8 +268,51 @@ function openJsonlReader(text: string, name: string): Reader {
     handles.push({ field, values: take[column] });
   }
 
+  // Dynamic `info.*` columns and the official header `carInfo` block.
+  const headerFacts: Record<string, Cell> = {};
+  if (head.carInfo && typeof head.carInfo === 'object' && !Array.isArray(head.carInfo)) {
+    const camelToSnake: Record<string, string> = {
+      rearShare: 'rear_share', topSpeed: 'top_speed', gearRatios: 'gear_ratios',
+      reverseRatio: 'reverse_ratio', finalDrive: 'final_drive', nitrousMax: 'nitrous_max',
+      boostMax: 'boost_max',
+    };
+    const allowed = new Set(['drivetrain', 'rear_share', 'mass', 'power', 'top_speed', 'gears',
+      'gear_ratios', 'reverse_ratio', 'final_drive', 'nitrous_max', 'boost_max', 'dyno']);
+    const walk = (value: any, parts: string[]) => {
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => walk(item, [...parts, String(index)]));
+        return;
+      }
+      if (value && typeof value === 'object') {
+        for (const key of Object.keys(value)) walk(value[key], [...parts, key]);
+        return;
+      }
+      const mapped = parts.map((part, index) => (index === 0 ? camelToSnake[part] ?? part : part));
+      const name = mapped[0];
+      if (!allowed.has(name)) return;
+      if (name === 'dyno' && mapped.length === 2) {
+        const key = 'info.dyno.' + mapped[1];
+        headerFacts[key] = typeof value === 'boolean' ? (value ? 'true' : 'false') : String(value);
+        return;
+      }
+      if (name === 'dyno') return;
+      const key = 'info.' + mapped.join('.');
+      headerFacts[key] = typeof value === 'number' ? value : String(value);
+    };
+    walk(head.carInfo, []);
+  }
+  const sampleKeys = declared.length ? declared : probe && typeof probe === 'object' ? Object.keys(probe) : [];
+  const dynamicInfo = new Set<string>(Object.keys(headerFacts));
+  for (const key of sampleKeys) if (key.startsWith('info.')) dynamicInfo.add(key);
+  for (const key of dynamicInfo) {
+    if (take[key]) continue;
+    take[key] = [];
+    handles.push({ field: { key, name: key, scale: 1 }, values: take[key] });
+  }
+
   const times = take.time_s;
   let next = 1;
+  let row = 0;
   const total = lines.length;
 
   function readLine(line: string): void {
@@ -281,7 +324,14 @@ function openJsonlReader(text: string, name: string): Reader {
     }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
     const sample = parsed as Record<string, unknown>;
-    for (const handle of handles) handle.values.push(jsonlCell(sample, handle.field));
+    for (const handle of handles) {
+      if (row === 0 && handle.field.name in headerFacts) {
+        handle.values.push(headerFacts[handle.field.name]);
+      } else {
+        handle.values.push(jsonlCell(sample, handle.field));
+      }
+    }
+    row++;
   }
 
   return {

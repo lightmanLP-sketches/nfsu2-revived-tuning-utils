@@ -21,7 +21,7 @@ export const PRESETS: Record<string, { bare: boolean; autoBare?: boolean; show: 
 };
 const DEFAULTS = {
   bare: false, autoBare: false, show: PRESETS.Standard.show, alpha: 0.85, scale: 1, locked: false,
-  shrink: false, borderless: false, v: 5, idleSeconds: 5, promptSeconds: 6, autoStart: 'off',
+  shrink: false, borderless: false, v: 5, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'csv',
 };
 
 
@@ -40,7 +40,18 @@ export function migrateRecorderOptions(kept: Record<string, any>): void {
   } else if (version < 5 && buttonsShow && kept.bare === false && typeof kept.autoBare !== 'boolean') {
     kept.autoBare = true;
   }
+  if (kept.saveFormat !== 'csv' && kept.saveFormat !== 'zip' && kept.saveFormat !== 'jsonl') delete kept.saveFormat;
   kept.v = 5;
+}
+
+/** The recorder's chosen save format (default CSV). */
+export function recorderSaveFormat(): 'csv' | 'zip' | 'jsonl' {
+  try {
+    const kept = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+    return kept.saveFormat === 'zip' ? 'zip' : kept.saveFormat === 'jsonl' ? 'jsonl' : 'csv';
+  } catch (_) {
+    return 'csv';
+  }
 }
 
 interface RecorderOptionsState extends Record<string, any> {
@@ -55,6 +66,7 @@ interface RecorderOptionsState extends Record<string, any> {
   idleSeconds: number;
   promptSeconds: number;
   autoStart: string;
+  saveFormat: 'csv' | 'zip' | 'jsonl';
   sec?: Record<string, boolean>;
 }
 
@@ -90,7 +102,7 @@ export class RecorderOptionsMenu {
   }
 
   private loadOptions(): RecorderOptionsState {
-    const options: RecorderOptionsState = Object.assign({}, DEFAULTS, { show: Object.assign({}, DEFAULTS.show) });
+    const options: RecorderOptionsState = Object.assign({}, DEFAULTS, { show: Object.assign({}, DEFAULTS.show) }) as RecorderOptionsState;
     try {
       const kept = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
       // Before version 2 the record key was T; it is Y now (Shift+Y locks and unlocks).
@@ -140,6 +152,7 @@ export class RecorderOptionsMenu {
     <label class="bxm-line"><input type="checkbox" data-c="bx-stop-cb"> Stop when off the throttle</label>
     <label class="bxm-line">Stop after <input type="number" class="bxm-spin" data-n="idleSeconds" min="1" max="60" step="1" value="5"> s</label>
     <label class="bxm-line">Save pop-up closes after <input type="number" class="bxm-spin" data-n="promptSeconds" min="1" max="60" step="1" value="6"> s</label>
+    <label class="bxm-line">Save as <select data-f="saveFormat"><option value="csv">CSV</option><option value="zip">Compressed (ZIP + Parquet)</option><option value="jsonl">JSONL</option></select></label>
     <div class="bxm-note" data-keynote></div>`;
     return menu;
   }
@@ -269,6 +282,7 @@ export class RecorderOptionsMenu {
         if (element.dataset.b === 'bare') this.opts.autoBare = false;
       }
       else if (element.dataset.r) this.opts[element.dataset.r] = Number(element.value);
+      else if (element.dataset.f) this.opts[element.dataset.f] = element.value;
       else if (element.dataset.n) {
         const name = element.dataset.n;
         if (name === 'idleSeconds' || name === 'promptSeconds') {
@@ -464,6 +478,7 @@ export class RecorderOptionsMenu {
       element.checked = key === 'bare' ? bare : Boolean(opts[key]);
     });
     this.menu.querySelectorAll<HTMLInputElement>('[data-r]').forEach((element) => { element.value = String(opts[element.dataset.r!]); });
+    this.menu.querySelectorAll<HTMLSelectElement>('[data-f]').forEach((element) => { element.value = String(opts[element.dataset.f!] || 'csv'); });
     this.menu.querySelectorAll<HTMLInputElement>('[data-n]').forEach((element) => { element.value = String(opts[element.dataset.n!]); });
     this.menu.querySelectorAll<HTMLInputElement>('[data-auto]').forEach((element) => {
       element.checked = element.value === (opts.autoStart || 'off');
