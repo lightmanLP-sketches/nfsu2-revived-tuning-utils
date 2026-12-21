@@ -121,6 +121,9 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   assert.deepEqual(manifest.capabilities, ['interactive', 'modal', 'download']);
   assert.ok(manifest.settings.some((setting: any) => setting.key === 'save_format'));
   assert.ok(manifest.settings.some((setting: any) => setting.key === 'auto_start'));
+  const theme = manifest.settings.find((setting: any) => setting.key === 'theme');
+  assert.ok(theme && theme.group === 'Look');
+  assert.deepEqual(theme.options.map((option: any) => option.value), ['ug', 'map', 'min', 'retro', 'digi', 'claude']);
   const index = read('src/blackbox/targets/widget/index.ts');
   assert.match(index, /data-widget-interactive/);
   assert.match(index, /installWidgetSettings\(ui\)/);
@@ -130,6 +133,13 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   assert.match(host, /closeModal\(\)/);
   assert.match(host, /api\.on\('modal'/);
   assert.match(host, /!state\.open/);
+  const css = read('src/blackbox/targets/widget/page.css');
+  assert.match(css, /\.bx-no-autos \.bx-auto \{ display: flex !important; \}/);
+  assert.match(index, /releaseFocus/);
+  assert.match(index, /\.bx-auto input/);
+  const settings = read('src/blackbox/targets/widget/settings.ts');
+  assert.match(settings, /common\.set\('themeRec'/);
+  assert.match(settings, /nfsu2-blackbox-set-theme/);
 });
 
 test('live widgets are independent overlay builds: one full and one per individual part', () => {

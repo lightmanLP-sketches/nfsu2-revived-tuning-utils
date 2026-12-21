@@ -79,6 +79,8 @@ export class BlackboxUiController implements BlackboxUi {
 
   private setAutoMode(value: string): void {
     this.autoStart.mode = value as AutoStart['mode'];
+    const opts = window.SLPTuningUtils_NFSU2Opts;
+    if (opts) opts.autoStart = value;
     this.panel.dispatchEvent(new CustomEvent('bx-autostart', { detail: value }));
     this.elements.autoRadios.forEach((radio) => { radio.checked = radio.value === value; });
   }
@@ -105,6 +107,8 @@ export class BlackboxUiController implements BlackboxUi {
     }
     elements.stopCheckbox.addEventListener('change', () => {
       state.idle = 0;
+      const opts = window.SLPTuningUtils_NFSU2Opts;
+      if (opts) opts.stopThrottle = elements.stopCheckbox.checked;
       try { localStorage.setItem(STOP_THROTTLE_KEY, elements.stopCheckbox.checked ? '1' : '0'); } catch (_) { /* session only */ }
     });
     const onStopSeconds = (normalize: boolean): void => {
@@ -113,6 +117,8 @@ export class BlackboxUiController implements BlackboxUi {
       if (!valid && !normalize) return;
       const seconds = valid ? Math.min(60, Math.max(1, Math.round(raw))) : 5;
       if (normalize) elements.stopSeconds.value = String(seconds);
+      const opts = window.SLPTuningUtils_NFSU2Opts;
+      if (opts) opts.stopSeconds = seconds;
       this.panel.dispatchEvent(new CustomEvent('bx-idleseconds', { detail: seconds }));
     };
     elements.stopSeconds.addEventListener('mousedown', (event) => event.stopPropagation());

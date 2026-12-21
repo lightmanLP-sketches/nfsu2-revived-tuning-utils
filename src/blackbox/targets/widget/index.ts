@@ -29,5 +29,12 @@ const ui = startBlackbox({
 if (ui) {
   ui.panel.setAttribute('data-widget-interactive', '');
   installWidgetSettings(ui);
+  // Recording ticks must not keep keyboard focus away from the game: blur after
+  // a click and hand focus back to the host canvas.
+  const releaseFocus = (): void => api?.releaseFocus?.();
+  ui.panel.querySelectorAll<HTMLInputElement>('.bx-auto input').forEach((input) => {
+    input.addEventListener('change', releaseFocus);
+    input.addEventListener('click', releaseFocus);
+  });
   api?.refreshInteractive?.();
 }

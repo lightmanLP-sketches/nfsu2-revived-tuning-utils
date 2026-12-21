@@ -6,4 +6,6 @@ body.bx-analyzing #nfsu2-blackbox-analyzer, body.bx-analyzing .bx-back { pointer
 body.bx-analyzing .bx-back { position: fixed; top: 6px; right: 6px; z-index: 5; padding: 4px 8px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 6px; background: rgba(8, 10, 14, 0.85); color: #e5e7eb; font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor: pointer; }
 body.bx-analyzing .bx-back[hidden] { display: none; }
 
-#nfsu2-blackbox .bx-cog, #nfsu2-blackbox .bx-auto, #nfsu2-blackbox .bx-min-btn { display: none !important; }
+#nfsu2-blackbox .bx-cog, #nfsu2-blackbox .bx-min-btn { display: none !important; }
+/* Recording controls stay on the small panel even though the widget has no options menu. */
+#nfsu2-blackbox.bx-no-autos .bx-auto { display: flex !important; }
