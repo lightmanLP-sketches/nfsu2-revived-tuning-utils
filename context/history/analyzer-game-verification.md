@@ -163,8 +163,11 @@ SPEED2.EXE:**
   `LoadBinSection34121_34122_34123_34124` (`sub_005deb80`) -> `sub_005de1c0`
   walks records `0x8C` header + `nodes*0x38` and stores pointers into
   `G_ROADS` (`0x88A334+index*4`). Sections `0x34122/3/4` map to joints and
-  related tables at `0x883DB0..0x883DC8`; unload `0x5E4820`. Expected asset:
-  `TRACKS/L4R<region>.BUN` (verify). Details in `context/game-docs/map-data-export/`.
+  related tables at `0x883DB0..0x883DC8`; unload `0x5E4820`. Verified asset: `TRACKS/ROUTESL4R<L>/RoutesFreeRoam.bin`
+  (site `MODPACKS/<pack>/TRACKS/ROUTESL4R<L>/RoutesFreeRoam.bin`); a track's
+  asset is `Routes<key>F.bin` in the same folder. `L4R<L>.BUN` holds world/stream
+  sections (`0x80034150` -> `0x34152`), not the road network. Details in
+  `context/game-docs/map-data-export/`.
 - `Paths%d.bin` nested section `0x80034147` holds `0x34148` (start/layout line:
   first node start, second heading, `travel.c:15-17`), `0x34149`, `0x3414A`
   (markers), `0x3414C`, `0x3414D`.
