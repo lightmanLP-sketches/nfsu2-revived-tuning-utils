@@ -1,4 +1,4 @@
-// Bundle and run the analyzer performance harnesses in `perf/`.
+// Bundle and run the performance harnesses in `src/meta/perf/`.
 // Usage:
 //   npm run perf -- pipeline <file.csv> [file.csv ...]
 //   npm run perf -- parse <file.csv>
@@ -18,7 +18,7 @@ const out = '.tmp/perf';
 mkdirSync(out, { recursive: true });
 const outfile = out + '/' + name + '.mjs';
 await build({
-  entryPoints: ['perf/' + name + '.ts'],
+  entryPoints: ['src/meta/perf/' + name + '.ts'],
   outfile,
   bundle: true,
   platform: 'node',

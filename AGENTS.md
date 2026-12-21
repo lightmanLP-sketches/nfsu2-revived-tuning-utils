@@ -8,7 +8,7 @@ NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, A
 
 ## Commands
 
-- `npm test` — bundle `test/*.test.ts` with esbuild and run them with `node --test`.
+- `npm test` — bundle `src/meta/tests/*.test.ts` with esbuild and run them with `node --test`.
 - `npm run typecheck` — TypeScript check for `src/blackbox` and `src/lib`.
 - `npm run build` — build all outputs into `build/`.
 
