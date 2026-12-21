@@ -164,8 +164,8 @@
           "0x34123": "pointer 0x883DBC, count/size 0x883DC0",
           "0x34124": "pointer 0x883DC4, count/size 0x883DC8"
         },
-        "expectedFile": "TRACKS/L4R<region>.BUN (verify against actual asset)",
-        "confidence": "handler/format confirmed in gen-local; file archive mapping expected"
+        "expectedFile": "TRACKS/ROUTESL4R<L>/RoutesFreeRoam.bin (or Routes<key>F.bin; site MODPACKS/<pack>/TRACKS/ROUTESL4R<L>/RoutesFreeRoam.bin)",
+        "confidence": "confirmed by parsing Routes4001F.bin and RoutesFreeRoam.bin (0x34121 records); L4R<L>.BUN 0x34152 is not roads"
       }
     }
   },

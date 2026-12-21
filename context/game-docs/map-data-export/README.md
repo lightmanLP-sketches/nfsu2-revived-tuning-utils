@@ -128,10 +128,11 @@ Static loader found (so no live memory dump is required for the original game):
   - `0x34122`: joints pointer -> `0x883DB0`, count -> `0x883DB4`, capacity -> `0x883DB8`
   - `0x34123`: pointer -> `0x883DBC`, count/size -> `0x883DC0`
   - `0x34124`: pointer -> `0x883DC4`, count/size -> `0x883DC8`
-- Expected file: original track layout archive `TRACKS/L4R<region>.BUN`
-  (e.g. `L4RA.BUN` for Bayview; region letter from track table / `travel.c`),
-  need confirm against actual asset. Do not confuse with `Paths*.bin` or
-  `STREAM*.BUN`.
+- Verified asset: `TRACKS/ROUTESL4R<L>/RoutesFreeRoam.bin` (or site
+  `MODPACKS/<pack>/TRACKS/ROUTESL4R<L>/RoutesFreeRoam.bin`) for a region's
+  road network; a specific layout's network is `Routes<key>F.bin` in the same
+  folder. Do not confuse with `Paths*.bin`, `L4R<L>.BUN` world/stream sections
+  (`0x80034150`/`0x34152`) or `STREAM*.BUN`.
 
 ### 2.5 Route / marker / start line files
 
