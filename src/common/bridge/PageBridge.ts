@@ -1,7 +1,37 @@
 // Synchronous page-level API bridge shared by Blackbox and the separately
 // installed live telemetry module. Calls go through DOM CustomEvents carrying
 // JSON strings when the two modules live in different content-script worlds.
-type ServiceHandler = (payload: any, client: string) => any;
+export type ServiceHandler = (payload: Record<string, unknown>, client: string) => unknown;
+
+export interface CommonApi {
+  get<T = unknown>(key: string): T;
+  base(part: string): string;
+  liveLook(): unknown;
+  refresh(): void;
+  restyle(): void;
+  on(handler: () => void): void;
+  mount(container: Element, options: unknown, onMounted: () => void): void;
+}
+
+export interface ThemeApi {
+  refresh(): void;
+}
+
+interface DeltaPointState {
+  route?: string;
+  pts?: number[][];
+  [key: string]: unknown;
+}
+
+export interface DeltaState {
+  status: 'idle' | 'learning' | 'ok' | 'off' | 'roam';
+  on?: DeltaPointState;
+  [key: string]: unknown;
+}
+
+export interface DeltaApi {
+  read(): DeltaState;
+}
 
 interface BridgeRequest {
   client: string;
@@ -37,7 +67,7 @@ function parseJson<T>(value: unknown): T | null {
   if (typeof value !== 'string') return null;
   try {
     return JSON.parse(value) as T;
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -47,9 +77,9 @@ export class PageBridge {
   private requestSequence = 0;
   private mountSequence = 0;
   private readonly services = new Map<string, Record<string, ServiceHandler>>();
-  private readonly routePoints = new Map<string, any[]>();
+  private readonly routePoints = new Map<string, number[][]>();
 
-  private request<T = any>(service: string, method: string, payload: unknown): T {
+  private request<T = unknown>(service: string, method: string, payload: unknown): T {
     if (!eventsAvailable()) throw new Error('page bridge unavailable');
     const id = `${this.clientId}:${++this.requestSequence}`;
     let response: BridgeResponse | null = null;
@@ -77,10 +107,14 @@ export class PageBridge {
       if (!message || message.service !== service) return;
       const handler = handlers[message.method];
       let response: BridgeResponse;
-      if (!handler) response = { id: message.id, error: `unknown method: ${service}.${message.method}` };
-      else {
+      if (!handler) {
+        response = { id: message.id, error: `unknown method: ${service}.${message.method}` };
+      } else {
         try {
-          response = { id: message.id, value: handler(message.payload || {}, message.client) };
+          const payload = message.payload && typeof message.payload === 'object'
+            ? message.payload as Record<string, unknown>
+            : {};
+          response = { id: message.id, value: handler(payload, message.client) };
         } catch (error) {
           response = { id: message.id, error: String(error instanceof Error ? error.message : error) };
         }
@@ -93,27 +127,27 @@ export class PageBridge {
     if (!eventsAvailable()) return;
     try {
       document.dispatchEvent(new CustomEvent(NOTIFY_EVENT, { detail: JSON.stringify({ service: 'common' }) }));
-    } catch (_) {
+    } catch {
       // No remote listeners.
     }
   }
 
-  private remoteCommonApi(): any {
+  private remoteCommonApi(): CommonApi {
     return {
-      get: (key: string) => {
-        try { return this.request('common', 'get', { key }); } catch (_) { return undefined; }
+      get: <T = unknown>(key: string): T => {
+        try { return this.request<T>('common', 'get', { key }); } catch { return undefined as T; }
       },
-      base: (part: string) => {
-        try { return this.request('common', 'base', { part }); } catch (_) { return 'ug'; }
+      base: (part: string): string => {
+        try { return this.request<string>('common', 'base', { part }); } catch { return 'ug'; }
       },
       liveLook: () => {
-        try { return this.request('common', 'liveLook', {}); } catch (_) { return null; }
+        try { return this.request('common', 'liveLook', {}); } catch { return null; }
       },
       refresh: () => {
-        try { this.request('common', 'refresh', {}); } catch (_) { /* unavailable */ }
+        try { this.request('common', 'refresh', {}); } catch { /* unavailable */ }
       },
       restyle: () => {
-        try { this.request('common', 'restyle', {}); } catch (_) { /* unavailable */ }
+        try { this.request('common', 'restyle', {}); } catch { /* unavailable */ }
       },
       on: (handler: () => void) => {
         document.addEventListener(NOTIFY_EVENT, (event) => {
@@ -130,59 +164,72 @@ export class PageBridge {
         });
         try {
           this.request('common', 'mount', { selector, options });
-        } catch (_) {
+        } catch {
           // Blackbox settings are unavailable.
         }
       },
     };
   }
 
-  commonApi(): any {
-    return (window as any).SLPTuningUtils_NFSU2Common || this.remoteCommonApi();
+  commonApi(): CommonApi {
+    return window.SLPTuningUtils_NFSU2Common as CommonApi | undefined || this.remoteCommonApi();
   }
 
-  themeApi(): any {
-    if ((window as any).SLPTuningUtils_NFSU2Theme) return (window as any).SLPTuningUtils_NFSU2Theme;
+  themeApi(): ThemeApi {
+    const local = window.SLPTuningUtils_NFSU2Theme as ThemeApi | undefined;
+    if (local) return local;
     return {
       refresh: () => {
-        try { this.request('theme', 'refresh', {}); } catch (_) { /* unavailable */ }
+        try { this.request('theme', 'refresh', {}); } catch { /* unavailable */ }
       },
     };
   }
 
-  deltaApi(): any {
-    if ((window as any).SLPTuningUtils_NFSU2Delta) return (window as any).SLPTuningUtils_NFSU2Delta;
+  deltaApi(): DeltaApi {
+    const local = window.SLPTuningUtils_NFSU2Delta as DeltaApi | undefined;
+    if (local) return local;
     return {
       read: () => {
-        let data: any;
-        try { data = this.request('delta', 'read', {}); } catch (_) { return { status: 'idle' }; }
-        if (!data || !data.on) return data || { status: 'idle' };
-        const route = data.on.route;
-        if (Array.isArray(data.on.pts)) {
-          if (route) this.cacheRoute(route, data.on.pts);
-          return data;
+        let state: DeltaState;
+        try {
+          state = this.request<DeltaState>('delta', 'read', {});
+        } catch {
+          return { status: 'idle' };
         }
-        if (route && this.routePoints.has(route)) data.on.pts = this.routePoints.get(route);
-        else if (route) {
+        if (!state || !state.on) return state || { status: 'idle' };
+        const route = state.on.route;
+        if (Array.isArray(state.on.pts)) {
+          if (route) this.cacheRoute(route, state.on.pts);
+          return state;
+        }
+        if (route && this.routePoints.has(route)) {
+          state.on.pts = this.routePoints.get(route);
+        } else if (route) {
           try {
-            const pts = this.request('delta', 'points', { route });
-            if (Array.isArray(pts)) {
-              this.cacheRoute(route, pts);
-              data.on.pts = pts;
-            } else data.on.pts = [];
-          } catch (_) { data.on.pts = []; }
-        } else data.on.pts = [];
-        return data;
+            const points = this.request<number[][]>('delta', 'points', { route });
+            if (Array.isArray(points)) {
+              this.cacheRoute(route, points);
+              state.on.pts = points;
+            } else {
+              state.on.pts = [];
+            }
+          } catch {
+            state.on.pts = [];
+          }
+        } else {
+          state.on.pts = [];
+        }
+        return state;
       },
     };
   }
 
-  private cacheRoute(route: string, pts: any[]): void {
+  private cacheRoute(route: string, points: number[][]): void {
     if (!this.routePoints.has(route) && this.routePoints.size >= 16) {
       const oldest = this.routePoints.keys().next().value;
       if (oldest !== undefined) this.routePoints.delete(oldest);
     }
-    this.routePoints.set(route, pts);
+    this.routePoints.set(route, points);
   }
 
   menuEvent(selector: string): void {

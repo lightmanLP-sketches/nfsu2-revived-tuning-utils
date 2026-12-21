@@ -148,8 +148,9 @@ ${prefix} input { accent-color: ${colors.accent} !important; }`);
         this.store.customThemes = Object.assign({}, this.store.customThemes, { [id]: theme });
         this.ctx.changed();
         say(`THEME "${theme.name.toUpperCase()}" ADDED · PICK IT UNDER THEMES`);
-      } catch (error: any) {
-        say('THAT THEME DID NOT WORK: ' + String(error.message || error).toUpperCase());
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        say('THAT THEME DID NOT WORK: ' + message.toUpperCase());
       }
     });
   }

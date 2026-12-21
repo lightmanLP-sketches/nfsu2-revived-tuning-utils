@@ -5,6 +5,7 @@ const NOTE_SELECTOR = '.bxm-note, .bxl-note, .bxc-note';
 const COLLAPSED_CLASS = 'bxf-note-collapsed';
 const SHORT_ENOUGH = 140;
 const TOGGLE_ATTR = 'data-bxf-toggle';
+const toggleCallbacks = new WeakMap<HTMLButtonElement, () => void>();
 
 function noteText(note: Element): string {
   return (note.textContent || '').replace(/\s+/g, ' ').trim();
@@ -25,8 +26,7 @@ function makeToggle(note: HTMLElement): HTMLButtonElement {
     note.classList.toggle(COLLAPSED_CLASS, !open);
     toggle.textContent = open ? 'Show less' : 'Show more';
     toggle.setAttribute('aria-expanded', String(open));
-    const onToggle = (toggle as any).__bxfOnToggle as (() => void) | undefined;
-    if (onToggle) onToggle();
+    toggleCallbacks.get(toggle)?.();
   });
   note.after(toggle);
   return toggle;
@@ -45,7 +45,8 @@ export function foldNotes(root: ParentNode, onToggle?: () => void): void {
       return;
     }
     if (!toggle) toggle = makeToggle(note);
-    (toggle as any).__bxfOnToggle = onToggle;
+    if (onToggle) toggleCallbacks.set(toggle, onToggle);
+    else toggleCallbacks.delete(toggle);
     // A note that is not laid out (a closed section, a hidden layout) cannot be
     // measured yet; keep the text-length guess until its section is opened.
     let long: boolean = lengthLong;

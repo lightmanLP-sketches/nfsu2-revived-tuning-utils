@@ -278,13 +278,14 @@ function openJsonlReader(text: string, name: string): Reader {
     };
     const allowed = new Set(['drivetrain', 'rear_share', 'mass', 'power', 'top_speed', 'gears',
       'gear_ratios', 'reverse_ratio', 'final_drive', 'nitrous_max', 'boost_max', 'dyno']);
-    const walk = (value: any, parts: string[]) => {
+    const walk = (value: unknown, parts: string[]): void => {
       if (Array.isArray(value)) {
         value.forEach((item, index) => walk(item, [...parts, String(index)]));
         return;
       }
       if (value && typeof value === 'object') {
-        for (const key of Object.keys(value)) walk(value[key], [...parts, key]);
+        const record = value as Record<string, unknown>;
+        for (const key of Object.keys(record)) walk(record[key], [...parts, key]);
         return;
       }
       const mapped = parts.map((part, index) => (index === 0 ? camelToSnake[part] ?? part : part));

@@ -3,27 +3,49 @@
 // iframe without reloading. Mounted once and kept (hidden) while the panel is
 // back, so playback state survives the switch.
 import { createAnalyzer } from '../../../analyzer/app/index';
+import type { LoadFile } from '../../../analyzer/ui/loading';
 import { ANALYZER_CSS, ANALYZER_MARKUP, ANALYZER_APP } from 'virtual:analyzer-assets';
+import { widgetApi, type WidgetApi, type WidgetModalState } from '../../../common/widget-api';
 
 const PANEL_ID = 'nfsu2-blackbox';
 const HOST_CLASS = 'bx-analyzing';
+
+type AnalyzerLoad = ((files: LoadFile[]) => Promise<void>) & { pause?: () => void };
 
 interface AnalyzerView {
   root: HTMLElement;
   style: HTMLStyleElement;
   back: HTMLButtonElement;
-  load: (files: any[]) => Promise<void>;
+  load: AnalyzerLoad;
+}
+
+interface ThemeMessage {
+  theme?: string;
+  custom?: unknown;
+}
+
+interface ThemeBridge {
+  message?(): ThemeMessage | null;
+  fromAnalyzer?(theme: string, all: boolean): void;
+  addCustom?(theme: unknown): void;
+}
+
+interface AnalyzerHostBridge {
+  theme?: string;
+  custom?: unknown;
+  post: (message: Record<string, unknown>) => void;
 }
 
 export class WidgetAnalyzerHost {
   private view: AnalyzerView | null = null;
-  private readonly api: any;
+  private readonly api: WidgetApi | undefined;
 
   constructor() {
-    this.api = (window as any).nfsu2Widget;
+    this.api = widgetApi();
     if (this.api && typeof this.api.on === 'function') {
-      this.api.on('modal', (state: any) => {
-        if (!state || !state.open) {
+      this.api.on('modal', (payload: unknown) => {
+        const state = payload && typeof payload === 'object' ? payload as WidgetModalState : {};
+        if (!state.open) {
           this.hide();
           return;
         }
@@ -34,19 +56,27 @@ export class WidgetAnalyzerHost {
     }
   }
 
-  private bridge(): { theme?: string; custom?: any; post: (message: any) => void } {
-    const themes = window.SLPTuningUtils_NFSU2Theme;
+  private themeBridge(): ThemeBridge | undefined {
+    return window.SLPTuningUtils_NFSU2Theme as ThemeBridge | undefined;
+  }
+
+  private bridge(): AnalyzerHostBridge {
+    const themes = this.themeBridge();
     const wanted = themes && themes.message ? themes.message() : null;
     return {
-      theme: wanted ? String(wanted.theme).replace(/^map$/, 'menu') : undefined,
+      theme: wanted && wanted.theme ? String(wanted.theme).replace(/^map$/, 'menu') : undefined,
       custom: wanted ? wanted.custom : null,
-      post: (message: any) => {
+      post: (message: Record<string, unknown>) => {
         if (!message) return;
-        const themes = window.SLPTuningUtils_NFSU2Theme;
+        const currentThemes = this.themeBridge();
         if (message.type === 'nfsu2-blackbox-close') this.close();
-        else if (message.type === 'nfsu2-blackbox-theme' && themes) themes.fromAnalyzer(String(message.theme), Boolean(message.all));
-        else if (message.type === 'nfsu2-blackbox-reload') window.dispatchEvent(new CustomEvent('nfsu2-blackbox-reload'));
-        else if (message.type === 'nfsu2-blackbox-theme-add' && themes && themes.addCustom) themes.addCustom(message.theme);
+        else if (message.type === 'nfsu2-blackbox-theme' && currentThemes?.fromAnalyzer) {
+          currentThemes.fromAnalyzer(String(message.theme), Boolean(message.all));
+        } else if (message.type === 'nfsu2-blackbox-reload') {
+          window.dispatchEvent(new CustomEvent('nfsu2-blackbox-reload'));
+        } else if (message.type === 'nfsu2-blackbox-theme-add' && currentThemes?.addCustom) {
+          currentThemes.addCustom(message.theme);
+        }
       },
     };
   }
@@ -86,7 +116,7 @@ export class WidgetAnalyzerHost {
     // The analyzer's start block reads the page it was given, so the markup has
     // to be in place before the source runs. Its initial theme and changes go
     // through the same bridge as the userscript target.
-    const load = createAnalyzer({ host: this.bridge() });
+    const load = createAnalyzer({ host: this.bridge() }) as unknown as AnalyzerLoad;
     this.view = { root, style, back, load };
     return this.view;
   }
@@ -104,8 +134,7 @@ export class WidgetAnalyzerHost {
       return;
     }
     if (!this.view) return;
-    const load = this.view.load as typeof this.view.load & { pause?: () => void };
-    if (typeof load.pause === 'function') load.pause();
+    if (typeof this.view.load.pause === 'function') this.view.load.pause();
     this.view.root.style.display = 'none';
     this.view.back.hidden = true;
     document.body.classList.remove(HOST_CLASS);
@@ -136,7 +165,7 @@ export class WidgetAnalyzerHost {
     if (!current) return;
 
     if (!csv) return; // opened without a take: empty, to load recordings into
-    const take = { name: name || 'blackbox.csv', text: async () => csv };
+    const take: LoadFile = { name: name || 'blackbox.csv', text: async () => csv };
     Promise.resolve(current.load([take])).catch((error) => {
       console.error('[nfsu2-blackbox] analyzer:', error);
     });

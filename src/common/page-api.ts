@@ -1,8 +1,14 @@
 // Compatibility facade over the page-level service bridge. Other modules
 // import these functions; the state lives in one PageBridge instance.
-import { pageBridge } from './bridge/PageBridge';
+import {
+  pageBridge,
+  type CommonApi,
+  type DeltaApi,
+  type ServiceHandler,
+  type ThemeApi,
+} from './bridge/PageBridge';
 
-export function publishService(service: string, handlers: Record<string, (payload: any, client: string) => any>): void {
+export function publishService(service: string, handlers: Record<string, ServiceHandler>): void {
   pageBridge.publishService(service, handlers);
 }
 
@@ -10,15 +16,15 @@ export function notifyCommon(): void {
   pageBridge.notifyCommon();
 }
 
-export function commonApi(): any {
+export function commonApi(): CommonApi {
   return pageBridge.commonApi();
 }
 
-export function themeApi(): any {
+export function themeApi(): ThemeApi {
   return pageBridge.themeApi();
 }
 
-export function deltaApi(): any {
+export function deltaApi(): DeltaApi {
   return pageBridge.deltaApi();
 }
 
