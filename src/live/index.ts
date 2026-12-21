@@ -38,7 +38,7 @@ export function installLive(): void {
     const button = panel && panel.querySelector('.bx-livebtn');
     if (!button || !panel.hasAttribute('data-slp-common-ready')) return false;
     if (document.getElementById('nfsu2-blackbox-live')) { stopWaiting(); return true; }
-    attach(panel, button);
+    attachLive(panel, button);
     stopWaiting();
     return true;
   };
@@ -49,7 +49,7 @@ export function installLive(): void {
   setTimeout(stopWaiting, 60000);
 }
 
-function attach(panel: HTMLElement, button: Element): void {
+export function attachLive(panel: HTMLElement, button: Element): any {
   // A separately installed live module makes the recorder's Live button visible.
   panel.setAttribute('data-slp-live', '1');
   panel.classList.remove('bx-no-live');
@@ -393,4 +393,5 @@ function attach(panel: HTMLElement, button: Element): void {
   themeApi().refresh();
   panel.classList.remove('bx-no-live');
   document.dispatchEvent(new CustomEvent('SLPTuningUtils_NFSU2LiveReady'));
+  return ctx;
 }

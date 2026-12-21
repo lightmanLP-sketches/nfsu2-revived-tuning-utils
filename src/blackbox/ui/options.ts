@@ -46,6 +46,8 @@ export function migrateRecorderOptions(kept: Record<string, any>): void {
 
 /** The recorder's chosen save format (default CSV). */
 export function recorderSaveFormat(): 'csv' | 'zip' | 'jsonl' {
+  const host = window.SLPTuningUtils_NFSU2Opts && window.SLPTuningUtils_NFSU2Opts.saveFormat;
+  if (host === 'zip' || host === 'jsonl' || host === 'csv') return host;
   try {
     const kept = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
     return kept.saveFormat === 'zip' ? 'zip' : kept.saveFormat === 'jsonl' ? 'jsonl' : 'csv';
