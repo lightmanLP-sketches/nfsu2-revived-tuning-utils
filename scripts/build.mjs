@@ -85,7 +85,7 @@ const TOOLS = [
     analyzer: false,
     listed: true,
     shared: true,
-    widget: false,
+    widgetVariants: true,
   },
 ];
 
@@ -278,17 +278,17 @@ function widgetManifest(source, manifest) {
   const out = {
     manifestVersion: 1,
     id: source.id,
-    name: manifest.name,
+    name: source.name || manifest.name,
     version: manifest.version,
     author: manifest.author || 'lightmanLP & SCANDALOUZ',
-    description: manifest.description,
+    description: source.description || manifest.description,
     games: ['ug2'],
     layer: source.layer,
     entry: 'index.html',
     feeds: source.feeds,
     rateHz: source.rateHz,
   };
-  if (source.capabilities) out.capabilities = source.capabilities;
+  if (source.capabilities && source.capabilities.length) out.capabilities = source.capabilities;
   if (source.settings) out.settings = source.settings;
   if (source.hotkeys) out.hotkeys = source.hotkeys;
   if (source.showWhenHudHidden) out.showWhenHudHidden = true;
@@ -340,7 +340,8 @@ function landingPage(entries) {
     hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
     extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
     userscripts: shown.map((e) => button(`${RELEASE_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
-    widgets: shown.filter((e) => e.widget).map((e) => button(`${RELEASE_BASE}/${e.id}.zip`, named(e, 'Download the widget'), e.version, true)),
+    widgets: shown.flatMap((e) => (e.widgets || []).map((w) =>
+      button(`${RELEASE_BASE}/${w.id}.zip`, `Download: ${w.name}`, w.version, true))),
   };
 
   return Object.entries(slots).reduce((page, [name, rows]) => {
@@ -500,15 +501,16 @@ async function buildUserScript(tool, manifest, appBundle) {
   return current;
 }
 
-async function buildWidget(tool, manifest, appBundle) {
+async function buildWidget(tool, manifest, appBundle, spec = {}) {
   const widgetDir = toolSrc(tool, 'targets', 'widget');
-  const source = JSON.parse(readText(path.join(widgetDir, 'widget.json')));
+  const source = spec.source || JSON.parse(readText(path.join(widgetDir, 'widget.json')));
   const plugins = tool.analyzer
     ? [analyzerAssetsPlugin(appBundle, analyzerCss)]
     : [];
   const app = await bundleText({
-    entryPoints: [path.join(widgetDir, 'index.ts')],
+    entryPoints: [spec.entry || path.join(widgetDir, 'index.ts')],
     plugins,
+    ...(spec.define ? { define: spec.define } : {}),
   });
 
   const merged = widgetManifest(source, manifest);
@@ -556,6 +558,105 @@ async function buildWidget(tool, manifest, appBundle) {
   return { manifest: merged, target, total };
 }
 
+
+const LIVE_THEMES = ['ug', 'map', 'min', 'retro', 'digi', 'claude'];
+
+function liveWidgetSpecs(widgetDir) {
+  const catalog = JSON.parse(readText(path.join(widgetDir, 'widgets.json')));
+  const parts = catalog.parts;
+  const base = {
+    layer: catalog.layer,
+    feeds: catalog.feeds,
+    rateHz: catalog.rateHz,
+    capabilities: catalog.capabilities || [],
+  };
+  const themeSetting = {
+    key: 'theme', label: 'Theme', type: 'select', group: 'Look',
+    options: LIVE_THEMES.map((value) => ({ value, label: value.toUpperCase() })),
+    default: 'ug',
+  };
+  const lookSettings = [
+    themeSetting,
+    { key: 'bare', label: 'Values only', type: 'bool', default: false, group: 'Look' },
+    {
+      key: 'outline', label: 'Text edge', type: 'select', default: 'normal', group: 'Look',
+      options: [
+        { value: 'off', label: 'Off' },
+        { value: 'normal', label: 'Normal' },
+        { value: 'strong', label: 'Strong' },
+      ],
+    },
+    { key: 'plate', label: 'Backing', type: 'number', min: 0, max: 0.85, step: 0.05, default: 0.15, group: 'Look' },
+  ];
+  const cueSettings = [
+    { key: 'cue_lead', label: 'Corner guide lead', type: 'number', min: 1, max: 6, step: 1, unit: 's', default: 3, group: 'Corner guide' },
+    { key: 'cue_lift', label: 'Show LIFT cues', type: 'bool', default: true, group: 'Corner guide' },
+    { key: 'cue_throttle', label: 'Show THROTTLE/NOS cues', type: 'bool', default: true, group: 'Corner guide' },
+  ];
+  const deltaSetting = {
+    key: 'delta_target', label: 'Race against', type: 'select', group: 'Delta',
+    options: [
+      { value: 'best', label: 'Best lap' },
+      { value: 'newest', label: 'Newest lap' },
+      { value: 'ideal', label: 'Ideal lap' },
+    ],
+    default: 'best',
+  };
+  const specs = [];
+  const fullParts = parts.map((p) => p.id);
+  const fullSettings = [
+    ...lookSettings,
+    ...parts.map((p) => ({
+      key: 'show_' + p.id, label: p.name, type: 'bool', group: 'Show',
+      default: (catalog.defaultShow || []).includes(p.id),
+    })),
+    ...parts.filter((p) => p.styles && p.styles.length).map((p) => ({
+      key: 'style_' + p.id, label: p.short + ' look', type: 'select', group: 'Looks',
+      options: p.styles.map(([value, label]) => ({ value, label })),
+      default: p.styles[0][0],
+    })),
+    ...cueSettings,
+    deltaSetting,
+  ];
+  specs.push({
+    source: Object.assign({}, base, {
+      id: catalog.id,
+      name: catalog.name,
+      description: 'Live car telemetry from nfsu2.xyz as an in-app widget.',
+      settings: fullSettings,
+    }),
+    define: {
+      __LIVE_FULL__: JSON.stringify(true),
+      __LIVE_PARTS__: JSON.stringify(fullParts),
+    },
+  });
+  for (const part of parts) {
+    const settings = [...lookSettings];
+    if (part.styles && part.styles.length) {
+      settings.push({
+        key: 'style', label: 'Look', type: 'select', group: 'Look',
+        options: part.styles.map(([value, label]) => ({ value, label })),
+        default: part.styles[0][0],
+      });
+    }
+    if (part.id === 'cue') settings.push(...cueSettings);
+    if (part.id === 'delta') settings.push(deltaSetting);
+    specs.push({
+      source: Object.assign({}, base, {
+        id: 'lightmanlp.nfsu2-live-' + part.id,
+        name: 'NFSU2 Live: ' + part.short,
+        description: 'Live ' + part.name + ' from nfsu2.xyz as an in-app widget.',
+        settings,
+      }),
+      define: {
+        __LIVE_FULL__: JSON.stringify(false),
+        __LIVE_PARTS__: JSON.stringify([part.id]),
+      },
+    });
+  }
+  return specs;
+}
+
 async function run() {
   fs.rmSync(NEXT, { recursive: true, force: true });
   fs.mkdirSync(NEXT, { recursive: true });
@@ -572,7 +673,15 @@ async function run() {
     const manifest = JSON.parse(readText(toolSrc(tool, 'manifest.json')));
     const extensionZip = await buildExtension(tool, manifest, appBundle);
     const userScript = await buildUserScript(tool, manifest, appBundle);
-    const widget = tool.widget === false ? null : await buildWidget(tool, manifest, appBundle);
+    const widgets = [];
+    if (tool.widgetVariants) {
+      const widgetDir = toolSrc(tool, 'targets', 'widget');
+      for (const spec of liveWidgetSpecs(widgetDir)) {
+        widgets.push(await buildWidget(tool, manifest, appBundle, spec));
+      }
+    } else if (tool.widget !== false) {
+      widgets.push(await buildWidget(tool, manifest, appBundle));
+    }
     entries.push({
       dir: tool.dir,
       name: manifest.name,
@@ -580,13 +689,12 @@ async function run() {
       listed: tool.listed,
       userScript: tool.userScript,
       extension: extensionAsset(tool),
-      id: widget ? widget.manifest.id : null,
-      widget: Boolean(widget),
+      widgets: widgets.map((w) => ({ id: w.manifest.id, name: w.manifest.name, version: w.manifest.version })),
     });
     console.log(
       `${rel(userScript)} (${manifest.version}), ` +
         `${rel(extensionZip)}` +
-        (widget ? `, ${rel(widget.target)} (${(widget.total / 1024).toFixed(1)} kB)` : '')
+        widgets.map((w) => `, ${rel(w.target)} (${(w.total / 1024).toFixed(1)} kB)`).join('')
     );
   }
   writeText(path.join(NEXT, 'landing', 'index.html'), landingPage(entries));

@@ -96,3 +96,57 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.match(ci, /if \[ ! -d site\/experimental\/converter \] && \[ -d build\/main\/converter \]/);
 });
 
+
+test('every tool keeps explicit per-backend target folders and the build consumes them', () => {
+  const expected: Record<string, string[]> = {
+    'src/blackbox/targets': ['script', 'extension', 'widget'],
+    'src/live/targets': ['script', 'extension', 'widget'],
+    'src/archived/accel-graph/targets': ['script', 'extension', 'widget'],
+  };
+  for (const [base, backends] of Object.entries(expected)) {
+    for (const backend of backends) {
+      assert.ok(existsSync(`${base}/${backend}/index.ts`), `${base}/${backend}/index.ts`);
+    }
+  }
+  const build = read('scripts/build.mjs');
+  assert.match(build, /toolSrc\(tool, 'targets', 'extension', 'index\.ts'\)/);
+  assert.match(build, /toolSrc\(tool, 'targets', 'script', 'index\.ts'\)/);
+  assert.match(build, /toolSrc\(tool, 'targets', 'widget'\)/);
+});
+
+
+test('Blackbox widget is a small interactive overlay that opens the session analyzer in a host modal', () => {
+  const manifest = JSON.parse(read('src/blackbox/targets/widget/widget.json'));
+  assert.equal(manifest.layer, 'overlay');
+  assert.deepEqual(manifest.capabilities, ['interactive', 'modal', 'download']);
+  assert.ok(manifest.settings.some((setting: any) => setting.key === 'save_format'));
+  assert.ok(manifest.settings.some((setting: any) => setting.key === 'auto_start'));
+  const index = read('src/blackbox/targets/widget/index.ts');
+  assert.match(index, /data-widget-interactive/);
+  assert.match(index, /installWidgetSettings\(ui\)/);
+  assert.match(index, /\{ live: false, drag: false \}/);
+  const host = read('src/blackbox/targets/widget/analyzer-host.ts');
+  assert.match(host, /openModal\(\{ title: 'Analyzer' \}\)/);
+  assert.match(host, /closeModal\(\)/);
+  assert.match(host, /api\.on\('modal'/);
+  assert.match(host, /!state\.open/);
+});
+
+test('live widgets are independent overlay builds: one full and one per individual part', () => {
+  const catalog = JSON.parse(read('src/live/targets/widget/widgets.json'));
+  assert.equal(catalog.layer, 'overlay');
+  assert.ok(catalog.parts.length >= 10);
+  const build = read('scripts/build.mjs');
+  assert.match(build, /function liveWidgetSpecs\(/);
+  assert.match(build, /__LIVE_FULL__/);
+  assert.match(build, /__LIVE_PARTS__/);
+  assert.match(build, /'lightmanlp\.nfsu2-live-' \+ part\.id/);
+  const index = read('src/live/targets/widget/index.ts');
+  assert.match(index, /installLiveWidget\(\)/);
+  const host = read('src/live/targets/widget/host.ts');
+  assert.match(host, /attachLive\(panel, button\)/);
+  assert.match(host, /api\.on\('settings'/);
+  assert.match(host, /state\.show = /);
+  assert.match(read('src/landing/index.html'), /id="widgets"/);
+  assert.match(read('scripts/build.mjs'), /Download: \$\{w\.name\}/);
+});

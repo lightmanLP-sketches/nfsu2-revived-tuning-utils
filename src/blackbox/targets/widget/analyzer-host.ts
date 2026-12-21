@@ -1,8 +1,7 @@
-// Renders the analyzer inside the widget's own document. The userscript build
-// has to fake a document because it renders into the game page; a widget is
-// already an isolated iframe with an empty document, so the analyzer simply owns
-// it. Mounted once and kept (hidden) when the player goes back to the recorder,
-// so its playback state survives the switch.
+// Renders the analyzer inside the widget's own document. The widget panel is a
+// small overlay; the analyzer opens in the host-framed modal and uses the same
+// iframe without reloading. Mounted once and kept (hidden) while the panel is
+// back, so playback state survives the switch.
 import { createAnalyzer } from '../../../analyzer/app/index';
 import { ANALYZER_CSS, ANALYZER_MARKUP, ANALYZER_APP } from 'virtual:analyzer-assets';
 
@@ -18,6 +17,22 @@ interface AnalyzerView {
 
 export class WidgetAnalyzerHost {
   private view: AnalyzerView | null = null;
+  private readonly api: any;
+
+  constructor() {
+    this.api = (window as any).nfsu2Widget;
+    if (this.api && typeof this.api.on === 'function') {
+      this.api.on('modal', (state: any) => {
+        if (!state || !state.open) {
+          this.hide();
+          return;
+        }
+        // The host resized the same iframe into/out of the sheet; let the analyzer
+        // recalculate its layout and charts.
+        window.dispatchEvent(new Event('resize'));
+      });
+    }
+  }
 
   private bridge(): { theme?: string; custom?: any; post: (message: any) => void } {
     const themes = window.SLPTuningUtils_NFSU2Theme;
@@ -76,31 +91,56 @@ export class WidgetAnalyzerHost {
     return this.view;
   }
 
-  close(): void {
+  private setVisible(visible: boolean): void {
+    const panel = document.getElementById(PANEL_ID);
+    if (visible) {
+      const current = this.view || this.mount();
+      current.root.style.display = '';
+      current.back.hidden = false;
+      document.body.classList.add(HOST_CLASS);
+      if (panel) panel.hidden = true;
+      document.documentElement.style.overflow = 'auto';
+      this.api?.refreshInteractive?.();
+      return;
+    }
     if (!this.view) return;
     const load = this.view.load as typeof this.view.load & { pause?: () => void };
     if (typeof load.pause === 'function') load.pause();
     this.view.root.style.display = 'none';
     this.view.back.hidden = true;
     document.body.classList.remove(HOST_CLASS);
-    const panel = document.getElementById(PANEL_ID);
+    document.documentElement.style.overflow = 'hidden';
     if (panel) panel.hidden = false;
+    this.api?.refreshInteractive?.();
+  }
+
+  private hide(): void {
+    this.setVisible(false);
+  }
+
+  close(): void {
+    if (this.api && typeof this.api.closeModal === 'function') {
+      if (this.api.closeModal()) return;
+    }
+    this.hide();
   }
 
   open(csv: string, name: string): void {
-    const current = this.view || this.mount();
-    current.root.style.display = '';
-    current.back.hidden = false;
-    document.body.classList.add(HOST_CLASS);
-    const panel = document.getElementById(PANEL_ID);
-    if (panel) panel.hidden = true;
+    if (this.api && typeof this.api.openModal === 'function') {
+      if (!this.api.openModal({ title: 'Analyzer' })) return;
+      this.setVisible(true);
+    } else {
+      this.setVisible(true);
+    }
+    const current = this.view;
+    if (!current) return;
 
     if (!csv) return; // opened without a take: empty, to load recordings into
     const take = { name: name || 'blackbox.csv', text: async () => csv };
     Promise.resolve(current.load([take])).catch((error) => {
       console.error('[nfsu2-blackbox] analyzer:', error);
     });
-    // The take arrives with the dock sized for the recorder; tell the analyzer.
+    // The take arrives with the overlay panel sized for the recorder; tell the analyzer.
     window.dispatchEvent(new Event('resize'));
   }
 }

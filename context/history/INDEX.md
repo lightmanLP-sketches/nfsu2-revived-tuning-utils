@@ -13,6 +13,8 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [field-coverage.csv](field-coverage.csv) | — | Feed field coverage table (approved/recommended/recorded/analyzer use) |
 | [field-coverage-v2.csv](field-coverage-v2.csv) | 2026-12-21 | Coverage of official in-game recorder exports (default CSV, Full CSV, `rig-telemetry` JSONL) vs analyzer reader and v3-blackbox decisions |
 | [compat-format-design.md](compat-format-design.md) | 2026-12-21 | Versioned compat adapters design, formats v1/v2/v3-blackbox, site CSV/JSONL, compressed format and converter page |
+| [widgets-wishlist-gap-2026-12-21.md](widgets-wishlist-gap-2026-12-21.md) | 2026-12-21 | Widget wishlist vs current platform: quick menu, inter-widget/pack intercom, resizable modal/dock, live widget and marketplace findings |
+| [widgets-blackbox-live-split-2026-12-21.md](widgets-blackbox-live-split-2026-12-21.md) | 2026-12-21 | Proposed widget architecture: overlay Blackbox + modal current-session analyzer + settings in host UI + separate full/individual live widgets |
 
 | [blackbox-4.2-updates.md](blackbox-4.2-updates.md) | 2026-12-19 | Full 21-commit PR/blackbox-4.2 feature/updates table and deferral list |
 | [blackbox-4.2-analyzer-merge.md](blackbox-4.2-analyzer-merge.md) | 2026-12-19 | Analyzer-only merge feature ledger and status |

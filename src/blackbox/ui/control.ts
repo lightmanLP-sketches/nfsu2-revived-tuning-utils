@@ -63,7 +63,8 @@ export class BlackboxUiController implements BlackboxUi {
   }
 
   private setting(name: string, fallback: any): any {
-    return (window.SLPTuningUtils_NFSU2Opts && window.SLPTuningUtils_NFSU2Opts[name]) || fallback;
+    const value = window.SLPTuningUtils_NFSU2Opts && window.SLPTuningUtils_NFSU2Opts[name];
+    return value !== undefined ? value : fallback;
   }
 
   private activeIdleSeconds(): number {
@@ -94,7 +95,14 @@ export class BlackboxUiController implements BlackboxUi {
       });
     });
 
-    try { elements.stopCheckbox.checked = localStorage.getItem(STOP_THROTTLE_KEY) === '1'; } catch (_) { /* default off */ }
+    const hostOptions = window.SLPTuningUtils_NFSU2Opts;
+    if (hostOptions && hostOptions.stopThrottle !== undefined) elements.stopCheckbox.checked = Boolean(hostOptions.stopThrottle);
+    else {
+      try { elements.stopCheckbox.checked = localStorage.getItem(STOP_THROTTLE_KEY) === '1'; } catch (_) { /* default off */ }
+    }
+    if (hostOptions && Number.isFinite(Number(hostOptions.stopSeconds))) {
+      elements.stopSeconds.value = String(Math.min(60, Math.max(1, Math.round(Number(hostOptions.stopSeconds)))));
+    }
     elements.stopCheckbox.addEventListener('change', () => {
       state.idle = 0;
       try { localStorage.setItem(STOP_THROTTLE_KEY, elements.stopCheckbox.checked ? '1' : '0'); } catch (_) { /* session only */ }

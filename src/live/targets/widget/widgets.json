@@ -1,0 +1,22 @@
+{
+  "id": "lightmanlp.nfsu2-live-telemetry",
+  "name": "NFSU2 Live Telemetry",
+  "layer": "overlay",
+  "feeds": ["car"],
+  "rateHz": 60,
+  "capabilities": [],
+  "defaultShow": ["delta", "cue", "dial", "pedals", "race"],
+  "parts": [
+    { "id": "delta", "short": "Delta", "name": "Delta", "styles": [["full", "Full"], ["compact", "Compact"]] },
+    { "id": "cue", "short": "Corner guide", "name": "Corner guide", "styles": [["lamps", "Text and lamps"], ["big", "Big countdown"], ["bar", "Slim bar"]] },
+    { "id": "dial", "short": "Dial", "name": "Dial", "styles": [["full", "Full dial"], ["clean", "Clean dial"], ["mini", "Half dial"]] },
+    { "id": "speed", "short": "Speed", "name": "Digital speed and gear", "styles": [["big", "Speed and gear"], ["stacked", "Stacked"], ["small", "One line"]] },
+    { "id": "rpm", "short": "RPM", "name": "RPM bar", "styles": [["bar", "Bar"], ["lights", "Shift lights"]] },
+    { "id": "pedals", "short": "Pedals", "name": "Throttle, brake, steering", "styles": [["bars", "Bars"], ["vertical", "Upright bars"], ["numbers", "Numbers only"]] },
+    { "id": "boost", "short": "Boost", "name": "Boost and nitrous", "styles": [["bars", "Bars"], ["numbers", "Numbers"], ["rings", "Rings"]] },
+    { "id": "tyres", "short": "Tire slip", "name": "Tire slip", "styles": [["car", "Car with labels"], ["bars", "Slip bars"], ["words", "Warnings only"]] },
+    { "id": "g", "short": "G forces", "name": "G forces", "styles": [["circle", "Circle"], ["bars", "Bars"], ["numbers", "Numbers only"]] },
+    { "id": "race", "short": "Race", "name": "Race and lap", "styles": [["full", "Full"], ["compact", "One line"]] },
+    { "id": "graph", "short": "Graph", "name": "Last 8 seconds graph", "styles": [["all", "Speed over pedals"], ["pedals", "Pedals only"], ["speed", "Speed only"]] }
+  ]
+}

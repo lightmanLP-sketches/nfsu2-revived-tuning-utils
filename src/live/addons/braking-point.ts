@@ -131,6 +131,12 @@ export function installBrakingPoint(): void {
   } catch (_) { /* defaults */ }
   // The overlay used to keep this setting itself.
   try { const old = JSON.parse(localStorage.getItem('nfsu2-blackbox-live')) || {}; if (typeof old.lead === 'number' && old.lead >= 1 && old.lead <= 6 && !localStorage.getItem(KEY)) opts.lead = old.lead; } catch (_) { /* none */ }
+  const hostOpts = (window as any).SLPTuningUtils_NFSU2BrakingOpts;
+  if (hostOpts) {
+    if (typeof hostOpts.lead === 'number' && hostOpts.lead >= 1 && hostOpts.lead <= 6) opts.lead = hostOpts.lead;
+    if (typeof hostOpts.lift === 'boolean') opts.lift = hostOpts.lift;
+    if (typeof hostOpts.throttle === 'boolean') opts.throttle = hostOpts.throttle;
+  }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch (_) { /* session only */ } };
 
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
