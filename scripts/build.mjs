@@ -682,6 +682,28 @@ async function run() {
     } else if (tool.widget !== false) {
       widgets.push(await buildWidget(tool, manifest, appBundle));
     }
+    // Live ships as two downloads on the landing page: the full widget and one
+    // pack with every individual widget. The individual zips stay release assets
+    // for direct links and for the pack itself.
+    let downloads = widgets.map((w) => ({ id: w.manifest.id, name: w.manifest.name, version: w.manifest.version }));
+    let packTarget = null;
+    if (tool.widgetVariants && widgets.length > 1) {
+      const full = widgets[0];
+      const individual = widgets.slice(1);
+      const packId = full.manifest.id.replace(/-telemetry$/, '-widgets');
+      if (packId === full.manifest.id) throw new Error('live widget id must end in -telemetry');
+      packTarget = path.join(NEXT, tool.dir, 'widget', `${packId}.zip`);
+      const packed = {};
+      for (const w of individual) {
+        if (!fs.existsSync(w.target)) throw new Error(`missing live widget bundle ${w.target}`);
+        packed[`${w.manifest.id}.zip`] = [new Uint8Array(fs.readFileSync(w.target)), { level: 0, mtime: ZIP_DATE }];
+      }
+      fs.writeFileSync(packTarget, zipSync(packed));
+      downloads = [
+        { id: full.manifest.id, name: full.manifest.name, version: manifest.version },
+        { id: packId, name: manifest.name + ': individual widgets (pack)', version: manifest.version },
+      ];
+    }
     entries.push({
       dir: tool.dir,
       name: manifest.name,
@@ -689,12 +711,13 @@ async function run() {
       listed: tool.listed,
       userScript: tool.userScript,
       extension: extensionAsset(tool),
-      widgets: widgets.map((w) => ({ id: w.manifest.id, name: w.manifest.name, version: w.manifest.version })),
+      widgets: downloads,
     });
     console.log(
       `${rel(userScript)} (${manifest.version}), ` +
         `${rel(extensionZip)}` +
-        widgets.map((w) => `, ${rel(w.target)} (${(w.total / 1024).toFixed(1)} kB)`).join('')
+        widgets.map((w) => `, ${rel(w.target)} (${(w.total / 1024).toFixed(1)} kB)`).join('') +
+        (packTarget ? `, ${rel(packTarget)} (${(fs.statSync(packTarget).size / 1024).toFixed(1)} kB)` : '')
     );
   }
   writeText(path.join(NEXT, 'landing', 'index.html'), landingPage(entries));
