@@ -1,6 +1,16 @@
 // Saves a text or binary file through the browser's download link (and, when
 // available, the native save dialog). Used by targets that run on a web page.
 
+interface FilePickerHandle {
+  name?: string;
+  createWritable(): Promise<{
+    write(data: Blob): Promise<void>;
+    close(): Promise<void>;
+  }>;
+}
+
+type SaveFilePicker = (options: unknown) => Promise<FilePickerHandle>;
+
 export interface SaveTakeOptions {
   baseName: string;
   format: 'csv' | 'zip' | 'jsonl';
@@ -14,7 +24,7 @@ export class BrowserDownload {
   }
 
   saveBytes(bytes: Uint8Array, fileName: string, mime = 'application/octet-stream'): void {
-    this.saveBlob(new Blob([bytes as any], { type: mime }), fileName);
+    this.saveBlob(new Blob([bytes as BlobPart], { type: mime }), fileName);
   }
 
   saveBlob(blob: Blob, fileName: string): void {
@@ -37,7 +47,7 @@ export class BrowserDownload {
    * pick the format; otherwise download using the configured default format.
    */
   async saveTake(options: SaveTakeOptions): Promise<void> {
-    const picker = (window as any).showSaveFilePicker;
+    const picker = (window as unknown as { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
     const defaultExt = options.format === 'zip' ? '.zip' : options.format === 'jsonl' ? '.jsonl' : '.csv';
     if (typeof picker === 'function') {
       try {
@@ -53,7 +63,7 @@ export class BrowserDownload {
         const isZip = /\.zip$/i.test(name);
         const isJsonl = /\.jsonl$/i.test(name);
         const blob = isZip
-          ? new Blob([options.zip() as any], { type: 'application/zip' })
+          ? new Blob([options.zip() as BlobPart], { type: 'application/zip' })
           : isJsonl
             ? new Blob([options.jsonl()], { type: 'application/x-ndjson;charset=utf-8' })
             : new Blob([options.csv], { type: 'text/csv;charset=utf-8' });

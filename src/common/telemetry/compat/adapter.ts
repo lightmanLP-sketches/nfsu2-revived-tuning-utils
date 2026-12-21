@@ -21,14 +21,30 @@ import { BLACKBOX_SOURCE } from './v1-blackbox';
 /** The site's JSONL trace marker in the header line. */
 export const JSONL_TRACE = 'rig-telemetry';
 
+/** Parsed rig-telemetry JSONL header line. */
+export interface JsonlHeader {
+  trace: string;
+  version?: number;
+  fields?: string[];
+  [key: string]: unknown;
+}
+
 /** The first line of a rig-telemetry take, or null for any other file. */
-export function jsonlHeader(text: string): any | null {
+export function jsonlHeader(text: string): JsonlHeader | null {
   const end = text.indexOf('\n');
   const line = (end < 0 ? text : text.slice(0, end)).replace(/\r$/, '').trim();
   if (!line.startsWith('{')) return null;
   try {
-    const head = JSON.parse(line);
-    return head && typeof head === 'object' && head.trace === JSONL_TRACE ? head : null;
+    const parsed: unknown = JSON.parse(line);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const head = parsed as Record<string, unknown>;
+    if (head.trace !== JSONL_TRACE) return null;
+    return {
+      ...head,
+      trace: JSONL_TRACE,
+      version: typeof head.version === 'number' ? head.version : undefined,
+      fields: Array.isArray(head.fields) ? head.fields.map(String) : undefined,
+    };
   } catch {
     return null;
   }
@@ -44,24 +60,24 @@ export function splitRow(line: string): string[] {
   const out: string[] = [];
   let cell = '';
   let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
+  for (let charIndex = 0; charIndex < line.length; charIndex++) {
+    const character = line[charIndex];
     if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') {
+      if (character === '"' && line[charIndex + 1] === '"') {
         cell += '"';
-        i++;
-      } else if (ch === '"') {
+        charIndex++;
+      } else if (character === '"') {
         quoted = false;
       } else {
-        cell += ch;
+        cell += character;
       }
-    } else if (ch === '"') {
+    } else if (character === '"') {
       quoted = true;
-    } else if (ch === ',') {
+    } else if (character === ',') {
       out.push(cell);
       cell = '';
     } else {
-      cell += ch;
+      cell += character;
     }
   }
   out.push(cell);
@@ -148,8 +164,8 @@ export function resolveCsvColumns(
     }
   }
 
-  const names = CANONICAL_COLUMNS.filter((target) => source[target] !== undefined);
-  for (const target of Object.keys(source)) if (!names.includes(target as any)) names.push(target as any);
+  const names: string[] = CANONICAL_COLUMNS.filter((target) => source[target] !== undefined);
+  for (const target of Object.keys(source)) if (!names.includes(target)) names.push(target);
   const columns: Column[] = names.map((target) => ({
     name: target,
     index: index[source[target]],
@@ -181,7 +197,7 @@ function byteText(value: unknown): string {
     ? value
     : value && typeof value === 'object'
       ? Object.keys(value)
-          .sort((a, b) => Number(a) - Number(b))
+          .sort((left, right) => Number(left) - Number(right))
           .map((key) => (value as Record<string, unknown>)[key])
       : [];
   let out = '';
@@ -206,8 +222,8 @@ function jsonlCell(sample: Record<string, unknown>, field: JsonField): Cell {
   if (typeof raw === 'boolean') return raw ? 1 : 0;
   if (typeof raw === 'string') {
     if (field.name === 'car_model') return raw;
-    const n = Number(raw);
-    return raw.trim() !== '' && n === n ? (field.scale === 1 ? n : n * field.scale) : raw;
+    const number = Number(raw);
+    return raw.trim() !== '' && Number.isFinite(number) ? (field.scale === 1 ? number : number * field.scale) : raw;
   }
   if (field.name === 'car_model') return byteText(raw);
   return '';
@@ -238,6 +254,7 @@ export class FormatAdapter {
   readonly label: string;
   private readonly writeCsvSource: SourceTable;
   private readonly writeJsonFields: JsonField[];
+  private readonly jsonFieldByCanonical = new Map<string, JsonField>();
   private readonly csvSignature: string[];
   private readonly jsonVersion?: number;
   private readonly csvWriteByCanonical = new Map<string, [string, number]>();
@@ -248,6 +265,9 @@ export class FormatAdapter {
     this.label = options.label;
     this.writeCsvSource = options.writeCsvSource;
     this.writeJsonFields = options.writeJsonFields;
+    for (const field of options.writeJsonFields) {
+      if (!this.jsonFieldByCanonical.has(field.name)) this.jsonFieldByCanonical.set(field.name, field);
+    }
     this.csvSignature = options.csvSignature ?? [];
     this.jsonVersion = options.jsonVersion;
     for (const [external, [canonical, scale]] of Object.entries(options.writeCsvSource)) {
@@ -263,14 +283,13 @@ export class FormatAdapter {
     if (encoding === 'csv') {
       return this.csvWriteByCanonical.get(name)?.[0] ?? name;
     }
-    const field = this.writeJsonFields.find((f) => f.name === name);
-    return field ? field.key : name;
+    return this.jsonFieldByCanonical.get(name)?.key ?? name;
   }
 
   /** Reverse map: an external name to the canonical field it supplies. */
   mapExternalName(external: string, encoding: 'csv' | 'jsonl'): string | undefined {
     if (encoding === 'csv') return READ_CSV_SOURCE[external]?.[0];
-    return READ_JSON_FIELDS.find((f) => f.key === external)?.name;
+    return READ_JSON_FIELDS.find((field) => field.key === external)?.name;
   }
 
   /** True when this adapter recognizes the text as its own version. */
@@ -278,9 +297,9 @@ export class FormatAdapter {
     const head = jsonlHeader(text);
     if (head) {
       if (this.jsonVersion !== undefined) return head.version === this.jsonVersion;
-      const fields: string[] = Array.isArray(head.fields) ? head.fields.map(String) : [];
-      const own = this.writeJsonFields.map((f) => f.key);
-      return own.some((key) => fields.includes(key));
+      const fields = head.fields ?? [];
+      const ownKeys = this.writeJsonFields.map((field) => field.key);
+      return ownKeys.some((key) => fields.includes(key));
     }
     if (!this.csvSignature.length) return false;
     const nl = text.indexOf('\n');
@@ -295,18 +314,19 @@ export class FormatAdapter {
   }
 
   /** Resolve the JSONL fields carried by a take. */
-  resolveJsonFields(head: any, lines: string[]): JsonField[] {
-    const declared: string[] = Array.isArray(head.fields) ? head.fields.map((key: unknown) => String(key)) : [];
-    let probe: unknown = null;
+  resolveJsonFields(head: JsonlHeader, lines: string[]): JsonField[] {
+    const declared = head.fields ?? [];
+    let sampleKeys: string[] = [];
     if (!declared.length) {
       try {
-        probe = JSON.parse(lines[1] || '');
+        const probe: unknown = JSON.parse(lines[1] || '');
+        if (probe && typeof probe === 'object' && !Array.isArray(probe)) sampleKeys = Object.keys(probe);
       } catch {
-        probe = null;
+        sampleKeys = [];
       }
     }
     const carries = (key: string): boolean =>
-      declared.length ? declared.includes(key) : Boolean(probe && typeof probe === 'object' && key in probe);
+      declared.length ? declared.includes(key) : sampleKeys.includes(key);
     return resolveJsonFields(carries);
   }
 
@@ -333,33 +353,33 @@ export class FormatAdapter {
     if (missing.length) {
       throw new Error((sourceName || 'take') + ' is not a telemetry CSV (missing ' + missing.join(', ') + ')');
     }
-    const count = lines.length - 1;
-    const out: CanonicalColumns = {};
-    for (const column of columns) out[column.name] = new Array<Cell>(count).fill('');
-    for (let i = 0; i < count; i++) {
-      const cells = splitRow(lines[i + 1]);
+    const rowCount = lines.length - 1;
+    const columnsByName: CanonicalColumns = {};
+    for (const column of columns) columnsByName[column.name] = new Array<Cell>(rowCount).fill('');
+    for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+      const cells = splitRow(lines[rowIndex + 1]);
       for (const column of columns) {
-        out[column.name][i] = cellFromText(cells[column.index] ?? '', column.scale);
+        columnsByName[column.name][rowIndex] = cellFromText(cells[column.index] ?? '', column.scale);
       }
     }
-    return { columns: out, n: count, sourceName };
+    return { columns: columnsByName, n: rowCount, sourceName };
   }
 
   private readJsonl(text: string, lines: string[], sourceName?: string): CanonicalTake {
     const head = jsonlHeader(text);
     if (!head) throw new Error((sourceName || 'take') + ' is not a telemetry JSONL');
     const fields = this.resolveJsonFields(head, lines);
-    const declared: string[] = Array.isArray(head.fields) ? head.fields.map((key: unknown) => String(key)) : [];
-    let probeKeys: string[] = [];
+    const declared = head.fields ?? [];
+    let sampleKeys: string[] = [];
     if (!declared.length) {
       try {
-        const probe = JSON.parse(lines[1] || '');
-        if (probe && typeof probe === 'object') probeKeys = Object.keys(probe);
+        const probe: unknown = JSON.parse(lines[1] || '');
+        if (probe && typeof probe === 'object' && !Array.isArray(probe)) sampleKeys = Object.keys(probe);
       } catch {
-        probeKeys = [];
+        sampleKeys = [];
       }
     }
-    for (const key of declared.length ? declared : probeKeys) {
+    for (const key of declared.length ? declared : sampleKeys) {
       if (!key.startsWith('info.') || fields.some((field) => field.name === key)) continue;
       fields.push({ key, name: key, scale: 1 });
     }
@@ -368,22 +388,24 @@ export class FormatAdapter {
       throw new Error((sourceName || 'take') + ' is not a telemetry JSONL (missing ' + missing.join(', ') + ')');
     }
     const samples: Record<string, unknown>[] = [];
-    for (let i = 1; i < lines.length; i++) {
-      const line = lines[i];
+    for (let lineIndex = 1; lineIndex < lines.length; lineIndex++) {
+      const line = lines[lineIndex];
       if (!line) continue;
       try {
-        const parsed = JSON.parse(line);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) samples.push(parsed);
+        const parsed: unknown = JSON.parse(line);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          samples.push(parsed as Record<string, unknown>);
+        }
       } catch {
         // malformed sample skipped
       }
     }
-    const out: CanonicalColumns = {};
-    for (const field of fields) out[field.name] = [];
+    const columns: CanonicalColumns = {};
+    for (const field of fields) columns[field.name] = [];
     for (const sample of samples) {
-      for (const field of fields) out[field.name].push(jsonlCell(sample, field));
+      for (const field of fields) columns[field.name].push(jsonlCell(sample, field));
     }
-    return { columns: out, n: samples.length, sourceName };
+    return { columns, n: samples.length, sourceName };
   }
 
   /** Write canonical columns in this adapter's native shape. */
@@ -393,8 +415,8 @@ export class FormatAdapter {
   }
 
   private columnNames(take: CanonicalTake): string[] {
-    const names = CANONICAL_COLUMNS.filter((name) => take.columns[name]);
-    for (const name of Object.keys(take.columns)) if (!names.includes(name as any)) names.push(name as any);
+    const names: string[] = CANONICAL_COLUMNS.filter((name) => take.columns[name]);
+    for (const name of Object.keys(take.columns)) if (!names.includes(name)) names.push(name);
     return names;
   }
 
@@ -406,12 +428,12 @@ export class FormatAdapter {
       return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
     };
     const lines = [head.map(quote).join(',')];
-    for (let i = 0; i < take.n; i++) {
+    for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
       lines.push(
         names
           .map((name) => {
             const [, scale] = this.csvWriteByCanonical.get(name) ?? [name, 1];
-            const value = take.columns[name]?.[i];
+            const value = take.columns[name]?.[rowIndex];
             const out = typeof value === 'number' && scale !== 1 ? value / scale : value;
             return typeof out === 'number' ? numberText(out) : quote(out);
           })
@@ -424,34 +446,34 @@ export class FormatAdapter {
   private writeJsonl(take: CanonicalTake): string {
     const names = this.columnNames(take);
     const fields: JsonField[] = names.map((name) => {
-      const field = this.writeJsonFields.find((f) => f.name === name && f.axis === undefined) ??
-        this.writeJsonFields.find((f) => f.name === name);
+      const field = this.writeJsonFields.find((item) => item.name === name && item.axis === undefined)
+        ?? this.writeJsonFields.find((item) => item.name === name);
       return field ?? { key: name, name, scale: 1 };
     });
-    const header = {
+    const header: JsonlHeader = {
       trace: JSONL_TRACE,
       version: this.version,
-      fields: [...new Set(fields.map((f) => (f.axis === undefined ? f.key : f.key)))],
+      fields: [...new Set(fields.map((field) => field.key))],
     };
     const lines = [JSON.stringify(header)];
-    for (let i = 0; i < take.n; i++) {
+    for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
       const sample: Record<string, unknown> = {};
       const arrays = new Map<string, { axis: number; value: unknown }[]>();
       for (const field of fields) {
-        const raw = take.columns[field.name]?.[i];
+        const raw = take.columns[field.name]?.[rowIndex];
         const value = typeof raw === 'number' && field.scale !== 1 ? raw / field.scale : raw;
         if (field.axis !== undefined) {
-          const list = arrays.get(field.key) ?? [];
-          list.push({ axis: field.axis, value });
-          arrays.set(field.key, list);
+          const values = arrays.get(field.key) ?? [];
+          values.push({ axis: field.axis, value });
+          arrays.set(field.key, values);
         } else {
           sample[field.key] = value;
         }
       }
-      for (const [key, list] of arrays) {
-        const arr = new Array(Math.max(...list.map((item) => item.axis)) + 1).fill(null);
-        for (const item of list) arr[item.axis] = item.value;
-        sample[key] = arr;
+      for (const [key, values] of arrays) {
+        const array = new Array(Math.max(...values.map((item) => item.axis)) + 1).fill(null);
+        for (const item of values) array[item.axis] = item.value;
+        sample[key] = array;
       }
       lines.push(JSON.stringify(sample));
     }

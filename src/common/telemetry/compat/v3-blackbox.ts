@@ -72,7 +72,12 @@ export class V3BlackboxAdapter extends FormatAdapter {
       version: 3,
       label: 'Blackbox v3 (site snake names + extras)',
       writeCsvSource: V3_BLACKBOX_SOURCE,
-      writeJsonFields: JSONL_FIELDS,
+      writeJsonFields: [
+        ...JSONL_FIELDS,
+        ...Object.values(BLACKBOX_EXTRAS_V3)
+          .filter(([name]) => !JSONL_FIELDS.some((field) => field.name === name))
+          .map(([name, scale]) => ({ key: name, name, scale })),
+      ],
       csvSignature: ['time_s', 'speed_mps', 'pos_x'],
     });
   }

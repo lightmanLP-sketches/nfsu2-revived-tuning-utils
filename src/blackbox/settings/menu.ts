@@ -36,7 +36,7 @@ export class SettingsMenu {
   html(classes: MenuClassNames): string {
     const section = (id: string, title: string, body: string): string =>
       `<details class="${classes.sec} bx-common" data-csec="${id}"${this.store.sec[id] ? ' open' : ''}><summary class="${classes.sum}">${title}</summary>${body}</details>`;
-    const noLive = Boolean((window as any).SLPTuningUtils_NFSU2_NO_LIVE);
+    const noLive = Boolean(window.SLPTuningUtils_NFSU2_NO_LIVE);
     const hasExtension = typeof chrome !== 'undefined' && Boolean(chrome.runtime && chrome.runtime.getManifest);
     const credit = `<div class="${classes.credit}">BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ &amp; Claude</div>`;
     if (classes.delta) return (this.parts.deltaSection ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '') + credit;

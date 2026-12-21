@@ -189,14 +189,14 @@ export class Recorder {
     const header = columns.concat(infoColumns).join(',');
     const emptySuffix = ','.repeat(infoColumns.length);
     const suffixCache = new Map<object, string>();
-    const suffixOf = (snapshot: Record<string, string> | null, first: boolean): string => {
-      if (!snapshot && !first) return emptySuffix;
+    const suffixOf = (snapshot: Record<string, string> | null, isFirstRow: boolean): string => {
+      if (!snapshot && !isFirstRow) return emptySuffix;
       if (!snapshot) {
         const values = ['', ...snapshotColumns.map(() => ''), ...extraOnly.map((entry) => String(extra[entry.source] ?? ''))];
         values[0] = state.recordedAt;
         return ',' + values.join(',');
       }
-      if (!first) {
+      if (!isFirstRow) {
         const cached = suffixCache.get(snapshot);
         if (cached !== undefined) return cached;
         const suffix = ',' + [
@@ -217,8 +217,8 @@ export class Recorder {
 
     const lines = new Array<string>(rows.length + 1);
     lines[0] = header;
-    for (let i = 0; i < rows.length; i++) {
-      lines[i + 1] = rows[i] + suffixOf(state.infoSnapshots[i], i === 0);
+    for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      lines[rowIndex + 1] = rows[rowIndex] + suffixOf(state.infoSnapshots[rowIndex], rowIndex === 0);
     }
     return lines.join('\r\n') + '\r\n';
   }

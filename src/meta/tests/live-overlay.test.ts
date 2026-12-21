@@ -228,7 +228,7 @@ test('live telemetry uses the shared bridge without per-frame theme and delta ro
   assert.match(controls, /ctx\.themeName = ctx\.common \? ctx\.common\.base\('live'\) : 'ug';/);
   assert.match(controls, /ctx\.deltaVersion = \(ctx\.deltaVersion \|\| 0\) \+ 1;/);
   assert.match(kit, /bestMessage === ctx\.message && bestVersion === version/);
-  assert.match(page, /this\.request\('delta', 'points', \{ route \}\)/);
+  assert.match(page, /this\.request<number\[\]\[\]>\('delta', 'points', \{ route \}\)/);
   assert.match(page, /private cacheRoute\(/);
   assert.match(delta, /delete on\.pts/);
   assert.match(delta, /points: \(payload: any\) =>/);

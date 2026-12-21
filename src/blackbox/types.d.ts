@@ -116,5 +116,5 @@ interface Window {
   SLPTuningUtils_NFSU2DeliverJsonl?: (text: string, fileName: string) => boolean;
   SLPTuningUtils_NFSU2SaveFile?: (fileName: string, blob: Blob) => Promise<void>;
   SLPTuningUtils_NFSU2AskFileName?: (suggested: string) => string | null;
-  nfsu2Widget?: any;
+  nfsu2Widget?: import('../common/widget-api').WidgetApi;
 }

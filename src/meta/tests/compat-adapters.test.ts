@@ -97,21 +97,25 @@ test('a legacy Blackbox take is read by both official sets and detected', () => 
 test('v3-blackbox uses site snake names plus our extras in the same style', async () => {
   const { v3BlackboxAdapter } = await import('../../common/telemetry/compat');
   const csv = [
-    'time_s,speed_mps,pos_x,pos_y,track,district,laps_completed,burnout,lights,cruise_target,wheel_spin_2,race_standing_start',
-    '0,10,0,0,Olympic,City,1,0.5,2,20,15.5,1',
-    '0.1,11,1,0,Olympic,City,1,0.6,2,20,16.5,1',
+    'time_s,speed_mps,pos_x,pos_y,track,district,laps_completed,burnout,lights,cruise_target,wheel_spin_2,race_standing_start,hydraulics_state,wheel_grip_0',
+    '0,10,0,0,Olympic,City,1,0.5,2,20,15.5,1,2,1.1',
+    '0.1,11,1,0,Olympic,City,1,0.6,2,20,16.5,1,2,1.2',
   ].join('\n');
   const take = v3BlackboxAdapter.read(csv, 'v3.csv');
   assert.deepEqual(take.columns.laps_completed, [1, 1]);
   assert.deepEqual(take.columns.burnout, [0.5, 0.6]);
   assert.deepEqual(take.columns.wheel_spin_2, [15.5, 16.5]);
   assert.deepEqual(take.columns.race_standing_start, [1, 1]);
+  assert.deepEqual(take.columns.hydraulics_state, [2, 2]);
+  assert.deepEqual(take.columns.wheel_grip_0, [1.1, 1.2]);
   const outCsv = v3BlackboxAdapter.write(take, 'csv');
   assert.match(outCsv.split('\n')[0], /time_s,speed_mps,pos_x,pos_y/);
   assert.match(outCsv.split('\n')[0], /burnout/);
   const outJsonl = v3BlackboxAdapter.write(take, 'jsonl');
   const round = v3BlackboxAdapter.read(outJsonl, 'v3.jsonl');
   assert.deepEqual(round.columns.burnout, [0.5, 0.6]);
+  assert.deepEqual(round.columns.hydraulics_state, [2, 2]);
+  assert.deepEqual(round.columns.wheel_grip_0, [1.1, 1.2]);
 });
 
 test('JSONL array forms and info.* columns read and round-trip', async () => {

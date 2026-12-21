@@ -320,7 +320,7 @@ function button(href, text, version, ghost) {
 }
 
 // The landing page lives in src/landing/index.html, its stylesheet in
-// src/landing/landing.css and its pictures in src/landing/img; the build fills the
+// src/landing/landing.css and its pictures in resources/landing/img; the build fills the
 // version, hero and download buttons, and emits them together in build/landing/
 // (with the fonts and the icon). It links releases for installs, never local files.
 // Tools marked `listed: false` are built but not offered here.
@@ -361,7 +361,7 @@ function copyFile(from, to) {
 
 function landingFiles() {
   const base = path.join(NEXT, 'landing');
-  const img = src('landing', 'img');
+  const img = path.join(ROOT, 'resources', 'landing', 'img');
   for (const name of fs.readdirSync(img)) copyFile(path.join(img, name), path.join(base, 'img', name));
   for (const weight of ['500', '800']) {
     const name = `saira-semi-condensed-latin-${weight}-normal.woff2`;

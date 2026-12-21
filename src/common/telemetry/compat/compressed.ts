@@ -143,8 +143,8 @@ async function parseZip(files: Record<string, Uint8Array>): Promise<CanonicalTak
   for (const [name, values] of Object.entries(meta.meta_columns ?? {})) columns[name] = values;
   const missing = REQUIRED_COLUMNS.filter((name) => !columns[name]);
   if (missing.length) throw new Error('compressed telemetry is missing ' + missing.join(', '));
-  const n = typeof meta.rows === 'number' ? meta.rows : columns.time_s.length;
-  return { columns, n };
+  const rowCount = typeof meta.rows === 'number' ? meta.rows : columns.time_s.length;
+  return { columns, n: rowCount };
 }
 
 /** Parse a ZIP container back into a canonical take. */

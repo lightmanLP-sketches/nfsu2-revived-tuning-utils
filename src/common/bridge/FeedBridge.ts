@@ -6,6 +6,15 @@ const FEED_KINDS = ['feed-ready', 'car', 'car-info', 'music'];
 const RETRY_INTERVAL_MS = 2000;
 export const FEED_BUS_EVENT = 'SLPTuningUtils_NFSU2Feed';
 
+export interface FeedMessage {
+  nfsu2: string;
+  [key: string]: unknown;
+}
+
+interface WidgetApi {
+  on(kind: string, handler: (payload: unknown) => void): void;
+}
+
 export class FeedBridge {
   private liveListening(): boolean {
     try {
@@ -29,14 +38,12 @@ export class FeedBridge {
 
   connect(relayEvent: string): void {
     if (typeof window === 'undefined' || typeof document === 'undefined' || typeof CustomEvent !== 'function') return;
-    const widget = (window as any).nfsu2Widget;
+    const widget = window.nfsu2Widget as WidgetApi | undefined;
     if (widget && typeof widget.on === 'function') {
       for (const kind of ['car', 'car-info', 'music']) {
-        widget.on(kind, (payload: any) => {
-          const detail = payload && typeof payload === 'object'
-            ? Object.assign({}, payload, { nfsu2: kind })
-            : { nfsu2: kind };
-          this.publish(relayEvent, detail);
+        widget.on(kind, (payload: unknown) => {
+          const fields = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
+          this.publish(relayEvent, { ...fields, nfsu2: kind });
         });
       }
       return;
@@ -72,14 +79,15 @@ export class FeedBridge {
     }, RETRY_INTERVAL_MS);
   }
 
-  listen(handler: (message: any) => void): void {
+  listen(handler: (message: FeedMessage) => void): void {
     if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
     document.addEventListener(FEED_BUS_EVENT, (event) => {
       const detail = (event as CustomEvent).detail;
       if (typeof detail !== 'string') return;
       try {
-        handler(JSON.parse(detail));
-      } catch (_) {
+        const message: unknown = JSON.parse(detail);
+        if (message && typeof message === 'object') handler(message as FeedMessage);
+      } catch {
         // Ignore malformed relay messages.
       }
     });

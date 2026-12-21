@@ -26,11 +26,14 @@ const DEFAULTS = {
 
 
 /** Options migrations: older saves are brought to the current shape before use. */
-export function migrateRecorderOptions(kept: Record<string, any>): void {
+export function migrateRecorderOptions(kept: Record<string, unknown>): void {
   const version = Number(kept.v) || 0;
-  const buttonsShow = Boolean(kept.show)
-    && kept.show.csv === true && kept.show.view === true && kept.show.live === true
-    && !kept.show.stats && !kept.show.car && !kept.show.autos;
+  const show = kept.show && typeof kept.show === 'object' && !Array.isArray(kept.show)
+    ? kept.show as Record<string, unknown>
+    : null;
+  const buttonsShow = Boolean(show)
+    && show!.csv === true && show!.view === true && show!.live === true
+    && !show!.stats && !show!.car && !show!.autos;
   // Version 3's Buttons preset forced bare true unconditionally. The preset now
   // owns the automatic 3-vs-4 button rule via autoBare; old preset saves are moved
   // to that rule, while an explicit manual bare stays manual.
@@ -76,12 +79,10 @@ function keyName(code: unknown): string {
   return code ? String(code).replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ') : 'off';
 }
 
-function isTyping(element: any): boolean {
-  return Boolean(element) && (
-    element.isContentEditable
-    || element.tagName === 'TEXTAREA'
-    || (element.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test(element.type))
-  );
+function isTyping(element: EventTarget | null): boolean {
+  if (!(element instanceof HTMLElement)) return false;
+  if (element.isContentEditable || element.tagName === 'TEXTAREA') return true;
+  return element.tagName === 'INPUT' && !/^(checkbox|radio|range|button)$/.test((element as HTMLInputElement).type);
 }
 
 export class RecorderOptionsMenu {
@@ -130,7 +131,7 @@ export class RecorderOptionsMenu {
     const menu = document.createElement('div');
     menu.id = 'nfsu2-blackbox-menu';
     menu.hidden = true;
-    const select = (name: string, values: any[], unit: string): string =>
+    const select = (name: string, values: number[], unit: string): string =>
       `<select data-n="${name}">${values.map((value) => `<option value="${value}">${value} ${unit}</option>`).join('')}</select>`;
     menu.innerHTML = `
     <div class="bxm-title">Recorder options</div>

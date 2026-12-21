@@ -50,7 +50,7 @@ test('analyzer viewer sends takes only to the extension frame origin', () => {
 
 test('background loops pause while hidden across analyzer, recorder and accel meter', () => {
   const host = read('src/blackbox/targets/widget/analyzer-host.ts');
-  assert.match(host, /if \(typeof load\.pause === 'function'\) load\.pause\(\);/);
+  assert.match(host, /if \(typeof this\.view\.load\.pause === 'function'\) this\.view\.load\.pause\(\);/);
   assert.match(read('src/analyzer/app/index.ts'), /\(load as any\)\.pause = \(\) => \{ stop\(\); screens\.pause\(\); \};/);
   assert.match(read('src/analyzer/screens/corners.ts'), /pause: \(\) => \{ stage\.state\.playing = false; stage\.state\.autoplay = false; \}/);
   assert.match(read('src/analyzer/screens/index.ts'), /pause: cornersModule\.pause/);

@@ -41,7 +41,7 @@ test('recorder and analyzer theme bridges are wired in every host', () => {
   assert.match(readFileSync('src/analyzer/ui/start.ts', 'utf8'), /nfsu2-blackbox-set-theme/);
   assert.match(readFileSync('src/blackbox/targets/extension/viewer.ts', 'utf8'), /nfsu2-blackbox-theme-add/);
   assert.match(readFileSync('src/blackbox/targets/script/viewer.ts', 'utf8'), /themes\.fromAnalyzer/);
-  assert.match(readFileSync('src/blackbox/targets/widget/analyzer-host.ts', 'utf8'), /themes\.fromAnalyzer/);
+  assert.match(readFileSync('src/blackbox/targets/widget/analyzer-host.ts', 'utf8'), /currentThemes\?\.fromAnalyzer/);
   const css = readFileSync('src/common/ui/panel.css', 'utf8');
   assert.match(css, /Theme "UG2"/);
   assert.match(css, /Theme "MINIMAL"/);
