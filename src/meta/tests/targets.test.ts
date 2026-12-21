@@ -149,4 +149,7 @@ test('live widgets are independent overlay builds: one full and one per individu
   assert.match(host, /state\.show = /);
   assert.match(read('src/landing/index.html'), /id="widgets"/);
   assert.match(read('scripts/build.mjs'), /Download: \$\{w\.name\}/);
+  assert.match(build, /individual widgets \(pack\)/);
+  assert.match(build, /packId/);
+  assert.match(build, /zipSync\(packed\)/);
 });
