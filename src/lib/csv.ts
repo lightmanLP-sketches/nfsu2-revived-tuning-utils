@@ -88,4 +88,4 @@
     return lines.join('\r\n') + '\r\n';
   }
 
-export { columnsOf, rowFrom, makeCsv, flatten, isKept, cellsFrom };
+export { columnsOf, rowFrom, makeCsv, flatten, isKept, cellsFrom, cellText };

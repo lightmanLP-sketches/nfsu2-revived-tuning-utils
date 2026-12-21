@@ -1,9 +1,9 @@
 // Captures raw car-feed rows as CSV. Every approved field is written on every
 // row. Optional car.info facts are written only when they change, as a full
 // snapshot on that row and blank cells on the rows between snapshots.
-import { cellsFrom, columnsOf, flatten, isKept, makeCsv, rowFrom } from '../../lib/csv';
+import { cellText, cellsFrom, columnsOf, flatten, isKept, makeCsv, rowFrom } from '../../lib/csv';
 import { PlaceTracker, suggestedName, type Place } from './PlaceFormatter';
-import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS } from './RecorderFields';
+import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS, v3Column, v3InfoColumn, v3Scale } from './RecorderFields';
 
 export { FEED_EVENT, MAX_ROWS, CAR_FIELDS, CAR_INFO_FIELDS };
 export type { Place };
@@ -12,7 +12,7 @@ export interface RecorderState {
   feedReady: boolean;
   latestMessage: any;
   columns: string[] | null;
-  rows: any[][];
+  rows: string[];
   recording: boolean;
   startedAt: number;
   lastRowCount: number;
@@ -59,6 +59,8 @@ export class Recorder {
   readonly onChange: Array<() => void> = [];
   private knownKeys = new Set<string>();
   private lastSnapshotKey = '';
+  private feedColumns: string[] = [];
+  private scales: number[] = [];
   private readonly placeTracker: PlaceTracker;
 
   constructor(
@@ -103,6 +105,8 @@ export class Recorder {
     state.infoSnapshots = [];
     this.knownKeys = new Set();
     this.lastSnapshotKey = '';
+    this.feedColumns = [];
+    this.scales = [];
     state.startedAt = performance.now();
     state.lastRowCount = 0;
     state.lastDurationMs = 0;
@@ -153,7 +157,7 @@ export class Recorder {
     const names = columnsOf(info, CAR_INFO_FIELDS);
     const values = rowFrom(info, names);
     const facts: Record<string, string> = {};
-    names.forEach((name, index) => { facts['info.' + name] = values[index]; });
+    names.forEach((name, index) => { facts[v3InfoColumn(name)] = values[index]; });
     return facts;
   }
 
@@ -165,34 +169,58 @@ export class Recorder {
     const state = this.state;
     const columns = (state.columns || []).slice();
     const rows = state.rows;
-    if (!rows.length) return makeCsv(columns, rows);
-    rows.forEach((row) => { while (row.length < columns.length) row.push(''); });
+    if (!rows.length) return makeCsv(columns, []);
 
     const extra = this.hooks.extraInfo ? this.hooks.extraInfo() || {} : {};
-    const extraColumns = Object.keys(extra).map((name) => 'info.' + name);
+    const extraEntries = Object.keys(extra).map((source) => ({ name: v3InfoColumn(source), source }));
     const snapshotColumns: string[] = [];
     state.infoSnapshots.forEach((snapshot) => {
       if (!snapshot) return;
       Object.keys(snapshot).forEach((name) => {
-        if (name !== 'info.recordedAt' && !snapshotColumns.includes(name)) snapshotColumns.push(name);
+        if (name !== 'recorded_at' && !snapshotColumns.includes(name)) snapshotColumns.push(name);
       });
     });
+    const extraOnly = extraEntries.filter((entry) => entry.name !== 'recorded_at' && !snapshotColumns.includes(entry.name));
     const infoColumns = [
-      'info.recordedAt',
+      'recorded_at',
       ...snapshotColumns,
-      ...extraColumns.filter((column) => !snapshotColumns.includes(column) && column !== 'info.recordedAt'),
+      ...extraOnly.filter((entry, index, list) => list.findIndex((other) => other.name === entry.name) === index).map((entry) => entry.name),
     ];
-    columns.push(...infoColumns);
+    const header = columns.concat(infoColumns).join(',');
+    const emptySuffix = ','.repeat(infoColumns.length);
+    const suffixCache = new Map<object, string>();
+    const suffixOf = (snapshot: Record<string, string> | null, first: boolean): string => {
+      if (!snapshot && !first) return emptySuffix;
+      if (!snapshot) {
+        const values = ['', ...snapshotColumns.map(() => ''), ...extraOnly.map((entry) => String(extra[entry.source] ?? ''))];
+        values[0] = state.recordedAt;
+        return ',' + values.join(',');
+      }
+      if (!first) {
+        const cached = suffixCache.get(snapshot);
+        if (cached !== undefined) return cached;
+        const suffix = ',' + [
+          '',
+          ...snapshotColumns.map((name) => (snapshot[name] != null ? snapshot[name] : '')),
+          ...extraOnly.map(() => ''),
+        ].join(',');
+        suffixCache.set(snapshot, suffix);
+        return suffix;
+      }
+      const values = [
+        state.recordedAt,
+        ...snapshotColumns.map((name) => (snapshot[name] != null ? snapshot[name] : '')),
+        ...extraOnly.map((entry) => String(extra[entry.source] ?? '')),
+      ];
+      return ',' + values.join(',');
+    };
 
-    rows.forEach((row, index) => {
-      const snapshot = state.infoSnapshots[index];
-      row.push(index === 0 ? state.recordedAt : '');
-      snapshotColumns.forEach((name) => row.push(snapshot && snapshot[name] != null ? snapshot[name] : ''));
-      extraColumns
-        .filter((column) => column !== 'info.recordedAt' && !snapshotColumns.includes(column))
-        .forEach((name) => row.push(index === 0 ? extra[name.slice('info.'.length)] ?? '' : ''));
-    });
-    return makeCsv(columns, rows);
+    const lines = new Array<string>(rows.length + 1);
+    lines[0] = header;
+    for (let i = 0; i < rows.length; i++) {
+      lines[i + 1] = rows[i] + suffixOf(state.infoSnapshots[i], i === 0);
+    }
+    return lines.join('\r\n') + '\r\n';
   }
 
   stop(): void {
@@ -216,6 +244,15 @@ export class Recorder {
     return base.startsWith('nfsu2-blackbox-')
       ? base + '-prev.csv'
       : base + ' - previous.csv';
+  }
+
+  private recordCells(flat: Record<string, unknown>): string[] {
+    return this.feedColumns.map((key, index) => {
+      const raw = flat[key];
+      const scale = this.scales[index];
+      if (scale !== 1 && typeof raw === 'number') return String(raw * scale);
+      return cellText(raw);
+    });
   }
 
   handleCarMessage(message: any): void {
@@ -251,18 +288,30 @@ export class Recorder {
 
     const flat = flatten(message);
     if (!state.columns) {
-      state.columns = columnsOf(message, CAR_FIELDS);
+      this.feedColumns = columnsOf(message, CAR_FIELDS);
+      state.columns = this.feedColumns.map(v3Column);
+      this.scales = this.feedColumns.map(v3Scale);
       this.knownKeys = new Set(Object.keys(flat));
     } else {
+      let added = 0;
       for (const key in flat) {
         if (this.knownKeys.has(key)) continue;
         this.knownKeys.add(key);
-        if (isKept(key, CAR_FIELDS)) state.columns.push(key);
+        if (isKept(key, CAR_FIELDS)) {
+          this.feedColumns.push(key);
+          state.columns.push(v3Column(key));
+          this.scales.push(v3Scale(key));
+          added++;
+        }
+      }
+      if (added && state.rows.length) {
+        const pad = ','.repeat(added);
+        for (let i = 0; i < state.rows.length; i++) state.rows[i] += pad;
       }
     }
     if (message.carKey !== undefined) state.carKey = message.carKey;
     this.placeTracker.update(message);
-    state.rows.push(cellsFrom(flat, state.columns));
+    state.rows.push(this.recordCells(flat).join(','));
 
     const info = this.activeCarInfo();
     let snapshot: Record<string, string> | null = null;

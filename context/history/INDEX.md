@@ -11,6 +11,8 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [blackbox-pr1-review-1.md](blackbox-pr1-review-1.md) | 2026-12-15 | PR1 review 1: comma-sanitising hot-path regression |
 | [blackbox-pr1-review-2.md](blackbox-pr1-review-2.md) | 2026-12-15 | PR1 review 2: approved fields only, no on-change CSV compression |
 | [field-coverage.csv](field-coverage.csv) | — | Feed field coverage table (approved/recommended/recorded/analyzer use) |
+| [field-coverage-v2.csv](field-coverage-v2.csv) | 2026-12-21 | Coverage of official in-game recorder exports (default CSV, Full CSV, `rig-telemetry` JSONL) vs analyzer reader and v3-blackbox decisions |
+| [compat-format-design.md](compat-format-design.md) | 2026-12-21 | Versioned compat adapters design, formats v1/v2/v3-blackbox, site CSV/JSONL, compressed format and converter page |
 
 | [blackbox-4.2-updates.md](blackbox-4.2-updates.md) | 2026-12-19 | Full 21-commit PR/blackbox-4.2 feature/updates table and deferral list |
 | [blackbox-4.2-analyzer-merge.md](blackbox-4.2-analyzer-merge.md) | 2026-12-19 | Analyzer-only merge feature ledger and status |

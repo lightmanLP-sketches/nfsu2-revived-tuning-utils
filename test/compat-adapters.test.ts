@@ -1,0 +1,174 @@
+// Compat adapters: every version reads and writes both CSV and JSONL, and both
+// official naming sets plus legacy Blackbox names are accepted in both formats.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  detectAdapter,
+  siteCsvAdapter,
+  siteJsonlAdapter,
+  v1BlackboxAdapter,
+  v2BlackboxAdapter,
+  v3BlackboxAdapter,
+  type CanonicalTake,
+} from '../src/common/telemetry/compat';
+
+function take(): CanonicalTake {
+  return {
+    n: 2,
+    columns: {
+      time_s: [0, 0.1],
+      dt_s: ['', 0.1],
+      speed_mps: [10, 11],
+      pos_x: [0, 1],
+      pos_y: [0, 0],
+      pos_z: [0, 0],
+      steer_deg: [5, 10],
+      slip_deg: [2, 1],
+    },
+  };
+}
+
+test('site CSV and rig JSONL naming sets read in both formats', () => {
+  const csvSite = [
+    'time_s,speed_mps,pos_x,pos_y,pos_z,steer_deg,slip_deg',
+    '0,10,0,0,0,5,2',
+    '0.1,11,1,0,0,10,1',
+  ].join('\n');
+  const csvJsonlNames = [
+    'time,speed,pos_x,pos_y,pos_z,steer_angle,slip_angle',
+    '0,10,0,0,0,0.0872665,0.0349066',
+    '0.1,11,1,0,0,0.1745329,0.0174533',
+  ].join('\n');
+  const jsonlSiteKeys = [
+    JSON.stringify({ trace: 'rig-telemetry', version: 8, fields: ['time_s', 'speed_mps', 'pos_x', 'pos_y', 'pos_z'] }),
+    JSON.stringify({ time_s: 0, speed_mps: 10, pos_x: 0, pos_y: 0, pos_z: 0 }),
+    JSON.stringify({ time_s: 0.1, speed_mps: 11, pos_x: 1, pos_y: 0, pos_z: 0 }),
+  ].join('\n');
+  const jsonlRigKeys = [
+    JSON.stringify({ trace: 'rig-telemetry', version: 8, fields: ['time', 'speed', 'pos', 'steer_angle', 'slip_angle'] }),
+    JSON.stringify({ time: 0, speed: 10, pos: [0, 0, 0], steer_angle: 0.0872665, slip_angle: 0.0349066 }),
+    JSON.stringify({ time: 0.1, speed: 11, pos: [1, 0, 0], steer_angle: 0.1745329, slip_angle: 0.0174533 }),
+  ].join('\n');
+
+  for (const [text, source] of [
+    [csvSite, 'csv-site.csv'],
+    [csvJsonlNames, 'csv-jsonl-names.csv'],
+    [jsonlSiteKeys, 'jsonl-site.jsonl'],
+    [jsonlRigKeys, 'jsonl-rig.jsonl'],
+  ]) {
+    const read = siteCsvAdapter.read(text, source);
+    assert.equal(read.n, 2, source);
+    assert.deepEqual(read.columns.time_s, [0, 0.1], source);
+    assert.deepEqual(read.columns.speed_mps, [10, 11], source);
+    assert.deepEqual(read.columns.pos_x, [0, 1], source);
+  }
+  const csvDeg = siteCsvAdapter.read(csvSite, 'csv-site.csv');
+  assert.deepEqual(csvDeg.columns.steer_deg, [5, 10]);
+  const jsonlDeg = siteCsvAdapter.read(jsonlRigKeys, 'jsonl-rig.jsonl');
+  assert.ok(Math.abs((jsonlDeg.columns.steer_deg as number[])[1] - 10) < 1e-5);
+});
+
+test('every adapter writes and reads back both CSV and JSONL', () => {
+  const t = take();
+  for (const adapter of [siteCsvAdapter, siteJsonlAdapter, v1BlackboxAdapter, v2BlackboxAdapter, v3BlackboxAdapter]) {
+    for (const encoding of ['csv', 'jsonl'] as const) {
+      const text = adapter.write(t, encoding);
+      const back = adapter.read(text, adapter.id + '.' + encoding);
+      assert.equal(back.n, t.n, adapter.id + ' ' + encoding);
+      assert.deepEqual(back.columns.time_s, t.columns.time_s, adapter.id + ' ' + encoding);
+      assert.deepEqual(back.columns.speed_mps, t.columns.speed_mps, adapter.id + ' ' + encoding);
+      assert.deepEqual(back.columns.pos_x, t.columns.pos_x, adapter.id + ' ' + encoding);
+    }
+  }
+});
+
+test('a legacy Blackbox take is read by both official sets and detected', () => {
+  const csv = [
+    'time,speed,pos.0,pos.1,pos.2,steerAngle,race.reverse',
+    '0,10,0,0,0,0.0872665,0',
+    '0.1,11,1,0,0,0.1745329,0',
+  ].join('\n');
+  const read = siteCsvAdapter.read(csv, 'blackbox.csv');
+  assert.deepEqual(read.columns.pos_x, [0, 1]);
+  assert.ok(Math.abs((read.columns.steer_deg as number[])[1] - 10) < 1e-5);
+  assert.equal(detectAdapter(csv)?.id, 'v1-blackbox');
+});
+
+test('v3-blackbox uses site snake names plus our extras in the same style', async () => {
+  const { v3BlackboxAdapter } = await import('../src/common/telemetry/compat');
+  const csv = [
+    'time_s,speed_mps,pos_x,pos_y,track,district,laps_completed,burnout,lights,cruise_target,wheel_spin_2,race_standing_start',
+    '0,10,0,0,Olympic,City,1,0.5,2,20,15.5,1',
+    '0.1,11,1,0,Olympic,City,1,0.6,2,20,16.5,1',
+  ].join('\n');
+  const take = v3BlackboxAdapter.read(csv, 'v3.csv');
+  assert.deepEqual(take.columns.laps_completed, [1, 1]);
+  assert.deepEqual(take.columns.burnout, [0.5, 0.6]);
+  assert.deepEqual(take.columns.wheel_spin_2, [15.5, 16.5]);
+  assert.deepEqual(take.columns.race_standing_start, [1, 1]);
+  const outCsv = v3BlackboxAdapter.write(take, 'csv');
+  assert.match(outCsv.split('\n')[0], /time_s,speed_mps,pos_x,pos_y/);
+  assert.match(outCsv.split('\n')[0], /burnout/);
+  const outJsonl = v3BlackboxAdapter.write(take, 'jsonl');
+  const round = v3BlackboxAdapter.read(outJsonl, 'v3.jsonl');
+  assert.deepEqual(round.columns.burnout, [0.5, 0.6]);
+});
+
+test('JSONL array forms and info.* columns read and round-trip', async () => {
+  const { siteJsonlAdapter } = await import('../src/common/telemetry/compat');
+  const head = JSON.stringify({
+    trace: 'rig-telemetry',
+    version: 9,
+    fields: ['time', 'speed', 'pos', 'ang_vel', 'wheel_slip_long', 'brake_temp', 'info.power'],
+  });
+  const sample = (i: number) =>
+    JSON.stringify({
+      time: i * 0.1,
+      speed: 10 + i,
+      pos: [i, 0, 0],
+      ang_vel: [0.1, 0.2, 0.3],
+      wheel_slip_long: [1, 2, 3, 4],
+      brake_temp: [100, 110, 120, 130],
+      'info.power': i === 0 ? 150000 : '',
+    });
+  const text = [head, sample(0), sample(1)].join('\n') + '\n';
+  const take = siteJsonlAdapter.read(text, 'arrays.jsonl');
+  assert.deepEqual(take.columns.ang_vel_x, [0.1, 0.1]);
+  assert.deepEqual(take.columns.wheel_slip_long_3, [4, 4]);
+  assert.deepEqual(take.columns.brake_temp_rr, [130, 130]);
+  assert.deepEqual(take.columns['info.power'], [150000, '']);
+  const out = siteJsonlAdapter.write(take, 'jsonl');
+  const back = siteJsonlAdapter.read(out, 'arrays-out.jsonl');
+  assert.deepEqual(back.columns['info.power'], [150000, '']);
+  assert.deepEqual(back.columns.wheel_slip_long_2, [3, 3]);
+});
+
+test('analyzer reads JSONL carInfo header and newer array fields', async () => {
+  const { parse } = await import('../src/analyzer/parse');
+  const head = JSON.stringify({
+    trace: 'rig-telemetry',
+    version: 9,
+    fields: ['time', 'speed', 'pos'],
+    carInfo: { carModel: 'COROLLA', drivetrain: 'FWD', rearShare: 0.2, power: 150000, gearRatios: [3, 2], dyno: { setup: 'circuit', custom: true } },
+  });
+  const text = [
+    head,
+    JSON.stringify({ time: 0, speed: 10, pos: [0, 0, 0] }),
+    JSON.stringify({ time: 0.1, speed: 11, pos: [1, 0, 0] }),
+  ].join('\n') + '\n';
+  const c = parse(text, 'carinfo.jsonl');
+  assert.equal(c['info.power'][0], 150000);
+  assert.equal(c['info.power'][1], '');
+  assert.equal(c['info.drivetrain'][0], 'FWD');
+  assert.equal(c['info.gear_ratios.0'][0], 3);
+  assert.equal(c['info.dyno.setup'][0], 'circuit');
+  assert.equal(c['info.dyno.custom'][0], 'true');
+});
+
+
+test('converter page offers every version and both encodings for output', async () => {
+  const html = (await import('node:fs')).readFileSync('src/converter/index.html', 'utf8');
+  for (const value of ['site-csv', 'site-jsonl', 'v1-csv', 'v1-jsonl', 'v2-csv', 'v2-jsonl', 'v3-csv', 'v3-jsonl', 'zip']) {
+    assert.match(html, new RegExp('value="' + value + '"'), value);
+  }
+});

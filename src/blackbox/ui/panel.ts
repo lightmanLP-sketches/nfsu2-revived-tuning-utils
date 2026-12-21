@@ -26,7 +26,7 @@ export class BlackboxPanel {
     </div>
     <div class="bx-row">
       <button type="button" class="bx-rec" tabindex="-1">Record</button>
-      <button type="button" class="bx-dl" tabindex="-1" disabled><span class="bx-dl-text">CSV</span><span class="bx-dl-reserve" aria-hidden="true">CSV (last)</span></button>
+      <button type="button" class="bx-dl" tabindex="-1" disabled><span class="bx-dl-text">Save</span><span class="bx-dl-reserve" aria-hidden="true">Save (last)</span></button>
       <button type="button" class="bx-view" tabindex="-1" disabled title="Open the take in the analyzer">View</button>
       <button type="button" class="bx-livebtn" tabindex="-1" title="Live telemetry overlay">Live</button>
     </div>

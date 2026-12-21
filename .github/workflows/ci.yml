@@ -96,12 +96,20 @@ jobs:
           mkdir -p build/main build/experimental site/experimental
           cp -R "$RUNNER_TEMP/site-stable/build/." build/main/
           cp -R "$RUNNER_TEMP/site-experimental/build/." build/experimental/
-          # Only the landing page and analyzer are served; tools, widgets and
-          # extensions live in the rolling releases.
+          # Only the landing page, analyzer and converter are served; tools,
+          # widgets and extensions live in the rolling releases. A channel may
+          # not have a module yet (for example before the branch is merged), so
+          # copy only what exists and fall back to the other channel's copy.
           cp -R build/main/landing/. site/
-          cp -R build/main/analyzer site/analyzer
+          if [ -d build/main/analyzer ]; then cp -R build/main/analyzer site/analyzer; fi
+          if [ -d build/main/converter ]; then cp -R build/main/converter site/converter; fi
           cp -R build/experimental/landing/. site/experimental/
-          cp -R build/experimental/analyzer site/experimental/analyzer
+          if [ -d build/experimental/analyzer ]; then cp -R build/experimental/analyzer site/experimental/analyzer; fi
+          if [ -d build/experimental/converter ]; then cp -R build/experimental/converter site/experimental/converter; fi
+          if [ ! -d site/analyzer ] && [ -d build/experimental/analyzer ]; then cp -R build/experimental/analyzer site/analyzer; fi
+          if [ ! -d site/converter ] && [ -d build/experimental/converter ]; then cp -R build/experimental/converter site/converter; fi
+          if [ ! -d site/experimental/analyzer ] && [ -d build/main/analyzer ]; then cp -R build/main/analyzer site/experimental/analyzer; fi
+          if [ ! -d site/experimental/converter ] && [ -d build/main/converter ]; then cp -R build/main/converter site/experimental/converter; fi
 
       # Stable assets go to the rolling `latest` release; experimental assets go to
       # the separate rolling `preview` release.

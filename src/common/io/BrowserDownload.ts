@@ -1,8 +1,23 @@
-// Saves a text file through the browser's download link without waiting for a
-// server round-trip. Used by targets that run on an ordinary web page.
+// Saves a text or binary file through the browser's download link (and, when
+// available, the native save dialog). Used by targets that run on a web page.
+
+export interface SaveTakeOptions {
+  baseName: string;
+  format: 'csv' | 'zip' | 'jsonl';
+  csv: string;
+  jsonl: () => string;
+  zip: () => Uint8Array;
+}
 export class BrowserDownload {
   saveText(text: string, fileName: string, mime = 'text/plain;charset=utf-8'): void {
-    const blob = new Blob([text], { type: mime });
+    this.saveBlob(new Blob([text], { type: mime }), fileName);
+  }
+
+  saveBytes(bytes: Uint8Array, fileName: string, mime = 'application/octet-stream'): void {
+    this.saveBlob(new Blob([bytes as any], { type: mime }), fileName);
+  }
+
+  saveBlob(blob: Blob, fileName: string): void {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -14,5 +29,45 @@ export class BrowserDownload {
       link.remove();
       URL.revokeObjectURL(url);
     }, 2000);
+  }
+
+  /**
+   * Save a take: when the browser exposes showSaveFilePicker (Chrome/Edge), open
+   * the native Save dialog with CSV and ZIP filters so Windows lets the player
+   * pick the format; otherwise download using the configured default format.
+   */
+  async saveTake(options: SaveTakeOptions): Promise<void> {
+    const picker = (window as any).showSaveFilePicker;
+    const defaultExt = options.format === 'zip' ? '.zip' : options.format === 'jsonl' ? '.jsonl' : '.csv';
+    if (typeof picker === 'function') {
+      try {
+        const handle = await picker({
+          suggestedName: options.baseName + defaultExt,
+          types: [
+            { description: 'Compressed telemetry (ZIP + Parquet)', accept: { 'application/zip': ['.zip'] } },
+            { description: 'CSV telemetry', accept: { 'text/csv': ['.csv'] } },
+            { description: 'JSONL telemetry', accept: { 'application/x-ndjson': ['.jsonl'] } },
+          ],
+        });
+        const name = String(handle.name || options.baseName + defaultExt);
+        const isZip = /\.zip$/i.test(name);
+        const isJsonl = /\.jsonl$/i.test(name);
+        const blob = isZip
+          ? new Blob([options.zip() as any], { type: 'application/zip' })
+          : isJsonl
+            ? new Blob([options.jsonl()], { type: 'application/x-ndjson;charset=utf-8' })
+            : new Blob([options.csv], { type: 'text/csv;charset=utf-8' });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return;
+      } catch (error) {
+        if ((error as { name?: string })?.name === 'AbortError') return;
+        // Native picker blocked or unavailable here: fall back to a download.
+      }
+    }
+    if (options.format === 'zip') this.saveBytes(options.zip(), options.baseName + '.zip', 'application/zip');
+    else if (options.format === 'jsonl') this.saveText(options.jsonl(), options.baseName + '.jsonl', 'application/x-ndjson;charset=utf-8');
+    else this.saveText(options.csv, options.baseName + '.csv', 'text/csv;charset=utf-8');
   }
 }
