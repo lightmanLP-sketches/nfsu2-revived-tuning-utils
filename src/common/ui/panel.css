@@ -539,7 +539,6 @@
   width: 232px;
   padding: 7px 9px 8px;
   font-size: 12px;
-  opacity: 0.82;
   transition: opacity 0.15s;
 }
 #nfsu2-blackbox:hover { opacity: 1; }
