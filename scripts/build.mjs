@@ -255,6 +255,8 @@ function extensionManifest(manifest, resources) {
     // fixed identity (public half of a key): same extension and saved data
     // whichever folder it is loaded from
     ...(manifest.key ? { key: manifest.key } : {}),
+    // Firefox add-on identity, minimum version and data-collection declaration.
+    ...(manifest.browser_specific_settings ? { browser_specific_settings: manifest.browser_specific_settings } : {}),
     ...(manifest.permissions ? { permissions: manifest.permissions } : {}),
     ...(manifest.icons ? { icons: manifest.icons } : {}),
     content_scripts: [

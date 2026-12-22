@@ -17,11 +17,25 @@ test('manifest 4.3.0 carries fixed identity, permissions and icons', () => {
     assert.ok(existsSync(`resources/blackbox/icons/${size}.png`));
   }
   assert.deepEqual(manifest.matches, ['https://nfsu2.xyz/*', 'https://*.nfsu2.xyz/*']);
+  const gecko = manifest.browser_specific_settings.gecko;
+  assert.ok(gecko.id && gecko.id.includes('@'));
+  assert.ok(parseFloat(gecko.strict_min_version) >= 140);
+  assert.deepEqual(gecko.data_collection_permissions, { required: ['none'] });
+});
+
+test('live manifest carries Firefox identity, minimum version and no data collection', () => {
+  const live = JSON.parse(read('src/live/manifest.json'));
+  const gecko = live.browser_specific_settings.gecko;
+  assert.ok(gecko.id && gecko.id.includes('@'));
+  assert.notEqual(gecko.id, manifest.browser_specific_settings.gecko.id);
+  assert.ok(parseFloat(gecko.strict_min_version) >= 140);
+  assert.deepEqual(gecko.data_collection_permissions, { required: ['none'] });
 });
 
 test('extension build packages fonts and icons and keeps the manifest fields', () => {
   const build = read('scripts/build.mjs');
   assert.match(build, /manifest\.key/);
+  assert.match(build, /manifest\.browser_specific_settings/);
   assert.match(build, /manifest\.permissions/);
   assert.match(build, /manifest\.icons/);
   assert.match(build, /const iconDir = path\.join\(RESOURCES, 'icons'\)/);
