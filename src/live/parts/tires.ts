@@ -8,7 +8,7 @@ export const tiresPart = {
   name: 'Tire slip',
   height: 86,
   // its looks: [look, name, height]; the first is the default
-  styles: [['car', 'Car with labels', 86], ['bars', 'Slip bars', 54], ['words', 'Warnings only', 26]],
+  styles: [['car', 'Car with labels', 86], ['bars', 'Slip bars', 58], ['words', 'Warnings only', 26]],
   draw(k, m, W) { tiresPart.alt.car(k, m, W); },
   // the other looks (the default look is draw)
   alt: {

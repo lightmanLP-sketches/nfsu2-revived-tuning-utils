@@ -160,7 +160,7 @@ test('fonts are loaded from resources/blackbox and packaged for extension and in
   assert.match(read('src/blackbox/targets/widget/index.ts'), /loadInlineFonts\(\)/);
   assert.match(read('src/blackbox/targets/extension/index.ts'), /loadFonts\(/);
   assert.match(read('scripts/build.mjs'), /fonts\/\*\.woff2/);
-  assert.match(read('.gitattributes'), /\/resources\/blackbox\/\*\* filter=lfs/);
+  assert.match(read('.gitattributes'), /\/resources\/\*\* filter=lfs/);
 });
 
 
@@ -317,4 +317,15 @@ test('live telemetry is not drawn while waiting for the game', () => {
   assert.match(index, /if \(firstMessage\) \{ ctx\.refreshControls\(\); ctx\.place\(\); loop\.wake\(\); \}/);
   assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
   assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting\.bxl-menu-open > :not\(\.bxl-menu\) \{ display: none !important; \}/);
+});
+
+
+test('recorder panel dims to the user alpha and undims on hover', () => {
+  const css = read('src/common/ui/panel.css');
+  assert.doesNotMatch(css, /#nfsu2-blackbox\s*\{[^}]*opacity:\s*0\.82/);
+  assert.match(css, /#nfsu2-blackbox \{ font-size: 13px; opacity: var\(--bx-alpha, 0\.85\); text-shadow: 0 1px 2px #000; \}/);
+  assert.match(css, /#nfsu2-blackbox:hover \{ opacity: 1; \}/);
+  const alphaRule = css.indexOf('opacity: var(--bx-alpha, 0.85)');
+  const fixedOpacity = css.search(/#nfsu2-blackbox\s*\{[^}]*opacity:\s*0\.\d+/);
+  assert.ok(fixedOpacity === -1 || fixedOpacity > alphaRule, 'no later fixed opacity may override the alpha setting');
 });
