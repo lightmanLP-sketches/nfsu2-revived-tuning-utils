@@ -1,8 +1,8 @@
 {
   "name": "NFSU2 Live Telemetry",
-  "version": "4.2.1",
+  "version": "4.3.0",
   "description": "Draws live car telemetry from nfsu2.xyz on the Blackbox recorder's Live button.",
-  "author": "LightmanLP, SCANDALOUZ & Claude",
+  "author": "LightmanLP, SCANDALOUZ, Claude & DeepSeek",
   "matches": [
     "https://nfsu2.xyz/*",
     "https://*.nfsu2.xyz/*"
