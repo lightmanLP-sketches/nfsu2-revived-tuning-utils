@@ -7,8 +7,8 @@ import test from 'node:test';
 const read = (file: string) => readFileSync(file, 'utf8');
 const manifest = JSON.parse(read('src/blackbox/manifest.json'));
 
-test('manifest 4.2.1 carries fixed identity, permissions and icons', () => {
-  assert.equal(manifest.version, '4.2.1');
+test('manifest 4.3.0 carries fixed identity, permissions and icons', () => {
+  assert.equal(manifest.version, '4.3.0');
   assert.match(manifest.author, /Claude/);
   assert.ok(manifest.key && manifest.key.length > 100);
   assert.deepEqual(manifest.permissions, ['storage', 'unlimitedStorage']);
