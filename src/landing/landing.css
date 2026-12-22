@@ -3,7 +3,7 @@
 @font-face{font-family:BBXG;src:url(fonts/saira-semi-condensed-latin-800-normal.woff2) format("woff2");font-weight:651 900;font-display:swap}
 :root{--bg:#04100f;--panel:#0a2623;--panel2:#071b19;--line:#2b6f69;--text:#eafff4;--dim:#a9d3c9;--acc:#b6f12a;--acc2:#3bd6e6;--r:14px}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:5rem}
 body{margin:0;font:17px/1.6 BBXG,"Saira Semi Condensed",system-ui,sans-serif;font-weight:500;color:var(--text);
   background:radial-gradient(80rem 40rem at 85% -10%,#173a12 0%,transparent 60%),radial-gradient(60rem 40rem at -10% 30%,#062c2b 0%,transparent 60%),var(--bg);background-attachment:fixed}
 a{color:var(--acc2);text-decoration-thickness:1px;text-underline-offset:3px}

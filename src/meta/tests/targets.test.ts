@@ -163,3 +163,8 @@ test('live widgets are independent overlay builds: one full and one per individu
   assert.match(build, /packId/);
   assert.match(build, /zipSync\(packed\)/);
 });
+
+test('landing anchors stop below the sticky top bar', () => {
+  const css = read('src/landing/landing.css');
+  assert.match(css, /html\{scroll-behavior:smooth;scroll-padding-top:5rem\}/);
+});
