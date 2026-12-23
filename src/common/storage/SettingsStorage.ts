@@ -69,6 +69,7 @@ export class SettingsStorage {
   /** Every record under a prefix, still as the text stored by its owner. */
   async readRecords(prefix: string): Promise<Values> {
     if (!this.backend) return {};
+    await this.settled();
     try {
       return await this.backend.loadAll(prefix);
     } catch {
@@ -78,6 +79,7 @@ export class SettingsStorage {
 
   async readRecord(key: string): Promise<string | null> {
     if (!this.backend) return null;
+    await this.settled();
     try {
       return (await this.backend.load([key]))[key] ?? null;
     } catch {
