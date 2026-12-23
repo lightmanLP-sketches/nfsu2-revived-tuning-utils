@@ -25,6 +25,8 @@ export interface DeltaListItem {
   title: string;
   run: string;
   ss: boolean;
+  /** not a clean lap, as the game reported it */
+  inv: boolean;
   car: string;
   model: string;
   time: number | null;
@@ -107,8 +109,14 @@ export class DeltaLapStore {
   sameRoute(record: LapRecord, source: any): boolean {
     return !record.name && record.car === source.car && (source.race || record.race
       ? record.race === source.race && (!record.rk || !source.rk || record.rk === source.rk)
+        && (!record.rkey || !this.routeKeyOf(source) || record.rkey === this.routeKeyOf(source))
       : distance(record.x0, record.y0, source.x0, source.y0) < 40
         && (!source.dir || record.dir[0] * source.dir[0] + record.dir[1] * source.dir[1] > 0.3));
+  }
+
+  /** The game's route key of a stored lap or of the lap being driven. */
+  private routeKeyOf(source: any): string {
+    return source.rkey || source.routeKey || '';
   }
 
   startsHere(record: LapRecord, source: any): boolean {
@@ -173,7 +181,7 @@ export class DeltaLapStore {
   coolOld(): void {
     const newest = new Map<string, LapRecord>();
     this.refs.forEach((record) => {
-      if (record.kind !== 'lap') return;
+      if (record.kind !== 'lap' || record.inv) return;
       const key = record.car + '\u0001' + record.race;
       const current = newest.get(key);
       if (!current || (record.when || 0) > (current.when || 0)) newest.set(key, record);
@@ -286,7 +294,9 @@ export class DeltaLapStore {
       time,
       len: Math.round(source.len),
       pts: this.copyOf(source.pts),
-    }, kind ? { kind } : {}, source.rolling === false ? { ss: true } : {});
+    }, kind ? { kind } : {}, source.rolling === false ? { ss: true } : {},
+      this.routeKeyOf(source) ? { rkey: this.routeKeyOf(source) } : {},
+      source.invalid ? { inv: true } : {});
     record.bytes = this.estimate(record);
     return record;
   }
@@ -312,11 +322,13 @@ export class DeltaLapStore {
     const record = this.makeRecord(source, time, 'lap');
     this.refs = [...this.refs, record];
     this.put(record);
-    this.refs.forEach((candidate) => {
-      if (candidate !== record && candidate.kind === 'lap'
-        && candidate.car === record.car && candidate.race === record.race) {
-        this.cool(candidate);
-      }
+    // Only the newest clean lap stays in memory: an unclean one is never raced.
+    const sameCarAndRace = this.refs
+      .filter((candidate) => candidate.kind === 'lap' && candidate.car === record.car && candidate.race === record.race)
+      .reverse();
+    const newestClean = sameCarAndRace.find((candidate) => !candidate.inv);
+    sameCarAndRace.forEach((candidate) => {
+      if (candidate !== newestClean) this.cool(candidate);
     });
     if (!this.extension) {
       const mine = this.refs
@@ -360,7 +372,7 @@ export class DeltaLapStore {
     this.drop([record.id], true);
     this.onReferenceInvalidated?.(record);
     const next = this.refs
-      .filter((candidate) => candidate.kind === 'lap' && candidate.car === record.car
+      .filter((candidate) => candidate.kind === 'lap' && !candidate.inv && candidate.car === record.car
         && candidate.race === record.race && !candidate.name && candidate.time !== null && candidate.time > 0
         && this.sameKind(candidate, record))
       .sort((a, b) => (a.time || 0) - (b.time || 0))[0];
@@ -389,6 +401,7 @@ export class DeltaLapStore {
       title: record.title || '',
       run: record.run || '',
       ss: Boolean(record.ss),
+      inv: Boolean(record.inv),
       car: record.car,
       model: record.model || '',
       time: record.time,
@@ -519,7 +532,9 @@ export class DeltaLapStore {
     });
     const safe = new Set(keepIds || []);
     const gone: LapRecord[] = [];
-    groups.forEach((group) => group.sort((a, b) => (a.time || 0) - (b.time || 0)).slice(count).forEach((record) => {
+    // Unclean laps go last: they never push a clean one out of the kept ten.
+    groups.forEach((group) => group.sort((a, b) => Number(Boolean(a.inv)) - Number(Boolean(b.inv))
+      || (a.time || 0) - (b.time || 0)).slice(count).forEach((record) => {
       if (!safe.has(record.id) && !record.title) gone.push(record);
     }));
     this.refs = this.refs.filter((record) => !gone.includes(record));
