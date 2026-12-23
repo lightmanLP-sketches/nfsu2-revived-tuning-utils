@@ -2,64 +2,59 @@
 // screen (htmlTable), the canvas (drawTable, used for PNG and PDF pages) and the
 // CSV writer all read the same cells. Only the HTML side lives here so far.
 import { esc } from './format';
+import type { TableCell, TableColumn, TableHeader, TableModel } from './model';
 
-/** A cell is either plain text or a decorated one. `t` must always be set: the
- *  canvas and CSV paths ignore `html` and fall back to it. */
-export type Cell = {
-  t?: string;
-  best?: boolean;
-  dim?: boolean;
-  bg?: string;
-  sw?: string;
-  color?: string;
-  html?: string;
-  wrap?: boolean;
+/** A cell is either plain text or a decorated one. `t` is always set: the canvas
+ *  and CSV paths ignore `html` and fall back to it. */
+export type Cell = TableCell;
+export type Column = TableHeader;
+
+/** Normalize any table cell input to a decorated cell with text. */
+export const cell = (input: TableCell | string | number | null | undefined): TableCell => {
+  if (typeof input === 'object' && input) return { ...input, t: input.t ?? '–' };
+  return { t: input == null ? '–' : String(input) };
 };
 
-export type Column = string | { t: string; s?: string };
-export type Row = { attr?: string; cells: (Cell | string)[] };
-export type Table = { cols: Column[]; rows: Row[] };
-
-export const cell = (c) => (typeof c === 'object' && c ? c : { t: c == null ? '–' : String(c) });
-/* columns holding names or words read better left-aligned */
-export const textCols = (t) =>
-  t.cols.map(
-    (c, j) =>
+/** Columns holding names or words read better left-aligned. */
+export const textCols = (table: TableModel): boolean[] =>
+  table.cols.map(
+    (_column, j) =>
       j === 0 ||
-      t.rows.some((r) => r.cells[j] != null && cell(r.cells[j]).sw) ||
-      t.rows.every((r) => {
-        const v = cell(r.cells[j]).t;
-        return v == null || v === '–' || (/^[A-Za-z]{2}/.test(v) && !/^(best|level|part|incomplete)/.test(v));
+      table.rows.some((row) => row.cells[j] != null && cell(row.cells[j]).sw) ||
+      table.rows.every((row) => {
+        const value = cell(row.cells[j]).t;
+        return value == null || value === '–' || (/^[A-Za-z]{2}/.test(String(value)) && !/^(best|level|part|incomplete)/.test(String(value)));
       }),
   );
-export function htmlTable(t) {
-  const L = textCols(t);
+
+export function htmlTable(table: TableModel): string {
+  const left = textCols(table);
   return (
     '<div class="card tw"><table><tr>' +
-    t.cols
-      .map((c, j) => {
-        const o = typeof c === 'object' ? c : { t: c };
+    table.cols
+      .map((column, j) => {
+        const col: TableColumn = typeof column === 'object' ? column : { t: column };
         return (
           '<th' +
-          (L[j] ? ' class="l"' : '') +
-          (o.s ? ' data-sort="' + o.s + '" title="Sort"' : '') +
+          (left[j] ? ' class="l"' : '') +
+          (col.s ? ' data-sort="' + col.s + '" title="Sort"' : '') +
           '>' +
-          esc(o.t) +
+          esc(col.t) +
           '</th>'
         );
       })
       .join('') +
     '</tr>' +
-    t.rows
+    table.rows
       .map(
-        (r) =>
+        (row) =>
           '<tr ' +
-          (r.attr || '') +
+          (row.attr || '') +
           '>' +
-          r.cells
-            .map((c, j) => {
-              c = cell(c);
-              const cls = [c.best ? 'best' : '', c.dim ? 'dim' : '', c.wrap ? 'wrap' : '', L[j] ? 'l' : '']
+          row.cells
+            .map((input, j) => {
+              const c = cell(input);
+              const cls = [c.best ? 'best' : '', c.dim ? 'dim' : '', c.wrap ? 'wrap' : '', c.warn ? 'warn' : '', left[j] ? 'l' : '']
                   .join(' ')
                   .trim(),
                 st = (c.bg ? 'background:' + c.bg + ';' : '') + (c.color ? 'color:' + c.color : '');

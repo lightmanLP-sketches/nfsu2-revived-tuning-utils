@@ -2,14 +2,21 @@
 // group, and synthesise an average lap out of them.
 import { mean, med } from './format';
 import { at } from './routes';
+import type { Channel, RunColumns, Segment, TuneGroup } from './model';
 
-export function groupSegs(segs, g) {
+export function groupSegs(segs: Segment[], g: TuneGroup): Segment[] {
   return g ? segs.filter((s) => g.keys.includes(s.key) && s.complete && !s.excluded) : [];
 }
 
 /** A lap-shaped average of many laps, sampled every 5 m inside the clamp window. */
-export function average(segs, name, color, win, len) {
-  const x = [];
+export function average(
+  segs: Segment[],
+  name: string,
+  color: string,
+  win: { a: number; b: number },
+  len: number,
+): Segment {
+  const x: number[] = [];
   for (let v = win.a; v < win.b; v += 5) x.push(v);
   x.push(win.b);
   const col = (get) =>
@@ -24,7 +31,7 @@ export function average(segs, name, color, win, len) {
             .filter((q) => q != null),
         ) ?? 0,
     );
-  const c: any = {};
+  const c: RunColumns = {} as RunColumns;
   for (const k of [
     'throttle',
     'brake',
@@ -39,7 +46,7 @@ export function average(segs, name, color, win, len) {
   ])
     if (segs.every((s) => s.c[k])) c[k] = col((s) => s.c[k]);
   c.gear = x.map((v) => med(segs.map((s) => (s.c.gear ? at(s, s.c.gear, v) : null)).filter((q) => q != null)) ?? 0);
-  const t = col((s) => s.t),
+  const t: number[] = col((s) => s.t),
     time = mean(segs.map((s) => s.time)),
     trim = mean(segs.map((s) => s.trim || 0));
   // only at the true ends of the route: a window that starts later already has
@@ -48,6 +55,10 @@ export function average(segs, name, color, win, len) {
   if (win.a <= 0) t[0] = -trim;
   if (win.b >= len) t[t.length - 1] = time - trim;
   return {
+    t0: t[0] ?? 0,
+    i0: 0,
+    excluded: false,
+    standing: false,
     key: 'avg:' + name,
     avg: true,
     name,

@@ -385,6 +385,7 @@ vite.config.ts.timestamp-*
 
 # AI
 /.pi
+/.codegraph/
 
 # build/ is a CI artifact (`npm run build`); the whole folder is ignored.
 /build/
@@ -393,3 +394,6 @@ vite.config.ts.timestamp-*
 
 # Scratch output from scripts/test.mjs
 /.tmp/
+
+# Local-only research sources and extracted game data (not for the repo)
+/.local/

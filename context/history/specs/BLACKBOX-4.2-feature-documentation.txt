@@ -1,0 +1,1411 @@
+                FEATURE DOCUMENTATION · DECEMBER 2026
+
+BLACKBOX 4.2
+
+Record every frame. Watch it live. Find the time.
+
+Telemetry recorder, live overlay and lap analyzer for Need for Speed Underground 2 on
+nfsu2.xyz
+
+Recorder                   Live overlay                                       Analyzer
+
+60 rows a second, one CSV  delta, braking point, 11 parts                     laps, corners, ghosts, tunes
+
+By LightmanLP, SCANDALOUZ & Claude
+
+Screenshots were made by Claude, the AI, as a showcase and proof of concept.
+Contents                                                                                                                                     FEATURE DOCUMENTATION
+
+ 01 What BLACKBOX is Three tools, one workflow               02 Installing and updating Extension and standalone file
+ 03 The recorder Recording, best laps, auto start, the CSV   04 The live telemetry overlay Layouts, parts, looks
+ 05 Delta times Races only, what you race, saving            06 The analyzer: getting around Loading, toolbar, tables
+ 07 The analyzer, screen by screen Every screen explained    08 Export, sharing and backup PDFs, pictures, Ask Claude
+ 09 Settings, themes and keys Keys, themes, making your own  10 How the numbers are worked out Laps, balance, tunes
+ 11 Glossary of measures Every column in one place           12 Quick fixes Troubleshooting
+ 13 Credits Who made it
+
+BLACKBOX 4.2 at a glance
+
+Recorder                                           Live overlay                         Analyzer
+
+   Every car message, about 60 a                      11 parts, each with 2 to 3 looks     Laps, sections and corners in
+   second, to one CSV                                 Delta to your best, ideal,           one grid
+   Starts when you roll (once or                      newest or a picked lap               Ghost replay race and video
+   always), stops off the throttle                    Corner guide: BRAKE, TAP,            export
+   A new best lap? A quiet row                        HANDBRAKE, LIFT, THROTTLE,           Tune vs tune, told apart
+   offers it as a CSV (last 3 kept)                   NOS                                  automatically
+   Saves car data: power, gearing,                    Redraws with the game's              Six themes, or your own: by AI
+   Dyno slot, stance                                  frames, or 30 / 15 a second          or by hand
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                       page 2 of 46
+                                                   FEATURE DOCUMENTATION
+
+01 T H R E E T O O L S T H A T W O R K T O G E T H E R
+      What BLACKBOX is
+
+BLACKBOX is three tools that work together, built for the browser version of Need for Speed Underground 2
+at nfsu2.xyz:
+
+TOOL       WHAT IT DOES
+Recorder
+           A small panel on the game page. It records the game's read-only car feed, one row per frame (about
+           60 a second), and saves it as a CSV file.
+
+Live       An overlay on the game: dial, speed, pedals, tire slip, G forces, a live delta to your best lap, the
+telemetry  braking point and more. Every part can be placed, sized and styled.
+
+Analyzer   A full review app for your recordings: lap and section times, corner close-ups, charts, ghost replays
+           and videos, tune comparison, PDFs and pictures. It runs in the browser, inside the game page (View
+           button) or as a standalone HTML file.
+
+    About the pictures in this document. The screenshots were made by Claude, the AI, with test recordings in an
+    automated browser. They are a showcase and proof of concept: several of them switch on far more at once than
+    you would in a real session, so they look busier than the real thing. In the game, with the parts and sections you
+    choose, BLACKBOX looks cleaner and, with real driving, the data is richer.
+
+Everything stays on your computer. Nothing is uploaded anywhere: the extension only reads the feed the
+game page publishes, and the analyzer works entirely in your browser. Ask Claude in the analyzer works
+only when you press it, with a text summary of your laps (in the game and in the standalone file it copies
+the summary for you to paste into a Claude chat). The one thing BLACKBOX reads from the internet is the
+extension's update check: the version number on the official GitHub page; nothing is sent. Settings, theme
+and backup files are checked as they are read, so a file someone shares with you can change your settings
+and nothing more.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 3 of 46
+                                                                            FEATURE DOCUMENTATION
+
+02 G E T I T R U N N I N G I N T W O M I N U T E S
+       Installing and updating
+
+  The extension (recorder + live telemetry + analyzer)
+
+1. Unzip nfsu2-blackbox-4.2.zip . You get a folder named blackbox .
+2. Open chrome://extensions (or edge://extensions ) and switch on Developer mode.
+3. Load unpacked and pick the blackbox folder. Already have BLACKBOX? Do not remove it (that deletes
+
+   your delta times): see Updating below.
+4. Reload nfsu2.xyz. The BLACKBOX panel appears once the game is running.
+
+The extension asks for two permissions: storage and unlimited storage, used only for your settings and
+saved delta times (see section 5). It runs only on nfsu2.xyz.
+
+Other ways to run it       WHAT IT IS
+
+BUILD                      For Tampermonkey or Violentmonkey, any browser. Everything the extension has;
+Userscript nfsu2-          the analyzer opens in a window over the game. Settings are kept in the game
+blackbox.user.js           site's own storage.
+
+Widget lightmanlp.nfsu2-   For the game's own widget dock. The recorder and the analyzer, without the live
+blackbox.zip               overlay. Files are handed to the dock to export (CSV, JSON, text and PNG).
+
+  The standalone analyzer
+
+ blackbox-analyzer.html is the same analyzer as a single file. Open it in any modern browser (Chrome,
+Edge, Firefox), drop your CSV files on it, and it keeps them in that browser between visits. To update it,
+replace the old file with the new one; your recordings, groups and settings stay in the browser.
+
+Updating
+
+BUILD      HOW IT UPDATES
+
+Extension  Once each time BLACKBOX starts, it looks at the official GitHub page. When there is a newer version,
+           a row on the recorder says so: Back up first saves every setting, your themes and all your delta times
+           to one file (in case something goes wrong; Import in the Settings file brings it all back), Download
+           gets the zip, What's new opens the release, Later hides it until the next start, Skip never mentions
+           that version again. Unzip the download over your blackbox folder, then press  on BLACKBOX in
+            chrome://extensions ; your settings and delta times stay. BLACKBOX has a fixed identity, so a new
+
+           version loaded from another folder is still the same extension with the same data. Never press
+           Remove to update: removing an extension deletes its saved data (export the Settings file first if you
+           must). Coming from a build without the fixed identity (before 4.2): save everything with   Settings
+           file  Export first, install, then Import that file; your delta times are in it. (A browser extension
+           cannot replace its own files, so this last step is yours.) Turn the check off with Check for updates on
+           launch, under Reload BLACKBOX in the recorder's .
+
+Userscript Tampermonkey or Violentmonkey keep it up to date by themselves.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                           page 4 of 46
+                                                   FEATURE DOCUMENTATION
+
+Widget      Get the newest bundle from the GitHub page and add it to the dock again.
+            Replace the old file with the new one; your recordings, groups and settings stay in the browser.
+Standalone
+analyzer
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                             page 5 of 46
+                                                                            FEATURE DOCUMENTATION
+
+03 E V E R Y F R A M E T H E G A M E P U B L I S H E S , I N O N E F I L E
+       The recorder
+
+                                                               The recorder panel while recording
+
+Recording
+
+ Record (or the hotkey, Y by default) starts a take; Stop ends it. The panel shows rows, seconds and
+ frame rate as it goes. The panel lays its buttons out in rows of up to three and is as wide as they need.
+ CSV saves the finished take. You are asked for a file name; the suggestion already says where and what
+ you drove, for example Olympic Square reverse - 240SX 2026-12-14_23-30-05, or the district in free roam.
+ Change it if you like.
+ Only one take is held at a time. While a new take records, CSV still offers the previous one: the button
+ reads CSV (last) and the suggested name starts with previous.
+ View opens the analyzer in a window over the game, with the take in it, or empty before your first take:
+ drop any CSV files into it (drag it by its title, resize it from the corner, Escape closes it).
+ Live turns the live telemetry on and off, however you have set it up. While it is on, two small buttons sit
+ inside the Live button:  opens the overlay's settings and the lock locks or unlocks it (gold when
+ locked).
+ A take stops by itself after 300,000 rows (about 83 minutes at 60 frames a second).
+
+Live on: the overlay's  and lock sit inside the Live button
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                           page 6 of 46
+A new best lap, saved as a CSV                                                                                                             FEATURE DOCUMENTATION
+
+Three bests waiting: the newest in full, two older ones below  In a race, the recorder quietly keeps each lap in
+                                                               the background, whether or not you are
+                                                               recording.
+                                                               When a lap is a new best for that race and car, a
+                                                               row appears on the panel:  New best, the time,
+                                                               the race and the car, and Save CSV, View and ,
+                                                               with Not a real lap under them. A lap timed from
+                                                               a standstill says standing start. Nothing pops up
+                                                               over the race and the row never runs out: it waits
+                                                               until you get to it.
+                                                               Save CSV (or the save key, U by default) saves
+                                                               just that lap, named after the race, the time and
+                                                               the car, ready for the analyzer, and the offer
+                                                               goes; a message on the recorder says the file
+                                                               name. View opens it in the analyzer straight
+                                                               away.  lets it go (the best stays in your delta
+                                                               times).
+                                                               Not a real lap ( on the shorter lines) is for a
+                                                               best that came from a glitch, such as someone
+                                                               leaving the lobby: it deletes that best, and the
+                                                               lap with it, from your delta times, and your next
+                                                               fastest lap there is the best again. Most such laps
+                                                               never get that far: a lap much shorter than your
+                                                               other laps in that race is not counted at all (the
+                                                               delta says lap not counted).
+                                                               If BLACKBOX started watching in the middle of
+                                                               the lap, the row still shows the best (so Not a
+                                                               real lap works) but says its CSV was not caught.
+                                                               The last three bests you have not dismissed are
+                                                               kept: the newest in full, the two before it as one
+                                                               short line each, with their own CSV, View,  and
+                                                               , and Clear popup closes the whole row (it
+                                                               deletes nothing you have saved). A fourth best
+                                                               pushes the oldest out; pressing U again saves the
+                                                               next one. While the menu or a slim panel hides
+                                                               the row, a  beside the title says one is waiting.
+                                                               The CSV notes that it is a best lap; the analyzer
+                                                               marks it with a  and names it after the race and
+                                                               the lap time.
+                                                               Switch it off with Offer a new best lap as a CSV in
+                                                               the overlay's   Delta times. With Save each
+                                                               new best lap's CSV by itself on (same place), the
+                                                               CSV goes to your downloads the moment the lap
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude              page 7 of 46
+                                                                  FEATURE DOCUMENTATION
+
+                                                                  ends, and the row just says saved ; View and
+                                                                  Not a real lap stay on it.
+
+Starting and stopping by themselves
+
+ Start when the car moves (  Recording): Off, Once or Always. It starts as soon as the car rolls off,
+ never while it waits on the grid. Once fires one take, then switches itself off; Always starts a new take
+ every time the car has stood still and moves off again.
+ Stop when off the throttle: ends the take after a few seconds (5 by default) without throttle, then shows
+ a small pop-up asking whether to save it. The pop-up closes on its own after a few seconds (6 by
+ default); both times are settings.
+
+The recorder menu ()
+
+                                                                  Presets: Buttons, Standard, Everything.
+
+                                                                  Show: which buttons and readouts the panel has,
+                                                                  a slim one-row mode, and shrinking while
+                                                                  recording.
+                                                                  Look: see-through, size, borderless (no frame,
+                                                                  buttons only), lock (clicks go through to the
+                                                                  game), reset position.
+
+                                                                  Recording: start when the car moves (off, once,
+                                                                  always), stop when off the throttle, and their
+                                                                  timings.
+                                                                  Keys: the record key (Y by default) and the key
+                                                                  that saves a new best lap (U by default). Press a
+                                                                  button, then any key; Backspace turns a key off.
+
+                                                                  Themes for all three tools and the Settings file
+                                                                  (section 9).
+
+                                                                  Locked windows: Shift + the record key (Shift+Y)
+                                                                  locks and unlocks the recorder and the overlay
+                                                                  together, so a locked window never has to be
+                                                                  reached with the mouse.
+
+The recorder's menu: its own settings, then keys, themes and the  page 8 of 46
+                                   settings file
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude
+                                                                                                                                                                                                                          FEATURE DOCUMENTATION
+
+What is in the CSV
+
+ The header row has the column names; then one row per car message, separated by commas, CRLF line
+ endings, no quoting. Nested fields become dotted names: wheels.slipLat.2 is the rear-left tire's
+ sideways slip.
+ Only the car's own fields are kept (speed, revs, gear, pedals, steering, position, velocity, acceleration,
+ angles, wheels, damage, events like shifts, impacts and landings), plus the race (name, laps, position,
+ lap times), track, map, district, speedometer units and input device.
+ Fields that hardly change (race name, track, district, units, input device) are written only on the row
+ where they change; a ~ marks a value that became empty.
+ Facts about the car go on the first row only, as info.* columns: name, drivetrain, weight, power, torque
+ curve, gear ratios, final drive, nitrous, peak boost, the Dyno slot and whether it is custom, and the
+ stance (camber, offset, ride height, track width).
+ Numbers are written at the full precision the feed sends, so the format stays the same as before and
+ matches other tools exactly.
+
+ The game does not report the suspension sliders (springs, shocks, sway bars, lowering) or the Dyno values
+ themselves, only which Dyno slot is active and whether it is custom. Type suspension values in the analyzer's
+ Tuning screen if you want them on record. In the analyzer, power, torque and gearing tell tunes apart; the Dyno
+ slot and stance are shown as labels.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 9 of 46
+                                                   FEATURE DOCUMENTATION
+
+04 Y O U R T E L E M E T R Y O N T O P O F T H E G A M E
+        The live telemetry overlay
+
+                                                                           Turn it on and off with Live on the recorder panel.
+                                                                           The overlay has no toolbar of its own: its settings
+                                                                           () and its lock sit inside the Live button, and its
+                                                                           menu opens beside the recorder. It draws only while
+                                                                           on, never takes the keyboard from the game, and
+                                                                           can be locked so clicks pass through to the game.
+
+The overlay with the Racing preset                 Layout
+
+                                                    Stacked: all parts in one window. Drag the
+                                                    overlay itself to move it; scroll over it (or drag
+                                                    the corner) to make it bigger or smaller, double-
+                                                    click for the default size. Two columns makes it
+                                                    wide. If it is taller than your screen, a hint says so
+                                                    once.
+
+                                                    Free: every part floats on its own, with no
+                                                    window around them. Drag a part to move it,
+                                                    scroll over it to resize it, double-click to reset its
+                                                    size. Reset positions and Same size tidy up. Each
+                                                    part's box is trimmed to what it actually draws,
+                                                    so the see-through margin around a dial or a bar
+                                                    no longer keeps it from the edge of the screen or
+                                                    from another part.
+                                                    Lock (the lock in the Live button, or Shift+Y):
+                                                    clicks go through to the game; the same again
+                                                    unlocks.
+
+                                                   Look and readability
+
+                                                    Its theme is picked in the recorder's menu ( 
+                                                    Themes), per tool or for all.
+                                                    Values only (  How each part looks): leaves
+                                                    out the headings and legends (DELTA, TIRES, THR,
+                                                    BOOST...) and shows just the readings.
+                                                    Borderless: no frame; the title shows on hover.
+                                                    Text edge (off, normal, strong) and Backing (a
+                                                    dark plate behind each part) for reading over
+                                                    bright roads.
+
+                                                    See-through, and Refresh: with the game's
+                                                    frames (the default: one redraw per new frame
+                                                    from the game), or capped at 30 or 15 a second
+                                                    to save power. Parts you switch off are not drawn
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 10 of 46
+                                                   FEATURE DOCUMENTATION
+
+                                                   at all, and a closed overlay leaves nothing
+                                                   running.
+
+  Parts and their looks
+
+Under   What to show you switch parts on and off; under   How each part looks you pick each part's
+look. Picking a look also switches the part on, so the change always shows.
+
+PART                                               LOOKS
+Delta to your best (or chosen) lap                 Full · Compact
+Braking point (corner guide)                       Text and lamps · Big countdown · Slim bar
+Dial: revs, gear, speed, nitrous                   Full dial · Clean dial · Half dial
+Digital speed and gear                             Speed and gear · Stacked · One line
+RPM bar                                            Bar · Shift lights
+Throttle, brake, steering                          Bars · Upright bars · Numbers only
+Boost and nitrous                                  Bars · Numbers · Rings
+Tire slip                                          Car with labels · Slip bars · Warnings only
+G forces                                           Circle · Bars · Numbers only
+Race and lap                                       Full · One line
+Last 8 seconds graph                               Speed over pedals (two plots) · Pedals only · Speed only
+
+Tire slip names what each tire is doing, in colour: slip in green (the tire working hard, which is what you want),
+SLIDE in orange, SPIN in red, LOCK in blue, and no colour while it grips. Warnings only names slides, spins and
+locks (slip is not a warning).
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                            page 11 of 46
+                                                                 FEATURE DOCUMENTATION
+
+The Everything preset: tires with labels, the braking point and  The same with Values only: no headings, just the readings
+                          the graph as two plots
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                page 12 of 46
+                                                   FEATURE DOCUMENTATION
+
+                                               The top of the overlay's menu: parts, Values only and the looks
+
+Presets: Minimal (dial only), Racing (delta, braking point, dial, pedals, race), Everything, No speedo
+(everything except the parts that repeat the game's own speedometer). To keep or move your whole
+overlay set-up, use the settings file in the recorder's menu (section 9).
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 13 of 46
+                                                                                                                                                                                                                               FEATURE DOCUMENTATION
+
+05 K N O W I F Y O U A R E A H E A D B E F O R E T H E L I N E
+       Delta times and the braking point
+
+  In races
+
+   Delta times and the braking point (corner guide) work in races only. Free roam is not timed, and the
+   delta and braking point parts are left out of the overlay there; in a race they show up by themselves as
+   soon as there is a lap to race against (until then, and whenever there is nothing to show, they stay
+   empty rather than showing a dash). While you arrange the overlay (its  menu open, or a part dragged
+   or resized in the last few seconds) they show anyway, so you can place them in free roam too.
+   How it works: every lap you drive in a race is timed by itself; there is nothing to press. Your fastest lap
+   with each car in each race is kept as your best, and a faster lap replaces it the moment you finish it.
+   Laps from a standing start (the first lap of a race) and flying laps (begun at speed over the line) each
+   have a best of their own: the first lap of a race is raced against your standing-start best, every other lap
+   against your flying best, and a lap can only beat the best of its own kind. Every lap is kept too, by race
+   and by car, until you delete it, so you can race your newest lap or one you pick.
+   Races are told apart by their name, which carries the track number (Bayview Speedway Track 1 and Track
+   5 are two races), by their direction, by their kind (circuit, sprint...) and by where their laps start; a lap
+   that runs on into another race starts a new lap. A track that has Reverse in its own name is not given
+   "(reverse)" again; any other track raced backwards is.
+   A lap much shorter than your other laps in that race (the race or the lobby ended mid-lap) is not
+   counted: it is neither a best nor kept, and the delta says so. If such a best got in anyway, Not a real lap
+   on the  New best row takes it out.
+   As you drive, the delta shows how far ahead (-, green) or behind (+, red) of that lap you are, with a bar
+   that fills at two seconds either way.
+   Laps end on the game's lap counter or finish flag; the game's own lap time is used when it has one.
+   The braking point is a corner guide that follows the same lap as the delta (best, ideal, newest or
+   picked). It counts down to what that lap did next at each corner, and lights up as you get there (on
+   straights it stays quiet: a lift, a dab of the brake or a throttle blip there is no cue): BRAKE (red) where it
+   braked, lit for as long as it held the brake, with the speed it slowed to and for how long; TAP (orange) for
+   a quick touch of the brake; HANDBRAKE (purple) where it pulled the handbrake alone (with the foot
+   brake as well, BRAKE or TAP says + handbrake); LIFT (yellow) where it came off the gas without braking;
+   THROTTLE (green) where it got back on the gas, or NOS (blue) where that lap also hit the nitrous on the
+   way out. The pedals, the handbrake and the nitrous are read from every message, so even a short tap
+   between two stored points is caught. The cue colours are the same in every theme. How far ahead it
+   warns (2, 3 or 4 seconds), and whether LIFT and THROTTLE show, are set in its own section of the
+   overlay's menu. Laps saved by older versions of BLACKBOX give BRAKE and TAP only.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 14 of 46
+                                                                                     FEATURE DOCUMENTATION
+
+HANDBRAKE coming up                                HANDBRAKE, lit                    BRAKE with the handbrake too
+
+TAP coming up                                      BRAKE, lit while that lap braked  THROTTLE: back on the gas
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                    page 15 of 46
+Choosing what you race against                                                                                                  FEATURE DOCUMENTATION
+
+                                                    Delta settings live in the live overlay's  menu,
+                                                    in their own Delta times section, since the
+                                                    overlay is where the delta is shown.
+                                                    Race against decides what each race lap is
+                                                    measured against: Your best lap (the default),
+                                                    Your ideal lap (your fastest stretch of each part
+                                                    of the track, from all your laps there, stitched
+                                                    together), Your newest lap (each lap against the
+                                                    one you drove just before it) or A lap you pick.
+                                                    Picked: ...  opens every kept lap as one scrolling
+                                                    list: races (A to Z, Track 2 before Track 10), then
+                                                    the cars driven there, then their laps, fastest first,
+                                                    each with its date or the name you gave it. Each
+                                                    race and car opens on its own; a Find a race box
+                                                    appears once there are many. The best is marked
+                                                    .
+                                                    A picked lap applies in its own race with its own
+                                                    car; anywhere else your best is used, so you
+                                                    never race against the wrong track.
+                                                    The delta part says which one you are racing:
+                                                    best (or standing best on the first lap of a race),
+                                                    ideal, newest or picked. After a lap it says, for
+                                                    example, against your ideal lap, or new best
+                                                    saved (new standing-start best saved) when the
+                                                    lap set one.
+
+                       The overlay's   Delta times  page 16 of 46
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude
+                                                    FEATURE DOCUMENTATION
+
+A lap just finished, measured against a picked lap  Picked  opened: races as groups, each with its laps
+
+  Saving delta times
+
+Save delta times (  Delta times) is on by default: bests and laps are kept and are there after a restart.
+Switch it off and delta times last for this session only: nothing is written, and they are gone when you
+reload. Times saved earlier stay untouched and come back when you switch saving on again; a best
+learned meanwhile is merged in, keeping the faster one.
+
+  Backing up and restoring delta times
+
+Under the saved list, Back up delta times saves every best and lap, and nothing else, to a file ( blackbox-
+delta-times-date.json ). Restore delta times brings them back from it, on this computer or another, after
+a mistake (a Clear all too many), a reinstall or anything else going wrong. Restoring never deletes: laps you
+do not have are added, and a best is taken only where you have none of that kind for that car and race, or
+where it is faster than yours. Restoring the same file twice adds nothing. A whole settings file (Settings file
+ Export) works too: its delta times are taken.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude   page 17 of 46
+Saved bests and storage                                                                                                            FEATURE DOCUMENTATION
+
+          Saved delta times, opened: one row per race  Saved times are folded into one line: how many
+                                                       races, how many laps, and their size. Click it to
+                                                       open a scrolling list: every race (A to Z) with how
+                                                       many cars and laps and its best, then each car by
+                                                       name with its best, then every lap, fastest first
+                                                       ( marks the best). A lap timed from a standstill
+                                                       (the start of a race) is tagged standing start: it is
+                                                       slower than a flying lap, begun at speed over the
+                                                       line. The  New best row says so too.
+                                                        names a lap, for example after the tune you
+                                                       tried ("stiffer rear"), so you can tell tunes apart;
+                                                       the name shows in the lists and the pick list. ×
+                                                       deletes one lap; if it was your best, your next
+                                                       fastest lap there becomes the best. Delete race
+                                                       forgets a whole race, every car.
+                                                       Keep 10 fastest keeps the 10 fastest laps of each
+                                                       car in each race and deletes the rest; your bests,
+                                                       the laps you named and the lap you picked
+                                                       always stay. Clear all deletes every saved delta
+                                                       time, bests included, so each race is learned
+                                                       again. A note under the buttons says the same,
+                                                       and recordings and CSV files are never touched.
+                                                       Runs saved in free roam by earlier versions show
+                                                       under Free-roam runs (no longer used), so you
+                                                       can delete them.
+                                                       They live in the extension's own storage, never in
+                                                       nfsu2.xyz's, so they cannot crowd the site. Bests
+                                                       from older versions move over by themselves.
+                                                       Daily size check: once a day, a minute after the
+                                                       page loads, BLACKBOX checks whether the saved
+                                                       delta times take more than 500 MB and, if they
+                                                       do, offers to delete them. Turn the check off in
+                                                       the same section.
+                                                       Bests are included in the settings file (the
+                                                       recorder's   Settings file).
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude      page 18 of 46
+                                                   FEATURE DOCUMENTATION
+
+06 L O A D , P I C K , S O R T
+        The analyzer: getting around
+
+                                              Overview with the tip of the session, leaderboard and track
+
+Loading recordings
+
+ Press Add recordings or drop files on the page: BLACKBOX CSVs, the site's own session export (CSV or
+ JSONL), zip files of either, or an analyzer backup. Add as many as you like at once.
+ Laps and routes are sorted out for you: recordings of the same road become one route; circuits are cut
+ into laps where the car passes its start again. Recordings of different tracks can be loaded together:
+ each track is kept on its own (never mixed), and Route in the top bar switches between them.
+ Route names come from the game (race name, reverse, or free roam and district). Recordings are named
+ after where they were driven, or their date and time.
+ A recording that starts with the car already rolling has its clock set from the recordings that start from a
+ standstill, so the same drive logged twice gives the same time.
+
+The top bar
+
+ Route and Rename; Car (all cars or one).
+ Circuit mode: Auto, On or Off.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 19 of 46
+                                                                                                                                                                                                                          FEATURE DOCUMENTATION
+
+ Auto-crop start and finish: time from when the car moves to the finish line. Start & finish... sets the
+ timed stretch to the metre, showing the resulting time, so it can match the game's.
+ Start: Full or Common, for replays of sprints whose recordings began at different moments (say, the
+ same drive logged by two tools). Full plays from the first recorded moment: a recording that began later
+ waits at the start, holding its first sample, and the replay says so. Common starts the clock where every
+ recording is present. Lap times are the same either way.
+
+                                                                    Start sits next to Auto-crop
+
+The pinned toolbar
+
+ Reference: the lap everything is measured against (auto: the fastest), or none.
+ Laps: one button on every screen. On Corners, Replay, Charts and Driving & car a click shows or hides a
+ lap on that screen;  leaves a lap out of bests, averages and every screen (on the other screens a click
+ does that). Quick picks: fastest 1, 3 or 5, best of each recording, newest 3, all, auto; and for counting: all,
+ flying laps only, clean laps only (no crash or reset), fastest 3 or 5, newest recording. Nothing is ever
+ deleted.
+ Display: hides sections you do not need on the current screen; hidden ones wait in an Also on this
+ screen bar at the bottom.
+ Jump to...: any section of the current screen.
+
+                                                   Every heading and column has a (?) with what it is, how to
+                                                                       change it and why it matters
+
+The Laps panel
+
+Tables
+
+ Click a heading to sort: the natural order first (times fastest first, other numbers biggest first, words A to
+ Z), again to reverse, a third time for the original order. A line under the table says how it is sorted, and
+ the order is remembered.
+ Hold and drag to scroll wide tables; long tables keep their header in view.
+
+Long lists stay short
+
+ Tables that list laps or recordings show about 14 rows and scroll inside; Show all N rows  under them
+ opens the whole table, Show fewer rows  closes it again.
+ Lists of recordings (Laps & sections, Tuning, Tune vs tune groups) fold into one line once there are
+ many: click it to open a scrolling list, with a Find box when it is long. Rename and delete still work
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 20 of 46
+                                                                                                  FEATURE DOCUMENTATION
+
+inside. Whether a list is open is remembered while you work.
+
+                                                              Recordings folded into one line...
+
+                                                   ...and opened, with a Find box
+
+                                                   A long lap table, capped with Show all
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                 page 21 of 46
+                                                                                                                                                                                                                               FEATURE DOCUMENTATION
+
+07 W H A T E A C H S C R E E N I S F O R
+       The analyzer, screen by screen
+
+The View setting in the header picks how much the app shows: Simple (the essentials), Detailed (a middle
+ground), Full (everything) or Custom (you pick the screens).
+
+  Overview
+
+  Your results for this route and car at a glance. Start here after every session.
+
+   Tiles: fastest, newest, typical lap and the best possible lap.
+   Tip of the session: the one corner where your newest lap (or your fastest, if the newest is the fastest)
+   loses the most, with the likely reason, a Watch button and a link to the corner.
+   Leaderboard with the reference button, Where to find time (biggest corner losses with  Watch), Best
+   possible (the fastest pieces added up, with options for how they are joined), the track, and personal
+   bests on every route and car.
+
+                                                                              Tip of the session
+
+  Laps & sections
+
+  Every lap and section time, and the recordings behind them. Find which laps and which parts of the
+  track are slow.
+
+   Lap times by recording, as times, gaps or average speeds.
+   Rename or delete the recordings behind the times.
+   Section by section: one grid for everything. Value: time, behind the fastest, against the reference,
+   average, top or lowest speed. Columns: sections (100 m to 1 km) or corners. Rows: every lap, or the best
+   per recording, per tune or per car. Blue is the best in a column, redder is worse; point at a cell for where
+   it is and the time.
+   Where the time goes and Time lost per section (charts), and a map of the sections.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 22 of 46
+                                                                                                                                                                                                                          FEATURE DOCUMENTATION
+
+                                                                    The Section by section grid
+
+Head to head
+
+Two laps side by side, corner by corner, with charts. The clearest way to see how one lap beats
+another.
+ Any two laps (picked in the toolbar,  swaps them): who is faster, where and why, with Watch buttons.
+ Speed and time-gap charts, throttle and brake, a map of who is faster where, and every corner side by
+ side.
+
+                                                   Head to head
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                page 23 of 46
+                                                                                                                                                                                                                          FEATURE DOCUMENTATION
+
+Tune vs tune
+
+Two groups of laps compared, for example two tunes. Decide which tune to keep with real numbers.
+
+ Two groups of laps, each boiled down to its best and its average, then compared: verdict, a side-by-side
+ table of every measure, charts (best, average or both), sections, corners and setup differences.
+ Groups: By tune (automatic), By recording, By car, or Manual (tick laps or add CSV files to each group).
+ How are tunes told apart? explains it on the screen: by the numbers a tune really changes, which the
+ recorder saves (power, torque, weight, drive, gear ratios, final drive, nitrous, turbo), plus any suspension
+ values you typed on Tuning. The Dyno slot (for example circuit, custom) and stance are shown as labels
+ only: the game does not report the Dyno slider values.
+
+                                                                              Tune vs tune
+
+Corners
+
+Each corner in close-up: lines, speeds, braking and losses. Fix your slowest corners one by one.
+
+ Each car's wheels show what its tires do (Tires on the cars, on by default), as in the ghost replay.
+ Every corner in close-up: the lines each lap took, colour-coded, with where it braked, its slowest point
+ and where it was back on full throttle; zoom, fit and highlight laps.
+ All laps are drawn on one grey road for the track, just wide enough to hold every line; each lap or car
+ has its own colour, however many there are. Line difference ×2 or ×4 widens the gaps between the lines
+ so they are easier to see; the widening is smooth and limited, so a lap far off the usual line is never
+ thrown to the wrong side of a bend.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 24 of 46
+                                                                                                                                                                                                                        FEATURE DOCUMENTATION
+
+A table of entry, slowest, exit and average speeds, braking and throttle points; speed through the
+corner; average speed through each corner; biggest losses; consistency; and Pick your own stretch for
+any piece of road.
+PDF, PNG and CSV of the corners from the toolbar.
+
+                                                                                 Corners
+
+Charts & map
+
+Speed, inputs and more along the lap, linked to a map. Read exactly what happened at any point of
+the lap.
+
+ Speed and time gap plus any of: throttle, brake, steering, gear, RPM, tire slip, wheelspin and lock-up,
+ slide angle, acceleration, cornering force, boost, nitrous, handbrake.
+ Drag across a chart to zoom, double-click to zoom out; charts and map share one cursor.
+ The full track map: speed, faster, pedals, gear, grip, sections, NOS; its lap is any of the laps shown. Key
+ moments are numbered pins; several in one place become one pin (3×) that lists them.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 25 of 46
+                                                   FEATURE DOCUMENTATION
+
+                                                                             Charts & map
+
+Replay (ghost race)
+
+Your laps racing each other as ghosts on the track. See the race, not just the numbers.
+
+ Your laps race each other as ghosts. Cameras: whole track, follow, chase, battle; click a car to put the
+ camera on it; race or same-spot start.
+ Tires on the cars (on by default, under Display and video): each car's four wheels take the colour of
+ what that tire is doing: green slip (a tire working hard, which is good), orange slide, red spin, blue lock,
+ dark when it simply grips. A key under the race says so. The same tick box is in the Corners close-up,
+ and videos show it too.
+ A race tower with gaps, tags on the cars, a dashboard, splits, nitrous flames and tire smoke, braking
+ marked in red.
+ The timeline has the key moments; moments close together share one button (3×) that opens a list (the
+ same button, or a click anywhere else, closes it). Full screen turns into Minimize while the race is full
+ screen. Play, step, and a speed slider from 0.1× to 8× (faint marks at ¼, ½, 1, 2 and 4×; it snaps to 1×, and
+ a double-click puts it back to 1×); slow motion at key moments (only when ticked). The play bar is part
+ of the race view, right under it, so it stays with it in full screen too. Display and video stays open while
+ you tick its options (any folded section stays as you left it).
+ Cars whose recording has not begun yet, or has already ended, say so in the dashboard (waiting, no
+ data after this) instead of standing still without a word; see Start: Full or Common (section 6).
+ Make a video (WebM: camera, quality, frame rate, speed, slow motion) or a stand-alone replay page; on
+ that page, a button always leads back to the replay from a corner.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 26 of 46
+                                                   FEATURE DOCUMENTATION
+
+                                                                          Replay (ghost race)
+
+Driving & car
+
+Your driving technique, the gearing and the car: wheelspin, lock-ups, coasting, nitrous, where to
+shift, balance, grip and suspension. Habits that cost time, and what the car is doing.
+
+ Technique: wheelspin, lock-ups, rev limiter, coasting, braking, nitrous and more for every lap. Red cells
+ mark where your newest lap is clearly worse than your fastest; point at one for a tip. Nitrous: bursts,
+ time and speed gained per lap, with every burst on request.
+ Gears & shifting: where to change up (from the engine curve and ratios the recorder saved, or from how
+ hard the car pulled), where you actually shift, how each gear pulls, and the gearing.
+ Car & grip: balance (oversteer or understeer in slow, medium and fast corners, and where in the corner
+ it happens most), balance by corner phase (entry, mid-corner, exit, and how many degrees more the
+ fronts slip than the rears), grip circle, suspension travel and events (hard hits, resets, landings, repairs).
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 27 of 46
+                                                                  FEATURE DOCUMENTATION
+
+                                                   Driving & car
+
+                                     Balance by corner speed and by corner phase, from each axle's slip angle
+
+Tuning
+
+Every recording in order with the car data the recorder captured (power, torque, gearing; the Dyno
+slot and stance as labels), what changed, whether it got faster, and your performance tests. See
+which changes made the car faster, and keep a diary of your tunes.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                 page 28 of 46
+                                                                                                                                                                                                                        FEATURE DOCUMENTATION
+
+Every recording of the route in order: what the game reported about the car (power, torque, weight,
+drive, gearing, final drive, nitrous, turbo, with the Dyno slot and stance as labels), what changed since
+the recording before, whether it got faster or slower, and a short note.
+Your own setup values (springs, shocks, sway bars, lowering, steering) for what the game does not
+report; Copy fills recordings that have none.
+Time trend (best and typical per recording, dashed lines at a change of tune), Tunes tried (with balance
+in slow, medium and fast corners) and Performance tests (0-100, 100-200, 0-200, 400 m, braking, found
+automatically in every recording).
+
+                                                   Tuning
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude          page 29 of 46
+                                                   FEATURE DOCUMENTATION
+
+08 T A K E Y O U R L A P S A N Y W H E R E
+        Export, sharing and backup
+
+                                                                              Export & backup
+
+   Summary report and Full analysis report: PDFs with selectable text, a clickable contents page and
+   bookmarks, or PNG pictures.
+   Interactive report: the whole app with your recordings inside, one HTML file anyone can open.
+   Images: leaderboard, section by section, lap times. Spreadsheets: CSVs. Ghost replay: video or replay
+   page. Corner by corner: PDF, PNGs, CSV.
+   For other loggers: your recordings in the site's own session export columns.
+   Share card: a picture of one lap (track, time, speed trace, tiles) to download or copy.
+   Backup and restore: one file with every recording, name, setup, note and group.
+   Image style: theme colours or light (for printing).
+
+  Ask Claude
+
+Sends a summary of everything loaded on this route to Claude with your question (it counts against your
+own Claude usage). The offline copy cannot call Claude directly: it copies the data with your question for
+pasting into a Claude chat.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 30 of 46
+                                                                                                                                                                                                                        FEATURE DOCUMENTATION
+
+Ready questions: Why was my newest slower?, Full report, Where am I losing time?, Tune advice, Which
+tune is better?, Driving coach, Gearing and nitrous, Braking, Practice plan; or your own.
+The summary holds every lap's measures, sections, corner losses, consistency, shift points, balance by
+corner speed, suspension, events, the car data and tune of every recording, your notes, tune
+comparisons, gearing, performance tests, the tip of the session and traces of the best laps.
+Claude is told to base every claim on the data with distances and units, to separate driving from tune, to
+say what it cannot know, to open with a three-line summary, to answer in your language, and to give
+tune changes as a Dyno area, direction, first step and what to check next time.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 31 of 46
+                                                                                                                                                                                                                               FEATURE DOCUMENTATION
+
+09 M A K E I T Y O U R S
+        Settings, presets, themes and keys
+
+   How much to show (Simple, Detailed, Full, Custom) and Customise: units (km/h or mph), section length,
+   thresholds (pedal pressed and floored, hard hit, oversteer angle, understeer margin and more).
+   Controller, wheel and pedal calibration: dead zones and full-travel points for throttle, brake and
+   steering.
+   My presets: save the whole analyzer set-up under a name; a settings file moves them between browsers.
+   Back to the default keeps recordings, groups and presets.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 32 of 46
+In the game: the recorder's menu                                                                                                       FEATURE DOCUMENTATION
+
+                   Themes, with your own theme     Each tool's menu has only its own settings. Settings
+                                                   for more than one tool live in the recorder's menu.
+
+                                                      Themes: a theme per tool (recorder, live
+                                                      telemetry, analyzer) or one for all, and your own
+                                                      themes.
+                                                      Keys: the record key and the save key (section 3).
+                                                      Delta times are in the overlay's own menu
+                                                      (section 5).
+                                                      Settings file: Export saves everything BLACKBOX
+                                                      keeps in one file: the recorder's settings and
+                                                      position, the whole live telemetry setup (parts,
+                                                      looks, layout, free-layout positions and sizes),
+                                                      keys, themes (your own too), the braking point
+                                                      setting, delta time settings and your saved delta
+                                                      times. Import loads such a file, on this or
+                                                      another computer. Reset all puts every setting
+                                                      back as it came; saved delta times and your own
+                                                      themes are kept. Recordings and CSV files are
+                                                      never in it.
+                                                      Reload BLACKBOX (at the bottom of the menu):
+                                                      redraws the recorder, the live telemetry and the
+                                                      analyzer and puts their looks back in order if
+                                                      something ever looks wrong. The game keeps
+                                                      running; nothing is lost. The analyzer's Settings
+                                                      has the same button (Something looks wrong?).
+                                                      Check for updates on launch (under Reload
+                                                      BLACKBOX, on by default): once each time
+                                                      BLACKBOX starts, it looks at the official GitHub
+                                                      page. When there is a newer version, a row on
+                                                      the recorder says so: Download gets the zip,
+                                                      What's new opens the release, Later hides it until
+                                                      the next start, Skip never mentions that version
+                                                      again. A browser extension cannot replace its
+                                                      own files, so installing it is yours: unzip it over
+                                                      your blackbox folder, then press  on
+                                                      BLACKBOX in chrome://extensions . Your
+                                                      settings and delta times stay. Nothing about you
+                                                      is sent. (The userscript is kept up to date by
+                                                      Tampermonkey.)
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude  page 33 of 46
+                                                                                                                                                                                                                               FEATURE DOCUMENTATION
+
+  Themes
+
+Six looks across all three tools, plus plain dark and light in the analyzer: XYX (the original green), UG2 (the
+2004 game's menus), MINIMAL (see-through), RETRO (80s synthwave), DIGITAL (hypercar dash) and CLAUDE
+(warm paper and clay with serif titles, designed by Claude).
+
+XYX                                                UG2              MINIMAL
+
+RETRO                                              DIGITAL          CLAUDE
+
+In the game, the recorder and the overlay wear the same six looks:
+
+XYX                                                UG2              MINIMAL
+
+                                                   DIGITAL
+
+RETRO                                                               CLAUDE
+
+Your own theme
+
+ AI template (the recorder's   Themes; Theme template for AI in the analyzer's Settings) saves a
+ theme file: every colour explained, the six themes as examples, and instructions for an AI.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                            page 34 of 46
+                                                                                                                                                                                                                        FEATURE DOCUMENTATION
+
+Give the file to an AI chat (Claude at claude.ai is recommended). It asks what you would like, offers
+choices and writes the theme. Save its answer as a .json file.
+Import theme (Import a theme in the analyzer) loads it; it shows in every theme list with a  and can be
+used for any tool. A file that does not fit is refused with the reason: give that message to the AI to fix.
+AI can make mistakes: check the result, and keep the template to start again.
+
+                                                              The same theme in the analyzer
+
+A theme made from the template: the overlay and the recorder
+
+                                                   Your own theme in the analyzer's Settings
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                             page 35 of 46
+Making a theme by hand                                                                                                         FEATURE DOCUMENTATION
+
+                                                   Make one by hand (the recorder's   Themes,
+                                                   or the analyzer's Settings) opens a theme maker:
+                                                   a name, the shapes to build on (the corners,
+                                                   fonts and frames of one of the six themes), and
+                                                   every colour with a swatch and a #hex field.
+                                                   Click a swatch for a colour picker, or type a hex
+                                                   code ( #ff8a1e or #f81 ); a code that is not a
+                                                   colour is marked and not used. Colours of starts
+                                                   you from any theme's colours.
+                                                   Nothing changes on screen until you change
+                                                   something. Then every change shows at once: on
+                                                   the recorder and the overlay in the game (while
+                                                   the menu is open; closing it shows your current
+                                                   look again, and the draft waits for you), on the
+                                                   whole analyzer in the analyzer. Save and use
+                                                   keeps it as a  theme for every tool; Cancel puts
+                                                   your old look back.
+                                                    next to a  theme opens it again to change it;
+
+                                                    (or Export  in the analyzer) saves it as a
+
+                                                    .json file to share or keep, and Import a theme
+                                                   loads it anywhere. A theme made in the analyzer
+                                                   inside the game shows in the recorder's list too.
+
+       The theme maker in the recorder's menu
+
+                                                   The same maker in the analyzer's Settings
+
+Keys   KEY  WHAT IT DOES
+
+WHERE
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                             page 36 of 46
+                                                   FEATURE DOCUMENTATION
+
+In the game  Y        Record or stop (changeable)
+In the game  Shift+Y  Lock or unlock the recorder and the overlay
+In the game  U        Save the newest best lap waiting on the recorder as a CSV (changeable)
+Analyzer     1 - 9    Jump to a screen
+Analyzer     [ and ]  Previous and next screen
+Analyzer     Space    Play or pause the replay
+Analyzer              Step the replay 1 s; previous and next corner on Corners
+Analyzer     R        Replay back to the start
+Analyzer     Z        Zoom charts out
+Analyzer     ?        Quick help
+Analyzer     Esc      Close a menu or dialog
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                             page 37 of 46
+                                                      FEATURE DOCUMENTATION
+
+10 T H E M A T H S B E H I N D E V E R Y N U M B E R
+      How the numbers are worked out
+
+TOPIC        HOW
+
+Laps         A circuit lap ends where the car crosses the line through the point its first recording started, in the
+             same direction. The first lap includes the standing start; later ones are flying laps. Sprints are timed
+             from when the car moves (auto-crop) to the finish (the game's finish signal, or a set distance).
+
+Distance     Every lap is mapped onto the reference lap's road, so all laps share one distance axis and sections
+             and corners line up.
+
+Corners      Found from where the car turns: hairpins, S-bends, esses, kinks; you can add your own stretches.
+
+Best         The fastest pieces (sections or corners) from any lap, added up; with an option to join only pieces a
+possible     car could really drive one after another.
+
+Slip angles  The recorder gives each tire's sideways slip speed in the tire's own frame. The analyzer turns it into
+             each axle's slip angle: atan(sideways slip ÷ speed). Checked against the data: front slip follows body
+             slip, yaw rate and the steered wheel angle; rear slip follows body slip and yaw rate.
+
+Oversteer    Share of cornering time with the driver countersteering (more than 3°), the body pointing further
+             into the turn than it travels (over the setting, 6° by default), or the rear slipping more than the front
+             by 2° while the body is rotated past half the setting.
+
+Understeer   Share of cornering time with the front axle's slip angle above the rear's by the setting (4° by
+             default) while you steer, with the fronts past 5°, their normal working range.
+
+Left out of  In the air and 0.6 s after landing, 0.25 s before to 0.6 s after a hit, handbrake, any wheel off the
+balance      ground, below 40 km/h, and moments with no real cornering (yaw under 0.12 rad/s).
+
+Corner       Entry: braking, or turning in off the throttle. Exit: on the throttle while the turn opens. Mid-corner:
+phase        the rest. The word for a lap names the phase where the leading trait is clearly strongest.
+
+Impacts and  A hit on a wall or a car is an impact; one on the ground, or around a landing after a jump, is a bump.
+bumps        Hard hits are impacts that change your speed by more than the hard-hit setting.
+
+Tunes        Recordings of one car are the same tune when the numbers a tune really changes match: power,
+             torque curve, weight, drive, gear ratios, final drive, nitrous and turbo, plus any suspension values
+             you typed. The Dyno slot and stance are shown as labels, not counted: the game reports which Dyno
+             slot is active but not the slider values in it, and stance may change only the looks. Recordings
+             without car data are "tune unknown".
+
+Late starts  A recording that begins with the car already rolling gets its clock and finish distance from the
+             recordings that start from a standstill (the time and distance they needed to reach that point).
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                             page 38 of 46
+                                                                                                         FEATURE DOCUMENTATION
+
+11 E V E R Y M E A S U R E I N O N E P L A C E
+     Glossary of measures
+
+Average                                                           Full throttle at
+Your average time in this row.                                    Where full throttle came back after the corner. Earlier is usually
+                                                                  faster.
+Average brake pressure
+How hard you press the brake on average while braking.            Full-lock presses
+                                                                  How often you steered to full lock, per km. Lots of these
+Average speed                                                     usually means sliding or correcting.
+Average speed over the whole lap: distance divided by time.
+                                                                  Gained
+Balance                                                           How much speed the burst added, from start to end.
+Worked out from each axle's slip angle: the sideways slip of the
+tires against the car's speed. Oversteer: countersteering, the    Gap
+body pointing further into the turn than it travels (over your    Seconds behind the fastest lap (or the reference lap, if you set
+setting), or the rear slipping more than the front. Understeer:   one).
+the fronts slipping more than the rears by your setting while
+you steer, with the fronts past 5°. Jumps, landings, hits, the    Hard hits
+handbrake and wheels off the ground are left out. Both            Impacts strong enough to change your speed by more than the
+thresholds are on Settings.                                       hard-hit setting.
+
+Best                                                              Lap time
+Your best time in this row.                                       The lap or run time. Lower is faster.
+
+Brake presses                                                     Left-right changes
+How many times the brake was pressed.                             How often the steering changed direction, per km. Fewer is
+                                                                  smoother.
+Brakes at
+Where the brake was first pressed. Later is braver, but only      Likely reason
+faster if the corner still works.                                 Worked out from braking, speeds and throttle: what the slower
+                                                                  lap did differently.
+Braking %
+Share of the lap spent braking.                                   Lost
+                                                                  Seconds lost here against the fastest lap through the same
+Braking while turning                                             stretch.
+Seconds braking with the wheel turned (trail braking).
+                                                                  On the rev limit
+Bumpiness                                                         Seconds bouncing on the rev limiter: shift earlier.
+How much the suspension moved per km: a rough track or soft
+springs.                                                          Part throttle %
+                                                                  Share of the lap with the throttle partly pressed.
+Coasting
+Seconds with neither throttle nor brake pressed.                  Ref
+                                                                  Press Set to measure every gap, chart and corner against that
+Entry                                                             lap instead of your fastest.
+Speed when entering the corner.
+                                                                  Rough road %
+Exit                                                              Share of the lap with a wheel on rough ground (off the road or
+Speed when leaving the corner. Carries on down the next           on a kerb).
+straight.
+                                                                  rpm per km/h
+Fastest there                                                     Engine revs for each km/h in this gear.
+The lap that was fastest through this stretch.
+                                                                  Since last
+Full throttle %                                                   Change against the recording before.
+Share of the lap at full throttle. Higher usually means faster.
+                                                                  Slowest
+                                                                  Lowest speed in the corner (the apex speed). Usually the most
+                                                                  important corner number.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                        page 39 of 46
+                                                                                                     FEATURE DOCUMENTATION
+
+Speed at redline                                               Total
+The top speed this gear reaches at the redline.                All laps added up: the race time.
+
+Spread                                                         Typical
+How much your lap times vary (standard deviation). Smaller is  The middle time (median): not skewed by one bad lap.
+more consistent.
+                                                               Wheels locked
+Steering movement                                              Seconds with wheels locked under braking.
+Total steering movement per km. Less is smoother.
+                                                               Wheelspin
+Top speed                                                      Seconds with the driven wheels spinning faster than the car
+Highest speed reached.                                         moves.
+
+Sections and charts
+
+SECTION                    WHAT IT SHOWS AND HOW TO CHANGE IT                                        WHY IT HELPS
+All of them
+                           Driving technique numbers for each lap: wheelspin, lock-ups,              Shows habits that cost
+                           coasting, braking and more. Click a heading to sort.                      time, not just where.
+
+Average speed through      Average speed through every corner, for each lap or against               Find the corners where
+each corner                everyone's average. Switch between Each on its own and Against            you are slower than
+                           everyone's average.                                                       you can be.
+
+Backup and restore         One file with every recording, name, setup, note and group. Restore it    Never lose your library.
+                           here or in another browser.
+
+Balance                    Whether the car understeers or oversteers in slow, medium and fast        Guides suspension and
+                           corners: the share of cornering time spent in each, and where in the      aero tuning.
+                           corner it happens most. From each axle's real slip angle (sideways tire
+                           slip against speed). Oversteer: countersteering, the body slip angle
+                           over your setting, or the rear slipping more than the front. Understeer:
+                           the fronts slipping more than the rears by your setting while you steer.
+                           Jumps, landings, hits, the handbrake and wheels off the ground are
+                           left out.
+
+Balance by corner phase    Balance split by where you are in the corner: entry (braking or turning   Entry understeer: brake
+                           in), mid-corner, and exit (on the throttle while unwinding). Each         bias, front springs,
+                           moment is sorted by pedals and whether the turn is tightening or          front sway bar. Exit
+                           opening. Last column: the typical number of degrees the front tires       oversteer: rear grip,
+                           slip more than the rears.                                                 throttle, rear sway bar,
+                                                                                                     differential.
+
+Best and average, side by  Two groups of laps (for example two tunes) compared by their best         Tells you which setup
+side                       and their average. Put laps into groups above; choose which groups to     is really faster, not just
+                           compare in the toolbar.                                                   luckier.
+
+Best possible              Your fastest pieces of track stitched together: the lap you could do if   The gap to it is the
+                           every part went like your best attempt at it. Choose how pieces are       time you have already
+                           cut (sections, corners, every 100 m) in its own card.                     proven you can find.
+
+Biggest losses             The corners where the laps shown lost the most time, with the likely      The fastest way to
+                           reason. Press  to watch it.                                               improve: fix the top
+                                                                                                     line first.
+
+Brake                      How hard the brake was pressed, 0 to 100%. Pedal dead zones are on        Compare where and
+                           Settings.                                                                 how hard each lap
+                                                                                                     brakes.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                    page 40 of 46
+                                                                                                    FEATURE DOCUMENTATION
+
+Consistency                  How much your time through each corner varies between laps. Uses       A wide spread is the
+                             every complete lap.                                                    easiest time to win
+Controller, wheel and pedal                                                                         back.
+calibration                  Dead zones and top points for throttle, brake and steering. Raise a
+Corner by corner             dead zone if a pedal shows input while released.                       Correct numbers for
+Corners, average against                                                                            pads, wheels and worn
+average                      Every corner on its own page: close-up map, speed through it and the   pedals.
+Customise                    numbers.
+                             Corner times of the two groups' average laps. Group membership is      A printable corner
+Display and video            set above.                                                             guide for a track.
+                             Units, theme, accent colour and the numbers that decide what counts
+Events                       as full throttle, a hard hit and so on. Change a value; everything     Shows which kinds of
+Fastest lap                  updates at once.                                                       corners a setup suits.
+For other loggers            What the replay draws (trails, tags, dashboard), slow motion, and the
+Full analysis report         video and replay-page downloads. Change any option; the replay         Make the analyzer fit
+Gap to the camera car        updates at once.                                                       how you drive and
+                             Impacts, resets, landings, repairs and nitrous starts during the lap.  read.
+Gear                         Hard hit threshold is on Settings.
+Gearing                      Your quickest complete lap or run on this route with this car. Untick  Set the replay up the
+                             laps on Laps & sections to leave them out.                             way you like to watch
+Ghost replay                 The recordings in the site's own session export format.                it.
+
+Grip circle                  Every table, chart and map as a PDF with clickable contents, or as     Explains slow laps and
+                             pictures.                                                              sudden losses.
+How much to show             How far each car is behind the car the camera follows, over the whole
+                             race. Change the camera car above the replay; click the graph to jump  The number to beat.
+Images                       there.
+                             The gear selected along the lap.                                       Use your laps in other
+                                                                                                    tools.
+                             Speed per 1000 rpm and speed at the redline for every gear. Change
+                             gearing in the game's tuning.                                          A complete record of
+                                                                                                    the session.
+                             A smooth video of the laps shown racing, or a web page with the full
+                             replay. Pick the camera, slow motion, quality and speed before         See where the gaps
+                             making it.                                                             open and close.
+                             Every moment of the lap as a dot: braking/acceleration against
+                             cornering force.                                                       Spot early or late shifts
+                                                                                                    and missed gears.
+                             How many screens the analyzer shows. Simple, Detailed, Full or pick
+                             your own with Custom.                                                  Check that no gear is
+                                                                                                    too short or too long
+                             Pictures of the leaderboard, section and lap tables.                   for the track.
+
+                                                                                                    Show off a lap or study
+                                                                                                    it with others.
+
+                                                                                                    A fuller circle means
+                                                                                                    you use more of the
+                                                                                                    tires' grip.
+
+                                                                                                    Start simple, add
+                                                                                                    screens as you need
+                                                                                                    them.
+
+                                                                                                    Ready to post in a chat
+                                                                                                    or forum.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                   page 41 of 46
+                                                                                                  FEATURE DOCUMENTATION
+
+Interactive report     This whole app with your recordings inside, as one web page.               Anyone can open it
+                                                                                                  and explore every
+Key moments                                                                                       screen, with nothing to
+Keyboard                                                                                          install.
+Leaderboard
+My presets             Where time was lost or something happened, numbered in the order           Jump straight to what
+Newest lap             you reach them. Watch opens the corner close-up.                           matters in the replay.
+Nitrous use
+Numbers against        Keys that move around the analyzer.                                        Faster than the mouse
+Performance tests                                                                                 once you know them.
+Personal bests
+Pick your own stretch  Every lap or run, fastest first, with the main numbers beside it. Click a  See at a glance what
+                       heading to sort; press Set to measure everything against that lap.         made the fast laps fast.
+Pull in each gear
+Recordings             Your own saved setups of the analyzer: view, screens, sections shown,      Switch between a
+RPM                    theme, units, calibration. Save the current setup, load one with a click,  quick-look and a deep-
+Section by section     or move them with a settings file.                                         dive setup instantly.
+
+                       The last complete lap or run you recorded, and how far it is off your      Shows whether today
+                       best. Record more to update it.                                            is going better or
+                                                                                                  worse.
+
+                       Every nitrous burst: where it started, how long, speed in and out.         Use nitrous where it
+                                                                                                  gains the most: long
+                                                                                                  full-throttle pulls.
+
+                       This recording measured against the one before: times, speeds, tests,      Shows what a change
+                       balance and hits.                                                          of tune really did.
+
+                       Standing starts, top speed runs and stops, found automatically in          Compare cars and
+                       every recording. Record a full-throttle start or a hard stop.              tunes with numbers.
+
+                       Your best time on every route and car loaded, not just this one. Click     A quick overview of all
+                       a row to open that route.                                                  your records.
+
+                       Mark any part of the track as your own corner or stretch, with a name.     Study a complex, a
+                       Click the map twice (start, end) or type the distances.                    jump or a straight the
+                                                                                                  automatic detection
+                                                                                                  does not split the way
+                                                                                                  you want.
+
+                       How hard the car accelerates in each gear at each speed.                   The crossing points
+                                                                                                  between gears are the
+                                                                                                  ideal shift speeds.
+
+                       The files loaded for this route. Rename a recording or delete it (Undo     Keep your library tidy.
+                       appears for a few seconds).
+
+                       Engine revs along the lap.                                                 Shows shift points and
+                                                                                                  time spent on the rev
+                                                                                                  limiter.
+
+                       Every lap against every section or corner, in the measure you pick:        Find exactly where
+                       time, seconds behind the fastest, against the reference, or speeds.        each lap gains or loses.
+                       Pick the value, sections or corners as columns, and every lap or the
+                       best per recording, tune or car as rows. Click a heading to sort.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                 page 42 of 46
+                                                                                                 FEATURE DOCUMENTATION
+
+Sections                   Section times of the two groups. Section length is set on Settings.   See where one setup
+Setup differences                                                                                gains and the other
+                                                                                                 loses.
+Share card
+Shift points               What the recorder saved about each group's car (power, torque,        Ties the time
+                           gearing; the Dyno slot and stance as labels) and the suspension       differences to what you
+Speed through the corner   values you typed, side by side. Type extra values on Tuning, under    changed.
+Spreadsheets               Your own setup values.
+Steering
+Summary report             A picture of one lap made for posting: time, car, track coloured by   Share a personal best
+Suspension                 speed, speed trace. Pick the lap; the style follows the image style   in one click.
+                           above.
+Throttle
+                           The revs at which you shifted up, gear by gear.                       Shifting at the same
+Time gap                                                                                         revs every time is
+Time in seconds, lower is                                                                        consistent and usually
+faster                                                                                           faster.
+Time lost per section
+Time trend                 Speed of each lap through this corner, from entry to exit. Pick laps  A higher, smoother
+                           with the Laps button at the top.                                      curve usually means a
+                                                                                                 faster corner.
+
+                           The tables as CSV files.                                              For your own analysis
+                                                                                                 in Sheets or Excel.
+
+                           Steering input, left to right. Steering dead zone is on Settings.     Smooth, single inputs
+                                                                                                 are usually faster than
+                                                                                                 sawing at the wheel.
+
+                           A short PDF or picture: results, leaderboard, lap and section times,  Easy to share with
+                           the track and snapshots of the run. Choose the image style above.     friends or a team.
+
+                           How far each wheel's suspension moved, and how bumpy the lap was.     Hitting the limits often
+                                                                                                 means the springs are
+                                                                                                 too soft or the car too
+                                                                                                 low.
+
+                           How far the throttle was pressed, 0 to 100%. Pedal dead zones are on  Getting to full throttle
+                           Settings.                                                             earlier out of corners is
+                                                                                                 usually the biggest
+                                                                                                 gain.
+
+                           How far ahead or behind one lap is, metre by metre. A rising line     Pinpoints the exact
+                           means losing time there. Change the reference in the pinned toolbar.  metres where time
+                                                                                                 goes.
+
+                           Your best and typical time on this route, recording by recording.     Shows whether you
+                                                                                                 and your setups are
+                                                                                                 getting faster over
+                                                                                                 time.
+
+                           How many seconds each lap lost in each section against the fastest    The red bars are where
+                           lap there. Section length is set above the section table.             to focus.
+
+                           Your best and typical time per recording, oldest to newest. Dashed    Shows whether you
+                           lines mark a change of tune.                                          and your tunes are
+                                                                                                 getting faster.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                page 43 of 46
+                                                                                                  FEATURE DOCUMENTATION
+
+tire side slip           How much the tires slide sideways.                                       Front slipping clearly
+                                                                                                  more than the rear is
+Tunes tried                                                                                       understeer; rear more
+                                                                                                  than front, with the car
+Typical lap                                                                                       rotated, is oversteer
+Where the time goes                                                                               (see Balance).
+Where to find time
+Which lap supplies each  Every tune of this car on this route, with its times and how it handled  Keep the tunes that
+piece                    in slow, medium and fast corners. Tunes are told apart by power,         worked.
+Your own setup values    torque and gearing (which the recorder saves) plus any suspension
+                         values you typed. The Dyno slot and stance are labels only.
+
+                         The middle time of all your complete laps (the median), so one great     Your real pace, not
+                         or awful lap does not skew it. Leave out bad laps on Laps & sections.    your lucky one.
+
+                         A grid of every lap against every section or corner, coloured by time    Your weakest spots
+                         lost. Choose rows and columns above the grid; click a heading to sort.   stand out in one look.
+
+                         The places where your laps lost the most against the fastest lap there,  A short to-do list for
+                         with the likely reason. Press  to watch the moment in the replay.        your next session.
+
+                         Which of your laps gave each piece of the best possible lap. Change      Shows which lap to
+                         how pieces are cut in the Best possible card.                            study for each part of
+                                                                                                  the track.
+
+                         Setup values the recorder cannot read, like springs, shocks and sway     They count toward
+                         bars. Type them here; Copy fills recordings that have none.              which tune a recording
+                                                                                                  belongs to.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                 page 44 of 46
+                                                                     FEATURE DOCUMENTATION
+
+12 W H E N S O M E T H I N G L O O K S O F F
+      Troubleshooting
+
+PROBLEM                        WHAT TO DO
+
+The panel says "no feed"       The feed only runs while a game is loaded: wait for Play, or reload the page.
+
+Live parts overlap or look     Resize the overlay (or that part, in the free layout) by a tiny bit: one scroll over it is
+cut off                        enough, and it lays itself out again.
+
+Something looks wrong (a       Press Reload BLACKBOX at the bottom of the recorder's  menu (or Something
+look stuck, a window drawn     looks wrong? in the analyzer's Settings). It redraws the recorder, the live telemetry
+oddly)                         and the analyzer; the game keeps running and nothing is lost.
+
+A window is locked and the     Press Shift+Y (Shift + your record key), or the lock in the recorder's Live button for
+mouse cannot reach it          the live telemetry.
+
+A lap time differs from the    Use Start & finish in the analyzer's top bar to set the timed stretch to the metre.
+game
+
+Laps are not found on a        Record from the start line and drive whole laps; set Circuit mode to On.
+circuit
+
+A recording is "too short"     At least 200 m of driving is needed.
+
+No car data on Tuning          The recording was made before recorder 2.0 (the car data came with it); newer
+                               recordings carry it.
+
+The delta and the braking      You are in free roam: they show in races only and come back when a race starts.
+point are gone from the
+overlay                        It shows for a new best in a race with enough of the lap recorded; check Offer a new
+                               best lap as a CSV in the overlay's   Delta times.
+No  New best row after a
+fast lap
+
+The look of a part does not    Make sure the part is shown (picking a look now switches it on); "No speedo" hides
+change                         dial, speed, RPM and boost.
+
+The delta compares with        Check   Delta times  Race against in the overlay. A picked lap only applies in its
+the wrong lap                  own race and car; elsewhere your best is used.
+
+Delta times are gone after a   Save delta times is off (the overlay's   Delta times): switch it on to keep them.
+restart
+
+An imported theme is           The message says what is wrong (a colour that is not #rrggbb, a missing colour): give
+refused                        it to the AI that wrote the theme, or fix it in Make one by hand.
+
+A floating part will not go    Its box hugs what it draws after a moment of driving; change its look or size and it
+right to the edge              trims again.
+
+Replay cars wait at the start  Their recordings began later: set Start to Common in the analyzer's top bar to start
+                               the clock where every recording is present.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                                             page 45 of 46
+                                                                             FEATURE DOCUMENTATION
+
+13 T H E P E O P L E B E H I N D I T
+      Credits
+
+ BLACKBOX 4.2
+
+MADE FOR THE NFSU2.XYZ COMMUNITY BY
+
+LightmanLP                                         SCANDALOUZ  Claude
+
+co-creator · upstream nfsu2-                       co-creator  co-creator · AI by Anthropic
+revived-tuning-utils
+
+Built on the read-only car feed published by the nfsu2.xyz game page.
+Fonts: Saira Semi Condensed, under the SIL Open Font License.
+Upstream project: lightmanLP-sketches/nfsu2-revived-tuning-utils on GitHub.
+
+BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ & Claude                                            page 46 of 46
+

@@ -1,0 +1,47 @@
+# Regressions index
+
+One file per regression. The ID is stable; add a new `NNNN-slug.md` file and append a row here.
+
+| ID | Regression | Status | Area |
+|---|---|---|---|
+| [REG-0001](0001-csv-comma-sanitising-hot-path.md) | Comma sanitising regex ran on every CSV cell | fixed | recorder / CSV hot path |
+| [REG-0002](0002-unapproved-pr1-fields-recorded.md) | Unapproved PR1 fields were written to the CSV | fixed | recorder / CSV schema |
+| [REG-0003](0003-csv-on-change-compression.md) | CSV blanked unchanged cells with a ~ sentinel | fixed | recorder / CSV format |
+| [REG-0004](0004-missing-yaw-channel-corners-g.md) | Corners and lateral G read only ang_vel_z | fixed | analyzer / telemetry channels |
+| [REG-0005](0005-absent-channel-as-zero.md) | A channel absent from the file was reported as measured zero | fixed | analyzer / telemetry channels |
+| [REG-0006](0006-mid-launch-standing-start.md) | A recording starting mid-launch was scored as a standing start | fixed | analyzer / reference selection |
+| [REG-0007](0007-corner-merge-fused-corners.md) | The corner merge rule fused four corners into one blob | fixed | analyzer / corners |
+| [REG-0008](0008-impact-dv-latched.md) | impactDv was latched and matched hundreds of frames | fixed | analyzer / impacts |
+| [REG-0009](0009-single-run-theoretical-best-gain.md) | Theoretical best with one recording restated that lap as a gain | fixed | analyzer / theoretical best |
+| [REG-0010](0010-unaligned-start-clocks.md) | Unaligned start clocks made one car appear to chase the other | fixed | analyzer / start alignment |
+| [REG-0011](0011-reference-head-clamped-to-anchor.md) | The reference lap clamped the earlier head onto its first sample | fixed | analyzer / start alignment |
+| [REG-0012](0012-distance-scale-owned-by-reference.md) | The reference lap owned the distance scale and route length | fixed | analyzer / reference selection |
+| [REG-0013](0013-window-max-init-infinity.md) | A max accumulator initialised at Infinity hid the shared window | fixed | analyzer / clamp window |
+| [REG-0014](0014-reads-outside-clamp-window.md) | Reads outside the clamp window returned a nearby sample instead of null | fixed | analyzer / measurements |
+| [REG-0015](0015-corner-past-window-clamped.md) | A corner running past the window was clamped, not clipped | fixed | analyzer / corners |
+| [REG-0016](0016-shorter-recording-tail-read.md) | A shorter recording appeared to cover the longer recording's tail | fixed | analyzer / measurements |
+| [REG-0017](0017-race-span-stopped-at-first-end.md) | The race span stopped at the first recording's end | fixed | analyzer / replay span |
+| [REG-0018](0018-race-span-used-declared-lap-end.md) | The race span used the declared lap end instead of the last sample | fixed | analyzer / replay span |
+| [REG-0019](0019-start-setting-leaked-into-measurements.md) | The Start/End setting changed the measured numbers | fixed | analyzer / clamp window |
+| [REG-0020](0020-frozen-sample-read-as-live.md) | A frozen sample was shown as a live speed and gap | fixed | analyzer / replay HUD |
+| [REG-0021](0021-repeated-sync-double-cut.md) | Re-applying or switching the start setting could cut or shift twice | fixed | analyzer / start alignment |
+| [REG-0022](0022-theme-swap-returned-object.md) | createThemeSwap returned an object instead of the function callers invoked | fixed | analyzer / exports |
+| [REG-0023](0023-analyzer-shared-scope-concat.md) | Analyzer parts are concatenated into one shared-scope script | fixed | architecture / build |
+| [REG-0024](0024-sections-not-cut-to-window.md) | Sections were cut to the route instead of the shared window | fixed | analyzer / sections |
+| [REG-0025](0025-collapsed-menu-section-tall.md) | Collapsed menu sections kept full heading spacing | fixed | blackbox / menus layout |
+| [REG-0026](0026-buttons-preset-hid-title.md) | Buttons preset hid the panel title and was wider without Live | fixed | blackbox / recorder presets |
+| [REG-0027](0027-menu-fold-arrow-and-gaps.md) | Fold arrows sat off-centre and menu sections had extra gaps | fixed | blackbox / menus layout |
+| [REG-0028](0028-saved-bare-preset-and-arrow-centre.md) | Saved Buttons preset kept bare layout; arrows sat low in Chrome | fixed | blackbox / presets and fold arrows |
+| [REG-0029](0029-userscript-output-folder-fixed.md) | Built userscripts live under build/<tool>/script, not a flat build/scripts | fixed | build / userscript output layout |
+| [REG-0030](0030-landing-build-folder.md) | Landing build output spilled into the build root | fixed | build / Pages landing output |
+| [REG-0031](0031-build-channels-and-site-layout.md) | Build channels and Pages site layout are fixed | fixed | build / channel and release layout |
+| [REG-0032](0032-panel-resize-on-move.md) | Dragged panel resized; bare stats widened the three-button row | fixed | blackbox / panel layout and movement |
+| [REG-0033](0033-folded-labels-sit-high.md) | Folded menu labels sat slightly above the row centre | fixed | blackbox / menus layout |
+| [REG-0034](0034-buttons-layout-four-buttons-title.md) | Buttons layout hides the title on four buttons (PR layout) and keeps it on three | fixed | blackbox / recorder panel layout |
+| [REG-0035](0035-csv-last-resizes-panel.md) | The CSV (last) state resized the Blackbox panel | fixed | blackbox / recorder panel layout |
+| [REG-0036](0036-bare-live-icons-gap.md) | Fixed gap between Live settings icons crowded the bare three-button row | fixed | blackbox / recorder panel layout |
+| [REG-0037](0037-replay-tick-lost-this.md) | Replay stopped after one frame because the tick callback lost its controller receiver | fixed | analyzer / replay clock |
+| [REG-0038](0038-replay-rate-raw-log-value.md) | Dragging replay speed left past 1× played the replay backwards | fixed | analyzer / replay speed slider |
+| [REG-0039](0039-firefox-userscript-delete-teardown-proxy.md) | Closing the analyzer in Firefox userscripts threw on window delete | fixed | blackbox / userscript analyzer viewer |
+| [REG-0040](0040-live-widget-drift-profile-top-left.md) | Live overlay widgets piled up in the top-left corner in an unconfigured drift profile | fixed | live telemetry / widget target placement |
+| [REG-0041](0041-blackbox-widget-eager-analyzer.md) | Blackbox widget parsed the whole analyzer on first paint | fixed | blackbox / widget target startup bundle |

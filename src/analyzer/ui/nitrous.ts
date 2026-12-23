@@ -3,22 +3,27 @@
 // in as deps and every exported signature is identical to the old closure-local
 // functions.
 
+import type { KmText, NumberText, SpeedText, StateFlag, TableModel, WatchButton } from '../contracts';
+import type { NosBurst, Segment, TableCell } from '../model';
+
 type CreateNitrousDeps = {
-  circuit: any;
-  who: any;
-  lead: any;
-  watchBtn: any;
-  km: any;
-  num: any;
-  spd: any;
+  circuit: StateFlag;
+  who: (segment: Segment) => TableCell;
+  lead: (text: string, watch: string) => TableCell;
+  watchBtn: WatchButton;
+  km: KmText;
+  num: NumberText;
+  spd: SpeedText;
 };
+export type NitrousTable = (list: Segment[], jumps?: boolean, slim?: boolean) => TableModel;
+
 export function createNitrous(deps: CreateNitrousDeps) {
   const { circuit, who, lead, watchBtn, km, num, spd } = deps;
 
-  function nosBursts(s) {
+  function nosBursts(s: Segment): NosBurst[] {
     if (s.nb) return s.nb;
     const on = s.c.nitrous_on,
-      out = [];
+      out: NosBurst[] = [];
     if (!on) return (s.nb = out);
     for (let i = 0; i < s.n; i++) {
       if (!(on[i] > 0.5)) continue;
@@ -35,9 +40,9 @@ export function createNitrous(deps: CreateNitrousDeps) {
         used: left ? Math.max(0, left[Math.max(0, b.i - 2)] - left[b.j]) : null,
       })));
   }
-  function nosTable(list, jumps, slim) {
+  function nosTable(list: Segment[], jumps?: boolean, slim?: boolean): TableModel {
     const cols = [circuit() ? 'Lap' : 'Run', 'Burst', 'Starts at', 'For', 'Speed in', 'Speed out', 'Bottles used'];
-    const rows = [];
+    const rows: TableModel['rows'] = [];
     for (const s of list)
       nosBursts(s).forEach((b, n) => {
         const at_ = km(s.x[b.i]) + ' km';
@@ -46,7 +51,7 @@ export function createNitrous(deps: CreateNitrousDeps) {
             who(s),
             String(n + 1),
             jumps ? lead(at_, watchBtn(s.key, '', s.x[b.i] - 60, s.x[b.j] + 60, 'Nitrous at ' + at_)) : at_,
-            b.dur.toFixed(1) + ' s',
+            (b.dur ?? 0).toFixed(1) + ' s',
             num(spd(s.kmh[b.i]), 0),
             num(spd(s.kmh[b.j]), 0),
             b.used == null ? '–' : b.used.toFixed(2),

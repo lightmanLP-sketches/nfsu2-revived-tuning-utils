@@ -1,0 +1,28 @@
+# History index
+
+Chronological records and deep-dive write-ups. These are reference documents; the
+short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX.md).
+
+| Document | Date | Scope |
+|---|---|---|
+| [analyzer-code-review-2026-12-14.md](analyzer-code-review-2026-12-14.md) | 2026-12-14 | Post-refactor quality pass over `src/analyzer/**` (findings and correctness suspects) |
+| [analyzer-refactor.md](analyzer-refactor.md) | 2026-12-14 | Analyzer refactor record, extraction order, parity gates and §6 defects found by the two-logger comparison |
+| [analyzer-start-alignment.md](analyzer-start-alignment.md) | 2026-12-14 | Start alignment and filtering-layer defect write-up, measurements and regression table |
+| [blackbox-pr1-review-1.md](blackbox-pr1-review-1.md) | 2026-12-15 | PR1 review 1: comma-sanitising hot-path regression |
+| [blackbox-pr1-review-2.md](blackbox-pr1-review-2.md) | 2026-12-15 | PR1 review 2: approved fields only, no on-change CSV compression |
+| [field-coverage.csv](field-coverage.csv) | — | Feed field coverage table (approved/recommended/recorded/analyzer use) |
+| [field-coverage-v2.csv](field-coverage-v2.csv) | 2026-12-21 | Coverage of official in-game recorder exports (default CSV, Full CSV, `rig-telemetry` JSONL) vs analyzer reader and v3-blackbox decisions |
+| [compat-format-design.md](compat-format-design.md) | 2026-12-21 | Versioned compat adapters design, formats v1/v2/v3-blackbox, site CSV/JSONL, compressed format and converter page |
+| [widgets-wishlist-gap-2026-12-21.md](widgets-wishlist-gap-2026-12-21.md) | 2026-12-21 | Widget wishlist vs current platform: quick menu, inter-widget/pack intercom, resizable modal/dock, live widget and marketplace findings |
+| [widgets-blackbox-live-split-2026-12-21.md](widgets-blackbox-live-split-2026-12-21.md) | 2026-12-21 | Proposed widget architecture: overlay Blackbox + modal current-session analyzer + settings in host UI + separate full/individual live widgets |
+
+| [blackbox-4.2-updates.md](blackbox-4.2-updates.md) | 2026-12-19 | Full 21-commit PR/blackbox-4.2 feature/updates table and deferral list |
+| [blackbox-4.2-analyzer-merge.md](blackbox-4.2-analyzer-merge.md) | 2026-12-19 | Analyzer-only merge feature ledger and status |
+| [blackbox-4.2-blackbox-merge.md](blackbox-4.2-blackbox-merge.md) | 2026-12-20 | Blackbox 4.2 non-analyzer merge ledger, commit breakdown and alignment notes |
+| [blackbox-4.2-changelog.md](blackbox-4.2-changelog.md) | 2026-12-19 | Detailed audit changelog of analyzer port changes |
+
+| [blackbox-4.2-build-diff.md](blackbox-4.2-build-diff.md) | 2026-12-20 | Current analyzer build compared with `pr/blackbox-4.2` build |
+| [blackbox-4.2-pdf-diff.md](blackbox-4.2-pdf-diff.md) | 2026-12-20 | Analyzer compared with BLACKBOX 4.2 feature PDF |
+| [analyzer-game-verification.md](analyzer-game-verification.md) | 2026-12-20 | Analyzer-vs-game verification checklist, evidence and map-storage note |
+| [hydraulics-launch.md](hydraulics-launch.md) | 2026-12-20 | Hydraulic start/wheelie research and telemetry detection plan |
+| [specs/](specs/README.md) | — | Original BLACKBOX 2.0 and 4.2 feature documentation PDFs (plus 4.2 text extraction) |

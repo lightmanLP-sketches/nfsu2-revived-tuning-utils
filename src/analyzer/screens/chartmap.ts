@@ -1,32 +1,29 @@
-// The Charts & map tab: the speed and channel charts in the main column, the track
-// map in the side column, and the readout they share one cursor through. The
-// reference lap travels in as `sel`, the map mode, extra channel, cursor and its
-// hook as `viewState`.
-import type { Sel, View } from '../contracts';
+// The Charts & map tab: speed and picked channels in the main column, the track
+// map in the side column, and the readout they share one cursor through.
+import type { AtQuery, ChartKit, EscapeHtml, HtmlBuilder, KmText, LabelText, MapCard, NumberText, Sel, SelectedSegments, SpeedText, SplitLayout, TextBuilder, TimeText, UnitText, View } from '../contracts';
+import type { Segment } from '../model';
 
 type CreateChartMapDeps = {
-  /** the reference lap */
   sel: Sel;
-  /** the map mode, the extra chart channel, the cursor and its hook */
   viewState: View;
-  selected: () => any;
+  selected: SelectedSegments;
   refState: () => string;
-  add: any;
-  h: any;
-  legend: any;
-  chart: any;
-  unit: any;
-  series: any;
-  spd: any;
-  diffChannel: any;
-  label: any;
-  mapCard: any;
-  esc: (v: any) => string;
-  km: any;
-  num: any;
-  fmtT: any;
-  at: any;
-  split: any;
+  add: HtmlBuilder;
+  h: TextBuilder;
+  legend: ChartKit['legend'];
+  chart: ChartKit['chart'];
+  unit: UnitText;
+  series: ChartKit['series'];
+  spd: SpeedText;
+  diffChannel: ChartKit['diffChannel'];
+  label: LabelText;
+  mapCard: MapCard;
+  esc: EscapeHtml;
+  km: KmText;
+  num: NumberText;
+  fmtT: TimeText;
+  at: AtQuery;
+  split: SplitLayout;
 };
 
 export function createChartMap(deps: CreateChartMapDeps) {
@@ -34,15 +31,53 @@ export function createChartMap(deps: CreateChartMapDeps) {
   const { selected, refState, add, h, legend, chart, unit, series, spd, diffChannel, label, mapCard } = deps;
   const { esc, km, num, fmtT, at, split } = deps;
 
+  // Derived channels are memoised on the segment, like the PR's screen kit does.
+  const derived = (k, f) => (s) =>
+    s['_' + k] !== undefined ? s['_' + k] : (s['_' + k] = f(s) || undefined);
+  const CHARTS: [string, string, (segment: Segment) => number[] | null | undefined, number][] = [
+    ['throttle', 'Throttle', (s) => s.c.throttle, 90],
+    ['brake', 'Brake', (s) => s.c.brake, 90],
+    ['steer', 'Steering', (s) => s.c.steer, 110],
+    ['gear', 'Gear', (s) => s.c.gear, 90],
+    ['rpm', 'RPM', (s) => s.c.rpm, 120],
+    ['slipF', 'Front tire side slip', (s) => s.slipF, 110],
+    ['slipR', 'Rear tire side slip', (s) => s.slipR, 110],
+    [
+      'spin',
+      'Wheelspin (+) and lock-up (−)',
+      derived('spin', (s) => {
+        const a = s.c.wheel_slip_long_0;
+        if (!a) return null;
+        return a.map((v, i) => {
+          let m = v;
+          for (const k of [1, 2, 3]) {
+            const u = s.c['wheel_slip_long_' + k]?.[i];
+            if (u != null && Math.abs(u) > Math.abs(m)) m = u;
+          }
+          return m;
+        });
+      }),
+      110,
+    ],
+    ['angle', 'Slide angle (degrees)', (s) => s.c.slip_deg, 110],
+    [
+      'glong',
+      'Accelerating (+) and braking (−), g',
+      derived('glong', (s) => s.c.accel_x && s.c.accel_x.map((v) => v / 9.81)),
+      110,
+    ],
+    ['glat', 'Cornering force, g', derived('glat', (s) => s.c.accel_y && s.c.accel_y.map((v) => v / 9.81)), 110],
+    ['boost', 'Turbo boost', (s) => s.c.boost, 90],
+    ['nitrous', 'Nitrous left (bottles)', (s) => s.c.nitrous, 90],
+    ['handbrake', 'Handbrake', (s) => s.c.handbrake, 70],
+  ];
+
   const view = () => {
     const shown = selected(),
-      st = refState(),
-      keys = Object.keys(sel.REF.c)
-        .filter((k) => typeof sel.REF.c[k][0] === 'number')
-        .sort();
+      st = refState();
     add(h('Charts & map', 'Drag across a chart to zoom, double-click to zoom out. Charts and map share one cursor.'));
-    let ro,
-      remap = () => {};
+    let ro: HTMLElement | undefined,
+      remap: () => void;
     split(
       () => {
         add(legend(shown));
@@ -59,31 +94,28 @@ export function createChartMap(deps: CreateChartMapDeps) {
             140,
             true,
           );
-        for (const [t, get, ht] of [
-          ['Throttle', (s) => s.c.throttle, 90],
-          ['Brake', (s) => s.c.brake, 90],
-          ['Steering', (s) => s.c.steer, 110],
-          ['RPM', (s) => s.c.rpm, 120],
-          ['Gear', (s) => s.c.gear, 90],
-          ['Front tyre side slip', (s) => s.slipF, 110],
-          ['Rear tyre side slip', (s) => s.slipR, 110],
-          ['Slide angle (°)', (s) => s.c.slip_deg, 110],
-          ['Nitrous left (bottles)', (s) => s.c.nitrous, 90],
-          ['Handbrake', (s) => s.c.handbrake, 70],
-        ])
-          if (shown.some(get)) chart(t, series(shown, get), ht);
+        const on = CHARTS.filter((q) => shown.some(q[2]));
+        const picked = sel.S.charts || [];
         const box = add(
-          '<div class="row"><label>Add another chart <select id="extra"><option value="">none</option>' +
-            keys.map((k) => '<option' + (k === viewState.extra ? ' selected' : '') + '>' + esc(k) + '</option>').join('') +
-            '</select></label></div>',
+          '<div class="chartpick"><span class="dim">Show:</span>' +
+            on
+              .map(
+                (q) =>
+                  '<button data-chart="' +
+                  q[0] +
+                  '" class="' +
+                  (picked.includes(q[0]) ? 'on' : '') +
+                  '" aria-pressed="' +
+                  picked.includes(q[0]) +
+                  '">' +
+                  q[1] +
+                  '</button>',
+              )
+              .join('') +
+            '</div>',
         );
         box.id = 'extrabox';
-        if (viewState.extra)
-          chart(
-            viewState.extra,
-            series(shown, (s) => s.c[viewState.extra]),
-            150,
-          );
+        for (const [k, t, get, ht] of on) if (picked.includes(k)) chart(t, series(shown, get), ht);
       },
       () => {
         remap = mapCard(
@@ -92,6 +124,7 @@ export function createChartMap(deps: CreateChartMapDeps) {
             lap: shown.find((s) => s === sel.REF) || shown[0],
             other: shown.find((s) => s !== sel.REF),
             hits: shown,
+            fixed: true,
           }),
           'Track map',
         );
@@ -100,7 +133,7 @@ export function createChartMap(deps: CreateChartMapDeps) {
     viewState.onCursor = () => {
       remap();
       if (viewState.cursor == null) return;
-      ro.firstChild.innerHTML =
+      (ro.firstChild as HTMLElement).innerHTML =
         '<b>' +
         km(viewState.cursor) +
         ' km</b>' +

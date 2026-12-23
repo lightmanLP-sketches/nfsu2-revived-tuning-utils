@@ -2,9 +2,10 @@
 // share card for a single lap, and the index of what can be saved.
 export function createImages(deps) {
   const { withTheme, canvas, text, tableLayout, drawTable, drawLines, drawMap, at } = deps;
-  const { stats, fastest, theme, accent, section, valid, segs, circuit, len, curRoute } = deps;
-  const { label, num, spd, unit, fmtT, routeLine, tables, saveFile, stampName, toBlob } = deps;
+  const { stats, fastest, cardLap, theme, accent, section, valid, segs, circuit, len, curRoute } = deps;
+  const { label, num, spd, unit, fmtT, routeLine, tables, saveFile, stampName, toBlob, notebookTable } = deps;
   const { boardTable, sectionTable, lapTimeTable, groupPair, groupStatTable } = tables;
+  const { matrixTable } = deps;
 
     function tableImage(title, sub, t) {
       return withTheme(() => {
@@ -36,6 +37,7 @@ export function createImages(deps) {
     }
 
     const imageTables = {
+      matrix: () => ['Compare all (seconds)', matrixTable()],
       board: () => ['Leaderboard', boardTable(valid())],
       sections: () => ['Section by section (' + section() + ' m, seconds)', sectionTable()],
       laps: () => [circuit() ? 'Lap times' : 'Run times', lapTimeTable()],
@@ -43,6 +45,7 @@ export function createImages(deps) {
         const p = groupPair();
         return [p[0].g.name + ' against ' + p[1].g.name, groupStatTable(p)];
       },
+      notebook: () => ['Tuning history', notebookTable()],
     };
     function shareCard(R) {
       return withTheme(() => {
@@ -74,11 +77,11 @@ export function createImages(deps) {
     }
     async function savePng(kind) {
       if (kind === 'card') {
-        return saveFile(stampName('card', 'png'), await toBlob(shareCard(fastest(valid()) || segs()[0])));
+        return saveFile(stampName('card', 'png'), await toBlob(shareCard((cardLap && cardLap()) || fastest(valid()) || segs()[0])));
       }
       const [title, t] = imageTables[kind]();
       await saveFile(stampName(kind, 'png'), await toBlob(tableImage(title, routeLine(), t)));
     }
 
-  return { tableImage, imageTables, shareCard, savePng };
+  return { imageTables, shareCard, savePng };
 }

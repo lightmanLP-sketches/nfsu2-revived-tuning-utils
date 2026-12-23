@@ -2,9 +2,10 @@
 // shadow window and the widget dock. Everything it reaches through `document`
 // comes from the scope, so the shadow host can give it its own root.
 'use strict';
-import { fromRuns } from '../../lib/compat-out';
 import { esc, fmtT, km, med, num, spd as spdOf, unit as unitOf } from '../format';
-import { makeRun, makeRunInSlices, parse, readColumns, record } from '../parse';
+import { DEF, PAL, SETUP } from '../settings/defaults';
+import { migrateSavedSettings } from '../settings/migrate';
+import { makeRun, makeRunInSlices, record } from '../parse';
 import { createDraw } from '../draw';
 import { createLayout } from '../report/layout';
 import { createParts } from '../report/parts';
@@ -12,11 +13,12 @@ import { createImages } from '../report/images';
 import { createDocs } from '../report/docs';
 import { createEmit } from '../report/emit';
 import * as tables from '../tables';
-import { createStorage } from '../storage';
+import { AnalyzerStorage } from '../storage';
 import { createSaveHost } from '../save/host';
 import { makeZip, toBlob } from '../save/blob';
 import { createThemeSwap } from '../report/theme';
 import { createRouteLine } from '../report/route';
+import { createCornerCloseup } from '../report/corner-closeup';
 import { createCsv } from '../save/csv';
 import { createReportPage } from '../save/report-page';
 import { createVideo } from '../save/video';
@@ -24,113 +26,89 @@ import { createReplayPage } from '../save/replay-page';
 import { createBackup } from '../save/backup';
 import * as nav from '../screens/nav';
 import { createScreens } from '../screens';
-import { createClaude } from '../claude';
+import { ClaudeAsk } from '../claude';
+import { createHistory } from '../features/history';
 import { createBusy, createColumns } from '../ui/busy';
-import { createFrame } from '../ui/frame';
+import { ScreenFrame } from '../ui/frame';
+import { DisplayOptions } from '../display/options';
+import { TablesDisplay } from '../display/tables';
+import { LapsPanel } from '../display/laps';
+import { applyLook as applyThemeLook, paletteFor } from '../theme/apply';
+import { cleanTheme } from '../theme/themes';
+import { createHelp } from '../help/tips';
+import { balanceText } from '../analysis/balance';
 import { createToolbar } from '../ui/toolbar';
-import { createLoading } from '../ui/loading';
+import { RecordingLoader } from '../ui/loading';
 import { createNitrous } from '../ui/nitrous';
-import { createReferenceLap } from '../ui/reference';
+import { ReferenceLap } from '../ui/reference';
 import { createPresets } from '../ui/presets';
 import { createAskActions, createFileActions, createViewActions } from '../ui/actions';
-import { createRuns } from '../ui/runs';
-import { createListeners } from '../ui/listeners';
+import { createSettingsActions } from '../ui/settings-actions';
+import { ThemeEditor } from '../theme/editor';
+import { Cropper } from '../ui/cropper';
+import { RecordingRuns } from '../ui/runs';
+import { AppListeners } from '../ui/listeners';
 import { createStart } from '../ui/start';
-import type { Clock, Notice, Scope, Sel, Themeish, View } from '../contracts';
-import { createLibrary } from './library';
-import { createReplay } from './replay';
+import type { Action, AnalyzerElement, Clock, ElementLookup, LinkedChart, LossRow, Run, Scope, Segment, SegmentPick, SelectedSegments, Sel, Settings, Themeish, View } from '../contracts';
+import type { Corner, ReplayFrameOptions, ReplayMoment, RouteGroup, StoredRun, ThemeFile, ThemePalette } from '../model';
+import type { FoldOptions } from '../display/tables';
+import { SessionLibrary } from './library';
+import { ReplayController } from './replay';
 
-export function createAnalyzer(scope: any = {}) {
-  const document = scope.document || globalThis.document;
-  const scroll = scope.scroll || {
-    get y() {
-      return globalThis.scrollY;
-    },
-    to: (...args: any[]) => (globalThis as any).scrollTo(...args),
-  };
-  const addEventListener =
-    scope.addEventListener || ((...args: any[]) => (globalThis as any).addEventListener(...args));
+import { AnalyzerEnvironment, type AnalyzerScope } from './environment';
+
+interface HostWindow extends Window {
+  __nfsu2AnalyzerTeardown?: Action;
+}
+
+export function createAnalyzer(scope: AnalyzerScope = {}) {
+  const env = new AnalyzerEnvironment(scope);
+  const { document, scroll, addEventListener } = env;
+  const REPORT = env.report;
+  const EMBED = env.embed;
+  const EMBED_MESSAGE = env.messages;
+  const SHELL = env.shell;
+  const HOST = scope.host;
+  const embedPost = env.embedPost.bind(env);
+  const setEmbedParentOrigin = env.setEmbedParentOrigin.bind(env);
   /* ================= basics ================= */
-  const PAL = [
-    '#6f8cf0',
-    '#f0a04b',
-    '#4cc38a',
-    '#e5668a',
-    '#b48cf0',
-    '#d8c84a',
-    '#4fc3d9',
-    '#e5604d',
-    '#8fc652',
-    '#d98ad6',
-    '#c9a27a',
-    '#8b97ad',
-  ];
-  const SETUP = [
-    'Front lowering',
-    'Rear lowering',
-    'Front spring',
-    'Rear spring',
-    'Front shock',
-    'Rear shock',
-    'Front sway',
-    'Rear sway',
-    'Steering ratio',
-  ];
-  const DEF = {
-    units: 'kmh',
-    theme: 'dark',
-    accent: '#6f8cf0',
-    section: 500,
-    hard: 5,
-    full: 95,
-    under: 1.5,
-    over: 0.75,
-    charted: 5,
-    crop: true,
-    startMode: 'inner',
-    circuit: 'auto',
-    simple: false,
-    groups: [],
-    ga: null,
-    gb: null,
-  };
-  // The settings object grows members the screens attach (`refs`, `pdf`, `tab`) and
-  // is rebuilt from DEF on reset, which is deliberate, so it stays untyped.
-  let S: any = { ...DEF };
-  const REPORT = document.getElementById('embedded');
-  const EMBED = new URLSearchParams(location.search).get('embed') === '1';
-  const EMBED_MESSAGE = {
-    TAKE: 'nfsu2-blackbox-csv',
-    READY: 'nfsu2-blackbox-ready',
-    CLOSE: 'nfsu2-blackbox-close',
-    LOADING: 'nfsu2-blackbox-loading',
-    LOADED: 'nfsu2-blackbox-loaded',
-  };
-  let embedParentOrigin = '*';
-  function embedPost(message) {
-    if (EMBED && window.parent !== window) window.parent.postMessage(message, embedParentOrigin);
+  let S: Settings = { ...DEF };
+  const saved = migrateSavedSettings(env.readSettings(), DEF);
+  if (saved) {
+    Object.assign(S, saved.settings);
+    if (saved.changed) env.keepSettings(S);
   }
-  const SHELL = ['header', '#toast', '#veil', '#job', '#topbtn', '#loading', '#drop', '#dragover', '#help', '#layout']
-    .map((q) => document.querySelector(q).outerHTML)
-    .join('\n');
-  try {
-    if (!REPORT && !EMBED) Object.assign(S, JSON.parse(localStorage.getItem('bbx-settings')) || {});
-  } catch (e) {}
-  const keep = () => {
-    if (REPORT || EMBED) return;
-    try {
-      localStorage.setItem('bbx-settings', JSON.stringify(S));
-    } catch (e) {}
+  if (HOST?.theme) {
+    const wanted = String(HOST.theme);
+    S.theme = wanted === 'map' ? 'menu' : wanted;
+    if (wanted === 'custom' && HOST.custom) {
+      try { S.custom = cleanTheme(HOST.custom); } catch (_) { /* keep saved custom */ }
+    }
+  }
+  const keep = () => env.keepSettings(S);
+  const postHost = (message: any) => {
+    if (HOST?.post) HOST.post(message);
+    else if (EMBED) embedPost(message);
   };
-  const $ = (id) => document.getElementById(id);
-  const spd = (v) => spdOf(v, S.units);
+  function announceTheme(all = false) {
+    if (S.theme === 'custom' && S.custom) postHost({ type: 'nfsu2-blackbox-theme-add', theme: S.custom });
+    postHost({ type: 'nfsu2-blackbox-theme', theme: S.theme, all });
+  }
+  function requestReload() {
+    if (HOST?.post || EMBED) postHost({ type: 'nfsu2-blackbox-reload' });
+    else location.reload();
+  }
+  const $ = ((id: string) => document.getElementById(id) as AnalyzerElement) as ElementLookup;
+  const spd: import('../contracts').SpeedText = (v) => spdOf(v, S.units);
   const unit = () => unitOf(S.units);
 
   /* ================= parsing and storage ================= */
-  const { store, saveRun } = createStorage({
-    off: () => Boolean(REPORT) || EMBED || (typeof window !== 'undefined' && (window as any).NFSU2_NO_STORE),
-    onError: (message) => toast(message),
-  });
+  const storage = new AnalyzerStorage(
+    () => env.storageBlocked,
+    (message) => toast(message),
+  );
+  const store = storage.store.bind(storage);
+  const saveRun = storage.saveRun.bind(storage);
 
   /* ================= routes and laps ================= */
   let ALL = [],
@@ -267,6 +245,18 @@ export function createAnalyzer(scope: any = {}) {
     set cornerSel(v) {
       cornerSel = v;
     },
+    get stretch() {
+      return stretch;
+    },
+    set stretch(v) {
+      stretch = v;
+    },
+    get cornerAuto() {
+      return cornerAuto;
+    },
+    set cornerAuto(v) {
+      cornerAuto = v;
+    },
     get suspKey() {
       return suspKey;
     },
@@ -377,45 +367,51 @@ export function createAnalyzer(scope: any = {}) {
      to the current settings, route and reference lap. Everything it writes stays
      owned here and travels in as accessors. */
   let cornerCache = null;
-  const laps = createLibrary({ sel, spd, PAL });
-  const {
-    sameRoute,
-    startLine,
-    crossings,
-    makeSeg,
-    officialTimes,
-    align,
-    at,
-    sprintFinish,
-    cornerName,
-    events,
-    fastest,
-    newest,
-    spread,
-    lapSegs,
-    sprintSeg,
-    routeSegs,
-    chooseRef,
-    label,
-    isHard,
-    stats,
-    segment,
-    shared,
-    sections,
-    detail,
-    reasons,
-    theoretical,
-    groupSegs,
-    average,
-    groupRoutes,
-    corners,
-    rebuild,
-    curRoute,
-    STATS,
-    aggregate,
-  } = laps;
+  const laps = new SessionLibrary({ sel, spd, PAL });
+  const at = laps.at.bind(laps);
+  const cornerName = laps.cornerName.bind(laps);
+  const events = laps.events.bind(laps);
+  const fastest = laps.fastest.bind(laps);
+  const newest = laps.newest.bind(laps);
+  const spread = laps.spread.bind(laps);
+  const routeSegs = laps.routeSegs.bind(laps);
+  const label = laps.label.bind(laps);
+  const isHard = laps.isHard.bind(laps);
+  const stats = laps.stats.bind(laps);
+  const segment = laps.segment.bind(laps);
+  const shared = laps.shared.bind(laps);
+  const sections = laps.sections.bind(laps);
+  const detail = laps.detail.bind(laps);
+  const reasons = laps.reasons.bind(laps);
+  const theoretical = laps.theoretical.bind(laps);
+  const groupSegs = laps.groupSegs.bind(laps);
+  const average = laps.average.bind(laps);
+  const corners = laps.corners.bind(laps);
+  const rebuild = laps.rebuild.bind(laps);
+  const curRoute = laps.curRoute.bind(laps);
+  const STATS = laps.STATS;
+  const aggregate = laps.aggregate.bind(laps);
+  const allCorners = laps.allCorners.bind(laps);
+  const balanceOf = laps.balanceOf.bind(laps);
+  const bestPossible = laps.bestPossible;
+  const activeInfo = laps.activeInfo.bind(laps);
+  const tuneName = laps.tuneName.bind(laps);
+  const tuneKey = laps.tuneKey.bind(laps);
+  const tuneChanges = laps.tuneChanges.bind(laps);
+  const carFacts = laps.carFacts.bind(laps);
+  const evidence = laps.evidence.bind(laps);
+  const labelsOf = laps.labelsOf.bind(laps);
+  const labelChanges = laps.labelChanges.bind(laps);
+  const typedFacts = laps.typedFacts.bind(laps);
+  const perfList = laps.perfList.bind(laps);
+  const perfBest = laps.perfBest.bind(laps);
+  const perfNames = laps.perfNames.bind(laps);
+  const perfSpecs = laps.perfSpecs.bind(laps);
+  const perfCell = laps.perfCell.bind(laps);
+  const gearData = laps.gearData.bind(laps);
+  const bestShift = laps.bestShift.bind(laps);
   /* ================= drawing ================= */
-  let TH;
+  let TH: ThemePalette;
   /* The canvas primitives live in draw.ts; the palette, the reference lap and the
      route length stay here and are read through accessors. */
   const draw = createDraw({
@@ -431,15 +427,15 @@ export function createAnalyzer(scope: any = {}) {
     segment,
     events,
     isHard,
-    nosBursts: (...a: any[]) => (nosBursts as any)(...a),
+    nosBursts: (segment: Segment) => nosBursts(segment),
     pal: () => PAL,
+    palette: (name: string) => paletteFor(name, S),
   });
   const {
     theme,
     fit,
     canvas,
     text,
-    hue,
     drawLines,
     projector,
     refPoints,
@@ -451,18 +447,31 @@ export function createAnalyzer(scope: any = {}) {
     drawTable,
   } = draw;
   function applyLook() {
+    applyThemeLook(document, S, DEF);
     theme(S.theme);
-    document.documentElement.dataset.theme = S.theme;
-    document.documentElement.style.setProperty('--acc', S.accent);
   }
-  const { cell, textCols, htmlTable } = tables;
+  function setThemeFromHost(themeName: unknown, custom?: unknown) {
+    let name = String(themeName || 'ug');
+    if (name === 'map') name = 'menu';
+    if (name === 'custom') {
+      if (custom) {
+        try { S.custom = cleanTheme(custom); } catch (_) { /* malformed theme: keep the current one */ }
+      }
+      if (!S.custom) name = 'ug';
+    }
+    S.theme = name;
+    keep();
+    applyLook();
+    if (SEGS.length) render();
+  }
+  const { cell, htmlTable } = tables;
 
   /* ================= the tables, one definition for screen, image, PDF and CSV ================= */
   /* The producers live in tables/data.ts; the adapters below keep every call site
      in this file unchanged. TD() is a function because S, sort and the segment
      lists are reassigned during a rebuild, not mutated in place. */
   let sort = { k: 'time', dir: 1 };
-  const TD = () => ({
+  const TD = (): import('../contracts').TableDeps => ({
     SEGS,
     VALID,
     REF,
@@ -496,16 +505,25 @@ export function createAnalyzer(scope: any = {}) {
     km,
     lead,
     cornerWatch,
+    allCorners,
+    startAffected,
+    balanceOf,
+    balanceText,
+    tuneKey,
+    tuneName,
+    carFacts,
+    typedFacts,
     groupSegs,
     aggregate,
     average,
+    at,
   });
   const who = (s) => tables.who(TD(), s);
   const startAffected = (s, c) => tables.startAffected(TD(), s, c);
-  const setupKey = (r) => tables.setupKey(TD(), r);
   const boardTable = (list = SEGS, keys, pick) => tables.boardTableOf(TD(), list, keys, pick);
-  const sectionTable = (list = VALID) => tables.sectionTableOf(TD(), list);
-  const lapTimeTable = () => tables.lapTimeTableOf(TD());
+  const sectionTable = (list = VALID, view?) => tables.sectionTableOf(TD(), list, view);
+  const matrixData = () => tables.matrixDataOf(TD());
+  const lapTimeTable = (view?) => tables.lapTimeTableOf(TD(), view);
   const libraryTable = () => tables.libraryTableOf(TD());
   const cornerRows = (A, B) => tables.cornerRows(TD(), A, B);
   const versusTable = (A, B) => tables.versusTableOf(TD(), A, B);
@@ -516,8 +534,9 @@ export function createAnalyzer(scope: any = {}) {
   const shiftTable = (list) => tables.shiftTableOf(TD(), list);
   const tips = () => tables.tipsOf(TD());
   const handlingTable = (list) => tables.handlingTableOf(TD(), list);
+  const phaseTable = (list) => tables.phaseTableOf(TD(), list);
   const suspensionTable = (list) => tables.suspensionTableOf(TD(), list);
-  const setupHistory = () => tables.setupHistoryOf(TD());
+  const setupHistory = (car?) => tables.setupHistoryOf(TD(), car);
   const setupTable = () => tables.setupTableOf(TD());
   const eventTable = (list) => tables.eventTableOf(TD(), list);
   const groupPair = () => tables.groupPairOf(TD());
@@ -526,8 +545,8 @@ export function createAnalyzer(scope: any = {}) {
   const groupSetupTable = (pair) => tables.groupSetupTableOf(TD(), pair);
   const groupVerdict = (pair) => tables.groupVerdictOf(TD(), pair);
   /* ================= screen ================= */
-  const { TABS, SIMPLE_HIDE, PICKS, visibleTabsOf, navHtml } = nav;
-  const visibleTabs = () => visibleTabsOf(S.simple);
+  const { TABS, PICKS, visibleTabsOf, navHtml } = nav;
+  const visibleTabs = () => visibleTabsOf(S, TABS);
   let tab = 'overview',
     picked = null,
     zoom = null,
@@ -536,6 +555,8 @@ export function createAnalyzer(scope: any = {}) {
     va = null,
     vb = null,
     cornerSel = 0,
+    stretch = null,
+    cornerAuto = false,
     mapMode = 'speed',
     extra = '';
   /* The shell, the chart engine, the map card and one module per tab live in
@@ -546,6 +567,38 @@ export function createAnalyzer(scope: any = {}) {
   let mapLap = '';
   let suspKey = null;
   let onCursor = null;
+  const themeEditor = new ThemeEditor({
+    sel,
+    esc,
+    keep,
+    render: () => render(),
+    msg: (text: string) => msg(text),
+    applyLook,
+    saved: () => announceTheme(false),
+  });
+  const closeupDraw = createCornerCloseup({ at, projector, text, theme: () => TH, detail });
+  let tornNow = () => false;
+  const history = createHistory({
+    sel,
+    corners,
+    segment,
+    startAffected,
+    perfList,
+    perfBest,
+    perfSpecs,
+    stats,
+    balanceOf,
+    activeInfo,
+    tuneName,
+    tuneKey,
+    tuneChanges,
+    fmtT,
+    unit,
+    spd,
+    num,
+    med,
+    fastest,
+  });
   const screens = createScreens({
     document,
     $,
@@ -561,14 +614,13 @@ export function createAnalyzer(scope: any = {}) {
     detail,
     reasons,
     cornerName,
-    corners,
     fastest,
     newest,
     theoretical,
     startAffected,
     who,
     boardTable,
-    sectionTable,
+    matrixData,
     lapTimeTable,
     libraryTable,
     cornerRows,
@@ -577,8 +629,6 @@ export function createAnalyzer(scope: any = {}) {
     lossTable,
     consistencyTable,
     techTable,
-    shiftTable,
-    tips,
     handlingTable,
     suspensionTable,
     setupHistory,
@@ -601,21 +651,57 @@ export function createAnalyzer(scope: any = {}) {
     unit,
     spd,
     refState: () => refState(),
-    watchBtn: (...a: any[]) => (watchBtn as any)(...a),
-    lead: (...a: any[]) => (lead as any)(...a),
-    presets: () => PRESETS,
+    watchBtn: (
+      key: string,
+      other: string | null | undefined,
+      a: number,
+      b: number,
+      title: string,
+      text?: string,
+    ) => watchBtn(key, other, a, b, title, text),
+    lead: (text: unknown, watch: string) => lead(text, watch),
     emptyGroups: () => emptyGroups(),
     shareCard: (s) => shareCard(s),
-    split: (...a: any[]) => (splitImpl as any)(...a),
+    split: (main: () => void, side: () => void) => splitImpl(main, side),
     keep,
     curRoute,
-    nosBursts: (...a: any[]) => (nosBursts as any)(...a),
-    nosTable: (...a: any[]) => (nosTable as any)(...a),
+    nosBursts: (segment: Segment) => nosBursts(segment),
+    nosTable: (list: Segment[], jumps?: boolean, slim?: boolean) => nosTable(list, jumps, slim),
+    sections,
+    evidence,
+    labelsOf,
+    labelChanges,
+    render: () => render(),
+    cornerWatch: (row: LossRow, other: string | null | undefined, text?: string) => cornerWatch(row, other, text),
+    bestLine: (list, mode, join) => bestPossible.bestLine(list, mode, join),
+    allCorners,
+    phaseTable,
+    tuneKey,
+    tuneName,
+    tuneChanges,
+    typedFacts,
+    perfList,
+    perfBest,
+    perfNames,
+    perfCell,
+    gearData,
+    bestShift,
     circuit: () => isCircuit,
     sel,
     viewState,
     getTheme: () => TH,
+    fold: (id: string, title: string, items: string[], opt?: FoldOptions) => tableUI.fold(id, title, items, opt),
     onZoom: () => zoomUI(),
+    themeEditor,
+    road: () => road,
+    pedalCol: () => pedalCol,
+    drawCar: () => drawCar,
+    drawNos: () => drawNos,
+    brakeGlow: () => brakeGlow,
+    pedalBars: () => pedalBars,
+    PEDAL: () => PEDAL,
+    getTorn: () => tornNow(),
+    history,
   });
   const {
     view,
@@ -626,27 +712,54 @@ export function createAnalyzer(scope: any = {}) {
     h3,
     opts,
     add,
-    tiles,
     summaryTiles,
-    card,
-    chart,
     paint,
     repaint,
     barsChart,
     series,
-    legend,
     diffChannel,
-    mapCard,
-    closeupDraw,
     gripDraw,
     screenCache,
     WHEELS,
     V,
   } = screens;
+  const help = createHelp({
+    document,
+    esc,
+    view: () => view(),
+    getTab: () => viewState.tab,
+    tabs: TABS,
+  });
+  const screenOptions = new DisplayOptions({
+    view,
+    sel,
+    viewState,
+    add,
+    esc,
+    keep,
+    render: () => render(),
+  });
+  const tableUI = new TablesDisplay({ view, sel, viewState, esc, keep, label });
+  const lapsPanel = new LapsPanel({
+    sel,
+    viewState,
+    fastest,
+    selected,
+    events,
+    isHard,
+    label,
+    saveRun,
+    keep,
+    refresh: (reset?: boolean) => refresh(reset),
+    render: () => render(),
+    msg,
+    PICKS,
+    routeId: () => routeId,
+  });
   /* the host surface the modules reach through */
   const host: Scope = { document, $, h, add, h3, opts, scroll, addEventListener };
   /* the current theme, and the swap the PDF exporter needs */
-  const themeish: Themeish = { theme: (name?: any) => theme(name), look: () => TH, accent: () => S.accent };
+  const themeish: Themeish = { look: () => TH, accent: () => S.accent };
 
   /* ================= wiring: what the modules own ================= */
   /* The work moved out of this file: claude.ts for the Ask Claude flow, ui/ for the
@@ -659,19 +772,20 @@ export function createAnalyzer(scope: any = {}) {
     lapsOpen = false;
   const { job, painted, breathe, busy } = createBusy({ $, view: viewState, msg });
   const { split: splitImpl } = createColumns({ add, view: viewState });
-  const { refState, setRef, refSelect } = createReferenceLap({
+  const referenceLap = new ReferenceLap({
     sel,
     viewState,
     keep,
     rebuild,
-    render: (...a: any[]) => (render as any)(...a),
+    render: () => render(),
     toast,
     label,
     fastest,
     esc,
     fmtT,
   });
-  const { renderDock, zoomUI, measure, jumpTo } = createToolbar({
+  const { refState, setRef, refSelect } = referenceLap;
+  const { renderDock, zoomUI, measure, jumpTo, jumpHeads } = createToolbar({
     document,
     $,
     scroll,
@@ -679,39 +793,44 @@ export function createAnalyzer(scope: any = {}) {
     selected,
     opts,
     esc,
-    label,
-    fmtT,
     km,
     groupPair,
     refSelect,
-    PICKS,
+    countMenu: () => lapsPanel.countMenu(),
+    dispMenu: () => screenOptions.menuHtml(),
     sel,
     viewState,
   });
   const { nosBursts, nosTable } = createNitrous({
     circuit: () => isCircuit,
     who,
-    lead: (...a: any[]) => (lead as any)(...a),
-    watchBtn: (...a: any[]) => (watchBtn as any)(...a),
+    lead: (text: string, watch: string) => lead(text, watch),
+    watchBtn: (
+      key: string,
+      other: string | null | undefined,
+      a: number,
+      b: number,
+      title: string,
+      text?: string,
+    ) => watchBtn(key, other, a, b, title, text),
     km,
     num,
     spd,
   });
-  const { PRESETS, PKEYS, snapshot, emptyGroups, custom, applyPreset, autoFill, handGroups } = createPresets({
-    DEF,
-    SETUP,
-    setupKey,
+  const { PRESETS, emptyGroups, applyPreset, autoFill, handGroups } = createPresets({
+    tabs: TABS,
+    tuneKey,
+    tuneName,
     keep,
-    render: (...a: any[]) => (render as any)(...a),
-    refresh: (...a: any[]) => (refresh as any)(...a),
-    showTab: (...a: any[]) => (showTab as any)(...a),
+    render: () => render(),
+    refresh: (reset?: boolean) => refresh(reset),
+    showTab: (tabName: string) => showTab(tabName),
     toast,
     msg,
     sel,
     viewState,
-    clockState,
   });
-  const { refresh, showTab, render } = createFrame({
+  const frame = new ScreenFrame({
     document,
     scroll,
     $,
@@ -723,7 +842,7 @@ export function createAnalyzer(scope: any = {}) {
     circuit: () => isCircuit,
     torn: () => isTorn(),
     presets: () => PRESETS,
-    stop: (...a: any[]) => (stop as any)(...a),
+    stop: () => stop(),
     rebuild,
     keep,
     msg,
@@ -736,24 +855,34 @@ export function createAnalyzer(scope: any = {}) {
     visibleTabs,
     navHtml,
     curRoute,
+    afterRender: () => {
+      screenOptions.apply();
+      tableUI.apply();
+      tableUI.cap();
+      help.addHelp();
+    },
   });
-  const { load, getPendingGroup, setPendingGroup } = createLoading({
+  const refresh = frame.refresh.bind(frame);
+  const showTab = frame.showTab.bind(frame);
+  const render = frame.render.bind(frame);
+  const loader = new RecordingLoader({
     torn: () => isTorn(),
     sel,
-    makeRun: makeRunInSlices,
+    makeRun: (rec: StoredRun, pause: () => Promise<void>) => makeRunInSlices(rec, pause, S),
     breathe,
     saveRun,
     job,
     painted,
-    unzipText: (...a: any[]) => (unzipText as any)(...a),
-    fromBackup: (...a: any[]) => (fromBackup as any)(...a),
-    refresh: (...a: any[]) => (refresh as any)(...a),
-    render: (...a: any[]) => (render as any)(...a),
+    unzipText: (file: File) => unzipText(file),
+    fromBackup: (txt: string) => fromBackup(txt),
+    refresh: (reset?: boolean) => refresh(reset),
+    render: () => render(),
     msg,
     keep,
   });
-  const { QUESTIONS, buildPrompt, canAsk, ask, copyBrief, stopAsk, getAnswers, setAnswers, getDraft, setDraft } =
-    createClaude({
+  const load = loader.load.bind(loader);
+  const setPendingGroup = loader.setPendingGroup.bind(loader);
+  const claude = new ClaudeAsk({
       add,
       h,
       esc,
@@ -789,7 +918,35 @@ export function createAnalyzer(scope: any = {}) {
       groupSetupTable,
       SETUP,
       V,
+      history,
+      bestLine: (list, mode, join) => bestPossible.bestLine(list, mode, join),
+      allCorners,
+      detail,
+      cornerName,
+      phaseTable,
+      fmtT,
+      getALL: () => ALL,
+      getCarRuns: () => ALL.filter((r) => carSel === 'all' || r.car === carSel),
+      lossRows,
+      perfNames,
+      med,
+      carFacts,
+      tuneName,
+      perfList,
+      perfBest,
+      gearData,
+      bestShift,
+      notebookTable: history.notebookTable,
     });
+  const QUESTIONS = claude.QUESTIONS;
+  const buildPrompt = claude.buildPrompt.bind(claude);
+  const canAsk = claude.canAsk.bind(claude);
+  const ask = claude.ask.bind(claude);
+  const copyBrief = claude.copyBrief.bind(claude);
+  const stopAsk = claude.stopAsk.bind(claude);
+  const getAnswers = claude.getAnswers.bind(claude);
+  const setAnswers = claude.setAnswers.bind(claude);
+  const setDraft = claude.setDraft.bind(claude);
 
   /* ================= replay ================= */
   /* The clock, the camera and the rate stay here because the video exporter, the
@@ -799,31 +956,41 @@ export function createAnalyzer(scope: any = {}) {
     follow = false,
     leader = null,
     rate = 1;
-  const replay = createReplay({
+  const replay = new ReplayController({
     scope: host,
     themeish,
     V,
     selected,
     fit,
     text,
-    projector,
-    refPoints,
     label,
     spd,
     unit,
     fastest,
     refState,
-    moments: (...a: any[]) => (moments as any)(...a),
-    isTorn: (...a: any[]) => (isTorn as any)(...a),
+    moments: (list: Segment[]) => moments(list),
+    isTorn: () => isTorn(),
     view: viewState,
     sel,
     clock: clockState,
+    at,
+    drawLines,
+    diffChannel,
+    palette: () => PAL,
+    isCircuit: () => isCircuit,
   });
-  const { duration, indexAt, drawRace, drawHud, gearText, clipOff, span, gapText, replayFrame, stop, playPause } = replay;
+  const { duration, indexAt, drawRace, drawHud, clipOff, span, cameraOpts, road, pedalCol, drawCar, drawNos, brakeGlow, pedalBars, PEDAL } = replay;
+  const replayFrame = replay.replayFrame.bind(replay);
+  const stop = replay.stop.bind(replay);
+  const playPause = replay.playPause.bind(replay);
+  const setCam = replay.setCam.bind(replay);
+  const replaySeek = replay.seek.bind(replay);
+  const replayCycleCam = replay.cycleCam.bind(replay);
+  const replayZoom = replay.camZoom.bind(replay);
   /* ================= saving files ================= */
   const { askFileName, saveFile, stampName } = createSaveHost({ document, msg });
   /* the runs on screen written in another logger's columns (compat-out.js) */
-  const { saveCsv, cornerCsvTable, saveCompatCsv } = createCsv({
+  const { saveCsv, saveCompatCsv } = createCsv({
     selected,
     valid: () => VALID,
     corners,
@@ -850,7 +1017,7 @@ export function createAnalyzer(scope: any = {}) {
   });
 
   /* ---------- images of tables and charts ---------- */
-  const { tableImage, imageTables, shareCard, savePng } = createImages({
+  const { imageTables, shareCard, savePng } = createImages({
     withTheme,
     canvas,
     text,
@@ -861,6 +1028,7 @@ export function createAnalyzer(scope: any = {}) {
     at,
     stats,
     fastest,
+    cardLap: () => sel.SEGS.find((s) => s.key === sel.S.cardKey) || fastest(sel.VALID) || sel.SEGS[0],
     theme: () => TH,
     accent: () => S.accent,
     section: () => S.section,
@@ -874,11 +1042,13 @@ export function createAnalyzer(scope: any = {}) {
     spd,
     unit,
     fmtT,
-    routeLine: (...a: any[]) => (routeLine as any)(...a),
+    routeLine: () => routeLine(),
     tables: { boardTable, sectionTable, lapTimeTable, groupPair, groupStatTable },
+    matrixTable: () => tables.matrixTableOf(TD()),
     saveFile,
     stampName,
     toBlob,
+    notebookTable: history.notebookTable,
   });
   const { routeLine } = createRouteLine({
     route: curRoute,
@@ -921,8 +1091,10 @@ export function createAnalyzer(scope: any = {}) {
     summaryTiles,
     routeLine,
     circuit: () => isCircuit,
+    lapOrder: () => S.lapOrder,
+    lapView: () => S.lapView,
   });
-  const { summaryDoc, fullDoc, cornerDoc, DOCS, DOCNAME } = createDocs({
+  const { cornerDoc, DOCS, DOCNAME } = createDocs({
     document_,
     withTheme,
     PW,
@@ -1001,11 +1173,12 @@ export function createAnalyzer(scope: any = {}) {
     pdf: () => S.pdf,
     route: curRoute,
     corners,
+    allCorners,
     cornerSel: () => cornerSel,
     cornerDoc,
   });
   /* ---------- the whole app with your data inside, as one web page ---------- */
-  const { reportPage, saveReport, readEmbedded } = createReportPage({
+  const { saveReport, readEmbedded } = createReportPage({
     $,
     REPORT,
     SHELL,
@@ -1031,8 +1204,7 @@ export function createAnalyzer(scope: any = {}) {
     refPoints,
     route: curRoute,
     clip: () => clip,
-    getFollow: () => follow,
-    getLeader: () => leader,
+    camera: (list) => cameraOpts(list),
     stop,
     job,
     msg,
@@ -1043,7 +1215,7 @@ export function createAnalyzer(scope: any = {}) {
     document,
   });
   const { renderVideo, dropVideo, makeVideo } = vid;
-  const { replayPage, saveReplayPage } = createReplayPage({
+  const { saveReplayPage } = createReplayPage({
     selected,
     refPoints,
     indexAt,
@@ -1064,6 +1236,14 @@ export function createAnalyzer(scope: any = {}) {
     stampName,
     makeZip,
     record,
+    settings: () => S,
+    DEF,
+    onSettings: () => {
+      ALL = ALL.map((r) => makeRun(record(r), S));
+      refresh(true);
+      render();
+      toast('Settings loaded from the file.');
+    },
   });
 
   /* ================= jumping into the replay ================= */
@@ -1078,7 +1258,7 @@ export function createAnalyzer(scope: any = {}) {
       null;
     picked = new Set([key, ref?.key].filter(Boolean));
     leader = key;
-    follow = true;
+    setCam('chase');
     clip = { a: Math.max(WIN.a, a), b: Math.min(WIN.b, b), title, ref: ref?.key };
     clock = 0;
     showTab('replay');
@@ -1090,19 +1270,77 @@ export function createAnalyzer(scope: any = {}) {
     '" title="Watch in the replay">▶' +
     (text ? ' ' + esc(text) : '') +
     '</button>';
+  /* a key moment opens its close-up: the corner, or the same view of any other stretch */
+  const momentBtn = (key, other, a, b, corner, title) =>
+    '<button class="play" data-moment="' +
+    esc([key, other || '', Math.round(a), Math.round(b), corner ?? '', title].join('|')) +
+    '" title="Open the close-up">▶ Watch</button>';
+  function openMoment(key, other, a, b, corner, title) {
+    const me = SEGS.find((s) => s.key === key);
+    if (!me) return;
+    const ref =
+      SEGS.find((s) => s.key === other && s !== me) ||
+      (refState() === 'lap' && REF !== me ? REF : [...VALID].sort((x, y) => x.time - y.time).find((s) => s !== me)) ||
+      null;
+    stop();
+    clip = null;
+    picked = new Set([key, ref?.key].filter(Boolean));
+    leader = key;
+    if (corner === '') {
+      viewState.stretch = { a: Math.max(0, a), b: Math.min(LEN, b), title, n: 's' + Math.round(a) };
+    } else {
+      viewState.stretch = null;
+      viewState.cornerSel = +corner;
+    }
+    viewState.cornerAuto = true;
+    if (tab !== 'corners') showTab('corners');
+    else render();
+    if ($('closeup')) jumpTo($('closeup'));
+  }
   const lead = (text, btn) => ({ t: text, html: btn + ' ' + esc(text) });
   const cornerWatch = (x, other, text) => watchBtn(x.s.key, other, x.c.a - 80, x.c.b + 80, cornerName(x.c), text);
   /* the moments worth watching among the laps shown */
+  function slowSpan(s, a, b) {
+    if (b - a <= 240) return { sa: a, sb: b };
+    let low = a, v = 1e9;
+    for (let d = a; d <= b; d += 5) {
+      const k = at(s, s.kmh, d);
+      if (k != null && k < v) { v = k; low = d; }
+    }
+    const sa = Math.max(a, Math.min(b - 220, low - 130));
+    return { sa, sb: sa + 220 };
+  }
+  function worstWindow(s, best, a, b, len = 150) {
+    let top = [a, Math.min(b, a + len)], v = -1e9;
+    for (let d = a; d + len <= b; d += 10) {
+      const x = at(s, s.t, d), y = at(s, s.t, d + len), p = at(best, best.t, d), q = at(best, best.t, d + len);
+      if (x == null || y == null || p == null || q == null) continue;
+      const l = y - x - (q - p);
+      if (l > v) { v = l; top = [d, d + len]; }
+    }
+    return top;
+  }
   function moments(list) {
-    const out = [];
-    for (const x of lossRows(list).slice(0, 6))
+    const out: ReplayMoment[] = [];
+    const byCorner = new Map<number, LossRow[]>();
+    for (const x of lossRows(list)) {
+      if (!byCorner.has(x.c.n)) byCorner.set(x.c.n, []);
+      byCorner.get(x.c.n)!.push(x);
+    }
+    for (const l of [...byCorner.values()].slice(0, 6)) {
+      const x = l[0];
       out.push({
+        a: x.c.a,
+        b: x.c.b,
+        corner: x.c.n,
         title: cornerName(x.c),
-        text: who(x.s).t + ' loses ' + x.loss.toFixed(2) + ' s',
-        btn: cornerWatch(x, x.top.key, 'Watch'),
+        text: who(x.s).t + ' loses ' + x.loss.toFixed(2) + ' s' + (l.length > 1 ? ' (' + (l.length - 1) + ' more ' + (isCircuit ? 'lap' : 'run') + (l.length > 2 ? 's' : '') + ' lose time here too)' : ''),
+        key: x.s.key,
+        ...slowSpan(x.s, x.c.a, x.c.b),
+        btn: momentBtn(x.s.key, x.top.key, x.c.a, x.c.b, x.c.n, cornerName(x.c)),
       });
-    const cs = corners(),
-      best = fastest(VALID);
+    }
+    const cs = corners(), best = fastest(VALID);
     if (best) {
       const gaps = [];
       let from = 0;
@@ -1115,17 +1353,23 @@ export function createAnalyzer(scope: any = {}) {
         if (s === best || !s.complete) continue;
         for (const [a, b] of gaps) {
           if (a < 10 && s.standing) continue;
-          const m = segment(s, a, b),
-            r = segment(best, a, b);
+          const m = segment(s, a, b), r = segment(best, a, b);
           if (m && r && m.time - r.time > 0.1) worst.push({ s, a, b, loss: m.time - r.time });
         }
       }
-      for (const w of worst.sort((a, b) => b.loss - a.loss).slice(0, 3))
+      for (const w of worst.sort((a, b) => b.loss - a.loss).slice(0, 3)) {
+        const [sa, sb] = worstWindow(w.s, best, w.a, w.b);
         out.push({
+          a: w.a,
+          b: w.b,
           title: 'Straight from ' + km(w.a) + ' to ' + km(w.b) + ' km',
           text: who(w.s).t + ' loses ' + w.loss.toFixed(2) + ' s',
-          btn: watchBtn(w.s.key, best.key, w.a, w.b, 'Straight at ' + km(w.a) + ' km', 'Watch'),
+          key: w.s.key,
+          sa,
+          sb,
+          btn: momentBtn(w.s.key, best.key, sa - 40, sb + 40, null, 'Straight from ' + km(w.a) + ' to ' + km(w.b) + ' km, where most is lost'),
         });
+      }
     }
     const seen = [];
     for (const s of list) {
@@ -1138,48 +1382,59 @@ export function createAnalyzer(scope: any = {}) {
         const d = s.x[e.i];
         if (seen.some((q) => q[0] === e.label && Math.abs(q[1] - d) < 150)) continue;
         seen.push([e.label, d]);
+        const t = (e.label === 'Impact' ? 'Hard hit' : e.label) + ' at ' + km(d) + ' km';
         out.push({
-          title: (e.label === 'Impact' ? 'Hard hit' : e.label) + ' at ' + km(d) + ' km',
+          a: Math.max(0, d - 60),
+          b: d + 60,
+          title: t,
           text: who(s).t,
-          btn: watchBtn(
-            s.key,
-            '',
-            d - 90,
-            d + 90,
-            (e.label === 'Impact' ? 'Hard hit' : e.label) + ' at ' + km(d) + ' km',
-            'Watch',
-          ),
+          key: s.key,
+          sa: Math.max(0, d - 30),
+          sb: Math.min(LEN, d + 35),
+          btn: momentBtn(s.key, '', d - 90, d + 90, null, t),
         });
       }
     }
-    return out.slice(0, 14);
+    const top = out.slice(0, 14).sort((a, b) => a.sa - b.sa);
+    top.forEach((m, i) => {
+      m.n = i + 1;
+      m.f = (m.sa + m.sb) / 2;
+    });
+    return top;
   }
 
   /* ================= events ================= */
   /* Run/record bookkeeping. The two delete/undo handlers and the arm helper live
      in ui/runs.ts; the state they rewrite stays here behind accessors. */
-  const { armed, run, removeRecording, restoreRecordings } = createRuns({
+  const runs = new RecordingRuns({
     sel,
     curRoute,
     store,
     keep,
-    refresh: (...x: any[]) => (refresh as any)(...x),
-    render: (...x: any[]) => (render as any)(...x),
+    refresh: (reset?: boolean) => refresh(reset),
+    render: () => render(),
     toast,
     getAnswers: () => getAnswers(),
     setAnswers: (v) => setAnswers(v),
     saveRun,
   });
+  const armed = runs.armed.bind(runs);
+  const run = runs.run.bind(runs);
+  const removeRecording = runs.removeRecording.bind(runs);
+  const restoreRecordings = runs.restoreRecordings.bind(runs);
   /* The handlers live in ui/actions.ts, grouped by what they touch, and are
      spread back into one table so every data-act name stays the same. */
   const actFile = createFileActions({
     $,
     busy,
+    shareCard,
+    cardLap: () => sel.SEGS.find((s) => s.key === sel.S.cardKey) || fastest(sel.VALID) || sel.SEGS[0],
+    toBlob,
+    msg,
     saveFile,
     stampName,
     vid,
     makeVideo,
-    clockState,
     dropVideo,
     saveReplayPage,
     savePdf,
@@ -1190,23 +1445,48 @@ export function createAnalyzer(scope: any = {}) {
     saveCompatCsv,
     saveBackup,
     saveReport,
+    clockState,
   });
   const actView = createViewActions({
     $,
-    render: (...a: any[]) => (render as any)(...a),
+    render: () => render(),
     keep,
-    refresh: (...a: any[]) => (refresh as any)(...a),
+    refresh: (reset?: boolean) => refresh(reset),
     playPause,
     forgetScreen: () => screenCache.forget(),
     paint,
     repaint,
     zoomUI,
     corners,
+    allCorners,
     handGroups,
     DEF,
+    options: screenOptions,
+    lapsPanel,
+    clockState,
     sel,
     viewState,
-    clockState,
+  });
+  const reparseAll = () => {
+    ALL = ALL.map((r) => makeRun(record(r), S));
+  };
+  const settingsUI = createSettingsActions({
+    $,
+    document,
+    sel,
+    DEF,
+    keep,
+    render: () => render(),
+    refresh: (reset?: boolean) => refresh(reset),
+    applyLook,
+    announceTheme: () => announceTheme(false),
+    requestReload,
+    toast,
+    msg,
+    saveFile,
+    stampName,
+    reparseAll,
+    themeEditor,
   });
   const actAsk = createAskActions({
     $,
@@ -1218,17 +1498,36 @@ export function createAnalyzer(scope: any = {}) {
     saveFile,
     stampName,
   });
-  const ACT = { ...actFile, ...actView, ...actAsk };
+  const ACT = { ...actFile, ...actView, ...actAsk, ...settingsUI.actions };
+  const cropper = new Cropper({
+    document,
+    sel,
+    $,
+    esc,
+    routeSegs,
+    curRoute,
+    saveRun,
+    keep,
+    refresh: (reset?: boolean) => refresh(reset),
+    render: () => render(),
+    toast,
+    label,
+    km,
+    circuit: () => isCircuit,
+    spd,
+    unit,
+    num,
+  });
   /* Every listener, timer and the teardown hook live in ui/listeners.ts. app.ts
      keeps the state they drive and hands it over as accessors. */
-  const { teardown, isTorn } = createListeners({
+  const listeners = new AppListeners({
     $,
     ACT,
-    PKEYS,
     QUESTIONS,
     SETUP,
     addEventListener,
     applyLook,
+    announceTheme: () => announceTheme(false),
     applyPreset,
     armed,
     ask,
@@ -1237,11 +1536,11 @@ export function createAnalyzer(scope: any = {}) {
     copyBrief,
     corners,
     curRoute,
-    custom,
     document,
     getAnswers,
     handGroups,
     jumpTo,
+    jumpHeads,
     keep,
     load,
     msg,
@@ -1250,6 +1549,9 @@ export function createAnalyzer(scope: any = {}) {
     removeRecording,
     render,
     replayFrame,
+    replaySeek,
+    replayCycleCam,
+    replayZoom,
     restoreRecordings,
     run,
     saveRun,
@@ -1270,8 +1572,22 @@ export function createAnalyzer(scope: any = {}) {
     clock: clockState,
     visibleTabs,
     watch,
+    openMoment,
+    settingsUI,
+    reparseAll,
+    options: screenOptions,
+    tables: tableUI,
+    lapsPanel,
+    cropper,
     getREPORT: () => REPORT,
-  });  (window as any).__nfsu2AnalyzerTeardown = teardown;
+  });
+  const teardown = listeners.teardown.bind(listeners);
+  const isTorn = listeners.isTorn.bind(listeners);
+  tornNow = () => isTorn();
+  (window as HostWindow).__nfsu2AnalyzerTeardown = teardown;
+  // A host that hides the analyzer without destroying it (the widget dock) uses this
+  // to stop replay and corner playback while the recorder is shown again.
+  (load as any).pause = () => { stop(); screens.pause(); };
 
   /* ================= start ================= */
   /* The boot and the Blackbox iframe bridge live in ui/start.ts. It runs as soon
@@ -1285,12 +1601,13 @@ export function createAnalyzer(scope: any = {}) {
     EMBED,
     EMBED_MESSAGE,
     embedPost,
-    setEmbedParentOrigin: (v) => (embedParentOrigin = v),
+    setThemeFromHost,
+    setEmbedParentOrigin,
     store,
-    makeRun: makeRunInSlices,
+    makeRun: (rec: StoredRun, pause: () => Promise<void>) => makeRunInSlices(rec, pause, S),
     breathe,
-    refresh: (...a: any[]) => (refresh as any)(...a),
-    render: (...a: any[]) => (render as any)(...a),
+    refresh: (reset?: boolean) => refresh(reset),
+    render: () => render(),
     REPORT,
     load,
     toast,

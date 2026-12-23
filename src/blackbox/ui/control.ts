@@ -1,95 +1,275 @@
-// Panel behaviour: buttons, the 500 ms status line and the file-name step. The
-// host decides how a take is delivered and how the analyzer is opened.
-import { createPanel } from './panel';
-import { createRecorder, type AutoStart, type RecorderState } from '../core/recorder';
+// Panel behaviour: buttons, the status line, automatic recording start and stop,
+// the stop prompt and file naming. Recording is owned by recorder/Recorder.ts;
+// the host decides where a take is delivered and how the analyzer opens.
+import { BlackboxPanel } from './panel';
+import { buttonColumns } from './panel-layout';
+import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
+import { recorderSaveFormat } from './options';
+import { siteCsvAdapter, siteJsonlAdapter, writeZip } from '../../common/telemetry/compat';
+import type { SaveTakeOptions } from '../../common/io/BrowserDownload';
 
 export interface BlackboxActions {
   downloadCsv(text: string, fileName: string): void;
+  downloadZip?(bytes: Uint8Array, fileName: string): void;
+  downloadJsonl?(text: string, fileName: string): void;
+  saveTakeFile?(options: SaveTakeOptions): Promise<void> | void;
   askFileName(suggested: string): string | null;
   openAnalyzer(csv: string, fileName: string): void;
 }
 
 export interface BlackboxUi {
   panel: HTMLElement;
-  elements: ReturnType<typeof createPanel>['elements'];
-  recorder: ReturnType<typeof createRecorder>;
+  elements: BlackboxPanel['elements'];
+  recorder: Recorder;
   updatePanel(): void;
   mount(): void;
 }
 
-export function createBlackboxUi(recorder: ReturnType<typeof createRecorder>, actions: BlackboxActions, autoStart: AutoStart): BlackboxUi {
-  const { panel, elements } = createPanel();
-  const state: RecorderState = recorder.state;
+interface StopPromptOptions {
+  title: string;
+  text: string;
+  name?: string;
+  buttons: Array<[label: string, action: ((name: string) => void) | null, primary?: boolean]>;
+  seconds?: number;
+}
 
-  function updatePanel(): void {
-    elements.autoCheckbox.checked = autoStart.checked;
-    elements.recordButton.textContent = state.recording ? 'Stop' : 'Record';
-    elements.downloadButton.disabled = !state.csv;
-    elements.viewButton.disabled = !state.csv;
+const STOP_THROTTLE_KEY = 'nfsu2-blackbox-autostop';
 
-    // While a new take records, CSV (and View) hold the previous one: say so on
-    // the button, not only in the file name.
-    const holdsPreviousTake = state.recording && Boolean(state.csv);
-    elements.downloadButton.textContent = holdsPreviousTake ? 'CSV (last)' : 'CSV';
-    elements.downloadButton.title = holdsPreviousTake
-      ? 'The previous take, recorded before this one - Stop to finish this run'
-      : state.csv
-        ? 'Download the take'
-        : 'Record a take first';
-    elements.viewButton.title = holdsPreviousTake
-      ? 'View the previous take'
-      : 'Open the take in the analyzer';
+export class BlackboxUiController implements BlackboxUi {
+  readonly panel: HTMLElement;
+  readonly elements: BlackboxPanel['elements'];
+  readonly recorder: Recorder;
 
-    panel.classList.toggle('bx-prev', holdsPreviousTake);
-    panel.classList.toggle('bx-live', state.recording);
+  private readonly state: Recorder['state'];
+  private promptElement: HTMLElement | null = null;
+  private promptTimer = 0;
+  private columnSignature = '';
 
-    const rowCount = state.recording ? state.rows.length : state.lastRowCount;
-    const durationMs = state.recording
-      ? performance.now() - state.startedAt
-      : state.lastDurationMs;
-    const durationSeconds = durationMs / 1000;
-    const rate = durationSeconds > 0.5 ? Math.round(rowCount / durationSeconds) : 0;
-
-    elements.stats.textContent = state.feedReady
-      ? rowCount.toLocaleString() +
-        ' rows · ' +
-        durationSeconds.toFixed(1) +
-        ' s' +
-        (rate ? ' · ' + rate + ' Hz' : '') +
-        (!state.recording && state.csv ? ' · CSV ready' : '')
-      : 'no feed';
-
-    const message = state.latestMessage;
-    elements.car.textContent =
-      message && message.car
-        ? message.carModel +
-          ' · gear ' +
-          message.gear +
-          ' · ' +
-          Math.round(message.rpm) +
-          ' rpm · ' +
-          Math.round(message.speed * 3.6) +
-          ' km/h'
-        : '';
+  constructor(
+    private readonly actions: BlackboxActions,
+    private readonly autoStart: AutoStart,
+  ) {
+    const { panel, elements } = new BlackboxPanel();
+    this.panel = panel;
+    this.elements = elements;
+    this.recorder = createRecorder(autoStart, {
+      idleStopSeconds: () => (elements.stopCheckbox.checked ? this.activeIdleSeconds() : 0),
+      onIdleStop: () => { this.updatePanel(); this.showStopPrompt(); },
+      onAutoChange: (mode) => this.setAutoMode(mode),
+    });
+    this.state = this.recorder.state;
+    this.bindPanelControls();
+    this.bindRecorderActions();
   }
 
-  elements.autoCheckbox.addEventListener('change', () => {
-    autoStart.checked = elements.autoCheckbox.checked;
-  });
+  private setting(name: string, fallback: any): any {
+    const value = window.SLPTuningUtils_NFSU2Opts && window.SLPTuningUtils_NFSU2Opts[name];
+    return value !== undefined ? value : fallback;
+  }
 
-  elements.recordButton.addEventListener('click', () => {
-    if (state.recording) recorder.stop();
-    else recorder.start();
-    updatePanel();
-  });
+  private activeIdleSeconds(): number {
+    const parsed = Math.round(Number(this.elements.stopSeconds.value));
+    return Number.isFinite(parsed) && parsed > 0 ? Math.min(60, Math.max(1, parsed)) : 5;
+  }
 
-  elements.downloadButton.addEventListener('click', () => {
-    if (!state.csv) return;
-    const suggested = recorder.outputFileName().replace(/\.csv$/i, '');
-    const entered = actions.askFileName(suggested);
+  private activeAutoMode(): AutoStart['mode'] {
+    return (window.SLPTuningUtils_NFSU2Opts && window.SLPTuningUtils_NFSU2Opts.autoStart)
+      || configuredAutoMode(this.autoStart);
+  }
+
+  private setAutoMode(value: string): void {
+    this.autoStart.mode = value as AutoStart['mode'];
+    const opts = window.SLPTuningUtils_NFSU2Opts;
+    if (opts) opts.autoStart = value;
+    this.panel.dispatchEvent(new CustomEvent('bx-autostart', { detail: value }));
+    this.elements.autoRadios.forEach((radio) => { radio.checked = radio.value === value; });
+  }
+
+  private bindPanelControls(): void {
+    const { elements, state } = this;
+    elements.autoRadios.forEach((radio) => {
+      radio.addEventListener('mousedown', (event) => event.stopPropagation());
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        this.setAutoMode(radio.value);
+        radio.blur();
+        this.updatePanel();
+      });
+    });
+
+    const hostOptions = window.SLPTuningUtils_NFSU2Opts;
+    if (hostOptions && hostOptions.stopThrottle !== undefined) elements.stopCheckbox.checked = Boolean(hostOptions.stopThrottle);
+    else {
+      try { elements.stopCheckbox.checked = localStorage.getItem(STOP_THROTTLE_KEY) === '1'; } catch (_) { /* default off */ }
+    }
+    if (hostOptions && Number.isFinite(Number(hostOptions.stopSeconds))) {
+      elements.stopSeconds.value = String(Math.min(60, Math.max(1, Math.round(Number(hostOptions.stopSeconds)))));
+    }
+    elements.stopCheckbox.addEventListener('change', () => {
+      state.idle = 0;
+      const opts = window.SLPTuningUtils_NFSU2Opts;
+      if (opts) opts.stopThrottle = elements.stopCheckbox.checked;
+      try { localStorage.setItem(STOP_THROTTLE_KEY, elements.stopCheckbox.checked ? '1' : '0'); } catch (_) { /* session only */ }
+    });
+    const onStopSeconds = (normalize: boolean): void => {
+      const raw = Number(elements.stopSeconds.value);
+      const valid = Number.isFinite(raw) && raw > 0;
+      if (!valid && !normalize) return;
+      const seconds = valid ? Math.min(60, Math.max(1, Math.round(raw))) : 5;
+      if (normalize) elements.stopSeconds.value = String(seconds);
+      const opts = window.SLPTuningUtils_NFSU2Opts;
+      if (opts) opts.stopSeconds = seconds;
+      this.panel.dispatchEvent(new CustomEvent('bx-idleseconds', { detail: seconds }));
+    };
+    elements.stopSeconds.addEventListener('mousedown', (event) => event.stopPropagation());
+    elements.stopSeconds.addEventListener('input', () => onStopSeconds(false));
+    elements.stopSeconds.addEventListener('change', () => onStopSeconds(true));
+
+    elements.recordButton.addEventListener('click', () => {
+      if (state.recording) this.recorder.stop();
+      else {
+        this.autoStart.mode = this.activeAutoMode();
+        this.recorder.start();
+      }
+      this.updatePanel();
+    });
+    elements.downloadButton.addEventListener('click', () => this.saveTake());
+    elements.viewButton.addEventListener('click', () => {
+      if (state.csv) this.actions.openAnalyzer(state.csv, this.recorder.outputFileName());
+      else this.actions.openAnalyzer('', '');
+    });
+    this.panel.addEventListener('bx-refit', () => { this.columnSignature = ''; });
+  }
+
+  private bindRecorderActions(): void {
+    this.recorder.onChange.push(() => this.updatePanel());
+    setInterval(() => {
+      if (document.hidden) return;
+      const mode = this.activeAutoMode();
+      if (this.autoStart.mode !== mode) this.autoStart.mode = mode;
+    }, 500);
+
+    window.SLPTuningUtils_NFSU2Rec = {
+      panel: this.panel,
+      recording: () => this.state.recording,
+      start: () => { this.recorder.start(); this.updatePanel(); },
+      stop: () => { this.recorder.stop(); this.updatePanel(); },
+      hasTake: () => Boolean(this.state.csv),
+      saveAs: (name?: string) => this.saveTakeAs(name),
+      prompt: (options?: StopPromptOptions) => this.showStopPrompt(options),
+      download: (csv: string, name: string) => this.actions.downloadCsv(csv, name),
+      view: (csv: string, name: string) => this.actions.openAnalyzer(csv, name),
+      refresh: () => this.updatePanel(),
+    };
+  }
+
+  private closeStopPrompt(): void {
+    clearInterval(this.promptTimer);
+    this.promptElement?.remove();
+    this.promptElement = null;
+  }
+
+  private showStopPrompt(options?: StopPromptOptions): void {
+    const prompt: StopPromptOptions = options || {
+      title: 'Recording stopped',
+      text: `No throttle for ${this.activeIdleSeconds()} s. Save the take?`,
+      buttons: [['Save', () => this.saveTake(), true], ['Not now', null]],
+    };
+    this.closeStopPrompt();
+    const element = document.createElement('div');
+    element.id = 'nfsu2-blackbox-prompt';
+    element.innerHTML = `
+      <div class="bxp-title">${escapeMarkup(prompt.title)}</div>
+      <div class="bxp-text">${escapeMarkup(prompt.text)}</div>
+      ${prompt.name !== undefined ? `<input class="bxp-name" type="text" maxlength="60" spellcheck="false" value="${escapeMarkup(prompt.name)}">` : ''}
+      <div class="bxp-row">${prompt.buttons.map(([label, , primary], index) => `<button type="button" class="${primary ? 'bxp-save' : 'bxp-no'}" data-index="${index}" tabindex="-1">${escapeMarkup(label)}</button>`).join('')}</div>
+      <i class="bxp-time"></i>`;
+    this.promptElement = element;
+
+    const nameField = element.querySelector<HTMLInputElement>('.bxp-name');
+    element.addEventListener('mousedown', (event) => { if (event.target !== nameField) event.preventDefault(); });
+    const runAction = (index: number): void => {
+      const action = prompt.buttons[index][1];
+      const name = nameField ? nameField.value.trim() : '';
+      this.closeStopPrompt();
+      if (action) action(name);
+    };
+    element.querySelectorAll<HTMLButtonElement>('[data-index]').forEach((button) =>
+      button.addEventListener('click', () => runAction(Number(button.dataset.index))));
+    nameField?.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        runAction(Math.max(0, prompt.buttons.findIndex((button) => button[2])));
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        runAction(prompt.buttons.length - 1);
+      }
+    });
+
+    const host = this.panel.parentElement || document.body;
+    host.appendChild(element);
+    const panelBounds = this.panel.getBoundingClientRect();
+    const below = panelBounds.bottom + 8 + element.offsetHeight < window.innerHeight;
+    const left = Math.max(8, Math.min(panelBounds.right - element.offsetWidth, window.innerWidth - element.offsetWidth - 8));
+    element.style.setProperty('left', left + 'px', 'important');
+    element.style.setProperty('top', (below ? panelBounds.bottom + 8 : Math.max(8, panelBounds.top - element.offsetHeight - 8)) + 'px', 'important');
+    if (this.panel.hasAttribute('popover')) {
+      element.setAttribute('popover', 'manual');
+      try { (element as HTMLElement).showPopover(); } catch (_) { element.removeAttribute('popover'); }
+    }
+
+    // One clock drives both the closing bar and the dismissal, so they agree.
+    // Pointer movement or typing in the name field pauses it.
+    const totalMs = (prompt.seconds || this.setting('promptSeconds', 6)) * 1000;
+    const bar = element.querySelector<HTMLElement>('.bxp-time')!;
+    let remainingMs = totalMs;
+    let lastTick = performance.now();
+    let lastPointerMove = -1e9;
+    const bornAt = lastTick;
+    element.addEventListener('pointermove', () => { lastPointerMove = performance.now(); });
+    element.addEventListener('pointerleave', () => { lastPointerMove = -1e9; });
+    this.promptTimer = setInterval(() => {
+      const now = performance.now();
+      const typing = nameField && (
+        element.contains(document.activeElement)
+        || (element.getRootNode() as Document | ShadowRoot).activeElement === nameField
+      );
+      if (!typing && (now - lastPointerMove > 1500 || now - bornAt > totalMs + 20000)) remainingMs -= now - lastTick;
+      lastTick = now;
+      bar.style.setProperty('transform', `scaleX(${Math.max(0, remainingMs / totalMs)})`, 'important');
+      if (remainingMs <= 0) runAction(prompt.buttons.length - 1);
+    }, 50);
+  }
+
+  private async saveTakeWith(baseName: string): Promise<void> {
+    const format = recorderSaveFormat();
+    const csv = this.state.csv;
+    const take = () => siteCsvAdapter.read(csv, 'take.csv');
+    const zip = () => writeZip(take());
+    const jsonl = () => siteJsonlAdapter.write(take(), 'jsonl');
+    if (this.actions.saveTakeFile) {
+      await this.actions.saveTakeFile({ baseName, format, csv, jsonl, zip });
+      return;
+    }
+    if (format === 'zip') {
+      if (this.actions.downloadZip) this.actions.downloadZip(zip(), baseName + '.zip');
+      else this.actions.downloadCsv(csv, baseName + '.csv');
+    } else if (format === 'jsonl') {
+      if (this.actions.downloadJsonl) this.actions.downloadJsonl(jsonl(), baseName + '.jsonl');
+      else this.actions.downloadCsv(csv, baseName + '.csv');
+    } else {
+      this.actions.downloadCsv(csv, baseName + '.csv');
+    }
+  }
+
+  private saveTake(): void {
+    if (!this.state.csv) return;
+    const suggested = this.recorder.outputFileName().replace(/\.(csv|zip|jsonl)$/i, '');
+    const entered = this.actions.askFileName(suggested);
     if (entered === null) return;
     const safeName = entered.trim()
-      .replace(/\.csv$/i, '')
+      .replace(/\.(csv|zip|jsonl)$/i, '')
       .replace(/[\\/:*?\"<>|\x00-\x1f]/g, '-')
       .replace(/[. ]+$/g, '')
       .trim();
@@ -97,23 +277,106 @@ export function createBlackboxUi(recorder: ReturnType<typeof createRecorder>, ac
       window.alert('Please enter a valid file name.');
       return;
     }
-    actions.downloadCsv(state.csv, safeName + '.csv');
-  });
-
-  // The userscript and widget builds cannot load the extension's analyzer page
-  // (CSP rules out the iframe, and a widget has no iframes at all), so they
-  // render the analyzer themselves and hand the take over here.
-  elements.viewButton.addEventListener('click', () => {
-    if (state.csv) actions.openAnalyzer(state.csv, recorder.outputFileName());
-  });
-
-  recorder.onChange.push(updatePanel);
-
-  function mount(): void {
-    (document.body || document.documentElement).appendChild(panel);
-    setInterval(updatePanel, 500);
-    updatePanel();
+    void this.saveTakeWith(safeName);
   }
 
-  return { panel, elements, recorder, updatePanel, mount };
+  private saveTakeAs(name?: string): boolean {
+    if (!this.state.csv) return false;
+    const safe = String(name || '').replace(/[\\/:*?\"<>|\x00-\x1f]/g, '-').replace(/[. ]+$/g, '').trim();
+    const stamp = this.state.fileName.replace(/\.(csv|zip|jsonl)$/i, '').match(/\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/);
+    const base = safe ? safe + (stamp ? ' ' + stamp[0] : '') : this.state.fileName.replace(/\.(csv|zip|jsonl)$/i, '');
+    void this.saveTakeWith(base);
+    return true;
+  }
+
+  private put(element: any, key: string, value: any): void {
+    if (element[key] !== value) element[key] = value;
+  }
+
+  updatePanel(): void {
+    const { elements, state } = this;
+    this.put(elements.recordButton, 'textContent', state.recording ? 'Stop' : 'Record');
+    this.put(elements.downloadButton, 'disabled', !state.csv);
+    this.put(elements.viewButton, 'disabled', false);
+
+    const holdsPreviousTake = state.recording && Boolean(state.csv);
+    this.put(elements.downloadLabel, 'textContent', holdsPreviousTake ? 'Save (last)' : 'Save');
+    this.put(elements.downloadButton, 'title', holdsPreviousTake
+      ? 'The previous take, recorded before this one - Stop to finish this run'
+      : state.csv ? 'Download the take' : 'Record a take first');
+    this.put(elements.viewButton, 'title', holdsPreviousTake
+      ? 'View the previous take'
+      : state.csv ? 'Open the take in the analyzer' : 'Open the analyzer (drop your CSV files into it)');
+
+    this.panel.classList.toggle('bx-prev', holdsPreviousTake);
+    this.updateRowColumns();
+    this.panel.classList.toggle('bx-live', state.recording);
+
+    const rowCount = state.recording ? state.rows.length : state.lastRowCount;
+    const durationMs = state.recording ? performance.now() - state.startedAt : state.lastDurationMs;
+    const durationSeconds = durationMs / 1000;
+    const rate = durationSeconds > 0.5 ? Math.round(rowCount / durationSeconds) : 0;
+    let stats = state.feedReady
+      ? rowCount.toLocaleString()
+        + ' rows · '
+        + durationSeconds.toFixed(1)
+        + ' s'
+        + (rate ? ' · ' + rate + ' Hz' : '')
+        + (!state.recording && state.csv ? ' · ready' : '')
+      : 'no feed';
+    const autoMode = this.activeAutoMode();
+    if (autoMode !== 'off' && !state.recording) {
+      stats += autoMode === 'once' ? ' · starts once the car moves' : ' · starts every time the car moves';
+    }
+    this.put(elements.stats, 'textContent', stats);
+    elements.stats.classList.toggle('bx-nofeed', !state.feedReady);
+    elements.autoRadios.forEach((radio) => { radio.checked = radio.value === autoMode; });
+
+    const message = state.latestMessage;
+    const mph = message && message.units === 'mph';
+    const gear = message && (message.gear > 0 ? 'gear ' + message.gear : message.gear === 0 ? 'N' : message.gear < 0 ? 'R' : '');
+    this.put(elements.car, 'textContent', message && message.car
+      ? [
+        message.carModel,
+        gear,
+        Math.round(message.rpm || 0) + ' rpm',
+        Math.round((message.speed || 0) * (mph ? 2.236936 : 3.6)) + (mph ? ' mph' : ' km/h'),
+      ].filter(Boolean).join(' · ')
+      : '');
+  }
+
+  private updateRowColumns(): void {
+    const rows = this.panel.querySelectorAll<HTMLElement>('.bx-row');
+    const signature = this.panel.className + '|' + [...rows].map((row) =>
+      [...row.children].map((child) => {
+        const element = child as HTMLElement;
+        return (element.hidden ? '-' : '+') + element.className + element.style.display;
+      }).join(',')).join('/');
+    if (signature === this.columnSignature) return;
+    this.columnSignature = signature;
+    rows.forEach((row) => {
+      const visible = [...row.children].filter((child) => {
+        const element = child as HTMLElement;
+        return element.offsetParent !== null || getComputedStyle(element).display !== 'none';
+      }).length;
+      const columns = buttonColumns(visible);
+      if (row.style.getPropertyValue('--bx-cols') !== String(columns)) row.style.setProperty('--bx-cols', String(columns));
+    });
+  }
+
+  mount(): void {
+    (document.body || document.documentElement).appendChild(this.panel);
+    setInterval(() => { if (!document.hidden) this.updatePanel(); }, 500);
+    this.updatePanel();
+  }
+}
+
+function escapeMarkup(text: unknown): string {
+  return String(text).replace(/[<>&"]/g, (character) => ({
+    '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;',
+  }[character] as string));
+}
+
+export function createBlackboxUi(actions: BlackboxActions, autoStart: AutoStart): BlackboxUi {
+  return new BlackboxUiController(actions, autoStart);
 }
