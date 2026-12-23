@@ -21,7 +21,7 @@ from playwright.sync_api import Page, sync_playwright
 
 MANUAL = Path(__file__).resolve().parent
 REPO = MANUAL.parent
-AUTHORS = "LightmanLP, SCANDALOUZ & Claude"
+AUTHORS = "LightmanLP, SCANDALOUZ, Claude & DeepSeek"
 LFS_POINTER = b"version https://git-lfs"
 
 # Help patterns written for headings that only make sense inside the app.
