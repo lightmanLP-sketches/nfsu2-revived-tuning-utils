@@ -106,6 +106,12 @@ test('the brake share ignores the handbrake and takes without the data', () => {
   assert.equal(notchRange(8, 8500), '7.6–8.5');
 });
 
+test('removed rating/stance fields are not shown as analysis (REG-0061)', () => {
+  const card = cardOf(take({ ...SLIDERS, 'info.rating': 712.4, 'info.stance.on': 'true', 'info.stance.frontCamber': -2.5 }));
+  assert.equal(card.specs.some(([name]) => name === 'Rating'), false);
+  assert.doesNotMatch(card.labels, /Stance/);
+});
+
 test('every per-wheel reading reaches the screens, under its own and its older name', () => {
   for (const [older, now] of [['wheels.grip.', 'wheel_grip_'], ['wheels.brakeTorque.', 'wheel_brake_torque_']] as const)
     for (const wheel of [0, 1, 2, 3]) {
