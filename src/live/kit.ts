@@ -121,6 +121,8 @@ export function createKit(ctx) {
     get history() { return ctx.history; },
     get carInfo() { return ctx.carInfo; },
     get nosSeen() { return ctx.nosSeen; },
+    /** the game's sector times (live/sector-splits.ts) */
+    get sectors() { return ctx.sectors; },
     get arrangeUntil() { return ctx.arrangeUntil; },
   };
 }

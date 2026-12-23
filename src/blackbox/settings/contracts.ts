@@ -34,6 +34,10 @@ export interface SettingsStore {
   dPick: string;
   dSave: boolean;
   sizeCheck: boolean;
+  /** the live delta flashes the game's sector times */
+  secFlash: boolean;
+  /** the menus leave their notes and tips out */
+  declutter: boolean;
   bestCsv: boolean;
   bestAuto: boolean;
   autoUpdate: boolean;

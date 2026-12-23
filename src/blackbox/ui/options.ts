@@ -2,6 +2,7 @@
 // recording), with the shared sections under them (keys, themes, the settings file:
 // src/blackbox/settings). Also the recorder's toast (window.SLPTuningUtils_NFSU2Say) and its keys.
 import { shouldUseBareLayout, visibleButtonCount } from './panel-layout';
+import { BLACKBOX_VERSION } from '../version';
 
 const STORAGE_KEY = 'nfsu2-blackbox-opts';
 const PARTS: Array<[string, string]> = [
@@ -413,7 +414,6 @@ export class RecorderOptionsMenu {
   }
 
   private announce(): void {
-    const VERSION = '4.2';
     const once = (text: string): void => {
       setTimeout(() => {
         this.say(text);
@@ -424,11 +424,11 @@ export class RecorderOptionsMenu {
     try {
       const seen = localStorage.getItem('nfsu2-blackbox-hello');
       if (!seen) {
-        localStorage.setItem('nfsu2-blackbox-hello', VERSION);
+        localStorage.setItem('nfsu2-blackbox-hello', BLACKBOX_VERSION);
         once(`PRESS ${this.opts.hotkey ? keyName(this.opts.hotkey).toUpperCase() : 'RECORD'} TO RECORD · ⚙ FOR OPTIONS · LIVE FOR TELEMETRY`);
-      } else if (seen !== VERSION) {
-        localStorage.setItem('nfsu2-blackbox-hello', VERSION);
-        once('BLACKBOX 4.2 · STANDING AND FLYING BESTS · RACE YOUR IDEAL LAP · NOS CUE · BACK UP YOUR DELTA TIMES (LIVE ⚙ → DELTA TIMES)');
+      } else if (seen !== BLACKBOX_VERSION) {
+        localStorage.setItem('nfsu2-blackbox-hello', BLACKBOX_VERSION);
+        once(`BLACKBOX ${BLACKBOX_VERSION} · SECTOR TIMES ON THE DELTA · ONLY CLEAN LAPS COUNT · RACE SHEETS AND SETUP HELP IN THE ANALYZER`);
       }
     } catch (_) { /* storage blocked */ }
   }

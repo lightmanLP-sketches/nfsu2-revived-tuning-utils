@@ -59,6 +59,14 @@ export class BlackboxSettingsService {
       context.notify();
     });
 
+    // Declutter: the menus' notes are hidden by the stylesheet (common/ui/panel.css).
+    const applyDeclutter = (): void => {
+      if (store.declutter) document.documentElement.setAttribute('data-bx-calm', '1');
+      else document.documentElement.removeAttribute('data-bx-calm');
+    };
+    applyDeclutter();
+    context.listeners.push(applyDeclutter);
+
     const common = {
       get: (key: string) => store[key],
       base: (part: 'rec' | 'live' | 'analyzer') => look.base(part),
