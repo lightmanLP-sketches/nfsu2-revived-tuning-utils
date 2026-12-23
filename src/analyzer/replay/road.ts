@@ -5,7 +5,7 @@
 // over in a tight bend.
 import { hex6 } from '../theme/themes';
 import type { AtQuery, CanvasText } from '../contracts';
-import type { RunColumns, Segment, Settings, ThemePalette } from '../model';
+import type { Channel, Segment, Settings, ThemePalette } from '../model';
 import { isOffRoad, offRoadSurfaces } from './road-surface';
 import { TrackCentre, distanceToPiece } from './track-centre';
 
@@ -24,12 +24,19 @@ export interface RoadFrame {
 }
 /** [x, y, extra width in metres; ROAD_M is added on top] */
 export type BandPoint = [number, number, number];
+/** The columns the road actually reads: a real lap's columns or a generated line's two channels. */
+export interface RoadLineColumns {
+  [name: string]: Channel | undefined;
+  pos_x: number[];
+  pos_y: number[];
+}
 /** Anything the road has to hold: a lap, or the ideal line in the shape of one. */
 export interface RoadLine {
   key: string;
   n: number;
   x: number[];
-  c: RunColumns;
+  c: RoadLineColumns;
+  win?: { a: number; b: number };
 }
 type ToScreen = (x: number, y: number) => [number, number];
 
@@ -156,8 +163,8 @@ export function createRoad(deps: RoadDeps) {
   function linePoints(s: RoadLine, a: number, b: number, step: number, mult = 1): BandPoint[] {
     const out: BandPoint[] = [];
     for (let x = a; x <= b + 0.01; x += step) {
-      const px = at(s as Segment, s.c.pos_x, x),
-        py = at(s as Segment, s.c.pos_y, x);
+      const px = at(s, s.c.pos_x, x),
+        py = at(s, s.c.pos_y, x);
       if (px == null || py == null) continue;
       out.push([...spreadAt(px, py, x, mult), x]);
     }

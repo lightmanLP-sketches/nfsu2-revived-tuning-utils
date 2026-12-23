@@ -172,7 +172,7 @@ export type LabelText = (segment: Segment) => string;
 export type SegmentQuery = (segment: Segment, a: number, b: number) => SegmentMeasurement | null;
 export type DetailQuery = (segment: Segment, a: number, b: number) => SegmentDetail | null;
 /** Read a channel value at a route distance. */
-export type AtQuery = (segment: Segment, values: Channel | number[] | null | undefined, x: number) => number | null;
+export type AtQuery = (segment: Pick<Segment, 'x' | 'n' | 'win'>, values: Channel | number[] | null | undefined, x: number) => number | null;
 /** Pick one segment out of a list (fastest/newest), or null when empty. */
 export type SegmentPick = (list: Segment[]) => Segment | null;
 /** Compute a scalar summary over a segment list. */
