@@ -26,7 +26,10 @@ export class SettingsMenu {
   constructor(
     private readonly ctx: SettingsContext,
     private readonly parts: MenuParts,
-  ) {}
+  ) {
+    // the context redraws every open menu after a change, and only the menu knows how
+    ctx.refresh = (openMenu) => this.refresh(openMenu);
+  }
 
   private get store() { return this.ctx.store; }
 
