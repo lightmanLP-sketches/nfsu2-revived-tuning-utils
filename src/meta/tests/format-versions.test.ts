@@ -17,6 +17,8 @@ import {
   SITE_JSONL_V9,
   SITE_JSONL_V10,
   SITE_JSONL_V11,
+  RACE_SHEET_CSV_V1_COLUMNS,
+  RACE_SHEET_JSON_V1_FIELDS,
   SITE_LAP_RECORDER_CSV_V1_SOURCE,
   SITE_TELEMETRY_CSV_V1_SOURCE,
   TELEMETRY_COLUMNS,
@@ -128,6 +130,7 @@ test('every format version has a locked manifest file', () => {
     'v1-blackbox', 'v2-blackbox', 'v3-blackbox', 'v4-blackbox',
     'nfsu2-telemetry',
     'site-telemetry-csv-v1', 'site-lap-recorder-csv-v1',
+    'site-race-sheet-json-v1', 'site-race-sheet-csv-v1',
     'site-telemetry-jsonl-v7', 'site-telemetry-jsonl-v8',
     'site-telemetry-jsonl-v9', 'site-telemetry-jsonl-v10',
     'site-telemetry-jsonl-v11',
@@ -164,6 +167,10 @@ test('stable format field sets match their locked manifests', () => {
       name: 'site-lap-recorder-csv-v1', format: 'site-lap-recorder-csv', version: 1,
       csv: Object.keys(SITE_LAP_RECORDER_CSV_V1_SOURCE),
     },
+    {
+      name: 'site-race-sheet-csv-v1', format: 'site-race-sheet-csv', version: 1,
+      csv: [...RACE_SHEET_CSV_V1_COLUMNS],
+    },
   ];
   for (const item of csvChecks) {
     const m = manifest(item.name);
@@ -199,6 +206,13 @@ test('stable format field sets match their locked manifests', () => {
       assertGroundedJustification(row[5], `${name} ${row[0]}`, allSource, sourcePaths);
     }
   }
+
+  const raceSheetJson = manifest('site-race-sheet-json-v1');
+  assert.equal(raceSheetJson.format, 'site-race-sheet-json');
+  assert.equal(raceSheetJson.version, 1);
+  assert.equal(raceSheetJson.status, 'stable');
+  sameSet(fencedTokens(section(raceSheetJson.text, 'Locked JSON fields')), [...RACE_SHEET_JSON_V1_FIELDS], 'site-race-sheet-json-v1 JSON fields');
+  assert.equal(tableRows(section(raceSheetJson.text, 'Added fields')).length, 0, 'site-race-sheet-json-v1 must not add fields after lock');
 
   const compressed = manifest('nfsu2-telemetry');
   assert.equal(compressed.format, 'nfsu2-telemetry');

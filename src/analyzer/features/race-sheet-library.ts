@@ -1,8 +1,10 @@
 // The race sheets the analyzer keeps, in its settings, and what the loaded
 // recordings say about them.
 import type { Run, Settings } from '../model';
-import type { RaceSheet, SheetPair } from './race-sheets';
-import { mergeRaceSheets, pairSheet, restoreRaceSheets, sheetOfRun } from './race-sheets';
+import type { RaceSheet } from '../../common/telemetry/compat';
+import { mergeRaceSheets, restoreRaceSheets } from '../../common/telemetry/compat';
+import type { SheetPair } from './race-sheets';
+import { pairSheet, sheetOfRun } from './race-sheets';
 import { raceStoryOf } from './race-story';
 
 interface LibraryContext {

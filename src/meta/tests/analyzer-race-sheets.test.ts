@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Run } from '../../analyzer/model';
 import { makeRun } from '../../analyzer/parse';
-import { isRaceSheet, mergeRaceSheets, ordinal, ownRow, pairSheet, readRaceSheets, restoreRaceSheets, sheetTime } from '../../analyzer/features/race-sheets';
+import { isRaceSheet, mergeRaceSheets, raceSheetPipelines, readRaceSheets, restoreRaceSheets } from '../../common/telemetry/compat';
+import { ordinal, ownRow, pairSheet, sheetTime } from '../../analyzer/features/race-sheets';
 import { raceStoryOf } from '../../analyzer/features/race-story';
 
 const RACE_END = Date.parse('2026-12-19T20:05:00Z');
@@ -81,4 +82,29 @@ test('a take without rivals has no story', () => {
 test('times and places in words', () => {
   assert.deepEqual([sheetTime(0), sheetTime(59999), sheetTime(121300)], ['–', '59.999', '2:01.300']);
   assert.deepEqual([1, 2, 3, 4, 11, 22].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '22nd']);
+});
+
+
+test('race sheet readers are versioned compat pipelines', () => {
+  const csvPipeline = raceSheetPipelines.detect(SHEET_CSV);
+  assert.equal(csvPipeline?.descriptor.id, 'site-race-sheet-csv-v1');
+  assert.equal(csvPipeline?.descriptor.format, 'site-race-sheet-csv');
+  assert.equal(csvPipeline?.descriptor.version, 1);
+  const json = JSON.stringify({ schemaVersion: 1, sheetId: 'J', results: [{ place: 1, name: 'A', totalMs: 1, status: 'finished' }] });
+  const jsonPipeline = raceSheetPipelines.detect(json);
+  assert.equal(jsonPipeline?.descriptor.id, 'site-race-sheet-json-v1');
+  assert.equal(jsonPipeline?.descriptor.format, 'site-race-sheet-json');
+  assert.equal(jsonPipeline?.descriptor.version, 1);
+  const newer = JSON.stringify({ schemaVersion: 2, sheetId: 'J2', results: [{ place: 1, name: 'A' }] });
+  assert.equal(isRaceSheet(newer), false);
+  assert.throws(() => readRaceSheets(newer), /not a supported race sheet/);
+  const extraColumn = HEAD + ',extra\r\n' + row(1, 'Bob', 'SKYLINE', 120000) + ',x';
+  assert.equal(isRaceSheet(extraColumn), false);
+});
+
+test('quoted line breaks in a race sheet CSV stay in one cell', () => {
+  const csv = [HEAD, row(1, 'Line\nBreak', 'MIATA', 120000)].join('\r\n');
+  const [sheet] = readRaceSheets(csv);
+  assert.equal(sheet.rows.length, 1);
+  assert.equal(sheet.rows[0].name, 'LineBreak');
 });

@@ -46,16 +46,61 @@ export function numberText(value: number): string {
   return String(rounded === 0 ? 0 : rounded);
 }
 
+/** RFC-4180 table parsing: quoted cells may hold commas, doubled quotes and line breaks. */
+export function parseCsvTable(input: string): CsvTable {
+  const text = String(input).replace(/^\uFEFF/, '');
+  const records: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  let rowStarted = false;
+  const endRow = (): void => {
+    row.push(cell);
+    cell = '';
+    rowStarted = false;
+    if (row.some((value) => value.trim() !== '')) records.push(row);
+    row = [];
+  };
+  for (let index = 0; index < text.length; index++) {
+    const character = text[index];
+    if (quoted) {
+      if (character === '"' && text[index + 1] === '"') {
+        cell += '"';
+        index++;
+      } else if (character === '"') {
+        quoted = false;
+      } else {
+        cell += character;
+      }
+      rowStarted = true;
+      continue;
+    }
+    if (character === '"') {
+      quoted = true;
+      rowStarted = true;
+    } else if (character === ',') {
+      row.push(cell);
+      cell = '';
+      rowStarted = true;
+    } else if (character === '\r' || character === '\n') {
+      if (character === '\r' && text[index + 1] === '\n') index++;
+      if (rowStarted || cell !== '' || row.length) endRow();
+    } else {
+      cell += character;
+      rowStarted = true;
+    }
+  }
+  if (rowStarted || cell !== '' || row.length) endRow();
+  if (!records.length) return { header: [], rows: [] };
+  const header = records[0].map((name) => name.trim());
+  return { header, rows: records.slice(1) };
+}
+
 export class CsvContainer extends TelemetryContainer<CsvTable, string> {
   readonly id = 'csv';
 
   parse(input: string): CsvTable {
-    const lines = String(input).split(/\r?\n/).filter((line) => line.trim() !== '');
-    if (!lines.length) return { header: [], rows: [] };
-    const header = splitCsvRow(lines[0]).map((name) => name.trim());
-    const rows: string[][] = [];
-    for (let i = 1; i < lines.length; i++) rows.push(splitCsvRow(lines[i]));
-    return { header, rows };
+    return parseCsvTable(input);
   }
 
   serialize(payload: CsvTable): string {

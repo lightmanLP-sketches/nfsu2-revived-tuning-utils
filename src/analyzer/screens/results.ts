@@ -4,7 +4,8 @@
 import type { CanvasFit, CanvasText, EscapeHtml, HtmlBuilder, Sel, TextBuilder } from '../contracts';
 import type { Run, ThemePalette } from '../model';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
-import type { RaceSheet, RaceSheetRow, SheetPair } from '../features/race-sheets';
+import type { RaceSheet, RaceSheetRow } from '../../common/telemetry/compat';
+import type { SheetPair } from '../features/race-sheets';
 import { ordinal, ownRow, sheetTime, winnerOf } from '../features/race-sheets';
 import type { RaceStory } from '../features/race-story';
 import { raceStoryOf } from '../features/race-story';
