@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header><h1>Blackbox <span>Analyzer</span></h1>
+<header><h1><i class="logo" aria-hidden="true"></i>Blackbox <span>Analyzer</span></h1>
 <select id="preset" aria-label="Preset"></select>
 <select id="themesel" aria-label="Theme" title="Theme"><option value="ug">XYX</option><option value="menu">UG2</option><option value="min">MINIMAL</option><option value="retro">RETRO</option><option value="digi">DIGITAL</option><option value="claude">CLAUDE</option><optgroup label="Plain"><option value="dark">Plain dark</option><option value="light">Light</option></optgroup></select><button id="helpbtn" title="Help and shortcuts (?)" aria-label="Help">?</button><button id="add" class="primary">Add recordings</button><button id="clearall" title="Choose what to delete: recordings, race sheets, notes, groups or settings">Clear…</button>
 <input id="file" type="file" accept=".csv,.jsonl,.json,.zip,text/csv,application/x-ndjson,application/json,application/zip" multiple hidden></header>
@@ -17,7 +17,7 @@
 <div id="job" role="status" hidden><div class="spin"></div><span id="jobtext"></span><button id="jobstop" hidden>Stop</button></div>
 <button id="topbtn" hidden title="Back to the top">↑ Top</button>
 <div id="loading"><div class="spin"></div>Loading your recordings…</div>
-<label id="drop" for="file" tabindex="0" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b>Drop your Blackbox CSV or telemetry JSONL files here</b><span class="dim">or a race sheet or a backup file. Everything stays in this browser.</span><br><span class="pick">Choose files</span><br><ol><li>Record a lap or a run with the Blackbox extension.</li><li>Save the CSV (or the site's session export as CSV / JSONL). Add as many as you like, all at once.</li><li>Laps and routes are sorted out for you.</li></ol></label>
+<label id="drop" for="file" tabindex="0" hidden><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b>Drop your Blackbox CSV or telemetry JSONL files here</b><span class="dim">or a race sheet or a backup file. Everything stays in this browser.</span><br><span class="pick">Choose files</span><br><ol><li>Record a lap or a run with the Blackbox extension.</li><li>Save the CSV (or the site's session export as CSV / JSONL). Add as many as you like, all at once.</li><li>Laps and routes are sorted out for you.</li></ol><span class="dim dropcredit"></span></label>
 <div id="sheetsonly" hidden></div>
 <div id="dragover" hidden>Drop to add these recordings</div>
 <dialog id="clearer" aria-labelledby="clearhead"><h3 id="clearhead">Clear</h3><div id="clearbody"></div></dialog>

@@ -4,6 +4,9 @@
 // takes a CSV from the game page and the Escape key that asks it to close.
 // app.ts owns every binding this reads: the settings, the recordings and the route
 // travel in as `sel`, the tab as `viewState`.
+import { BLACKBOX_VERSION } from '../../blackbox/version';
+import { CREDITS } from '../credits';
+import { BRAND_SVG } from '../help/content';
 import type { Action, ElementLookup, Sel, StateFlag, View } from '../contracts';
 import type { Settings, StoredRun } from '../model';
 
@@ -45,6 +48,9 @@ export function createStart(deps: CreateStartDeps) {
   /* ================= start ================= */
   (async () => {
     applyLook();
+    ($('drop').querySelector('.dropcredit') as HTMLElement).textContent = `BLACKBOX ${BLACKBOX_VERSION} · by ${CREDITS}`;
+    const logo = document.querySelector('header h1 .logo');
+    if (logo) logo.innerHTML = BRAND_SVG;
     // the charts are drawn with the page's font: they wait until it is there
     await Promise.all([document.fonts?.load('500 14px BBX'), document.fonts?.load('800 14px BBX')]).catch(() => undefined);
     let recs: StoredRun[];

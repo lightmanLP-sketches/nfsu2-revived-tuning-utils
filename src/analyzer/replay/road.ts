@@ -330,21 +330,30 @@ export function createRoad(deps: RoadDeps) {
     g.restore();
   }
 
-  /** The game's sector lines between a and b, across a road `half` metres either side of its middle. */
-  function sectorLines(g: CanvasRenderingContext2D, P: ToScreen, text: CanvasText, cuts: number[] | null, a: number, b: number, half: number): void {
+  /**
+   * The game's sector lines between a and b, across a road `half` metres either side of its
+   * middle, and at least `reach` pixels either side: on a map of the whole track the road is
+   * thinner than the lap drawn on it.
+   */
+  function sectorLines(g: CanvasRenderingContext2D, P: ToScreen, text: CanvasText, cuts: number[] | null, a: number, b: number, half: number, reach = 0): void {
     (cuts ?? []).slice(1, -1).forEach((metres, i) => {
       if (metres < a || metres > b) return;
       const r = refFrame(metres),
-        from = P(r.x - r.nx * half, r.y - r.ny * half),
-        to = P(r.x + r.nx * half, r.y + r.ny * half);
+        middle = P(r.x, r.y),
+        edge = P(r.x + r.nx * half, r.y + r.ny * half),
+        length = Math.hypot(edge[0] - middle[0], edge[1] - middle[1]) || 1,
+        scale = Math.max(1, reach / length),
+        across = [(edge[0] - middle[0]) * scale, (edge[1] - middle[1]) * scale],
+        from: [number, number] = [middle[0] - across[0], middle[1] - across[1]],
+        to: [number, number] = [middle[0] + across[0], middle[1] + across[1]];
       g.save();
       g.strokeStyle = theme().fg;
       g.globalAlpha = 0.85;
-      g.lineWidth = 2;
+      g.lineWidth = reach ? 2.5 : 2;
       strokePath(g, [from, to]);
       g.stroke();
       g.restore();
-      text(g, 'S' + (i + 1) + ' | S' + (i + 2), to[0] + 6, to[1] - 4, 11, theme().fg, 700);
+      text(g, 'S' + (i + 1) + ' | S' + (i + 2), to[0] + (across[0] < 0 && reach ? -4 : 6), to[1] - 4, 11, theme().fg, 700, across[0] < 0 && reach ? 'right' : 'left');
     });
   }
 

@@ -1,8 +1,9 @@
 import { FEED_EVENT } from './RecorderFields';
 import type { Recorder } from './Recorder';
+import type { FeedMessage } from '../../common/bridge/FeedBridge';
 
 /** What the game sends beside the car itself: every recorder keeps it, recording or not. */
-export function takeFacts(recorder: Recorder, message: any): void {
+export function takeFacts(recorder: Recorder, message: FeedMessage): void {
   if (message.nfsu2 === 'car-info') recorder.handleCarInfo(message);
   else if (message.nfsu2 === 'route') recorder.handleRoute(message);
   else if (message.nfsu2 === 'standings') recorder.handleStandings(message);

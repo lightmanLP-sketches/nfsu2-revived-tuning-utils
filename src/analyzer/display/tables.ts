@@ -296,12 +296,14 @@ export class TablesDisplay {
   const tall = target.closest<HTMLElement>('[data-tall]');
   if (tall) {
     const k = tall.dataset.tall!;
+    // the bar is drawn again below, without this button
+    const bar = tall.parentElement;
     if (this.tallOpen.has(k)) this.tallOpen.delete(k);
     else this.tallOpen.add(k);
     this.cap();
     if (!this.tallOpen.has(k)) {
-      const w = (tall.parentNode as HTMLElement).previousElementSibling as HTMLElement;
-      (w.classList.contains('tw') ? w : w.previousElementSibling)?.scrollIntoView({ block: 'nearest' });
+      const w = bar?.previousElementSibling;
+      (w?.classList.contains('tw') ? w : w?.previousElementSibling)?.scrollIntoView({ block: 'nearest' });
     }
     return true;
   }
