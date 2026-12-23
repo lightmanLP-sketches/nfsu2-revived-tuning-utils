@@ -64,7 +64,10 @@ car, the whitelist keeps `hydraulics` (the site's telemetry names
 `hydraulics.state` and `hydraulics.mode`) and the additions listed in
 `recorder/RecorderFields.ts` (`EXTRA_FIELDS`): `race.driftScore`, `race.kind`, `race.lap`,
 `race.lastLap`, `race.name`, `race.progress`, `track`, `map`, `district`,
-`state.finished`, `race.lapTime` and `race.raceTime`.
+`state.finished`, `race.lapTime`, `race.raceTime`, the lap facts (`race.reverse`,
+`race.laps`, `race.length`, `race.position`, `race.routeKey`, `race.standingStart`,
+`race.lapValid`, `race.aborted`, the gaps ahead and behind) and the game's `sector`
+crossings (`recorder/TrackData.ts`; see `context/history/blackbox-5-port.md`).
 Everything else is left out: the feed envelope (`nfsu2`,
 `v`), other `state.*` fields (pause is capture-only, not a column), `units`,
 `input.*`, `police`, `camera`, `traffic`, `rain`, `wet`, the police counters
@@ -100,6 +103,7 @@ dotted `info.*` columns remain readable through compat; new recordings never wri
 - **Not kept:** `info_name` (the car name comes from the feed's `carModel`),
   and cosmetic labels `info_rating` and `info_stance_*` (`stance` may only
   change looks). `info_dyno_setup`/`info_dyno_custom` are recorded as a tune
+
   label (shown, not counted as a tune change).
 - The analyzer reads the optional block in `src/analyzer/car-info.ts` using
   snake_case canonical names (`drivetrain`, `rear_share`, `mass`, `power`,
@@ -191,6 +195,9 @@ Each piece is its own module; the folders say what a module is about.
 | **settings/** | shared settings (`SLPTuningUtils_NFSU2Common`) |
 | `settings/index.ts`, `settings/contracts.ts` | wires shared sections and typed contracts, publishes Common/Theme services to the page bridge |
 | `settings/store.ts` | shared store (`nfsu2-blackbox-common`) and migration |
+| `settings/live-settings.ts` | the live overlay's settings, asked for over the page bridge (Settings file, reset) |
+| `../common/storage/` | where every setting is kept: the extension's or userscript manager's storage, never the page's `localStorage` |
+| `../common/ui/page-mount.ts` | the one place on the page the windows are put in (the site's extension overlay) |
 | `settings/context.ts` | shared context, mounts, listeners and change notification |
 | `settings/menu.ts` | section menu and synchronization across copies |
 | `settings/keys.ts` | record/save keys |

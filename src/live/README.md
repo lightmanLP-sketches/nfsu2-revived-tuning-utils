@@ -11,7 +11,12 @@ module attaches and removes the hiding class.
   both same-world and separately isolated extension/userscript worlds.
 - `parts/` has one module per overlay part: delta, dial, speed, rpm, pedals,
   boost, tyres, g-forces, race, graph.
+- `sector-splits.ts` turns the game's sector crossings into the splits that flash on the
+  delta and its pips.
 - `engine.ts` computes rev bands (peak torque, shift point from gearing, limiter) for the gauges.
+- Settings are kept in this extension's own storage (`src/common/storage/`), never in the
+  page's `localStorage`. `settings-exchange.ts` hands them to Blackbox over the page bridge
+  for its Settings file, and takes over what an older Blackbox kept for the overlay.
 - `store.ts` validates the overlay's own settings; `free-layout.ts`,
   `controls.ts`, `menu.ts`, `paint.ts`, `loop.ts`, `kit.ts`, `looks.ts` and
   `live-button.ts` hold the layer, controls, drawing and calculations.
