@@ -69,7 +69,7 @@ export function createImages(deps) {
           text(g, l, x, y, 18, theme().dim);
           text(g, v, x, y + 36, 32, theme().fg, 600);
         });
-        drawMap(g, 560, 30, 600, 440, { lap: R, width: 7 });
+        drawMap(g, 560, 30, 600, 440, { lap: R, width: 7, plain: true });
         drawLines(g, 48, 480, 1100, 160, [{ color: accent(), f: (x) => spd(at(R, R.kmh, x)) }], 0, len());
         text(g, 'Blackbox Analyzer · NFSU2.XYZ', 48, 662, 13, theme().dim);
         return cv;

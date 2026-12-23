@@ -28,6 +28,8 @@ import { createOverview } from './overview';
 import { createLaps } from './laps';
 import { ResultsScreen } from './results';
 import type { SessionLibrary } from '../app/library';
+import type { IdealLine } from '../replay/ideal-line';
+import type { CornerGeometry } from '../analysis/corner-geometry';
 import type { DynoCards } from '../features/dyno-cards';
 import type { TuneEffects } from '../features/tune-effects';
 import type { SetupAdvice } from '../features/setup-advice';
@@ -98,6 +100,7 @@ type CreateScreensDeps = {
   projector: DrawApi['projector'];
   refPoints: DrawApi['refPoints'];
   MODES: DrawApi['MODES'];
+  MODE_NEEDS: DrawApi['MODE_NEEDS'];
   MAPKEY: DrawApi['MAPKEY'];
   SETUP: string[];
   sections: () => [number, number][];
@@ -139,6 +142,11 @@ type CreateScreensDeps = {
   onZoom: () => void;
   themeEditor: ThemeEditor;
   road: () => RoadApi;
+  idealLine: IdealLine;
+  cornerGeometry: CornerGeometry;
+  sectorCuts: () => number[] | null;
+  /** the replay's drawing, for the corner player */
+  replay: () => Pick<ReplayApi, 'carTags' | 'dashboard' | 'tireLegend'>;
   pedalCol: () => ReplayApi['pedalCol'];
   drawCar: () => ReplayApi['drawCar'];
   drawNos: () => ReplayApi['drawNos'];
@@ -206,6 +214,9 @@ export function createScreens(deps: CreateScreensDeps) {
     drawMap: deps.drawMap,
     fit: deps.fit,
     MODES: deps.MODES,
+    MODE_NEEDS: deps.MODE_NEEDS,
+    hasGameRoad: () => deps.road().gameRoad() !== null,
+    hasSectorLines: () => deps.sectorCuts() !== null,
     MAPKEY: deps.MAPKEY,
     nosBursts: deps.nosBursts,
     nosTable: deps.nosTable,
@@ -391,6 +402,11 @@ export function createScreens(deps: CreateScreensDeps) {
     drawLines: deps.drawLines,
     refPoints: deps.refPoints,
     road: deps.road,
+    idealLine: deps.idealLine,
+    cornerGeometry: deps.cornerGeometry,
+    sectorCuts: deps.sectorCuts,
+    tireLegend: () => deps.replay().tireLegend(),
+    replay: deps.replay,
     pedalCol: deps.pedalCol,
     drawCar: deps.drawCar,
     drawNos: deps.drawNos,

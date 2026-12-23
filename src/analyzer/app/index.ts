@@ -57,6 +57,11 @@ import { ShareText } from '../features/share-text';
 import { ClearPanel } from '../ui/clear-panel';
 import { FeatureActions } from '../ui/feature-actions';
 import { copyOrSave } from '../ui/copy-text';
+import { createRoad } from '../replay/road';
+import { TrackCentre } from '../replay/track-centre';
+import { IdealLine } from '../replay/ideal-line';
+import { CornerGeometry } from '../analysis/corner-geometry';
+import { lineScale } from '../display/line-width';
 import { DynoCards } from '../features/dyno-cards';
 import { DynoPicture } from '../report/dyno-picture';
 import { TuneEffects } from '../features/tune-effects';
@@ -436,6 +441,17 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   let TH: ThemePalette;
   /* The canvas primitives live in draw.ts; the palette, the reference lap and the
      route length stay here and are read through accessors. */
+  const curRouteRuns = () => curRoute()?.runs ?? [];
+  const road = createRoad({
+    ref: () => REF, len: () => LEN, at, S: () => S, theme: () => TH,
+    centre: new TrackCentre({ ref: () => REF, runs: curRouteRuns }),
+  });
+  const sectorCuts = () => (laps.usesGameSectors() ? laps.sections().map(([from]) => from).concat(LEN) : null);
+  const idealLine = new IdealLine({
+    ref: () => REF, len: () => LEN, laps: () => VALID, circuit: () => isCircuit, at, road,
+    isWanted: () => S.idealLine, lineScale: () => lineScale(S),
+  });
+  const cornerGeometry = new CornerGeometry({ ref: () => REF, len: () => LEN, road, at, detail });
   const draw = createDraw({
     document,
     theme: () => TH,
@@ -450,6 +466,9 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     events,
     isHard,
     nosBursts: (segment: Segment) => nosBursts(segment),
+    road,
+    sectorCuts,
+    lineScale: () => lineScale(S),
     pal: () => PAL,
     palette: (name: string) => paletteFor(name, S),
   });
@@ -730,6 +749,11 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     onZoom: () => zoomUI(),
     themeEditor,
     road: () => road,
+    idealLine,
+    cornerGeometry,
+    MODE_NEEDS: draw.MODE_NEEDS,
+    sectorCuts,
+    replay: () => replay,
     pedalCol: () => pedalCol,
     drawCar: () => drawCar,
     drawNos: () => drawNos,
@@ -1025,8 +1049,11 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     diffChannel,
     palette: () => PAL,
     isCircuit: () => isCircuit,
+    road,
+    idealLine,
+    sectorCuts,
   });
-  const { duration, indexAt, drawRace, drawHud, clipOff, span, cameraOpts, road, pedalCol, drawCar, drawNos, brakeGlow, pedalBars, PEDAL } = replay;
+  const { duration, indexAt, drawRace, drawHud, clipOff, span, cameraOpts, pedalCol, drawCar, drawNos, brakeGlow, pedalBars, PEDAL } = replay;
   const replayFrame = replay.replayFrame.bind(replay);
   const stop = replay.stop.bind(replay);
   const playPause = replay.playPause.bind(replay);
