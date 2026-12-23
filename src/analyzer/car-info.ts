@@ -14,9 +14,8 @@
 //     have none: `takeCarInfos` returns an empty list and the analyzer must degrade
 //     gracefully (no engine curve, measured gearing fallback, unknown tunes).
 //   * `info.dyno.setup` / `info.dyno.custom` is a tune label: recorded and
-//     shown, never counted as a tune change. Cosmetic `info.rating` and
-//     `info.name` are not recorded; the rating is read from older takes
-//     that have it and shown as a label; cosmetic `info.stance.*` is ignored.
+//     shown, never counted as a tune change. Cosmetic `info.rating`,
+//     `info.stance.*` and `info.name` are not recorded and not used.
 //
 // Canonical names follow the site's `suggested` snake_case style (coverage
 // table). Feed column -> analyzer field:
@@ -69,8 +68,6 @@ export interface CarInfo {
   sliders: DynoSliders | null;
   /** parts fitted, tier 0 to 3 per part; null when the take has none */
   upgrades: Upgrades | null;
-  /** label only older takes carry: the lobby rating */
-  rating: number | null;
 }
 
 /** One slider, or one per gear / rpm notch. */
@@ -107,9 +104,6 @@ export interface CarInfoSnapshot {
 const SLIDERS = 'info.dyno.sliders.';
 const UPGRADES = 'info.upgrades.';
 const UNIQUE_PARTS = 'uniques.';
-/** facts that say nothing about the car's tune: alone they are no car data */
-const LABELS_ONLY = new Set(['rating']);
-
 /** The numeric cells under a column prefix at one row, as [name after the prefix, value]. */
 function numbersUnder(c: RunColumns, prefix: string, row: number): [string, number][] {
   const cells: [string, number][] = [];
@@ -209,7 +203,6 @@ function infoAtRow(c: RunColumns, row: number): CarInfo {
     dyno_custom: bool('dyno.custom'),
     sliders: slidersAtRow(c, row),
     upgrades: upgradesAtRow(c, row),
-    rating: v('rating'),
   };
 }
 
@@ -228,7 +221,7 @@ export function takeCarInfos(c: RunColumns): CarInfoSnapshot[] {
   for (let row = 0; row < rows; row++) {
     const info = infoAtRow(c, row);
     const present =
-      Object.entries(info).some(([name, value]) => !LABELS_ONLY.has(name) && (Array.isArray(value) ? value.length > 0 : value != null));
+      Object.values(info).some((value) => (Array.isArray(value) ? value.length > 0 : value != null));
     if (present) out.push({ at: row, info });
   }
   for (const key of cols) delete c[key];

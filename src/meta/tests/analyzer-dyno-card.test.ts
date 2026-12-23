@@ -106,14 +106,6 @@ test('the brake share ignores the handbrake and takes without the data', () => {
   assert.equal(notchRange(8, 8500), '7.6–8.5');
 });
 
-test('rating of an older recording is shown, and never makes another tune', () => {
-  const [plain, dressed] = [take(SLIDERS), take({ ...SLIDERS, 'info.rating': 712.4 })];
-  const card = cardOf(dressed);
-  assert.ok(card.specs.some(([name, value]) => name === 'Rating' && value === '712'));
-  assert.equal(tuneKey(plain), tuneKey(dressed));
-  assert.deepEqual(tuneChanges(plain, dressed), []);
-});
-
 test('every per-wheel reading reaches the screens, under its own and its older name', () => {
   for (const [older, now] of [['wheels.grip.', 'wheel_grip_'], ['wheels.brakeTorque.', 'wheel_brake_torque_']] as const)
     for (const wheel of [0, 1, 2, 3]) {

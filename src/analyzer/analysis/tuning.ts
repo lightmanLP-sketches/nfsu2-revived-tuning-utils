@@ -125,10 +125,6 @@ function factEntriesOfInfo(i: CarInfo | null): Fact[] {
     const text = i.dyno_setup + (i.dyno_custom ? ', custom' : '');
     out.push({ name: 'Dyno slot', text, exact: text, key: 'dyno:' + text, label: true });
   }
-  if (i.rating) {
-    const text = String(Math.round(i.rating));
-    out.push({ name: 'Rating', text, exact: text, key: 'rating:' + text, label: true });
-  }
   return out;
 }
 
@@ -157,7 +153,7 @@ export function evidence(x: TuneSubject): [string, string][] {
   return evidenceEntries(infoOf(x)).map((f) => [f.name, f.text]);
 }
 
-/** Optional labels (Dyno slot/custom; rating of older takes) shown but never counted. */
+/** Optional labels (Dyno slot/custom) shown but never counted. */
 export function labelsOf(x: TuneSubject): [string, string][] {
   return factEntriesOfInfo(infoOf(x))
     .filter((f) => f.label)
