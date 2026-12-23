@@ -1,7 +1,8 @@
 // The game's own road: its outline of the track is a centre line with a point every
 // 25 m or more. Smoothed through those points it is the road's real course. It is only
 // used when it is this track's outline and lies on the driven line. The game gives no
-// width (see context/history/track-outline-findings.md).
+// width (see context/formats/v4-blackbox.md `info.route.*` and the route message in
+// context/game-docs/snapshots/2026-12-21/feeds.txt).
 import type { Run, Segment } from '../model';
 import type { TrackOutline } from '../track-outline';
 

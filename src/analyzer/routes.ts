@@ -206,7 +206,7 @@ export function sprintSeg(run: Run, finish: number, crop: boolean): Segment {
 }
 
 /** Value of channel v of segment s at route distance x. */
-export function at(s: Segment, v: Channel | number[] | null | undefined, x: number): number | null {
+export function at(s: Pick<Segment, 'x' | 'n' | 'win'>, v: Channel | number[] | null | undefined, x: number): number | null {
   if (!v) return null;
   const a = s.x,
     hi0 = a.length - 1;

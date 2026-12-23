@@ -7,8 +7,8 @@
 // Its limits are said under the drawing (note()): the road's width is a guess, the outline
 // is coarse, and the geometric line is not always the fastest.
 import type { AtQuery } from '../contracts';
-import type { RunColumns, Segment } from '../model';
-import type { RoadLine, createRoad } from './road';
+import type { Segment } from '../model';
+import type { RoadLine, RoadLineColumns, createRoad } from './road';
 import { GAME_HALF_M } from './road';
 import { TrackCentre } from './track-centre';
 
@@ -115,7 +115,8 @@ export class IdealLine {
     for (const [stride, rounds] of PASSES) relax(corridor, offsets, stride, rounds, this.deps.circuit());
     const x = Array.from(corridor.x, (value, i) => value + corridor.nx[i] * offsets[i]);
     const y = Array.from(corridor.y, (value, i) => value + corridor.ny[i] * offsets[i]);
-    return { key: 'ideal', n: x.length, x: x.map((_, i) => i * STEP_M), c: { pos_x: x, pos_y: y } as unknown as RunColumns };
+    const columns: RoadLineColumns = { pos_x: x, pos_y: y };
+    return { key: 'ideal', n: x.length, x: x.map((_, i) => i * STEP_M), c: columns };
   }
 
   /** Dashed white over a dark edge, spread like the laps with Line difference. */

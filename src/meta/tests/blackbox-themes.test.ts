@@ -55,7 +55,7 @@ test('settings store validates custom themes with cleanTheme', () => {
 });
 
 test("Declutter outweighs the folded notes' own display", () => {
-  const css = readFileSync('src/common/ui/panel.css', 'utf8');
+  const css = readFileSync('src/common/ui/panel.css', 'utf8').replace(/\r\n/g, '\n');
   const rule = css.match(/^:root\[data-bx-calm="1"\] (:is\([^{]*?\)), *\n[^{]*\{ display: none !important; \}/m);
   assert.ok(rule, 'the rule that hides the notes');
   // the folded notes are shown by a rule with the menus' ids, so this one needs them too
