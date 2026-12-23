@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { createReportPage } from '../../analyzer/save/report-page';
+import { PAGE_PARTS } from '../../analyzer/app/environment';
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -154,4 +156,34 @@ test('the corner close-up draws selected lap lines and markers', async () => {
   assert.ok(calls.includes('rect'), 'braking marker drawn');
   assert.ok(calls.includes('arc'), 'full-throttle marker drawn');
   assert.ok(calls.includes('text'), 'entry label drawn');
+});
+
+test('a saved report carries every part of the page (REG-0055)', () => {
+  const page = readFileSync('src/analyzer/index.html', 'utf8').split('<body>')[1].split('<script')[0];
+  // only what stands directly in the body: the indented parts are inside #layout
+  const parts = [...page.matchAll(/^<(?:div|dialog|label|button)\b[^>]*\bid="([^"]+)"/gm)].map(([, id]) => `#${id}`);
+  const inside = ['#dock', '#view'];
+  assert.ok(parts.includes('#cropper') && parts.includes('#layout'));
+  assert.deepEqual(parts.filter((part) => !PAGE_PARTS.includes(part) && !inside.includes(part)), []);
+});
+
+test('a saved report gives its recordings back (REG-0055)', async () => {
+  const elements: Record<string, { textContent: string }> = { css: { textContent: 'body{}' }, app: { textContent: 'run()' } };
+  let saved = '';
+  const { saveReport, readEmbedded } = createReportPage({
+    $: (id: string) => elements[id],
+    SHELL: '<header></header>',
+    record: (run: object) => run,
+    all: () => [{ id: 7, name: 'lap', text: 'x\n1.23456789' }],
+    routeId: () => 'route',
+    settings: () => ({ units: 'mph', driverName: 'Rachel' }),
+    saveFile: async (_name: string, file: Blob) => { saved = await file.text(); },
+    stampName: () => 'report.html',
+  });
+  await saveReport();
+  elements.embedded = { textContent: saved.split('id="embedded" type="text/plain">')[1].split('</script>')[0] };
+  const back = await readEmbedded();
+  assert.equal(back.route, 'route');
+  assert.deepEqual(back.runs, [{ id: 7, name: 'lap', text: 'x\n1.2346' }]);
+  assert.equal(back.settings.driverName, '', 'your name stays with you');
 });

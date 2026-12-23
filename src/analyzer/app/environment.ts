@@ -25,6 +25,11 @@ export type AnalyzerScope = Partial<Omit<Scope, 'scroll' | 'addEventListener'>> 
 export type SettingsStore = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Owns the host document bridge, embed messaging and settings persistence. */
+/** Every part of the page, for the copy of it inside a saved report: one that is missing stops the report. */
+export const PAGE_PARTS = [
+  'header', '#toast', '#veil', '#job', '#topbtn', '#loading', '#drop', '#sheetsonly', '#dragover', '#clearer', '#cropper', '#help', '#layout',
+];
+
 export class AnalyzerEnvironment {
   readonly document: Document;
   readonly scroll: Scope['scroll'];
@@ -57,7 +62,7 @@ export class AnalyzerEnvironment {
       ((type, listener, options) => globalThis.addEventListener(type, listener as EventListener, options));
     this.report = !!this.document.getElementById('embedded');
     this.embed = new URLSearchParams(location.search).get('embed') === '1';
-    this.shell = ['header', '#toast', '#veil', '#job', '#topbtn', '#loading', '#drop', '#dragover', '#help', '#layout']
+    this.shell = PAGE_PARTS
       .map((q) => this.document.querySelector(q).outerHTML)
       .join('\n');
   }

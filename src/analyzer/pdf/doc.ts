@@ -2,6 +2,7 @@
 // pair (colour + SMask) per fallback text run, one OCG per named chart series,
 // and the final serializer that builds the object table, the outline, the link
 // annotations and the xref by hand.
+import { CREDITS } from '../credits';
 import { n2 } from './num';
 
 export function createPdf() {
@@ -200,7 +201,7 @@ export function createPdf() {
           ' >>',
       );
       const info = res();
-      set(info, '<< /Title ' + ustr(title) + ' /Producer (Blackbox Analyzer) >>');
+      set(info, '<< /Title ' + ustr(title) + ' /Producer (BLACKBOX Analyzer by ' + CREDITS + ') >>');
       const parts = [],
         off = [];
       let len = 0;

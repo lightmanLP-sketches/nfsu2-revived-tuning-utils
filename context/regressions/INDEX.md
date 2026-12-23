@@ -69,3 +69,6 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-90002](90002-s-bends-dropped.md) | S-bends, chicanes and esses were not found | fixed | analyzer / corners |
 | [REG-0052](0052-analyzer-features-lost-in-the-port.md) | The port to this tree kept simpler versions of 5.1 analyzer features | fixed | analyzer / export, maps, video, start and finish |
 | [REG-0054](0054-video-camera-lost-its-owner.md) | No video could be made | fixed | analyzer / video |
+| [REG-0055](0055-saved-report-never-opened.md) | A saved interactive report never opened | fixed | analyzer / export |
+| [REG-0056](0056-spreadsheets-never-saved.md) | No table could be saved as a spreadsheet | fixed | analyzer / export |
+| [REG-0057](0057-pdf-reports-stopped.md) | The summary and full PDF reports could not be made | fixed | analyzer / PDF, corner picture |

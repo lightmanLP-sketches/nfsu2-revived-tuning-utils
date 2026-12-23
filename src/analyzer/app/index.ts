@@ -1157,7 +1157,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     drawTable,
     drawLines,
     theme: () => TH,
-    accent: () => S.accent,
+    accent: () => TH.accent,
     routeLine,
     label,
     len: () => LEN,
@@ -1262,6 +1262,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     look: theme,
     setTheme: (v) => (TH = v),
     pdf: () => S.pdf,
+    picked: () => S.theme,
     route: curRoute,
     corners,
     allCorners,
@@ -1271,7 +1272,6 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   /* ---------- the whole app with your data inside, as one web page ---------- */
   const { saveReport, readEmbedded } = createReportPage({
     $,
-    REPORT,
     SHELL,
     record,
     all: () => ALL,

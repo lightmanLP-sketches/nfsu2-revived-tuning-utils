@@ -1,19 +1,21 @@
 // Handing a finished document to the browser: one PNG, a PDF, or a zip of PNG pages
 // when the report is taller than one picture.
+import { exportLook } from './theme';
+
 export function createEmit(deps) {
-  const { docs, names, document, toBlob, makeZip, saveFile, stampName, theme, look, setTheme, pdf, route } = deps;
+  const { docs, names, document, toBlob, makeZip, saveFile, stampName, theme, look, setTheme, pdf, picked, route } = deps;
   const { corners, allCorners, cornerSel, cornerDoc } = deps;
 
     async function saveCornerPicture() {
       const list = allCorners ? allCorners() : corners();
-      const c = list[cornerSel] || list[0],
+      const c = list[cornerSel()] || list[0],
         d = cornerDoc('png', [c]);
       await saveFile(stampName('corner-T' + (list.indexOf(c) + 1), 'png'), await toBlob(d.pages[0]));
     }
     async function savePdf(which) {
       const d = docs[which]('pdf');
       const keepTH = theme();
-      look(pdf() === 'light' ? 'light' : 'dark');
+      look(exportLook(picked(), pdf()));
       let blob;
       try {
         blob = await d.pdf.blob(d.anchors, d.outline, 'Blackbox ' + which + ' - ' + route().name);
