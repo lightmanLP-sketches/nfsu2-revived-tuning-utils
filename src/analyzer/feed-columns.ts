@@ -1,67 +1,10 @@
-// Analyzer-only feed columns: fields the BLACKBOX 4.2 recorder writes that are
-// not part of the canonical site-export column set (compat-in.ts), plus the
-// small transforms that turn a take's raw columns into a run's car facts,
-// analog-input flags, calibration ranges and applied calibration.
-//
-// compat-in.ts stays the single owner of its conversion semantics; this module
-// adds the analyzer's own extra names beside it and never rewrites a column
-// compat-in already resolves.
+// Analyzer-only column handling: compat owns every recording/feed column name
+// and converts it to the canonical snake_case schema; this module only adds the
+// dynamic `info.*` car-fact columns and applies analyzer-side transforms
+// (input detection, calibration, older-take gap filling).
 
 import type { Column } from '../common/telemetry/compat-in';
 import type { Channel, RunColumns } from './model';
-
-/**
- * Feed column -> canonical analyzer column. Names that compat-in already knows
- * are absent here on purpose; `resolveExtraColumns` right-pads them after the
- * canonical ones.
- */
-export const EXTRA_SOURCE: Record<string, [string, number]> = {
-  // race / place facts
-  'race.reverse': ['race_reverse', 1],
-  track: ['track', 1],
-  map: ['map', 1],
-  district: ['district', 1],
-  // game state (only the finish flag has a future recorder use)
-  'state.finished': ['state_finished', 1],
-  // wheel contact and impact axis
-  'wheels.ground.0': ['wheel_ground_0', 1],
-  'wheels.ground.1': ['wheel_ground_1', 1],
-  'wheels.ground.2': ['wheel_ground_2', 1],
-  'wheels.ground.3': ['wheel_ground_3', 1],
-  'events.impactDir.2': ['events_impact_dir_z', 1],
-  // race facts from BLACKBOX 4.3 to 5.1 takes, in their feed spelling
-  'race.routeKey': ['race_route_key', 1],
-  'race.standingStart': ['race_standing_start', 1],
-  'race.lapValid': ['race_lap_valid', 1],
-  'race.aborted': ['race_aborted', 1],
-  'race.position': ['race_position', 1],
-  'race.gapAheadMs': ['race_gap_ahead_ms', 1],
-  'race.gapBehindMs': ['race_gap_behind_ms', 1],
-  'race.raceTime': ['race_time_s', 1],
-  // the game's sector lines: latched (v3) or one row per crossing (4.3 to 5.1)
-  'sector.lap': ['sector_lap', 1],
-  'sector.n': ['sector_n', 1],
-  'sector.count': ['sector_count', 1],
-  'sector.ms': ['sector_ms', 1],
-  'sector.pb': ['sector_pb', 1],
-  'sector.valid': ['sector_valid', 1],
-  sector_crossings: ['sector_crossings', 1],
-  sector_lap: ['sector_lap', 1],
-  sector_n: ['sector_n', 1],
-  sector_count: ['sector_count', 1],
-  sector_ms: ['sector_ms', 1],
-  sector_pb: ['sector_pb', 1],
-  sector_valid: ['sector_valid', 1],
-  // per-wheel readings the game reports
-  ...wheelColumns('wheels.grip.', 'wheel_grip_', ['0', '1', '2', '3']),
-  ...wheelColumns('wheels.brakeTorque.', 'wheel_brake_torque_', ['0', '1', '2', '3']),
-  ...wheelColumns('wheels.brakeTemp.', 'brake_temp_', ['fl', 'fr', 'rl', 'rr']),
-};
-
-/** Four per-wheel columns: feed prefix + 0..3 (front left, front right, rear left, rear right). */
-function wheelColumns(feedPrefix: string, prefix: string, names: string[]): Record<string, [string, number]> {
-  return Object.fromEntries(names.map((name, wheel) => [feedPrefix + wheel, [prefix + name, 1] as [string, number]]));
-}
 
 /**
  * BLACKBOX 4.3 to 5.1 wrote these race facts only on the row where they
@@ -86,35 +29,22 @@ export function fillOlderTakes(c: RunColumns): void {
   }
 }
 
-export const EXTRA_COLUMNS = new Set(Object.values(EXTRA_SOURCE).map(([name]) => name));
-
 /** Car-fact columns are `info.<field>` on the first row only; kept by prefix. */
 export function isInfoColumn(name: string): boolean {
   return name.startsWith('info.');
 }
 
 /**
- * Resolve the analyzer-only columns of a header: the static extras above plus
- * every `info.*` car-fact column, which keeps its feed name so `car-info.ts`
- * can pick the optional car facts out of the first row.
+ * The dynamic `info.*` car-fact columns of a header. Every other column is
+ * resolved to canonical names by compat, never by the analyzer.
  */
-export function resolveExtraColumns(head: string[]): Column[] {
+export function resolveInfoColumns(head: string[]): Column[] {
   const out: Column[] = [];
   head.forEach((raw, index) => {
     const name = String(raw).trim();
-    if (isInfoColumn(name)) {
-      out.push({ name, index, scale: 1 });
-      return;
-    }
-    const mapped = EXTRA_SOURCE[name];
-    if (mapped) out.push({ name: mapped[0], index, scale: mapped[1] });
+    if (isInfoColumn(name)) out.push({ name, index, scale: 1 });
   });
   return out;
-}
-
-/** True when parse should keep this canonical column. */
-export function isExtraColumn(name: string): boolean {
-  return EXTRA_COLUMNS.has(name) || isInfoColumn(name);
 }
 
 /**

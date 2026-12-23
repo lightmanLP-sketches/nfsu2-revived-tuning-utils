@@ -20,9 +20,9 @@ import {
   blankNumericToNull,
   inputKind,
   inputRanges,
-  isExtraColumn,
+  isInfoColumn,
   fillOlderTakes,
-  resolveExtraColumns,
+  resolveInfoColumns,
   type Calibration,
 } from './feed-columns';
 import { takeBestLap, takeCarInfos, takeDriver, takeRecordedAt } from './car-info';
@@ -33,8 +33,8 @@ import type { CellValue, Run, RunColumns, StoredRun } from './model';
 export const NEED = REQUIRED_COLUMNS;
 const DEFAULT_CALIBRATION = DEF as Calibration;
 
-/** The columns the analyzer keeps: the canonical set a converted file carries. */
-const KEEP = new Set(CANONICAL_COLUMNS);
+/** The columns the analyzer keeps: the canonical schema plus temporary v4 additions. */
+const KEEP = new Set([...CANONICAL_COLUMNS, ...V4_TEMPORARY_COLUMNS]);
 
 /** One value in a column: a number, a flag as 1/0, or the cell's text. */
 export type Cell = CellValue;
@@ -157,13 +157,12 @@ export function openReader(text: string, name: string): Reader {
 
   const take: Columns = {};
   const sinks: (Sink | null)[] = new Array(width).fill(null);
-  // Canonical columns come from compat-in; the 4.2 recorder's own extra fields
-  // (race place facts, car facts, wheel ground, impact z) are added beside them
-  // without changing compat-in's conversion semantics.
+  // Compat resolves every recording/feed column to canonical snake_case names.
+  // Only dynamic car-fact `info.*` columns are added beside them.
   const seenName = new Set<string>();
-  for (const column of [...columns, ...resolveExtraColumns(head)]) {
+  for (const column of [...columns, ...resolveInfoColumns(head)]) {
     if (seenName.has(column.name)) continue;
-    if (!KEEP.has(column.name) && !isExtraColumn(column.name)) continue;
+    if (!KEEP.has(column.name) && !isInfoColumn(column.name)) continue;
     seenName.add(column.name);
     take[column.name] = [];
     sinks[column.index] = { values: take[column.name], scale: column.scale };

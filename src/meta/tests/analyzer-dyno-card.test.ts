@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeRun } from '../../analyzer/parse';
-import { EXTRA_COLUMNS, EXTRA_SOURCE } from '../../analyzer/feed-columns';
 import type { Run } from '../../analyzer/model';
 import { type DynoCard, buildDynoCard, frontBrakeShare, notchRange } from '../../analyzer/features/dyno-card';
 import { dynoCardText } from '../../analyzer/features/dyno-text';
@@ -110,12 +109,4 @@ test('removed rating/stance fields are not shown as analysis (REG-0061)', () => 
   const card = cardOf(take({ ...SLIDERS, 'info.rating': 712.4, 'info.stance.on': 'true', 'info.stance.frontCamber': -2.5 }));
   assert.equal(card.specs.some(([name]) => name === 'Rating'), false);
   assert.doesNotMatch(card.labels, /Stance/);
-});
-
-test('every per-wheel reading reaches the screens, under its own and its older name', () => {
-  for (const [older, now] of [['wheels.grip.', 'wheel_grip_'], ['wheels.brakeTorque.', 'wheel_brake_torque_']] as const)
-    for (const wheel of [0, 1, 2, 3]) {
-      assert.equal(EXTRA_SOURCE[older + wheel]?.[0], now + wheel);
-      assert.ok(EXTRA_COLUMNS.has(now + wheel));
-    }
 });

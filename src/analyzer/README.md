@@ -22,8 +22,9 @@ or concatenated source files).
 
 ## Reading and analysis
 
-- `parse.ts`, `feed-columns.ts` — CSV/JSONL readers, 4.2 extra feed columns,
-  input detection, pedal/steering calibration and persistence of recordings.
+- `parse.ts`, `feed-columns.ts` — CSV/JSONL readers; compat resolves all
+  recording/feed columns to canonical names, while `feed-columns.ts` handles
+  dynamic `info.*` columns, input detection, pedal/steering calibration and persistence of recordings.
   Feed CSV rows are plain and full: every column is written on every row; the
   analyzer has no blank/`~` carry-forward (CSV is not a compressed format,
   REG-0003). `blankNumericToNull` only turns sparse empty numeric cells into
