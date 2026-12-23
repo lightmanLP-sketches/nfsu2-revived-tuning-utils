@@ -1,26 +1,34 @@
-// Format versions are locked: every version has a manifest under context/formats
-// with its field set and, for added fields, why/meaning/what-for/necessity.
-// A field addition without a new version (or temporary accumulation) fails here.
-// REG-0042: fields were added straight into the stable v3 recorder format.
+// Format versions are locked: every format version has a manifest under
+// context/formats with its field set and, for added fields, why/meaning/
+// what-for/necessity. A field addition without a new version (or temporary
+// accumulation) fails here. REG-0042: fields were added straight into v3.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   BLACKBOX_EXTRAS_V3,
   BLACKBOX_SOURCE,
-  CANONICAL_COLUMNS,
   COMPRESSED_VERSION,
   EXTRA_SOURCE_V2,
-  JSONL_FIELDS,
-  SITE_CSV_SOURCE,
+  SITE_JSONL_V7,
+  SITE_JSONL_V8,
+  SITE_JSONL_V9,
+  SITE_JSONL_V10,
+  SITE_JSONL_V11,
+  SITE_LAP_RECORDER_CSV_V1_SOURCE,
+  SITE_TELEMETRY_CSV_V1_SOURCE,
+  TELEMETRY_COLUMNS,
   V2_BLACKBOX_SOURCE,
   V3_BLACKBOX_SOURCE,
+  sourceTableToJsonFields,
 } from '../../common/telemetry/compat';
 import {
   EXTRA_FIELDS_V3,
   EXTRA_FIELDS_V4_TEMPORARY,
   RECORDER_FORMAT,
-  v3Column,
+  V3_COLUMN,
+  V4_COLUMN_TEMPORARY,
+  v4Column,
 } from '../../blackbox/recorder/RecorderFields';
 
 interface Manifest {
@@ -69,10 +77,18 @@ function sameSet(actual: string[], expected: string[], message: string): void {
   assert.deepEqual(actualSet, expectedSet, message);
 }
 
+function jsonlKeys(fields: Array<{ key: string; name: string; scale: number; axis?: number }>): string[] {
+  return [...new Set(fields.map((field) => field.key))];
+}
+
 test('every format version has a locked manifest file', () => {
   const expected = [
     'v1-blackbox', 'v2-blackbox', 'v3-blackbox', 'v4-blackbox',
-    'site-csv', 'site-jsonl', 'nfsu2-telemetry',
+    'nfsu2-telemetry',
+    'site-telemetry-csv-v1', 'site-lap-recorder-csv-v1',
+    'site-telemetry-jsonl-v7', 'site-telemetry-jsonl-v8',
+    'site-telemetry-jsonl-v9', 'site-telemetry-jsonl-v10',
+    'site-telemetry-jsonl-v11',
   ];
   const files = readdirSync('context/formats')
     .filter((file) => file.endsWith('.md') && !['README.md', 'CHANGES.md'].includes(file))
@@ -80,54 +96,79 @@ test('every format version has a locked manifest file', () => {
   sameSet(files, expected, 'context/formats files');
 });
 
-test('stable adapter field sets match their locked manifests', () => {
-  const stable: Array<{ name: string; version: number; csv: string[]; jsonl: string[] }> = [
+test('stable format field sets match their locked manifests', () => {
+  const csvChecks: Array<{ name: string; format: string; version: number; csv: string[]; jsonl?: string[] }> = [
     {
-      name: 'v1-blackbox', version: 1,
+      name: 'v1-blackbox', format: 'v1-blackbox', version: 1,
       csv: Object.keys(BLACKBOX_SOURCE),
-      jsonl: JSONL_FIELDS.map((field) => field.key),
+      jsonl: sourceTableToJsonFields(BLACKBOX_SOURCE).map((field) => field.key),
     },
     {
-      name: 'v2-blackbox', version: 2,
+      name: 'v2-blackbox', format: 'v2-blackbox', version: 2,
       csv: Object.keys(V2_BLACKBOX_SOURCE),
-      jsonl: [...JSONL_FIELDS.map((field) => field.key), ...Object.keys(EXTRA_SOURCE_V2)],
+      jsonl: sourceTableToJsonFields(V2_BLACKBOX_SOURCE).map((field) => field.key),
     },
     {
-      name: 'v3-blackbox', version: 3,
+      name: 'v3-blackbox', format: 'v3-blackbox', version: 3,
       csv: Object.keys(V3_BLACKBOX_SOURCE),
-      jsonl: [
-        ...JSONL_FIELDS.map((field) => field.key),
-        ...Object.values(BLACKBOX_EXTRAS_V3).map(([name]) => name),
-      ],
+      jsonl: sourceTableToJsonFields(V3_BLACKBOX_SOURCE).map((field) => field.key),
     },
     {
-      name: 'site-csv', version: 7,
-      csv: Object.keys(SITE_CSV_SOURCE),
-      jsonl: JSONL_FIELDS.map((field) => field.key),
+      name: 'site-telemetry-csv-v1', format: 'site-telemetry-csv', version: 1,
+      csv: Object.keys(SITE_TELEMETRY_CSV_V1_SOURCE),
     },
     {
-      name: 'site-jsonl', version: 7,
-      csv: Object.keys(SITE_CSV_SOURCE),
-      jsonl: JSONL_FIELDS.map((field) => field.key),
+      name: 'site-lap-recorder-csv-v1', format: 'site-lap-recorder-csv', version: 1,
+      csv: Object.keys(SITE_LAP_RECORDER_CSV_V1_SOURCE),
     },
   ];
-  for (const item of stable) {
+  for (const item of csvChecks) {
     const m = manifest(item.name);
-    assert.equal(m.format, item.name);
+    assert.equal(m.format, item.format);
     assert.equal(m.version, item.version);
     assert.equal(m.status, 'stable', `${item.name} must stay stable`);
     sameSet(fencedTokens(section(m.text, 'Locked CSV fields')), item.csv, `${item.name} CSV fields`);
-    sameSet(fencedTokens(section(m.text, 'Locked JSONL fields')), item.jsonl, `${item.name} JSONL fields`);
+    if (item.jsonl) {
+      sameSet(fencedTokens(section(m.text, 'Locked JSONL fields')), item.jsonl, `${item.name} JSONL fields`);
+    }
     assert.equal(tableRows(section(m.text, 'Added fields')).length, 0, `${item.name} must not add fields after lock`);
   }
+
+  const siteJsonl: Array<{ version: number; fields: typeof SITE_JSONL_V7; additions: number }> = [
+    { version: 7, fields: SITE_JSONL_V7, additions: 0 },
+    { version: 8, fields: SITE_JSONL_V8, additions: 22 },
+    { version: 9, fields: SITE_JSONL_V9, additions: 15 },
+    { version: 10, fields: SITE_JSONL_V10, additions: 0 },
+    { version: 11, fields: SITE_JSONL_V11, additions: 0 },
+  ];
+  for (const item of siteJsonl) {
+    const name = `site-telemetry-jsonl-v${item.version}`;
+    const m = manifest(name);
+    assert.equal(m.format, 'site-telemetry-jsonl');
+    assert.equal(m.version, item.version);
+    assert.equal(m.status, 'stable');
+    sameSet(fencedTokens(section(m.text, 'Locked JSONL fields')), jsonlKeys(item.fields), `${name} JSONL fields`);
+    const rows = tableRows(section(m.text, 'Added fields'));
+    assert.equal(rows.length, item.additions, `${name} added-field rows`);
+    for (const row of rows) {
+      assert.equal(row.length, 6, `${name}: Feed field, Column, Meaning, Why added, What it is for, Why we cannot do without it`);
+      for (const value of row) assert.ok(value.replace(/`/g, '').length > 0, `${name}: empty added-field cell`);
+    }
+  }
+
   const compressed = manifest('nfsu2-telemetry');
   assert.equal(compressed.format, 'nfsu2-telemetry');
   assert.equal(compressed.version, COMPRESSED_VERSION);
   assert.equal(compressed.status, 'stable');
-  sameSet(fencedTokens(section(compressed.text, 'Locked canonical fields')), [...CANONICAL_COLUMNS], 'canonical fields');
+  sameSet(fencedTokens(section(compressed.text, 'Locked canonical fields')), [...TELEMETRY_COLUMNS], 'telemetry columns');
 });
 
 test('v3 recorder extras are locked and v4 is a temporary version with justified additions', () => {
+  for (const feedField of EXTRA_FIELDS_V4_TEMPORARY) {
+    assert.equal(V3_COLUMN[feedField], undefined, `v4 field leaked into V3_COLUMN: ${feedField}`);
+    assert.ok(V4_COLUMN_TEMPORARY[feedField], `missing V4_COLUMN_TEMPORARY row: ${feedField}`);
+  }
+  sameSet(Object.keys(V4_COLUMN_TEMPORARY), [...EXTRA_FIELDS_V4_TEMPORARY], 'v4 temporary columns');
   const v3 = manifest('v3-blackbox');
   sameSet(
     fencedTokens(section(v3.text, 'Locked recorder extras')),
@@ -147,7 +188,7 @@ test('v3 recorder extras are locked and v4 is a temporary version with justified
     const [feedField, column, meaning, why, whatFor, unavoidable] = row;
     const bareField = feedField.replace(/^`|`$/g, '');
     assert.equal(bareField, EXTRA_FIELDS_V4_TEMPORARY[index]);
-    assert.equal(column.replace(/^`|`$/g, ''), v3Column(bareField));
+    assert.equal(column.replace(/^`|`$/g, ''), v4Column(bareField));
     for (const [label, value] of [['Meaning', meaning], ['Why added', why], ['What it is for', whatFor], ['Why we cannot do without it', unavoidable]]) {
       assert.ok(value.length > 10, `${bareField}: ${label} is empty or too short`);
     }

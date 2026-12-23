@@ -1,40 +1,37 @@
-// Standalone telemetry converter page: read any supported compat format into
-// the canonical take, then write any supported target format.
+// Standalone telemetry converter page: all reads and writes go through the
+// container/format/pipeline registry; no ad-hoc parsing in the page.
 import {
-  detectAdapter,
+  blackboxV1CsvPipeline,
+  blackboxV1JsonlPipeline,
+  blackboxV2CsvPipeline,
+  blackboxV2JsonlPipeline,
+  blackboxV3CsvPipeline,
+  blackboxV3JsonlPipeline,
+  compressedV3BlackboxZipPipeline,
   isZip,
-  jsonlHeader,
-  readZip,
-  siteCsvAdapter,
-  siteJsonlAdapter,
-  v1BlackboxAdapter,
-  v2BlackboxAdapter,
-  v3BlackboxAdapter,
-  writeZip,
-  type CanonicalTake,
-  type FormatAdapter,
+  siteTelemetryCsvV1Pipeline,
+  siteTelemetryJsonlV7Pipeline,
+  telemetryPipelines,
+  type TelemetryPipeline,
+  type TelemetryTake,
 } from '../common/telemetry/compat';
 
 interface LoadedTake {
   name: string;
-  take: CanonicalTake;
+  take: TelemetryTake;
   sourceId: string;
 }
 
-interface TargetSpec {
-  adapter: FormatAdapter;
-  encoding: 'csv' | 'jsonl';
-}
-
-const WRITERS: Record<string, TargetSpec> = {
-  'site-csv': { adapter: siteCsvAdapter, encoding: 'csv' },
-  'site-jsonl': { adapter: siteJsonlAdapter, encoding: 'jsonl' },
-  'v1-csv': { adapter: v1BlackboxAdapter, encoding: 'csv' },
-  'v1-jsonl': { adapter: v1BlackboxAdapter, encoding: 'jsonl' },
-  'v2-csv': { adapter: v2BlackboxAdapter, encoding: 'csv' },
-  'v2-jsonl': { adapter: v2BlackboxAdapter, encoding: 'jsonl' },
-  'v3-csv': { adapter: v3BlackboxAdapter, encoding: 'csv' },
-  'v3-jsonl': { adapter: v3BlackboxAdapter, encoding: 'jsonl' },
+const WRITERS: Record<string, TelemetryPipeline> = {
+  'site-csv': siteTelemetryCsvV1Pipeline,
+  'site-jsonl': siteTelemetryJsonlV7Pipeline,
+  'v1-csv': blackboxV1CsvPipeline,
+  'v1-jsonl': blackboxV1JsonlPipeline,
+  'v2-csv': blackboxV2CsvPipeline,
+  'v2-jsonl': blackboxV2JsonlPipeline,
+  'v3-csv': blackboxV3CsvPipeline,
+  'v3-jsonl': blackboxV3JsonlPipeline,
+  'zip': compressedV3BlackboxZipPipeline,
 };
 
 class TelemetryConverterPage {
@@ -68,7 +65,9 @@ class TelemetryConverterPage {
       const file = (event as DragEvent).dataTransfer?.files?.[0];
       if (file) void this.loadFile(file);
     });
-    this.convertButton.addEventListener('click', () => this.convert());
+    this.convertButton.addEventListener('click', () => {
+      void this.convert();
+    });
     this.resetButton.addEventListener('click', () => this.reset());
   }
 
@@ -81,13 +80,14 @@ class TelemetryConverterPage {
     return name.replace(/\.(csv|jsonl|json|zip)$/i, '');
   }
 
-  private async readAny(name: string, buffer: ArrayBuffer): Promise<{ take: CanonicalTake; sourceId: string }> {
+  private async readAny(name: string, buffer: ArrayBuffer): Promise<{ take: TelemetryTake; sourceId: string }> {
     if (isZip(buffer)) {
-      return { take: await readZip(buffer), sourceId: 'compressed (ZIP + Parquet)' };
+      const pipeline = compressedV3BlackboxZipPipeline;
+      return { take: await pipeline.read(buffer, name), sourceId: 'compressed v3 ZIP + Parquet' };
     }
     const text = new TextDecoder().decode(buffer);
-    const adapter = detectAdapter(text) ?? (jsonlHeader(text) ? siteJsonlAdapter : siteCsvAdapter);
-    return { take: adapter.read(text, name), sourceId: adapter.id };
+    const pipeline = telemetryPipelines.detect(text) ?? siteTelemetryCsvV1Pipeline;
+    return { take: await pipeline.read(text, name), sourceId: pipeline.descriptor.id };
   }
 
   private async loadFile(file: File): Promise<void> {
@@ -108,26 +108,20 @@ class TelemetryConverterPage {
     }
   }
 
-  private convert(): void {
+  private async convert(): Promise<void> {
     if (!this.loaded) return;
     try {
       const kind = this.target.value;
-      const take = this.loaded.take;
-      let data: string | Uint8Array;
-      let mime: string;
-      let extension: string;
-      const spec = WRITERS[kind];
-      if (spec) {
-        data = spec.adapter.write(take, spec.encoding);
-        mime = spec.encoding === 'csv' ? 'text/csv' : 'application/x-ndjson';
-        extension = spec.encoding === 'csv' ? '.csv' : '.jsonl';
-      } else if (kind === 'zip') {
-        data = writeZip(take);
-        mime = 'application/zip';
-        extension = '.zip';
-      } else {
-        throw new Error('unknown target format: ' + kind);
-      }
+      const pipeline = WRITERS[kind];
+      if (!pipeline) throw new Error('unknown target format: ' + kind);
+      const data = await pipeline.write(this.loaded.take);
+      const { container } = pipeline.descriptor;
+      const mime = container === 'csv' ? 'text/csv'
+        : container === 'jsonl' ? 'application/x-ndjson'
+          : 'application/zip';
+      const extension = container === 'csv' ? '.csv'
+        : container === 'jsonl' ? '.jsonl'
+          : '.zip';
       const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
       const blob = new Blob([bytes as BlobPart], { type: mime });
       const url = URL.createObjectURL(blob);

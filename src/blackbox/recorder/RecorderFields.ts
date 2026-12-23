@@ -208,10 +208,18 @@ export const V3_COLUMN: Record<string, [string, number]> = {
   'race.lastLap': ['lap_time_s', 1],
   'race.name': ['race_name', 1],
   'race.progress': ['progress', 1],
-  'race.reverse': ['race_reverse', 1],
-  'race.laps': ['race_laps', 1],
   'race.lapTime': ['race_lap_time', 1],
   'race.raceTime': ['race_time_s', 1],
+  'state.finished': ['state_finished', 1],
+  track: ['track', 1],
+  map: ['map', 1],
+  district: ['district', 1],
+};
+
+/** Temporary v4 column table: only the pending race fields moved out of v3. */
+export const V4_COLUMN_TEMPORARY: Record<string, [string, number]> = {
+  'race.reverse': ['race_reverse', 1],
+  'race.laps': ['race_laps', 1],
   'race.length': ['race_length_m', 1],
   'race.position': ['race_position', 1],
   'race.routeKey': ['race_route_key', 1],
@@ -220,10 +228,6 @@ export const V3_COLUMN: Record<string, [string, number]> = {
   'race.aborted': ['race_aborted', 1],
   'race.gapAheadMs': ['race_gap_ahead_ms', 1],
   'race.gapBehindMs': ['race_gap_behind_ms', 1],
-  'state.finished': ['state_finished', 1],
-  track: ['track', 1],
-  map: ['map', 1],
-  district: ['district', 1],
 };
 
 export function v3Column(feedKey: string): string {
@@ -232,6 +236,23 @@ export function v3Column(feedKey: string): string {
 
 export function v3Scale(feedKey: string): number {
   return V3_COLUMN[feedKey]?.[1] ?? 1;
+}
+
+export function v4Column(feedKey: string): string {
+  return V4_COLUMN_TEMPORARY[feedKey]?.[0] ?? v3Column(feedKey);
+}
+
+export function v4Scale(feedKey: string): number {
+  return V4_COLUMN_TEMPORARY[feedKey]?.[1] ?? v3Scale(feedKey);
+}
+
+/** Map a feed key using the active recorder format version. */
+export function recorderColumn(feedKey: string): string {
+  return RECORDER_FORMAT.version >= 4 ? v4Column(feedKey) : v3Column(feedKey);
+}
+
+export function recorderScale(feedKey: string): number {
+  return RECORDER_FORMAT.version >= 4 ? v4Scale(feedKey) : v3Scale(feedKey);
 }
 
 /** car-info fact name -> v3 snake_case name under the `info.` prefix. */

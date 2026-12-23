@@ -1,0 +1,151 @@
+# site-telemetry-jsonl-v8
+
+- Format: `site-telemetry-jsonl`
+- Version: 8
+- Status: stable
+
+site rig-telemetry JSONL v8: adds v8 site export fields (race position/time, best lap, drift, engine load, brake temps, hydraulics, turbo state, drive split, burnout, manual, car key, area, finish reason, units, dents, wheel grip).
+
+Fields are locked to this version: the test `src/meta/tests/format-versions.test.ts` fails if the code field set differs from the lists below. Adding or removing a field requires a new version file with an entry for every added field: why it is added, what it is for, and why we cannot do without it.
+
+## Locked JSONL fields
+
+```text
+time
+time_s
+dt
+dt_s
+frame
+speed
+speed_mps
+speed_kmh
+speed_fwd
+rpm
+rpm_redline
+gear
+throttle
+brake
+handbrake
+clutch
+steer
+steer_deg
+steer_angle
+boost
+nitrous
+nitrous_on
+turbo
+slip_deg
+slip_angle
+pos
+pos_x
+pos_y
+pos_z
+vel
+accel
+yaw
+pitch
+roll
+airborne
+distance
+distance_m
+lap
+lap_time
+lap_time_s
+race_progress
+progress
+drift_score
+race_kind
+car_model
+race_name
+race_reverse
+track
+map
+district
+input_device
+wheel_slip_long
+wheel_slip_lat
+wheel_susp
+wheel_surface
+wheel_ground
+wheel_slip_fl
+wheel_slip_fr
+wheel_slip_rl
+wheel_slip_rr
+ang_vel
+brake_temp
+shifts_up
+events_shifts_up
+shifts_down
+events_shifts_down
+impacts
+events_impacts
+impact_dv
+events_impact_dv
+impact_speed
+events_impact_speed
+impact_with
+events_impact_with
+landings
+events_landings
+landing_speed
+events_landing_speed
+landing_air
+events_landing_air
+nitrous_starts
+events_nitrous_starts
+resets
+events_resets
+repairs
+events_repairs
+laps_completed
+race_finishes
+race_position
+race_time_s
+best_lap_s
+drift_pending
+drift_mult
+engine_load
+manual
+car_key
+area
+brake_temp_fl
+brake_temp_fr
+brake_temp_rl
+brake_temp_rr
+hydraulics_state
+hydraulics_mode
+turbo_state
+drive_split
+burnout
+finish_reason
+units
+dents
+wheel_grip
+```
+
+## Added fields
+
+| Feed field | Column | Meaning | Why added | What it is for | Why we cannot do without it |
+|---|---|---|---|---|---|
+| `race_position` | `race_position` | External `race_position` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `race_time_s` | `race_time_s` | External `race_time_s` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `best_lap_s` | `best_lap_s` | External `best_lap_s` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `drift_pending` | `drift_pending` | External `drift_pending` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `drift_mult` | `drift_mult` | External `drift_mult` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `engine_load` | `engine_load` | External `engine_load` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `manual` | `manual` | External `manual` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `car_key` | `car_key` | External `car_key` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `area` | `area` | External `area` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `brake_temp_fl` | `brake_temp_fl` | External `brake_temp_fl` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `brake_temp_fr` | `brake_temp_fr` | External `brake_temp_fr` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `brake_temp_rl` | `brake_temp_rl` | External `brake_temp_rl` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `brake_temp_rr` | `brake_temp_rr` | External `brake_temp_rr` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `hydraulics_state` | `hydraulics_state` | External `hydraulics_state` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `hydraulics_mode` | `hydraulics_mode` | External `hydraulics_mode` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `turbo_state` | `turbo_state` | External `turbo_state` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `drive_split` | `drive_split` | External `drive_split` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `burnout` | `burnout` | External `burnout` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `finish_reason` | `finish_reason` | External `finish_reason` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `units` | `units` | External `units` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `dents` | `dents` | External `dents` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
+| `wheel_grip` | `wheel_grip` | External `wheel_grip` field in site JSONL v8 | Site export version v8 introduced it | Read and preserve the site v8 recording value | Without it v8 files lose this exported fact and cannot round-trip |
