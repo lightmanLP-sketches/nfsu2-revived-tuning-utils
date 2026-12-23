@@ -3,7 +3,10 @@
 // old saved looks are migrated once while the rest of the user's setup stays.
 import type { Settings } from '../model';
 import { DEF } from './defaults';
-import { underPresentNames } from './former-names';
+import { SettingsCompatPipeline } from './compat/SettingsCompatPipeline';
+import { formerSettingNamesV1 } from './compat/versions/v1/FormerSettingNamesV1';
+
+export const settingsCompat = new SettingsCompatPipeline([formerSettingNamesV1]);
 
 /** The old analyzer's default accent, replaced by the theme's own accent. */
 const OLD_DEFAULT_ACCENT = '#6f8cf0';
@@ -24,17 +27,18 @@ export function migrateSavedSettings(
   saved: unknown,
   defaults: Settings = DEF,
 ): SettingsMigration | null {
-  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return null;
-  const source = saved as Record<string, unknown>;
+  const compat = settingsCompat.migrate(saved, defaults);
+  if (!compat) return null;
+  const migrated: Record<string, unknown> = { ...compat.settings };
   const version =
-    typeof source.skin === 'number' && Number.isFinite(source.skin) ? source.skin : 0;
+    typeof migrated.skin === 'number' && Number.isFinite(migrated.skin) ? migrated.skin : 0;
   const targetVersion = defaults.skin;
-  const changed = version < targetVersion;
-  const migrated = underPresentNames(source, defaults.cornerPlayer);
-  if (changed) {
+  let changed = compat.changed;
+  if (version < targetVersion) {
     delete migrated.theme;
     if (migrated.accent === OLD_DEFAULT_ACCENT) delete migrated.accent;
     migrated.skin = targetVersion;
+    changed = true;
   }
   return { settings: migrated as Partial<Settings>, changed };
 }
