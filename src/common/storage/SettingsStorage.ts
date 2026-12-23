@@ -95,15 +95,47 @@ export class SettingsStorage {
     return this.enqueueWrite(key, null);
   }
 
-  async clearRecords(prefix: string): Promise<void> {
-    const stored = await this.readRecords(prefix);
-    await Promise.all(Object.keys(stored).map((key) => this.removeRecord(key)));
+  clearRecords(prefix: string): Promise<void> {
+    const { backend } = this;
+    if (!backend) return Promise.resolve();
+    return this.enqueueTask(async () => {
+      const stored = await backend.loadAll(prefix);
+      for (const key of Object.keys(stored)) {
+        this.markPending(key, 1);
+        try {
+          await backend.write(key, null);
+        } finally {
+          this.markPending(key, -1);
+        }
+      }
+    });
+  }
+
+  private markPending(key: string, delta: 1 | -1): void {
+    const left = (this.pendingWrites.get(key) ?? 0) + delta;
+    if (left <= 0) this.pendingWrites.delete(key);
+    else this.pendingWrites.set(key, left);
+  }
+
+  private enqueueTask(task: () => Promise<void>): Promise<void> {
+    let finish!: () => void;
+    const done = new Promise<void>((resolve) => { finish = resolve; });
+    this.written = this.written.then(async () => {
+      try {
+        await task();
+      } catch {
+        // A failed write stays a session-only value, like the failed load before it.
+      } finally {
+        finish();
+      }
+    });
+    return done;
   }
 
   private enqueueWrite(key: string, value: string | null): Promise<void> {
     const { backend } = this;
     if (!backend) return Promise.resolve();
-    this.pendingWrites.set(key, (this.pendingWrites.get(key) ?? 0) + 1);
+    this.markPending(key, 1);
     let finish!: () => void;
     const done = new Promise<void>((resolve) => { finish = resolve; });
     this.written = this.written.then(async () => {
@@ -112,9 +144,7 @@ export class SettingsStorage {
       } catch {
         // A failed write stays a session-only value, like the failed load before it.
       } finally {
-        const left = (this.pendingWrites.get(key) ?? 1) - 1;
-        if (left <= 0) this.pendingWrites.delete(key);
-        else this.pendingWrites.set(key, left);
+        this.markPending(key, -1);
         finish();
       }
     });
