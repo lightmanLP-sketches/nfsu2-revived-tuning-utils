@@ -29,3 +29,4 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [compat-architecture-plan.md](compat-architecture-plan.md) | 2026-12-23 | Compat split plan: container/format/pipeline, site telemetry vs lap recorder, versions, manifests |
 | [shared-storage-research.md](shared-storage-research.md) | 2026-12-23 | Shared storage research and design across extension/userscript/standalone builds (ISSUE-0001) |
 | [analyzer-v5-game-verification.md](analyzer-v5-game-verification.md) | 2026-12-24 | v5 analyzer metrics/labels pending in-game verification (hide if cosmetic or meaningless) |
+| [blackbox-5.2-pr-review.md](blackbox-5.2-pr-review.md) | 2026-12-24 | BLACKBOX 5.2 PR review running summary: decisions, adaptations, open points |
