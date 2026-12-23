@@ -3,9 +3,10 @@
 // the relay window event; the separate live module receives the same message
 // through the shared document bus.
 // 'route' (the game's track outline) and 'sector' (its sector lines) come with
-// the standings feed, asked for beside the car feed; the standings themselves
-// are not passed on.
-const GAME_KINDS = ['car', 'car-info', 'music', 'route', 'sector'];
+// the standings feed, asked for beside the car feed. The standings themselves go to the
+// recorder only (it takes your own name from them), not to the document bus.
+const GAME_KINDS = ['car', 'car-info', 'music', 'standings', 'route', 'sector'];
+const RECORDER_ONLY = 'standings';
 const FEED_KINDS = ['feed-ready', ...GAME_KINDS];
 const RETRY_INTERVAL_MS = 2000;
 export const FEED_BUS_EVENT = 'SLPTuningUtils_NFSU2Feed';
@@ -28,10 +29,11 @@ export class FeedBridge {
     }
   }
 
-  private publish(relayEvent: string, detail: unknown): void {
+  private publish(relayEvent: string, detail: FeedMessage): void {
     window.dispatchEvent(new CustomEvent(relayEvent, { detail }));
     // Only the separately installed live overlay listens on the shared document bus.
     // Do not stringify and dispatch every car message when it is not present.
+    if (detail.nfsu2 === RECORDER_ONLY) return;
     if (!this.liveListening()) return;
     try {
       document.dispatchEvent(new CustomEvent(FEED_BUS_EVENT, { detail: JSON.stringify(detail) }));

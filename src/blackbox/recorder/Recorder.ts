@@ -4,6 +4,7 @@
 import { cellText, cellsFrom, columnsOf, flatten, isKept, makeCsv, rowFrom } from '../../lib/csv';
 import { PlaceTracker, suggestedName, type Place } from './PlaceFormatter';
 import { SectorLatch, outlineFacts } from './TrackData';
+import { ownNameIn } from './driver-name';
 import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS, recorderColumn, recorderScale, v3InfoColumn } from './RecorderFields';
 
 export { FEED_EVENT, MAX_ROWS, CAR_FIELDS, CAR_INFO_FIELDS };
@@ -26,6 +27,8 @@ export interface RecorderState {
   carKey: any;
   /** The newest track outline the game sent. */
   route: any;
+  /** your name in the game's standings, once they said it */
+  driver: string;
   recordedAt: string;
   place: Place;
   infoSnapshots: Array<Record<string, string> | null>;
@@ -87,6 +90,7 @@ export class Recorder {
       lastCarInfo: null,
       carKey: null,
       route: null,
+      driver: '',
       recordedAt: '',
       place: { place: '', roam: false, car: '' },
       infoSnapshots: [],
@@ -179,6 +183,7 @@ export class Recorder {
 
     const extra: Record<string, string> = {
       ...outlineFacts(state.route, state.latestMessage?.track),
+      ...(state.driver ? { driver: state.driver } : {}),
       ...(this.hooks.extraInfo ? this.hooks.extraInfo() || {} : {}),
     };
     const extraEntries = Object.keys(extra).map((source) => ({ name: v3InfoColumn(source), source }));
@@ -347,6 +352,10 @@ export class Recorder {
 
   handleRoute(message: any): void {
     this.state.route = message;
+  }
+
+  handleStandings(message: any): void {
+    this.state.driver = ownNameIn(message) || this.state.driver;
   }
 
   handleSector(message: any): void {

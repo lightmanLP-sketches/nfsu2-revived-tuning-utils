@@ -2,7 +2,7 @@
   "id": "lightmanlp.nfsu2-live-telemetry",
   "name": "NFSU2 Live Telemetry",
   "layer": "overlay",
-  "feeds": ["car"],
+  "feeds": ["car", "standings"],
   "rateHz": 60,
   "capabilities": [],
   "defaultShow": ["delta", "cue", "dial", "pedals", "race"],
