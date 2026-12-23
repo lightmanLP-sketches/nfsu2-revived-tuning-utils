@@ -30,6 +30,12 @@ interface RaceFacts {
   car: string;
 }
 
+/** Epoch ms of the site's timestampUtc, or null when it is not a date. */
+export const sheetFinishedAt = (sheet: RaceSheet): number | null => {
+  const time = Date.parse(sheet.timestampUtc);
+  return Number.isNaN(time) ? null : time;
+};
+
 const carKey = (name: string): string => name.toUpperCase().replace(/[^A-Z0-9]/g, '');
 const factCache = new WeakMap<Run, RaceFacts>();
 
@@ -70,7 +76,7 @@ function rowOf(sheet: RaceSheet, facts: RaceFacts): { row: number; matchedBy: Ro
   if (facts.raceMs > 0) {
     let row = -1;
     let nearest = SAME_TIME_MS;
-    sheet.rows.forEach((entry, i) => {
+    sheet.results.forEach((entry, i) => {
       const distance = Math.abs(entry.totalMs - facts.raceMs);
       if (entry.totalMs > 0 && distance <= nearest) {
         nearest = distance;
@@ -79,7 +85,7 @@ function rowOf(sheet: RaceSheet, facts: RaceFacts): { row: number; matchedBy: Ro
     });
     if (row >= 0) return { row, matchedBy: 'time' };
   }
-  const row = facts.place ? sheet.rows.findIndex((entry) => entry.place === facts.place && carKey(entry.car) === facts.car) : -1;
+  const row = facts.place ? sheet.results.findIndex((entry) => entry.place === facts.place && carKey(entry.car) === facts.car) : -1;
   return row >= 0 ? { row, matchedBy: 'place' } : null;
 }
 
@@ -88,10 +94,11 @@ export function pairSheet(sheet: RaceSheet, runs: Run[]): SheetPair | null {
   let best: (SheetPair & { score: number }) | null = null;
   for (const run of runs) {
     const facts = raceFactsOf(run);
-    const timesKnown = sheet.finishedAt !== null && facts.startedAt !== null && facts.endedAt !== null;
+    const finishedAt = sheetFinishedAt(sheet);
+    const timesKnown = finishedAt !== null && facts.startedAt !== null && facts.endedAt !== null;
     if (timesKnown
-      && ((sheet.finishedAt as number) < (facts.startedAt as number) - STAMP_BEFORE_MS
-        || (sheet.finishedAt as number) > (facts.endedAt as number) + STAMP_AFTER_MS)) continue;
+      && (finishedAt < (facts.startedAt as number) - STAMP_BEFORE_MS
+        || finishedAt > (facts.endedAt as number) + STAMP_AFTER_MS)) continue;
     const tracksKnown = Boolean(sheet.track && facts.track);
     if (tracksKnown && sheet.track !== facts.track) continue;
     if (sheet.laps && facts.laps && sheet.laps !== facts.laps) continue;
@@ -108,7 +115,7 @@ export function pairSheet(sheet: RaceSheet, runs: Run[]): SheetPair | null {
 export function ownRow(sheet: RaceSheet, pair: SheetPair | null, driverName: string): number {
   if (pair) return pair.row;
   const name = driverName.trim().toLowerCase();
-  return name ? sheet.rows.findIndex((row) => row.name.toLowerCase() === name) : -1;
+  return name ? sheet.results.findIndex((row) => row.name.toLowerCase() === name) : -1;
 }
 
 /** The sheet a recording took part in. */
@@ -135,4 +142,4 @@ export function ordinal(place: number): string {
 }
 
 export const winnerOf = (sheet: RaceSheet): RaceSheetRow | null =>
-  sheet.rows.find((row) => row.status === 'finished' && row.totalMs > 0) ?? null;
+  sheet.results.find((row) => row.status === 'finished' && row.totalMs > 0) ?? null;

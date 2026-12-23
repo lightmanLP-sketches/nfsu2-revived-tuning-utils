@@ -6,7 +6,7 @@ import type { Run, ThemePalette } from '../model';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
 import type { RaceSheet, RaceSheetRow } from '../../common/telemetry/compat';
 import type { SheetPair } from '../features/race-sheets';
-import { ordinal, ownRow, sheetTime, winnerOf } from '../features/race-sheets';
+import { ordinal, ownRow, sheetFinishedAt, sheetTime, winnerOf } from '../features/race-sheets';
 import type { RaceStory } from '../features/race-story';
 import { raceStoryOf } from '../features/race-story';
 
@@ -90,11 +90,11 @@ export class ResultsScreen {
     for (const run of runs) {
       const found = sheets.sheetOf(run);
       if (!found) continue;
-      const mine = found.sheet.rows[found.pair.row];
+      const mine = found.sheet.results[found.pair.row];
       const winner = winnerOf(found.sheet);
       const result = !hasFinished(mine)
         ? mine.status.toUpperCase()
-        : ordinal(mine.place) + ' of ' + found.sheet.rows.length +
+        : ordinal(mine.place) + ' of ' + found.sheet.results.length +
           (winner && winner !== mine ? ', ' + seconds(mine.totalMs - winner.totalMs) + ' behind ' + esc(winner.name) : ', winner');
       add(
         '<div class="card row sheetline"><span><b>Race sheet</b> · ' + esc(run.name) + ': ' + result +
@@ -116,11 +116,12 @@ export class ResultsScreen {
     const { esc, sel, sheets } = this.deps;
     const pair = sheets.pairOf(sheet);
     const mine = ownRow(sheet, pair, sel.S.driverName);
-    const when = sheet.finishedAt === null
+    const finishedAt = sheetFinishedAt(sheet);
+    const when = finishedAt === null
       ? ''
-      : new Date(sheet.finishedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-    const signature = sheet.signature
-      ? '<span class="pill" title="Sealed and signed by nfsu2.xyz (' + esc(sheet.signature.algorithm) + ', key ' + esc(sheet.signature.keyId) +
+      : new Date(finishedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const signature = sheet.sig
+      ? '<span class="pill" title="Sealed and signed by nfsu2.xyz (' + esc(sheet.sig.alg) + ', key ' + esc(sheet.sig.keyId) +
         "). The signature can be checked online against the site's key; it is not checked here.\">✓ Signed sheet</span>"
       : '';
     return (
@@ -129,7 +130,7 @@ export class ResultsScreen {
       (pair
         ? '<button data-sheetopen="' + esc(pair.run.id) + '" title="This race in your own recording: laps, sections, corners">Open my recording</button>'
         : '') +
-      '<button data-sheetdel="' + esc(sheet.id) + '" title="Remove this sheet from the analyzer">Remove</button></div></div>' +
+      '<button data-sheetdel="' + esc(sheet.sheetId) + '" title="Remove this sheet from the analyzer">Remove</button></div></div>' +
       this.summaryOf(sheet, pair, mine) + this.tableOf(sheet, mine) + '</div>'
     );
   }
@@ -139,11 +140,11 @@ export class ResultsScreen {
       return '<p class="dim">' + (this.deps.sel.S.driverName
         ? 'No row with your name, and no recording of this race.'
         : 'Load your recording of this race, or put your name in Settings, to see where you stand.') + '</p>';
-    const row = sheet.rows[mine];
+    const row = sheet.results[mine];
     const winner = winnerOf(sheet);
     const result = !hasFinished(row)
       ? 'You did not finish (' + row.status.toUpperCase() + ').'
-      : 'You finished <b>' + ordinal(row.place) + ' of ' + sheet.rows.length + '</b>' +
+      : 'You finished <b>' + ordinal(row.place) + ' of ' + sheet.results.length + '</b>' +
         (winner && row !== winner ? ', ' + seconds(row.totalMs - winner.totalMs) + ' behind the winner.' : ', and won.');
     const how = pair ? MATCH_NOTES[pair.matchedBy] : 'Your row is the one with your name (Settings).';
     return '<p>' + result + ' <span class="dim">' + how + '</span></p>';
@@ -152,7 +153,7 @@ export class ResultsScreen {
   private tableOf(sheet: RaceSheet, mine: number): string {
     const { esc } = this.deps;
     const winner = winnerOf(sheet);
-    const me = mine >= 0 && hasFinished(sheet.rows[mine]) ? sheet.rows[mine] : null;
+    const me = mine >= 0 && hasFinished(sheet.results[mine]) ? sheet.results[mine] : null;
     const columns: [string, (row: RaceSheetRow, isMe: boolean) => string][] = [
       ['Place', (row) => (hasFinished(row) ? String(row.place) : row.status.toUpperCase())],
       ['Driver', (row, isMe) => esc(row.name) + (isMe ? ' <b class="acc">◀ you</b>' : '')],
@@ -163,9 +164,9 @@ export class ResultsScreen {
     if (me)
       columns.push(['Vs you', (row, isMe) =>
         isMe || !hasFinished(row) ? '' : seconds(row.totalMs - me.totalMs) + (row.totalMs < me.totalMs ? ' ahead' : ' behind')]);
-    if (sheet.rows.some((row) => row.bestLapMs > 0)) columns.push(['Best lap', (row) => sheetTime(row.bestLapMs)]);
-    if (sheet.rows.some((row) => row.points)) columns.push(['Points', (row) => String(row.points || '')]);
-    const body = sheet.rows
+    if (sheet.results.some((row) => row.bestLapMs > 0)) columns.push(['Best lap', (row) => sheetTime(row.bestLapMs)]);
+    if (sheet.results.some((row) => row.points)) columns.push(['Points', (row) => String(row.points || '')]);
+    const body = sheet.results
       .map((row, i) =>
         '<tr' + (i === mine ? ' class="me"' : '') + '>' +
         columns.map(([, cell]) => '<td>' + cell(row, i === mine) + '</td>').join('') + '</tr>')
