@@ -53,6 +53,8 @@ export function sectionTitle(el: Element): string | null {
   if (first.tagName === 'DETAILS') return first.querySelector('summary')?.textContent ?? null;
   if (first.matches?.('.card') && first.firstElementChild?.tagName === 'B' && first.querySelector('canvas'))
     return first.firstElementChild.textContent;
+  // a map card is a section of its own: its title sits in the map's header
+  if (first.matches?.('.mapcard')) return first.querySelector('.maphead b')?.textContent ?? null;
   return null;
 }
 

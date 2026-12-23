@@ -212,6 +212,12 @@ export interface Corner {
   dir?: string;
   id?: string;
   derived?: boolean;
+  /** where the car really turns, without the approach and the exit drawn around it */
+  core?: [number, number];
+  /** the way it turns; null when it turns both ways */
+  side?: 'left' | 'right' | null;
+  /** degrees turned in all */
+  turn?: number;
 }
 
 export interface BalancePhase {

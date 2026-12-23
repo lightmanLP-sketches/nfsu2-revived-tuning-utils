@@ -466,6 +466,12 @@ export class AppListeners {
         this.deps.keep();
         return this.deps.render();
       }
+      if (d.ideal != null || d.lineWidth != null) {
+        if (d.ideal != null) this.deps.sel.S.idealLine = t.checked;
+        else this.deps.sel.S.lineWidth = v;
+        this.deps.keep();
+        return this.deps.render();
+      }
       if (t.id === 'mxsec') {
         this.deps.sel.S.gameSectors = v === 'game';
         if (v !== 'game') this.deps.sel.S.section = +v;

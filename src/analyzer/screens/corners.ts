@@ -10,6 +10,9 @@ import type { createRoad } from '../replay/road';
 type DrawApi = ReturnType<typeof createDraw>;
 type ReplayApi = ReturnType<typeof createReplayGraphics>;
 import { createCornerStage } from '../stage/corner';
+import type { Apex } from '../analysis/corner-geometry';
+import type { TableCell } from '../model';
+import { MapZoom, mapViewOf, zoomButtons } from '../ui/map-zoom';
 
 type CreateCornersDeps = {
   sel: Sel;
@@ -47,6 +50,11 @@ type CreateCornersDeps = {
   series: ChartKit['series'];
   drawLines: DrawApi['drawLines'];
   road: () => ReturnType<typeof createRoad>;
+  idealLine: import('../replay/ideal-line').IdealLine;
+  cornerGeometry: import('../analysis/corner-geometry').CornerGeometry;
+  sectorCuts: () => number[] | null;
+  tireLegend: () => string;
+  replay: () => Pick<ReplayApi, 'carTags' | 'dashboard'>;
   pedalCol: () => ReplayApi['pedalCol'];
   drawCar: () => ReplayApi['drawCar'];
   drawNos: () => ReplayApi['drawNos'];
@@ -56,6 +64,19 @@ type CreateCornersDeps = {
   refPoints: DrawApi['refPoints'];
   getTorn: () => boolean;
 };
+
+/** A lap's apex for the table: early, on the apex or late, by how many metres. */
+function apexCell(apex: Apex | null): TableCell {
+  if (!apex?.verdict) return { t: '–', dim: true };
+  if (apex.verdict === 'on') return { t: 'on the apex' };
+  return { t: Math.round(Math.abs(apex.offset)) + ' m ' + apex.verdict, color: apex.verdict === 'early' ? '#e5a23d' : null };
+}
+
+const earlyApexNote = (apex: Apex): string =>
+  (apex.measuredOn === 'road'
+    ? "Apex is measured on the game's own road: where each line comes closest to the inside, against the point where the road bends most."
+    : "Without the game's road for this track, the apex is each lap's slowest point, against where the reference lap turns most.") +
+  ' It is judged in one-way corners only: an S-bend or a long sweeper has no single apex. An <b>early apex</b> (closest to the inside before the tightest point) leaves you running wide on the way out and back on the gas later: turn in a little later, so the apex comes after the tightest point.';
 
 export function createCorners(deps: CreateCornersDeps) {
   const { sel, viewState } = deps;
@@ -73,7 +94,11 @@ export function createCorners(deps: CreateCornersDeps) {
     brakeGlow,
     pedalBars,
     pedalCol,
-    tireLegend: () => '',
+    tireLegend: deps.tireLegend,
+    idealLine: deps.idealLine,
+    cornerGeometry: deps.cornerGeometry,
+    sectorCuts: deps.sectorCuts,
+    replay: deps.replay,
     fit,
     text,
     projector,
@@ -101,7 +126,7 @@ export function createCorners(deps: CreateCornersDeps) {
       ),
     );
     const box = add(
-      '<div class="card"><canvas style="cursor:crosshair"></canvas><div class="row"><label>From <input type="number" id="mfrom" step="0.01" min="0" style="width:80px"></label><label>to <input type="number" id="mto" step="0.01" min="0" style="width:80px"> km</label><input id="mname" placeholder="Name (optional)" aria-label="Name" style="width:150px"><button class="primary" data-act="madd">Add</button></div><div class="dim" id="mhint"></div>' +
+      '<div class="card"><div class="stagewrap"><canvas style="cursor:crosshair"></canvas>' + zoomButtons() + '</div><div class="row"><label>From <input type="number" id="mfrom" step="0.01" min="0" style="width:80px"></label><label>to <input type="number" id="mto" step="0.01" min="0" style="width:80px"> km</label><input id="mname" placeholder="Name (optional)" aria-label="Name" style="width:150px"><button class="primary" data-act="madd">Add</button></div><div class="dim" id="mhint"></div>' +
         (mine.length
           ? '<div class="row">' +
             mine
@@ -132,7 +157,7 @@ export function createCorners(deps: CreateCornersDeps) {
       map: ReturnType<DrawApi['drawMap']> | null = null;
     const paint_ = () => {
       const [g, w] = fit(cv, 300);
-      map = drawMap(g, 0, 0, w, 300, { mode: 'speed', width: 6 });
+      map = drawMap(g, 0, 0, w, 300, { mode: 'speed', width: 6, view });
       const p: { a?: number; b?: number | null } = manualPick || {};
       if (!p || !sel.REF) return;
       const pos = (x: number): [number, number] => {
@@ -167,8 +192,10 @@ export function createCorners(deps: CreateCornersDeps) {
       hint.textContent = (p.a == null ? 'Press the start point.' : p.b == null ? 'Now press the end point.' : 'Press Add, or press the map to start again.') + (p.b != null ? note : '');
       paint_();
     };
+    const view = mapViewOf(sel.routeId + '|manual');
+    const zoom = new MapZoom(box.querySelector('.stagewrap') as HTMLElement, cv, view, () => paint_(), () => map?.frame ?? null);
     cv.onclick = (e) => {
-      if (!map || !sel.REF) return;
+      if (!map || !sel.REF || zoom.wasDragged()) return;
       const r = cv.getBoundingClientRect(),
         mx = e.clientX - r.left,
         my = e.clientY - r.top,
@@ -337,7 +364,7 @@ export function createCorners(deps: CreateCornersDeps) {
           .join('') +
         '</div>',
     );
-    add('<p class="dim stripkey">The redder the underline, the more time there is between the laps shown in that corner.</p>');
+    add('<p class="dim stripkey note">The redder the underline, the more time there is between the laps shown in that corner.</p>');
     add(
       '<div id="closeup" class="row"><button data-act="cprev" title="Previous corner (←)">‹ Previous</button><h3 style="margin:0">' +
         cname +
@@ -347,6 +374,7 @@ export function createCorners(deps: CreateCornersDeps) {
     );
     const st = add(stage.markup(shown));
     stage.attach(st, c, shown);
+    const apexes = shown.map((s) => deps.cornerGeometry.apexOf(s, c));
     const det = shown.map((s) => detail(s, c.a, c.b)), bestT = Math.min(...det.map((d) => d?.time ?? Infinity));
     add(
       htmlTable({
@@ -360,6 +388,7 @@ export function createCorners(deps: CreateCornersDeps) {
           'Average ' + unit(),
           'Brakes at',
           'Full throttle at',
+          'Apex',
         ],
         rows: shown.map((s, i) => {
           const d = det[i];
@@ -376,13 +405,16 @@ export function createCorners(deps: CreateCornersDeps) {
                     num(spd(d.avg), 0),
                     d.brake == null ? 'no brake' : km(d.brake) + ' km',
                     d.full == null ? '–' : km(d.full) + ' km',
+                    apexCell(apexes[i]),
                   ]
-                : ['–', '–', '–', '–', '–', '–', '–']),
+                : Array(9).fill('–')),
             ],
           };
         }),
       }),
     );
+    const early = apexes.find((apex) => apex?.verdict === 'early');
+    if (early) add('<p class="dim note">' + earlyApexNote(early) + '</p>');
     {
       const cv = card('Speed through the corner (' + unit() + ')');
       const [g, w] = fit(cv, 190);

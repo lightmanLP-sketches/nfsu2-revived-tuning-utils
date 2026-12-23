@@ -445,7 +445,7 @@ details.fold>summary i{margin-left:auto;font-style:normal;font-weight:400;color:
 .ratemarks i{position:absolute;top:-2px;width:2px;margin-left:-1px;height:4px;border-radius:1px;background:var(--fg);opacity:.55}
 .ratemarks i::after{content:'';position:absolute;left:0;top:12px;width:2px;height:4px;border-radius:1px;background:inherit}
 .ratemarks i.one{opacity:1;background:var(--acc)}
-#ratev{min-width:3em;text-align:left;font-variant-numeric:tabular-nums}
+[data-rate-of]{min-width:3em;text-align:left;font-variant-numeric:tabular-nums}
 
 /* the play bar inside the stage, under the race */
 .stagecard #playbar{background:transparent;margin:4px 0 0;padding:6px 6px 2px;border-top:1px solid var(--line)}
@@ -592,3 +592,12 @@ html[data-calm] #view h2{margin-bottom:12px}html[data-calm] #view h3{margin-bott
 .wkey .wk{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;font-size:12px;opacity:.45}.wkey .wk.on{opacity:1}
 .wkey .wk i{width:12px;height:4px;border-radius:2px;display:inline-block}
 .chartkey{margin-top:4px;font-size:12px}
+/* ---------- maps and the corner player ---------- */
+.stagewrap canvas.zoomed{cursor:grab}.stagewrap canvas.dragging{cursor:grabbing}
+.mapcard .stagewrap .zoomfloat{top:8px;right:8px}
+.zoomfloat button:disabled{opacity:.4}
+select.linewidth{max-width:140px}
+.stage .cpopts{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.stage .cpopts>summary{cursor:pointer;font-weight:600;color:var(--acc);padding:2px 0}
+.stage .cpopts .row{margin-top:6px;gap:6px 14px}
+.stage .cpleg{gap:4px 14px}

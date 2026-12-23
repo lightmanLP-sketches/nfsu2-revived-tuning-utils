@@ -210,7 +210,7 @@ export function createTuning(deps: CreateTuningDeps) {
     add(
       h(
         'Tuning ' + EXPERIMENTAL_BADGE('Experimental: the whole Tuning screen. It shows what the game reports and what was measured; how a tune feels and what to change still needs checking in the game.'),
-        'Experimental. Every tune in every recording of this route in order: what the car data the game reported says, what changed since the one before, and whether it got faster. Power, torque, gearing, the Dyno sliders and the parts fitted tell tunes apart (the sliders and parts are in recordings made with BLACKBOX 4.3 or later); the Dyno slot is shown as a label only. A recording that covers a tune change shows each tune episode separately. Car data is optional: a recording made without a matching car-info message has none. How the slider numbers map onto the in-game Dyno is not known: type what you see on the game\'s Dyno under Your own setup values if you want it on record.',
+        'Experimental. Every tune in every recording of this route in order: what the car data the game reported says, what changed since the one before, and whether it got faster. Power, torque, gearing, the Dyno sliders and the parts fitted tell tunes apart (the sliders and parts are in recordings made with BLACKBOX 5 or later); the Dyno slot is shown as a label only. A recording that covers a tune change shows each tune episode separately. Car data is optional: a recording made without a matching car-info message has none. How the slider numbers map onto the in-game Dyno is not known: type what you see on the game\'s Dyno under Your own setup values if you want it on record.',
       ),
     );
     const cars = [...new Set(sel.VALID.map((s) => s.car))];

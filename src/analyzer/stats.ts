@@ -15,7 +15,7 @@ interface RawCorner {
   b: number;
   i: number;
   j: number;
-  side: string;
+  side: 'left' | 'right';
   ang: number;
 }
 interface MergedCorner {
@@ -421,7 +421,13 @@ export function corners(A: Segment, len: number, pedalOn = 0.05): Corner[] {
     const a = Math.max(prev, c.a - 90, win.a),
       b = Math.min(len, win.b, c.b + 40);
     if (b <= a) continue;
-    list.push({ a, b, dir: turnName(c), n: list.length, derived });
+    const sides = new Set(c.parts.map((p) => p.side));
+    list.push({
+      a, b, dir: turnName(c), n: list.length, derived,
+      core: [c.a, c.b],
+      side: sides.size === 1 ? c.parts[0].side : null,
+      turn: c.parts.reduce((sum, p) => sum + p.ang, 0),
+    });
   }
   const res = list.filter((c) => c.b - c.a > 30);
   res.forEach((c, i) => (c.n = i));

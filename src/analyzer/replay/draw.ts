@@ -3,6 +3,8 @@
 import type { AtQuery, CanvasText, LabelText, SegmentPick, SpeedText } from '../contracts';
 import type { ReplayFrameOptions, Segment, Settings, ThemePalette } from '../model';
 import type { BandPoint, createRoad } from './road';
+import type { IdealLine } from './ideal-line';
+import { lineScale } from '../display/line-width';
 
 interface Cluster<T> {
   x: number;
@@ -41,6 +43,9 @@ export interface RaceDrawDeps {
   at: AtQuery;
   S: () => Settings;
   road: ReturnType<typeof createRoad>;
+  idealLine?: IdealLine;
+  /** the game's sector limits when those are the sections in use */
+  sectorCuts?: () => number[] | null;
   palette: () => string[];
   len: () => number;
   isCircuit: () => boolean;
@@ -50,7 +55,8 @@ export interface RaceDrawDeps {
 }
 
 export function createRaceDraw(deps: RaceDrawDeps) {
-  const { theme, text, spd, unit, label, at, S, road, len, isCircuit } = deps;
+  const { theme, text, spd, unit, label, at, S, road, len, isCircuit, idealLine } = deps;
+  const sectorCuts = () => deps.sectorCuts?.() ?? null;
   const TH = () => theme();
   const pedalOn = () => S().pedalOn / 100,
     fullAt = () => Math.min(0.999, S().fullAt / 100);
@@ -550,15 +556,16 @@ export function createRaceDraw(deps: RaceDrawDeps) {
       if (col != null) g.stroke();
     };
     const col = (i) => pedalCol(s, i);
+    const scale = lineScale(S());
     if (style === 'pedal') {
-      line(s.color, far ? 10 : 13);
-      line('#0b0f14', far ? 7.5 : 10);
-      runs(col, far ? 5.5 : 7.5);
-      runs(col, far ? 7 : 10, PEDAL.brake);
-    } else if (style === 'lap') line(s.color, far ? 3.5 : 5);
+      line(s.color, (far ? 10 : 13) * scale);
+      line('#0b0f14', (far ? 7.5 : 10) * scale);
+      runs(col, (far ? 5.5 : 7.5) * scale);
+      runs(col, (far ? 7 : 10) * scale, PEDAL.brake);
+    } else if (style === 'lap') line(s.color, (far ? 3.5 : 5) * scale);
     else {
-      runs(col, far ? 11 : 15, PEDAL.brake);
-      line(s.color, far ? 3.5 : 5);
+      runs(col, (far ? 11 : 15) * scale, PEDAL.brake);
+      line(s.color, (far ? 3.5 : 5) * scale);
     }
     if (style !== 'lap')
       for (let i = 2; i < pts.length; i++)
@@ -742,7 +749,13 @@ export function createRaceDraw(deps: RaceDrawDeps) {
     g.beginPath();
     g.rect(X, Y, W, H);
     g.clip();
-    road.roadDraw(g, road.roadBand(roadLaps, 0, len(), 5), P, k);
+    // the road holds the trail's own line; the braking glow around it may spill over the edge
+    road.roadDraw(g, road.roadBand(idealLine?.among(roadLaps) ?? roadLaps, 0, len(), 5), P, k, 2.5 * lineScale(S()));
+    if (R) {
+      if (isCircuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len(), road.halfWidth());
+      road.directionArrow(g, P, Math.min(len() * 0.03, 60) + 12, Math.max(7, Math.min(12, road.ROAD_M * k * 0.6)));
+      if (idealLine?.isShown()) idealLine.draw(g, P, 0, len());
+    }
     for (const [d, txt] of [
       [0, 'START'],
       [len(), isCircuit() ? '' : 'FINISH'],
@@ -856,8 +869,10 @@ export function createRaceDraw(deps: RaceDrawDeps) {
     }
     let banner = o.caption;
     if (!banner && o.splits && list.length > 1 && o.sync !== 'spot') {
-      const n = Math.floor(me.d / 500),
-        b = n * 500,
+      const limits = sectorCuts(),
+        // the section the car is in, counted from 1 at its start
+        n = limits ? limits.filter((cut) => cut > 0 && cut <= me.d).length : Math.floor(me.d / S().section),
+        b = limits ? (limits[n] ?? 0) : n * S().section,
         when = at(lead, lead.t, b);
       if (n > 0 && when != null && me.t - when < 2 && me.t >= when) {
         const other = list
@@ -890,6 +905,8 @@ export function createRaceDraw(deps: RaceDrawDeps) {
     drawNos,
     brakeGlow,
     pedalBars,
+    carTags,
+    dashboard,
     trailLegend,
     tireLegend,
     pedalCol,

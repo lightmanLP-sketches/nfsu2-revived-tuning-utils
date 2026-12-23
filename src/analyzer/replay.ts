@@ -5,6 +5,7 @@ import { num } from './format';
 import type { AtQuery, CanvasText, EscapeHtml, LabelText, NumberText, SegmentPick, SpeedText, StateFlag, UnitText, View } from './contracts';
 import type { ReplayFrameOptions, Run, Segment, Settings, ThemePalette } from './model';
 import { createRoad } from './replay/road';
+import type { IdealLine } from './replay/ideal-line';
 import { createRaceDraw } from './replay/draw';
 
 export function createReplayGraphics(deps: {
@@ -23,6 +24,10 @@ export function createReplayGraphics(deps: {
   palette?: () => string[];
   isCircuit?: () => boolean;
   at?: AtQuery;
+  /** the shared road; made here when the caller has none */
+  road?: ReturnType<typeof createRoad>;
+  idealLine?: IdealLine;
+  sectorCuts?: () => number[] | null;
 }) {
   const { text, label, spd, unit, ref, refState, fastest } = {
     ...deps,
@@ -160,13 +165,7 @@ export function createReplayGraphics(deps: {
   };
 
   /* ------------------------------ race drawing ------------------------------ */
-  const road = createRoad({
-    ref,
-    len: LEN,
-    at,
-    S,
-    theme: TH,
-  });
+  const road = deps.road ?? createRoad({ ref, len: LEN, at, S, theme: TH });
   const drawer = createRaceDraw({
     theme: TH,
     text,
@@ -176,6 +175,8 @@ export function createReplayGraphics(deps: {
     at,
     S,
     road,
+    idealLine: deps.idealLine,
+    sectorCuts: deps.sectorCuts,
     palette: deps.palette || (() => []),
     len: LEN,
     isCircuit: deps.isCircuit || (() => false),
@@ -266,6 +267,8 @@ export function createReplayGraphics(deps: {
     drawNos: drawer.drawNos,
     brakeGlow: drawer.brakeGlow,
     pedalBars: drawer.pedalBars,
+    carTags: drawer.carTags,
+    dashboard: drawer.dashboard,
     PEDAL: drawer.PEDAL,
   };
 }

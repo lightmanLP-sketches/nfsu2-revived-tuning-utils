@@ -6,6 +6,10 @@ import type { ReplayEase, ReplayFrameOptions, ReplayHit, ReplayMoment, Segment }
 import type { createDraw } from '../draw';
 import { esc, fmtT, num } from '../format';
 import { createReplayGraphics } from '../replay';
+import type { createRoad } from '../replay/road';
+import type { IdealLine } from '../replay/ideal-line';
+import { bindRateSlider, rateSliderHtml } from '../ui/rate-slider';
+import { lineWidthSelect } from '../display/line-width';
 
 type CreateReplayDeps = {
   scope: Scope;
@@ -29,6 +33,9 @@ type CreateReplayDeps = {
   diffChannel: ChartKit['diffChannel'];
   palette: () => string[];
   isCircuit: () => boolean;
+  road: ReturnType<typeof createRoad>;
+  idealLine: IdealLine;
+  sectorCuts: () => number[] | null;
 };
 
 /** Owns replay playback, camera/hud state, DOM handlers and the Replay tab view. */
@@ -50,7 +57,6 @@ export class ReplayController {
   };
   private readonly camMem: ReplayEase = {};
   private hits: ReplayHit[] = [];
-  private readonly RATE_MARKS = [0.25, 0.5, 1, 2, 4];
   private readonly clock: Clock;
   private readonly sel: Sel;
   private readonly view: View;
@@ -78,6 +84,7 @@ export class ReplayController {
   private readonly isCircuit: () => boolean;
   private readonly document: Document;
   private readonly graphics: ReturnType<typeof createReplayGraphics>;
+  private readonly idealLine: IdealLine;
   readonly duration: ReturnType<typeof createReplayGraphics>['duration'];
   readonly indexAt: ReturnType<typeof createReplayGraphics>['indexAt'];
   readonly drawRace: ReturnType<typeof createReplayGraphics>['drawRace'];
@@ -92,7 +99,8 @@ export class ReplayController {
   readonly momentOpts: ReturnType<typeof createReplayGraphics>['momentOpts'];
   readonly trailLegend: ReturnType<typeof createReplayGraphics>['trailLegend'];
   readonly tireLegend: ReturnType<typeof createReplayGraphics>['tireLegend'];
-  readonly road: ReturnType<typeof createReplayGraphics>['road'];
+  readonly carTags: ReturnType<typeof createReplayGraphics>['carTags'];
+  readonly dashboard: ReturnType<typeof createReplayGraphics>['dashboard'];
   readonly pedalCol: ReturnType<typeof createReplayGraphics>['pedalCol'];
   readonly drawCar: ReturnType<typeof createReplayGraphics>['drawCar'];
   readonly drawNos: ReturnType<typeof createReplayGraphics>['drawNos'];
@@ -143,6 +151,9 @@ export class ReplayController {
       palette: this.palette,
       isCircuit: this.isCircuit,
       at: this.at,
+      road: deps.road,
+      idealLine: deps.idealLine,
+      sectorCuts: deps.sectorCuts,
     });
     this.duration = this.graphics.duration;
     this.indexAt = this.graphics.indexAt;
@@ -158,7 +169,9 @@ export class ReplayController {
     this.momentOpts = this.graphics.momentOpts;
     this.trailLegend = this.graphics.trailLegend;
     this.tireLegend = this.graphics.tireLegend;
-    this.road = this.graphics.road;
+    this.carTags = this.graphics.carTags;
+    this.dashboard = this.graphics.dashboard;
+    this.idealLine = deps.idealLine;
     this.pedalCol = this.graphics.pedalCol;
     this.drawCar = this.graphics.drawCar;
     this.drawNos = this.graphics.drawNos;
@@ -167,16 +180,6 @@ export class ReplayController {
     this.PEDAL = this.graphics.PEDAL;
     this.V.replay = () => this.render();
     this.installListeners();
-  }
-
-  private rateText(r: number): string {
-    return (r >= 1 ? Math.round(r * 10) / 10 : Math.round(r * 100) / 100) + '×';
-  }
-
-  private rateOf(v: string | number): number {
-  const l = +v;
-  if (Math.abs(l) < 0.035) return 1;
-  return Math.round(Math.pow(10, l) * 100) / 100;
   }
 
   private pedalOn(): number {
@@ -206,15 +209,7 @@ export class ReplayController {
   }
 
   private rateSlider(): string {
-    return '<label class="rateset" title="Replay speed: drag it; it snaps to 1×. Double-click for 1×.">Speed <span class="ratewrap"><input type="range" id="rate" min="-1" max="0.903" step="0.005" value="' +
-    Math.log10(this.clock.rate || 1) +
-    '" aria-label="Replay speed"><span class="ratemarks">' +
-    this.RATE_MARKS.map(
-      (m) => '<i style="left:' + ((Math.log10(m) + 1) / 1.903) * 100 + '%' + (m === 1 ? ' class="one"' : '') + '"></i>',
-    ).join('') +
-    '</span></span><b id="ratev">' +
-    this.rateText(this.clock.rate || 1) +
-    '</b></label>';
+    return rateSliderHtml('rate', this.clock.rate, 'Replay');
   }
 
   private fullBtn(): string {
@@ -512,6 +507,7 @@ export class ReplayController {
               ['race', 'Race', 'Cars race on the clock'],
               ['spot', 'Same spot', 'All cars shown at the same place, to compare lines'],
             ])) +
+        this.idealLine.checkbox() +
         '<span style="margin-left:auto"></span><button data-zoom="1.3" title="Zoom in (+)">+</button><button data-zoom="0.77" title="Zoom out (−)">−</button>' +
         this.fullBtn() +
         '</div>' +
@@ -520,7 +516,10 @@ export class ReplayController {
         '</div></div></div><div id="trailkey">' +
         this.graphics.trailLegend(this.cam.trail) +
         (this.sel.S.tyres ? '<div class="legend">' + this.graphics.tireLegend() + '</div>' : '') +
-        '</div></div>',
+        '</div>' +
+        this.graphics.road.roadNote(1) +
+        this.idealLine.note() +
+        '</div>',
     ).firstChild;
     if (!small)
       this.add(
@@ -534,6 +533,7 @@ export class ReplayController {
             .map(([v, t]) => '<option value="' + v + '"' + (v === this.cam.trail ? ' selected' : '') + '>' + t + '</option>')
             .join('') +
           '</select></label>' +
+          lineWidthSelect(this.sel.S) +
           '<label><input type="checkbox" data-r="names"' +
           (this.cam.names ? ' checked' : '') +
           '> Car tags</label><label><input type="checkbox" data-r="board"' +
@@ -692,21 +692,7 @@ export class ReplayController {
         else (stage as HTMLElement).requestFullscreen?.().catch(() => {});
       }
     });
-    const rate = this.$('rate') as unknown as HTMLInputElement;
-    if (rate) {
-      rate.value = String(Math.log10(this.clock.rate || 1));
-      rate.oninput = () => {
-        this.clock.rate = this.rateOf(rate.value);
-        const b = this.$('ratev');
-        if (b) b.textContent = this.rateText(this.clock.rate);
-      };
-      rate.ondblclick = () => {
-        this.clock.rate = 1;
-        rate.value = '0';
-        const b = this.$('ratev');
-        if (b) b.textContent = '1×';
-      };
-    }
+    bindRateSlider(this.document, 'rate', (rate) => (this.clock.rate = rate));
     const trailSel = this.$('trail') as unknown as HTMLSelectElement;
     if (trailSel) trailSel.onchange = () => ((this.cam.trail = trailSel.value), this.replayFrame());
     this.document.querySelectorAll<HTMLInputElement>('[data-r]').forEach((el) => {

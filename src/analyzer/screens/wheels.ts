@@ -3,6 +3,7 @@
 // line; the right wheels are dashed, so a pair that overlaps still shows both colours.
 import type { AtQuery, CanvasFit, CanvasText, ChartSeries, EscapeHtml, HtmlBuilder, Sel, TableBuilder, TableModel, TextBuilder, View } from '../contracts';
 import type { Segment, ThemePalette } from '../model';
+import { ROAD, surfaceColour, surfaceName, surfaceUnder } from '../display/surfaces';
 
 export const WHEELS: [name: string, colour: string][] = [
   ['front left', '#4f8cff'],
@@ -16,11 +17,6 @@ const TRAVEL = [0, 1, 2, 3].map((wheel) => 'wheel_susp_' + wheel);
 const NITROUS_COLOUR = '#ff4fd8';
 /** where the nitrous dashes run on the grip chart, just under its usual 1.0 */
 const NITROUS_LEVEL = 0.93;
-const SURFACE_COLOURS: Record<string, string> = {
-  DIRT: '#a0703c', GRAVEL: '#b89a6a', SIDEWALK: '#e8d36a', GRASS: '#4caf50', WATER: '#3b9fe0', AIR: '#8fd3ff',
-};
-const OTHER_SURFACE = '#b45cff';
-const ROAD = 'ROAD';
 const PAIR_NOTE =
   '<p class="dim small note">Each wheel has its own line. Left and right often read nearly the same, so the right wheels are drawn dashed: where a pair overlaps, both colours show.</p>';
 
@@ -129,7 +125,6 @@ export class WheelCharts {
     const canvas = card('Surface under each axle');
     const [g, width] = fit(canvas, 46);
     const x = (metres: number): number => left + ((width - left - 4) * metres) / sel.LEN;
-    const surfaceOf = (wheel: number, i: number): string => String(lap.c['wheel_surface_' + wheel]?.[i] ?? '');
     const seen = new Set<string>();
     ([['Front', 0, 1], ['Rear', 2, 3]] as const).forEach(([axle, leftWheel, rightWheel], row) => {
       const y = 6 + row * 18;
@@ -137,19 +132,17 @@ export class WheelCharts {
       g.fillStyle = theme.line;
       g.fillRect(left, y + 5, width - left - 4, 3);
       for (let i = 1; i < lap.n; i++) {
-        // the wheel that left the road speaks for its axle
-        const surface = [surfaceOf(leftWheel, i), surfaceOf(rightWheel, i)].find((name) => name !== '' && name !== ROAD);
+        const surface = surfaceUnder(lap.c, i, [leftWheel, rightWheel]);
         const [from, to] = [lap.x[i - 1], lap.x[i]];
-        if (!surface || from == null || to == null || to < from) continue;
+        if (surface === ROAD || from == null || to == null || to < from) continue;
         seen.add(surface);
-        g.fillStyle = SURFACE_COLOURS[surface] ?? OTHER_SURFACE;
+        g.fillStyle = surfaceColour(surface);
         g.fillRect(x(from), y, Math.max(1.5, x(to) - x(from)), 13);
       }
     });
     const key = [...seen].map(
       (surface) =>
-        '<span class="sw" style="background:' + (SURFACE_COLOURS[surface] ?? OTHER_SURFACE) + '"></span>' +
-        (surface === 'AIR' ? 'in the air' : esc(surface.toLowerCase())),
+        '<span class="sw" style="background:' + surfaceColour(surface) + '"></span>' + esc(surfaceName(surface)),
     );
     canvas.parentElement?.insertAdjacentHTML('beforeend', '<div class="dim small">' + (key.join(' &nbsp; ') || 'On the road all the way') + '</div>');
   }

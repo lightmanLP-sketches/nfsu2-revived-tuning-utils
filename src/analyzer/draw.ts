@@ -5,6 +5,9 @@ import { km } from './format';
 import { cell, textCols } from './tables';
 import type { AtQuery, CanvasFit, Projector, SegmentQuery, WorldPoint } from './contracts';
 import type { CarEvent, NosBurst, Segment, TableModel, ThemePalette } from './model';
+import type { createRoad } from './replay/road';
+import type { MapFrame, MapView } from './ui/map-zoom';
+import { ROAD, surfaceColour, surfaceUnder } from './display/surfaces';
 
 export interface DrawSeries {
   color: string;
@@ -20,6 +23,10 @@ export interface MapDrawOptions {
   other?: Segment | null;
   hits?: Segment[];
   cursor?: number | null;
+  /** zoomed in: the part of the map in view */
+  view?: MapView;
+  /** leave the sector lines, the road and the direction out (small pictures) */
+  plain?: boolean;
 }
 
 export function createDraw(deps: {
@@ -37,10 +44,15 @@ export function createDraw(deps: {
   events: (segment: Segment) => CarEvent[];
   isHard: (segment: Segment, event: CarEvent) => boolean;
   nosBursts: (segment: Segment) => NosBurst[];
+  road: ReturnType<typeof createRoad>;
+  /** the game's sector limits when those are the sections in use */
+  sectorCuts: () => number[] | null;
+  /** the line width setting as a factor */
+  lineScale: () => number;
   pal: () => string[];
   palette?: (name: string) => ThemePalette;
 }) {
-  const { document, theme, setTheme, accent, ref, len, circuit, sectionAt, at, segment, events, isHard, nosBursts, pal, palette } =
+  const { document, theme, setTheme, accent, ref, len, circuit, sectionAt, at, segment, events, isHard, nosBursts, road, sectorCuts, lineScale, pal, palette } =
     deps;
 
   /** Build the palette for a theme name and install it. */
@@ -204,15 +216,57 @@ export function createDraw(deps: {
     slip: 'Front tire slip',
     sect: 'Sections',
     nos: 'Nitrous',
+    surface: 'Surface',
+    heat: 'Brake heat',
   };
+  /** Map modes that need data only newer recordings carry. */
+  const MODE_NEEDS: Record<string, string> = { surface: 'wheel_surface_0', heat: 'brake_temp_fl' };
+  const frontBrakeHeat = (lap: Segment, i: number): number =>
+    Math.max(Number(lap.c.brake_temp_fl?.[i]) || 0, Number(lap.c.brake_temp_fr?.[i]) || 0);
+  /** The sample of a lap nearest to a distance along the route. */
+  const sampleAt = (lap: Segment, metres: number): number => {
+    let low = 0,
+      high = lap.n - 1;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (lap.x[middle] < metres) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  /** The whole-track picture, or the part of it in view. */
+  const mapProjection = (whole: ReturnType<Projector>, { centreX, centreY }: MapFrame, view?: MapView): ReturnType<Projector> =>
+    !view || view.zoom <= 1
+      ? whole
+      : (x, y) => {
+          const [u, v] = whole(x, y);
+          return [centreX + (u - view.x) * view.zoom, centreY + (v - view.y) * view.zoom];
+        };
+  /** The road under the lap, as wide as its line needs at this zoom, as in Replay. */
+  function mapRoad(g: CanvasRenderingContext2D, P: ReturnType<Projector>, lineWidth: number): void {
+    const [a, b] = [P(0, 0), P(16, 0)];
+    const pixelsPerMetre = Math.hypot(b[0] - a[0], b[1] - a[1]) / 16;
+    g.save();
+    road.roadDraw(g, road.roadBand([ref()], 0, len(), 5), P, pixelsPerMetre, lineWidth / 2, lineWidth + 4);
+    g.restore();
+  }
   function drawMap(g: CanvasRenderingContext2D, X: number, Y: number, W: number, H: number, o: MapDrawOptions = {}) {
     const A = o.lap || ref(),
       pts = refPoints(),
-      P = projector(pts, X, Y, W, H, 22),
-      mode = o.mode || 'speed';
+      outline = o.plain ? null : road.gameRoad(),
+      frame: MapFrame = { centreX: X + W / 2, centreY: Y + H / 2, width: W, height: H },
+      P = mapProjection(projector(outline ? [...pts, ...outline.map(([x, y]): WorldPoint => [x, y, 0])] : pts, X, Y, W, H, 22), frame, o.view),
+      mode = o.mode || 'speed',
+      lineWidth = (o.width || 5) * lineScale();
     const top = Math.max(...A.kmh),
       sm = A.slipF ? Math.max(...A.slipF) : 1;
-    g.lineWidth = o.width || 5;
+    const hottest = mode === 'heat' ? A.kmh.reduce((most, _, i) => Math.max(most, frontBrakeHeat(A, i)), 1) : 1;
+    g.save();
+    g.beginPath();
+    g.rect(X, Y, W, H);
+    g.clip();
+    if (outline) mapRoad(g, P, lineWidth);
+    g.lineWidth = lineWidth;
     g.lineCap = 'round';
     const n = pts.length;
     for (let k = 1; k < n; k++) {
@@ -237,12 +291,20 @@ export function createDraw(deps: {
       else if (mode === 'gear' && A.c.gear) col = pal()[Math.max(0, Math.round(v(A.c.gear) ?? 0)) % pal().length];
       else if (mode === 'slip' && A.slipF) col = hue(((v(A.slipF) ?? 0) / sm) * 1.5);
       else if (mode === 'sect') col = pal()[sectionAt(d) % pal().length];
+      else if (mode === 'surface' && A.c.wheel_surface_0) {
+        const surface = surfaceUnder(A.c, sampleAt(A, d));
+        col = surface === ROAD ? theme().dim : surfaceColour(surface);
+      } else if (mode === 'heat' && A.c.brake_temp_fl) col = hue(frontBrakeHeat(A, sampleAt(A, d)) / hottest);
       else if (mode === 'nos' && A.c.nitrous_on) col = v(A.c.nitrous_on) > 0.5 ? '#ff4fd8' : theme().track;
       g.strokeStyle = col;
       g.beginPath();
       g.moveTo(...P(pts[k - 1][0], pts[k - 1][1]));
       g.lineTo(...P(pts[k][0], pts[k][1]));
       g.stroke();
+    }
+    if (!o.plain) {
+      if (circuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len(), road.halfWidth() + 4);
+      road.directionArrow(g, P, Math.min(len() * 0.03, 60) + 12, 7);
     }
     const step = len() < 2500 ? 500 : 1000;
     for (let m = 0; m < len() - step * 0.3; m += step) {
@@ -294,7 +356,8 @@ export function createDraw(deps: {
       g.lineWidth = 2;
       g.stroke();
     }
-    return { P, pts };
+    g.restore();
+    return { P, pts, frame };
   }
   const MAPKEY = {
     speed: 'Blue is slow, red is fast.',
@@ -304,6 +367,8 @@ export function createDraw(deps: {
     slip: 'Warmer means the front tires slide more.',
     sect: 'One colour per timing section.',
     nos: 'Pink where the nitrous is firing. Numbers mark where each burst starts.',
+    surface: 'The first wheel that is not on the road gives the colour; grey is road.',
+    heat: 'The hotter of the two front brakes: blue is cool, red the hottest of this lap.',
   };
 
   function wrapText(g: CanvasRenderingContext2D, t: string, w: number): string[] {
@@ -443,6 +508,7 @@ export function createDraw(deps: {
     projector,
     refPoints,
     MODES,
+    MODE_NEEDS,
     drawMap,
     MAPKEY,
     wrapText,

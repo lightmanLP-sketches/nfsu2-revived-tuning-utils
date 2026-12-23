@@ -6,6 +6,12 @@ import type { Action, AtQuery, CanvasFit, CanvasText, DetailQuery, LabelText, Nu
 import type { Corner, Segment, ThemePalette } from '../model';
 import type { createReplayGraphics } from '../replay';
 import type { createRoad } from '../replay/road';
+import type { IdealLine } from '../replay/ideal-line';
+import type { CornerGeometry } from '../analysis/corner-geometry';
+import { lineScale, lineWidthSelect } from '../display/line-width';
+import { bindRateSlider, rateSliderHtml } from '../ui/rate-slider';
+import { bindPlayerOptions, markerKeyHtml, playerOptions, playerOptionsHtml } from './corner-options';
+import { drawTightestPoints } from './tightest';
 
 type ReplayGfx = ReturnType<typeof createReplayGraphics>;
 type Road = ReturnType<typeof createRoad>;
@@ -16,6 +22,8 @@ interface CornerViewState {
   py: number;
   mult: number;
   solo: string | null;
+  /** the lap the camera follows */
+  follow: string | null;
   t: number;
   playing: boolean;
   last: number;
@@ -47,7 +55,16 @@ type StageDeps = {
   render: Action;
   getTorn: () => boolean;
   getTheme?: () => ThemePalette;
+  idealLine: IdealLine;
+  cornerGeometry: CornerGeometry;
+  /** the game's sector limits when those are the sections in use */
+  sectorCuts: () => number[] | null;
+  /** the car tags and the dashboard, drawn as in Replay */
+  replay: () => Pick<ReplayGfx, 'carTags' | 'dashboard'>;
 };
+
+/** slow motion runs this close to the slowest point */
+const NEAR_APEX_M = 25;
 
 export function createCornerStage(deps: StageDeps) {
   const { sel, viewState } = deps;
@@ -59,25 +76,27 @@ export function createCornerStage(deps: StageDeps) {
   const pedalBars: ReplayGfx['pedalBars'] = (...args) => deps.pedalBars()(...args);
   const pedalCol: ReplayGfx['pedalCol'] = (...args) => deps.pedalCol()(...args);
   const tireLegend = () => deps.tireLegend?.() || '';
+  const { idealLine } = deps;
   const { fit, text, projector, refPoints, label, spd, unit, num, detail, at, keep, render, getTorn } = deps;
   const indexAt = (s: Segment, t: number): number => {
     let lo = 0, hi = s.n - 1;
     while (lo < hi) { const m = (lo + hi) >> 1; if (s.t[m] < t) lo = m + 1; else hi = m; }
     return lo;
   };
-  const CSPEEDS = [0.1, 0.25, 0.5, 0.75, 1, 2];
-  const cview: CornerViewState = { c: -1, zoom: 1, px: 0, py: 0, mult: 2, solo: null, t: 0, playing: false, last: 0, autoplay: false };
+  const cview: CornerViewState = { c: -1, zoom: 1, px: 0, py: 0, mult: 2, solo: null, follow: null, t: 0, playing: false, last: 0, autoplay: false };
 
   const TH = (): ThemePalette => deps.getTheme?.() || ({ fg: '#fff', dim: '#bbb' } as ThemePalette);
   const pedalOn = () => Math.max(0.015, sel.S.pedalOn / 100);
   const fullAt = () => Math.min(0.999, sel.S.fullAt / 100);
   const hasTires = (list: Segment[]): boolean => list.some((s) => s.c.wheel_slip_long_0);
 
-  const haloText = (g, t, x, y, size, col, weight) => {
+  const haloText = (g, t, x, y, size, col, weight, align: CanvasTextAlign = 'left') => {
+    g.font = (weight >= 700 && !TH().upright ? 'italic ' : '') + weight + ' ' + size + 'px BBX,system-ui,sans-serif';
     g.strokeStyle = 'rgba(0,0,0,.72)';
     g.lineWidth = 4;
+    g.textAlign = align;
     g.strokeText(t, x, y);
-    text(g, t, x, y, size, col, weight);
+    text(g, t, x, y, size, col, weight, align);
   };
   const fitText = (g, t, maxW, font) => {
     g.font = font;
@@ -117,18 +136,22 @@ export function createCornerStage(deps: StageDeps) {
         )
         .join('') +
       '</div>' +
+      lineWidthSelect(S) +
       '<label>Lines show <select data-lines><option value="car"' + (S.clines === 'car' ? ' selected' : '') + '>Car colour, braking marked</option><option value="pedal"' + (S.clines === 'pedal' ? ' selected' : '') + '>Throttle and brake</option></select></label>' +
+      idealLine.checkbox() +
       '</div>' +
       '<div class="stagewrap"><canvas style="cursor:grab;touch-action:none"></canvas><div class="zoomfloat"><button data-z="1.4" title="Zoom in">+</button><button data-z="0.714" title="Zoom out">−</button><button data-z="0" title="Fit the corner">Fit</button></div></div>' +
       '<div class="row"><button class="primary" data-go style="min-width:74px">Play</button><button data-st="-1" title="Back a step">◀</button><button data-st="1" title="On a step">▶</button><input type="range" data-t min="0" step="0.02" style="flex:1;min-width:120px" aria-label="Position through the corner"><b data-clock></b>' +
-      '<label>Speed <select data-speed>' + CSPEEDS.map((v) => '<option value="' + v + '"' + (v === S.cspeed ? ' selected' : '') + '>' + v + '×</option>').join('') + '</select></label>' +
+      rateSliderHtml('cornerrate', S.cspeed, 'Corner') +
       '<label><input type="checkbox" data-loop' + (S.cloop ? ' checked' : '') + '> Loop</label>' +
       '<label title="' + (tires ? 'Each wheel in the colour of what its tire is doing' : 'These laps were recorded without tire data') + '"><input type="checkbox" data-tires' + (S.tyres ? ' checked' : '') + (tires ? '' : ' disabled') + '> Tires on the cars' + (tires ? '' : ' (no tire data)') + '</label></div>' +
       '<div class="legend"><span><i style="background:' + PEDAL().brake + '"></i>Braking</span><span data-pk><i style="background:' + PEDAL().full + '"></i>Full throttle</span><span data-pk><i style="background:' + PEDAL().part + '"></i>Part throttle</span><span data-pk><i style="background:' + PEDAL().coast + '"></i>Coasting</span>' +
       (tireLegend ? tireLegend() : '') +
       '</div>' +
-      '<div class="row dim">■ brake pressed &nbsp; ● slowest point &nbsp; ▲ back to full throttle &nbsp;·&nbsp; scroll to zoom, drag to move</div>' +
+      '<div class="row dim cpleg">' + markerKeyHtml() + (idealLine.isShown() ? '<span>┅ ideal line (generated)</span>' : '') + '<span>scroll to zoom, drag to move</span></div>' +
+      playerOptionsHtml(S, list, cview.follow) +
       getRoad().roadNote(cview.mult) +
+      idealLine.note() +
       '</div>'
     );
   }
@@ -141,6 +164,7 @@ export function createCornerStage(deps: StageDeps) {
     }
     if (cview.c !== c.n) Object.assign(cview, { c: c.n, zoom: 1, px: 0, py: 0, t: 0, playing: false });
     if (cview.solo && !list.some((s) => s.key === cview.solo)) cview.solo = null;
+    if (cview.follow && !list.some((s) => s.key === cview.follow)) cview.follow = null;
     const S = sel.S;
     const cv = box.querySelector<HTMLCanvasElement>('canvas') as HTMLCanvasElement;
     const scrub = box.querySelector<HTMLInputElement>('[data-t]') as HTMLInputElement;
@@ -154,6 +178,15 @@ export function createCornerStage(deps: StageDeps) {
     }));
     scrub.max = String(dur);
 
+    /** Follow: the camera keeps that car in the middle. */
+    const followCar = (cars, fitP: ReturnType<Projector>, W: number, H: number): void => {
+      const i = list.findIndex((s) => s.key === cview.follow);
+      const p = cars[i] && getRoad().linePoints(list[i], cars[i].x, cars[i].x, 1, cview.mult)[0];
+      if (!p) return;
+      const [u, v] = fitP(p[0], p[1]);
+      cview.px = -(u - W / 2) * cview.zoom;
+      cview.py = -(v - H / 2) * cview.zoom;
+    };
     const draw = () => {
       const H = Math.max(300, Math.min(640, Math.round((globalThis.innerHeight || 900) * 0.66)));
       const [g, W] = fit(cv, H);
@@ -161,17 +194,33 @@ export function createCornerStage(deps: StageDeps) {
       const flat = lines.flat();
       const fitP = projector(flat.length ? flat : refPoints(), 0, 0, W, H, 46);
       const o = fitP(0, 0), k = (fitP(1, 0)[0] - o[0]) * cview.zoom;
+      const options = playerOptions(S);
+      const scale = lineScale(S);
+      /** where each car is now; all enter the corner at the same moment */
+      const cars = list.map((s, i) => {
+        if (t0[i] == null) return null;
+        const n = indexAt(s, Math.min(s.t[s.n - 1], t0[i] + cview.t));
+        return { n, x: Math.min(b, s.x[n]) };
+      });
+      followCar(cars, fitP, W, H);
       const P = (x: number, y: number): [number, number] => {
         const [u, v] = fitP(x, y);
         return [(u - W / 2) * cview.zoom + W / 2 + cview.px, (v - H / 2) * cview.zoom + H / 2 + cview.py];
       };
       const roadLaps = [...new Set([...sel.VALID.slice(0, 10), ...list])];
-      getRoad().roadDraw(g, getRoad().roadBand(roadLaps, Math.max(0, a - 40), Math.min(sel.LEN, b + 40), 3, cview.mult), P, k);
+      const [from, to] = [Math.max(0, a - 40), Math.min(sel.LEN, b + 40)];
+      // identical lines are nudged apart by a few pixels, so the road has to hold the outermost
+      const nudgeStep = (S.clines === 'pedal' ? 12 : 5) * scale;
+      const widestLine = 2.25 * scale + ((list.length - 1) / 2) * nudgeStep;
+      getRoad().roadDraw(g, getRoad().roadBand(idealLine.among(roadLaps), from, to, 3, cview.mult), P, k, widestLine);
+      if (options.sectorLines) getRoad().sectorLines(g, P, text, deps.sectorCuts(), from, to, getRoad().halfWidth(cview.mult));
+      if (options.directionArrow) getRoad().directionArrow(g, P, Math.max(0, a - 28), 9);
+      if (idealLine.isShown()) idealLine.draw(g, P, from, to, cview.mult);
       const order = [...list.keys()].sort(
         (i: number, j: number) => Number(list[i].key === cview.solo) - Number(list[j].key === cview.solo),
       );
       const nudge = (i, x) => {
-        const r = getRoad().refFrame(x), d = (i - (list.length - 1) / 2) * (S.clines === 'pedal' ? 12 : 5);
+        const r = getRoad().refFrame(x), d = (i - (list.length - 1) / 2) * nudgeStep;
         return [r.nx * d, -r.ny * d];
       };
       const S_ = (i, p) => {
@@ -179,7 +228,9 @@ export function createCornerStage(deps: StageDeps) {
         return [u + du, v + dv];
       };
       for (const i of order) {
-        const s = list[i], l = lines[i];
+        const s = list[i];
+        const reached = options.linesDrawn === 'driven' ? (cars[i]?.x ?? -1) : Infinity;
+        const l = lines[i].filter((p) => p[2] <= reached + 0.01);
         if (l.length < 2) continue;
         const dim = cview.solo && s.key !== cview.solo;
         const path = l.map((p) => S_(i, p));
@@ -197,20 +248,20 @@ export function createCornerStage(deps: StageDeps) {
           g.stroke();
         };
         if (S.clines === 'pedal' && !dim) {
-          getRoad().strokePath(g, path); g.strokeStyle = s.color; g.lineWidth = 11; g.stroke();
-          g.beginPath(); path.forEach((p, j) => j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = '#0b0f14'; g.lineWidth = 8; g.stroke();
-          for (const c_ of [PEDAL().coast, PEDAL().part, PEDAL().full, PEDAL().brake]) bands(c_, c_, c_ === PEDAL().brake ? 8 : 6);
+          getRoad().strokePath(g, path); g.strokeStyle = s.color; g.lineWidth = 11 * scale; g.stroke();
+          g.beginPath(); path.forEach((p, j) => j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = '#0b0f14'; g.lineWidth = 8 * scale; g.stroke();
+          for (const c_ of [PEDAL().coast, PEDAL().part, PEDAL().full, PEDAL().brake]) bands(c_, c_, (c_ === PEDAL().brake ? 8 : 6) * scale);
         } else {
-          if (!dim) bands(PEDAL().brake, PEDAL().brake, 14);
+          if (!dim) bands(PEDAL().brake, PEDAL().brake, 14 * scale);
           g.beginPath(); path.forEach((p, j) => (j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-          g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = dim ? 3 : 7.5; g.stroke();
-          g.strokeStyle = s.color; g.lineWidth = dim ? 2 : 4.5; g.stroke();
+          g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = (dim ? 3 : 7.5) * scale; g.stroke();
+          g.strokeStyle = s.color; g.lineWidth = (dim ? 2 : 4.5) * scale; g.stroke();
         }
         if (!dim) {
           const d = detail(s, c.a, c.b);
           if (d) {
             const mark = (x, shape, txt) => {
-              if (x == null) return;
+              if (x == null || x > reached) return;
               const p = l.find((q) => q[2] >= x);
               if (!p) return;
               const [u, v] = S_(i, p);
@@ -221,20 +272,25 @@ export function createCornerStage(deps: StageDeps) {
               g.fill(); g.stroke();
               if (txt && (cview.solo === s.key || list.length <= 2)) haloText(g, txt, u + 12, v + 4 + i * 15, 13, TH().fg, 800);
             };
-            mark(d.brake, 'sq', 'brake');
-            mark(d.apex, 'o', num(spd(d.min), 0) + ' ' + unit());
-            mark(d.full, 'tri', 'throttle');
+            if (options.brakeMarks) mark(d.brake, 'sq', 'brake');
+            if (options.slowestPoint) mark(d.apex, 'o', num(spd(d.min), 0) + ' ' + unit());
+            if (options.throttleMarks) mark(d.full, 'tri', 'throttle');
           }
         }
         g.globalAlpha = 1;
       }
-      /* the cars, all entering the corner at the same moment */
+      // (drawn after the lines, so no line covers them)
+      if (options.tightestPoints)
+        drawTightestPoints(g, deps.cornerGeometry.tightest(c), {
+          road: getRoad(), P, half: getRoad().halfWidth(cview.mult) * k, width: W, height: H, colour: TH().accent,
+          label: (canvas, words, x, y, colour, align) => haloText(canvas, words, x, y, 12, colour, 800, align),
+        });
       const now: { s: Segment; n: number }[] = [];
+      const placed: { c: { s: Segment; i: number }; u: number; v: number }[] = [];
       list.forEach((s, i) => {
-        if (t0[i] == null) return;
-        const q = Math.min(s.t[s.n - 1], t0[i] + cview.t);
-        const n = indexAt(s, q);
-        const x = Math.min(b, s.x[n]);
+        const car = cars[i];
+        if (!car) return;
+        const { n, x } = car;
         const p = getRoad().linePoints(s, x, x, 1, cview.mult)[0];
         if (!p) return;
         const [u, v] = S_(i, p);
@@ -247,10 +303,14 @@ export function createCornerStage(deps: StageDeps) {
         drawCar(g, u, v, ang, size, s, n);
         g.globalAlpha = 1;
         now.push({ s, n });
+        placed.push({ c: { s, i: n }, u, v });
       });
+      /** boxes taken on the canvas, [x, y, width, height], so tags keep clear of them */
+      const taken = placed.map(({ u, v }) => [u - 10, v - 10, 20, 20]);
       /* what each car is doing right now, top left */
-      now.forEach(({ s, n }, r) => {
+      if (options.cornerPanels) now.forEach(({ s, n }, r) => {
         const y = 8 + r * 34, w = 208;
+        taken.push([8, y, w, 31]);
         panelBox(g, 8, y, w, 31, 0.9);
         g.fillStyle = s.color; g.fillRect(8, y, 4, 31);
         const fg = TH().fg;
@@ -261,19 +321,31 @@ export function createCornerStage(deps: StageDeps) {
         g.fillStyle = pedalCol(s, n); g.fillRect(134, y + 7, 74, 17);
         text(g, brk ? 'BRAKE' : th >= fullAt() ? 'FULL GAS' : th > pedalOn() ? 'PART GAS' : 'COAST', 171, y + 20, 12, brk ? '#fff' : '#08110c', 800, 'center');
       });
+      const focus = now.find(({ s }) => s.key === (cview.follow || cview.solo)) ?? now[0];
+      if (options.rivalDash && focus) deps.replay().dashboard(g, 0, 0, W, H, focus.s, focus.n, taken);
+      if (options.carTags && focus) deps.replay().carTags(g, 0, 0, W, H, placed, focus.s, { names: list.length <= 6 }, taken);
       /* scale bar */
       const m_ = [5, 10, 20, 50, 100].find((mm) => mm * k > 50) || 100;
       g.strokeStyle = TH().fg; g.lineWidth = 2; g.beginPath(); g.moveTo(14, H - 14); g.lineTo(14 + m_ * k, H - 14); g.stroke();
       text(g, m_ + ' m', 14, H - 20, 11, TH().dim);
-      const arrow = getRoad().linePoints(sel.REF, a, a + 12, 6);
+      const arrow = options.directionArrow ? getRoad().linePoints(sel.REF, a, a + 12, 6) : [];
       if (arrow.length > 1) { const [u, v] = P(arrow[0][0], arrow[0][1]); haloText(g, 'entry →', u + 14, v + 24, 13, TH().fg, 800); }
       scrub.value = String(cview.t);
       clockEl.textContent = Math.min(dur, cview.t).toFixed(2) + ' s';
       go.textContent = cview.playing ? 'Pause' : 'Play';
     };
+    /** Slow motion while the followed, highlighted or first car is near its slowest point. */
+    const slowFactor = (): number => {
+      if (!playerOptions(S).slowMotion) return 1;
+      const i = Math.max(0, list.findIndex((s) => s.key === (cview.follow || cview.solo)));
+      const apex = list[i] && t0[i] != null ? detail(list[i], c.a, c.b)?.apex : null;
+      if (apex == null) return 1;
+      const x = list[i].x[indexAt(list[i], Math.min(list[i].t[list[i].n - 1], (t0[i] as number) + cview.t))];
+      return Math.abs(x - apex) < NEAR_APEX_M ? S.slowrate : 1;
+    };
     const step = (now) => {
       if (!cview.playing || !cv.isConnected || getTorn()) { cview.playing = false; return; }
-      cview.t += Math.max(0, now - cview.last) / 1000 * S.cspeed;
+      cview.t += Math.max(0, now - cview.last) / 1000 * S.cspeed * slowFactor();
       cview.last = now;
       if (cview.t >= dur) {
         if (S.cloop && cview.t >= dur + 0.7 * S.cspeed) cview.t = 0;
@@ -292,7 +364,20 @@ export function createCornerStage(deps: StageDeps) {
       }
       draw();
     };
-    box.querySelector<HTMLSelectElement>('[data-speed]')!.onchange = (e) => { e.stopPropagation(); S.cspeed = +(e.currentTarget as HTMLSelectElement).value; keep(); (e.currentTarget as HTMLSelectElement).blur(); };
+    bindRateSlider(box, 'cornerrate', (rate) => { S.cspeed = rate; keep(); });
+    const freeCamera = (): void => {
+      if (!cview.follow) return;
+      cview.follow = null;
+      const camera = box.querySelector<HTMLSelectElement>('[data-follow]');
+      if (camera) camera.value = '';
+    };
+    bindPlayerOptions(box, {
+      settings: () => sel.S, keep, draw: () => draw(), render,
+      follow: (key) => {
+        cview.follow = key;
+        if (!key) cview.px = cview.py = 0;
+      },
+    });
     box.querySelector<HTMLInputElement>('[data-loop]')!.onchange = (e) => { e.stopPropagation(); S.cloop = (e.currentTarget as HTMLInputElement).checked; keep(); };
     box.querySelector<HTMLInputElement>('[data-tires]')!.onchange = (e) => {
       e.stopPropagation(); S.tyres = (e.currentTarget as HTMLInputElement).checked; keep();
@@ -306,7 +391,7 @@ export function createCornerStage(deps: StageDeps) {
     box.querySelectorAll<HTMLButtonElement>('[data-st]').forEach((q) => (q.onclick = (ev) => { ev.stopPropagation(); cview.playing = false; cview.t = Math.max(0, Math.min(dur, cview.t + +q.dataset.st! * 0.05)); draw(); }));
     scrub.oninput = () => { cview.playing = false; cview.t = +scrub.value; draw(); };
     const zoomBy = (f) => {
-      if (!f) { cview.zoom = 1; cview.px = cview.py = 0; }
+      if (!f) { cview.zoom = 1; cview.px = cview.py = 0; freeCamera(); }
       else { const z = Math.max(0.6, Math.min(12, cview.zoom * f)), r = z / cview.zoom; cview.zoom = z; cview.px *= r; cview.py *= r; }
       draw();
     };
@@ -321,7 +406,7 @@ export function createCornerStage(deps: StageDeps) {
     }));
     cv.onwheel = (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2); };
     let drag: [number, number] | null = null;
-    cv.onpointerdown = (e) => { drag = [e.clientX - cview.px, e.clientY - cview.py]; cv.setPointerCapture(e.pointerId); };
+    cv.onpointerdown = (e) => { freeCamera(); drag = [e.clientX - cview.px, e.clientY - cview.py]; cv.setPointerCapture(e.pointerId); };
     cv.onpointermove = (e) => { if (drag) { cview.px = e.clientX - drag[0]; cview.py = e.clientY - drag[1]; draw(); } };
     cv.onpointerup = cv.onpointercancel = () => (drag = null);
     if (cview.autoplay) { cview.autoplay = false; cview.t = 0; cview.playing = true; cview.last = performance.now(); requestAnimationFrame(step); }

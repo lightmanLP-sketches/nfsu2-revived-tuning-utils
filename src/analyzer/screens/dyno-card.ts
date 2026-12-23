@@ -133,7 +133,7 @@ export function dynoCardHtml(card: DynoCard, speed: (metresPerSecond: number) =>
     box('Tires, brakes, aero' + (card.hasNitrous ? ', nitrous' : ''), sliderRows(card.tires)) +
     box('Parts', parts(card), ' wide');
   const notes = [
-    card.hasSliders ? '' : 'No Dyno sliders or parts in this recording: they are in recordings made with BLACKBOX 4.3 or later.',
+    card.hasSliders ? '' : 'No Dyno sliders or parts in this recording: they are in recordings made with BLACKBOX 5 or later.',
     card.isCompared ? 'Lit: different from the recording before (its value is the small tick).' : '',
     card.hasSliders ? DYNO_NOTE : '',
   ].filter(Boolean);
