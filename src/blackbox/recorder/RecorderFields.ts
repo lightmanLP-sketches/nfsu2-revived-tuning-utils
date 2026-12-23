@@ -15,8 +15,19 @@ export const EXTRA_FIELDS = [
   'state.finished',
   'race.lapTime',
   'race.raceTime',
+  // v3 field decisions (context/history/compat-format-design.md): the site's
+  // newer race fields, read by the delta times and the analyzer
+  'race.reverse',
+  'race.laps',
+  'race.length',
+  'race.position',
+  'race.routeKey',
+  'race.standingStart',
+  'race.lapValid',
+  'race.aborted',
+  'race.gapAheadMs',
+  'race.gapBehindMs',
 ] as const;
-
 
 export const MAX_ROWS = 300000;
 export const FEED_EVENT = 'nfsu2-blackbox-feed';
@@ -191,6 +202,14 @@ export const V3_COLUMN: Record<string, [string, number]> = {
   'race.laps': ['race_laps', 1],
   'race.lapTime': ['race_lap_time', 1],
   'race.raceTime': ['race_time_s', 1],
+  'race.length': ['race_length_m', 1],
+  'race.position': ['race_position', 1],
+  'race.routeKey': ['race_route_key', 1],
+  'race.standingStart': ['race_standing_start', 1],
+  'race.lapValid': ['race_lap_valid', 1],
+  'race.aborted': ['race_aborted', 1],
+  'race.gapAheadMs': ['race_gap_ahead_ms', 1],
+  'race.gapBehindMs': ['race_gap_behind_ms', 1],
   'state.finished': ['state_finished', 1],
   track: ['track', 1],
   map: ['map', 1],
