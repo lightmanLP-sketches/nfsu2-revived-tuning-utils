@@ -147,7 +147,6 @@ function specsOf(info: CarInfo, speedText: DynoCardContext['speedText'], curve: 
   if (info.boost_max)
     specs.push(['Turbo', 'fitted', 'the game reports a peak boost of ' + info.boost_max.toFixed(2) + ' on its own 0 to 1 scale']);
   if (info.nitrous_max) specs.push(['Nitrous', 'fitted', '']);
-  if (info.rating) specs.push(['Rating', String(Math.round(info.rating)), 'the lobby rating the game gives the car']);
   return specs;
 }
 
