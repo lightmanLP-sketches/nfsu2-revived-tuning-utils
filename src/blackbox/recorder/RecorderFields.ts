@@ -24,7 +24,6 @@ export const EXTRA_FIELDS_V3 = [
 export const EXTRA_FIELDS_V4_TEMPORARY = [
   'race.reverse',
   'race.laps',
-  'race.length',
   'race.position',
   'race.routeKey',
   'race.standingStart',
@@ -220,7 +219,6 @@ export const V3_COLUMN: Record<string, [string, number]> = {
 export const V4_COLUMN_TEMPORARY: Record<string, [string, number]> = {
   'race.reverse': ['race_reverse', 1],
   'race.laps': ['race_laps', 1],
-  'race.length': ['race_length_m', 1],
   'race.position': ['race_position', 1],
   'race.routeKey': ['race_route_key', 1],
   'race.standingStart': ['race_standing_start', 1],
