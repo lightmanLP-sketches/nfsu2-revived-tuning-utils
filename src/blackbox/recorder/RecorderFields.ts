@@ -32,7 +32,13 @@ export const EXTRA_FIELDS_V4_TEMPORARY = [
   'race.gapAheadMs',
   'race.gapBehindMs',
   // approved for 5.x (context/history/blackbox-5-port.md): the game's sector crossings
-  'sector',
+  'sector.crossings',
+  'sector.lap',
+  'sector.n',
+  'sector.count',
+  'sector.ms',
+  'sector.pb',
+  'sector.valid',
 ] as const;
 
 export const EXTRA_FIELDS = [
@@ -219,7 +225,7 @@ export const V3_COLUMN: Record<string, [string, number]> = {
   district: ['district', 1],
 };
 
-/** Temporary v4 column table: only the pending race fields moved out of v3. */
+/** Temporary v4 column table: pending race and sector fields moved out of v3. */
 export const V4_COLUMN_TEMPORARY: Record<string, [string, number]> = {
   'race.reverse': ['race_reverse', 1],
   'race.laps': ['race_laps', 1],
