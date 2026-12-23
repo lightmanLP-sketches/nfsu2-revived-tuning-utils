@@ -28,6 +28,8 @@ export interface RecorderState {
   carKey: any;
   /** The newest track outline the game sent. */
   route: any;
+  /** The newest outline of a track this take was on: it stays when the take ends elsewhere. */
+  routeDriven: any;
   /** your name in the game's standings, once they said it */
   driver: string;
   recordedAt: string;
@@ -91,6 +93,7 @@ export class Recorder {
       lastCarInfo: null,
       carKey: null,
       route: null,
+      routeDriven: null,
       driver: '',
       recordedAt: '',
       place: { place: '', roam: false, car: '' },
@@ -123,6 +126,7 @@ export class Recorder {
     state.lastDurationMs = 0;
     state.recordedAt = new Date().toISOString();
     state.carKey = null;
+    state.routeDriven = null;
     state.place.place = '';
     state.place.roam = false;
     state.place.car = '';
@@ -183,7 +187,7 @@ export class Recorder {
     if (!rows.length) return makeCsv(columns, []);
 
     const extra: Record<string, string> = {
-      ...outlineFacts(state.route, state.latestMessage?.track),
+      ...(state.routeDriven ? outlineFacts(state.routeDriven, undefined) : outlineFacts(state.route, state.latestMessage?.track)),
       ...(state.driver ? { driver: state.driver } : {}),
       ...(this.hooks.extraInfo ? this.hooks.extraInfo() || {} : {}),
     };
@@ -326,6 +330,7 @@ export class Recorder {
       }
     }
     if (message.carKey !== undefined) state.carKey = message.carKey;
+    if (state.route && message.track !== undefined && String(state.route.track) === String(message.track)) state.routeDriven = state.route;
     this.placeTracker.update(message);
     state.rows.push(this.recordCells(flat).join(','));
 

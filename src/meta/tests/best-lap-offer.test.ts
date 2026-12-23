@@ -21,10 +21,12 @@ test('a new best lap is captured with best_lap and its offer metadata', () => {
   withWindow(win, () => {
     installBestLap();
     const best = win.SLPTuningUtils_NFSU2BestLap;
+    emit('nfsu2-blackbox-feed', { nfsu2: 'route', track: 7, closed: true, points: [[0, 0], [50, 0], [50, 50]] });
     emit('nfsu2-blackbox-lap', { phase: 'start', race: 'Track 1|f' });
     let t = 0;
     for (let i = 0; i < 70; i++) {
       t += 1 / 60;
+      if (i === 30) emit('nfsu2-blackbox-feed', { nfsu2: 'sector', lap: 1, sector: 1, sectorCount: 3, sectorTimeMs: 10000, valid: true });
       emit('nfsu2-blackbox-feed', {
         nfsu2: 'car', carKey: 'miata', carModel: 'MX-5', speed: 30,
         pos: [i * 0.5, 0, 0], time: t, throttle: 1, brake: 0, handbrake: 0,
@@ -40,6 +42,9 @@ test('a new best lap is captured with best_lap and its offer metadata', () => {
     assert.match(p.name, /Track 1 best lap 0m30\.12s/);
     assert.ok(p.csv.includes('best_lap'));
     assert.ok(p.csv.includes('30.123'));
+    // like any take: without the outline there is no game road and no ideal line (REG-0050)
+    assert.match(p.csv, /info\.route\.points/);
+    assert.match(p.csv, /sector_crossings/);
     assert.equal(p.saved, false);
 
     // "Not a real lap" removes the run from delta times and drops the offer.

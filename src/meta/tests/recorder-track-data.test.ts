@@ -78,6 +78,16 @@ test('an outline of another track is not recorded with the take', () => {
   assert.ok(!recorder.state.csv.includes('info_route'));
 });
 
+test('the outline stays with a take that goes on after the race (REG-0050)', () => {
+  const recorder = createRecorder({ mode: 'off' });
+  recorder.start();
+  recorder.handleRoute({ track: 4062, closed: true, points: [[0, 0], [1, 1]] });
+  recorder.handleCarMessage(carMessage(0));
+  recorder.handleCarMessage({ ...carMessage(1), track: 4000 });
+  recorder.stop();
+  assert.equal(makeRun({ id: 'a', name: 'a.csv', text: recorder.state.csv }).outline?.track, '4062');
+});
+
 test('race facts an older take wrote only on change are carried to every row', () => {
   const text = ['time,speed,pos.0,pos.1,race.lapValid,sector.n', '0,10,0,0,true,', '1,10,10,0,,', '2,10,20,0,false,1', '3,10,30,0,,'].join('\n');
   const run = makeRun({ id: 'b', name: 'b.csv', text });

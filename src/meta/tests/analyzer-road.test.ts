@@ -52,8 +52,8 @@ const outlinePoints = (): [number, number][] =>
     return [x, y];
   });
 
-function trackOf(laps: Segment[], { track = 'Test', points = outlinePoints() as [number, number][] | null } = {}) {
-  const run = { id: 'r', c: { track: ['Test'] }, outline: points && { track, closed: false, points, sectorShares: [] } };
+function trackOf(laps: Segment[], { track = 'Test', points = outlinePoints() as [number, number][] | null, tracks = ['Test'] } = {}) {
+  const run = { id: 'r', c: { track: tracks }, outline: points && { track, closed: false, points, sectorShares: [] } };
   for (const each of laps) Object.assign(each, { run });
   const reference = laps[0];
   const centre = new TrackCentre({ ref: () => reference, runs: () => [run] as never });
@@ -81,6 +81,10 @@ test("another track's outline, or one that is elsewhere, is not used", () => {
   assert.equal(trackOf([middle], { track: 'Another' }).centre.points(), null);
   assert.equal(trackOf([middle], { points: outlinePoints().map(([x, y]): [number, number] => [x + 90, y + 90]) }).centre.points(), null);
   assert.equal(trackOf([middle], { points: null }).centre.points(), null);
+});
+
+test('the outline is used when the take began on another track (REG-0050)', () => {
+  assert.ok(trackOf([middle], { tracks: ['', 'Lobby', 'Lobby', 'Test', 'Test'] }).centre.points());
 });
 
 test('no driven line leaves the road, with and without the outline, at every line difference', () => {
