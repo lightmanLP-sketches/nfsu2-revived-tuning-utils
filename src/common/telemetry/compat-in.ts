@@ -6,21 +6,16 @@
 // for `slip_deg` / `steer_deg`, the way the site's export names them. A source
 // column this table does not know is dropped - nothing is guessed.
 import {
-  CANONICAL_COLUMNS,
+  TELEMETRY_COLUMNS as CANONICAL_COLUMNS,
   REQUIRED_COLUMNS,
   type Column,
   type JsonField,
   type ResolvedColumns,
-} from './compat/canonical';
-import {
-  READ_CSV_SOURCE,
-  READ_JSON_FIELDS,
-  jsonlHeader,
-  isJsonl,
-  numberText,
-  resolveCsvColumns,
-  splitRow,
-} from './compat/adapter';
+} from './compat/format/schema/TelemetrySchema';
+import { READ_CSV_SOURCE, READ_JSON_FIELDS, READ_PREFER } from './compat/format/ReadFieldSets';
+import { resolveCsvColumns } from './compat/format/FieldMapping';
+import { jsonlHeader, isJsonl } from './compat/container/jsonl/JsonlContainer';
+import { numberText, splitCsvRow as splitRow } from './compat/container/csv/CsvContainer';
 
 export type { Column, JsonField, ResolvedColumns };
 export { CANONICAL_COLUMNS, REQUIRED_COLUMNS, jsonlHeader, isJsonl };
@@ -32,7 +27,7 @@ const JSONL_FIELDS = READ_JSON_FIELDS;
 
 /** Resolve a CSV header into canonical columns (delegates to the compat layer). */
 function resolveColumns(head: string[]): ResolvedColumns {
-  return resolveCsvColumns(head);
+  return resolveCsvColumns(head, READ_CSV_SOURCE, READ_PREFER);
 }
 
 function readColumn(

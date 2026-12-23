@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { parquetReadObjects } from 'hyparquet';
-import { isZip, readZip, writeZip } from '../../common/telemetry/compat/compressed';
-import type { CanonicalTake } from '../../common/telemetry/compat/canonical';
+import { isZip, readZip, writeZip } from '../../common/telemetry/compat';
+import type { CanonicalTake } from '../../common/telemetry/compat';
 
 function sampleTake(): CanonicalTake {
   return {
@@ -61,7 +61,7 @@ test('a compressed take round-trips losslessly through readZip', async () => {
 });
 
 test('analyzer-style probe detects compressed telemetry ZIP and ignores other ZIPs', async () => {
-  const { readZipIfCompressed } = await import('../../common/telemetry/compat/compressed');
+  const { readZipIfCompressed } = await import('../../common/telemetry/compat');
   const take = sampleTake();
   const back = await readZipIfCompressed(writeZip(take));
   assert.ok(back);

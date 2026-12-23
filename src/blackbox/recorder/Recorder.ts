@@ -3,7 +3,7 @@
 // snapshot on that row and blank cells on the rows between snapshots.
 import { cellText, cellsFrom, columnsOf, flatten, isKept, makeCsv, rowFrom } from '../../lib/csv';
 import { PlaceTracker, suggestedName, type Place } from './PlaceFormatter';
-import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS, v3Column, v3InfoColumn, v3Scale } from './RecorderFields';
+import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS, recorderColumn, recorderScale, v3InfoColumn } from './RecorderFields';
 
 export { FEED_EVENT, MAX_ROWS, CAR_FIELDS, CAR_INFO_FIELDS };
 export type { Place };
@@ -289,8 +289,8 @@ export class Recorder {
     const flat = flatten(message);
     if (!state.columns) {
       this.feedColumns = columnsOf(message, CAR_FIELDS);
-      state.columns = this.feedColumns.map(v3Column);
-      this.scales = this.feedColumns.map(v3Scale);
+      state.columns = this.feedColumns.map(recorderColumn);
+      this.scales = this.feedColumns.map(recorderScale);
       this.knownKeys = new Set(Object.keys(flat));
     } else {
       let added = 0;
@@ -299,8 +299,8 @@ export class Recorder {
         this.knownKeys.add(key);
         if (isKept(key, CAR_FIELDS)) {
           this.feedColumns.push(key);
-          state.columns.push(v3Column(key));
-          this.scales.push(v3Scale(key));
+          state.columns.push(recorderColumn(key));
+          this.scales.push(recorderScale(key));
           added++;
         }
       }

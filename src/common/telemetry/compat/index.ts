@@ -1,32 +1,115 @@
-// Compat facade: every supported telemetry shape, each version as its own
-// adapter, with the universal read/write path into the canonical type.
-import type { FormatAdapter } from './adapter';
-import { v1BlackboxAdapter } from './v1-legacy-adapter';
-import { v2BlackboxAdapter } from './v2-blackbox';
-import { siteCsvAdapter } from './site-csv-adapter';
-import { siteJsonlAdapter } from './site-jsonl-adapter';
-import { v3BlackboxAdapter } from './v3-blackbox';
+// Compat facade: every supported telemetry shape through container, format and
+// pipeline layers. Old adapter exports are kept as thin compatibility wrappers.
+import { FormatAdapter } from './LegacyFormatAdapter';
+import { sourceTableToJsonFields } from './format/FieldMapping';
+import { READ_JSON_FIELDS, READ_CSV_SOURCE, READ_PREFER } from './format/ReadFieldSets';
+import { BLACKBOX_SOURCE } from './format/blackbox/v1/BlackboxV1SourceTable';
+import { V2_BLACKBOX_SOURCE, EXTRA_SOURCE_V2 } from './format/blackbox/v2/BlackboxV2SourceTable';
+import { V3_BLACKBOX_SOURCE, BLACKBOX_EXTRAS_V3 } from './format/blackbox/v3/BlackboxV3SourceTable';
+import { SITE_TELEMETRY_CSV_V1_SOURCE } from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
+import { SITE_JSONL_V7 } from './format/site/telemetry/jsonl/SiteTelemetryJsonlFields';
+import {
+  compressedV3BlackboxZipPipeline,
+  compressedV4BlackboxZipPipeline,
+  telemetryPipelines,
+} from './pipeline/TelemetryPipelineRegistry';
+import { isZip } from './container/zip/TelemetryZipContainer';
+import { splitCsvRow } from './container/csv/CsvContainer';
+import type { TelemetryTake } from './format/schema/TelemetrySchema';
 
-export * from './canonical';
-export * from './adapter';
-export { v1BlackboxAdapter, v2BlackboxAdapter, v3BlackboxAdapter, siteCsvAdapter, siteJsonlAdapter };
-export { V1BlackboxAdapter } from './v1-legacy-adapter';
-export { V2BlackboxAdapter, EXTRA_SOURCE_V2, V2_BLACKBOX_SOURCE } from './v2-blackbox';
-export { SiteCsvAdapter } from './site-csv-adapter';
-export { SiteJsonlAdapter } from './site-jsonl-adapter';
-export { V3BlackboxAdapter, BLACKBOX_EXTRAS_V3, V3_BLACKBOX_SOURCE } from './v3-blackbox';
-export { SITE_CSV_SOURCE } from './site-csv';
-export { JSONL_FIELDS } from './site-jsonl';
-export { BLACKBOX_SOURCE } from './v1-blackbox';
-export * from './compressed';
+export * from './format/schema/TelemetrySchema';
+export * from './format/FieldMapping';
+export * from './format/FormatDescriptor';
+export * from './format/ReadFieldSets';
+export * from './container/TelemetryContainer';
+export * from './container/csv/CsvContainer';
+export * from './container/jsonl/JsonlContainer';
+export * from './container/zip/TelemetryZipContainer';
+export * from './container/zip/ContainerMetadata';
+export * from './container/zip/ParquetFrameTable';
+export * from './format/blackbox/v1/BlackboxV1SourceTable';
+export * from './format/blackbox/v1/BlackboxV1Format';
+export * from './format/blackbox/v2/BlackboxV2SourceTable';
+export * from './format/blackbox/v2/BlackboxV2Format';
+export * from './format/blackbox/v3/BlackboxV3SourceTable';
+export * from './format/blackbox/v3/BlackboxV3Format';
+export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
+export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1Format';
+export * from './format/site/telemetry/jsonl/SiteTelemetryJsonlFields';
+export * from './format/site/telemetry/jsonl/v7/SiteTelemetryJsonlV7Format';
+export * from './format/site/telemetry/jsonl/v8/SiteTelemetryJsonlV8Format';
+export * from './format/site/telemetry/jsonl/v9/SiteTelemetryJsonlV9Format';
+export * from './format/site/telemetry/jsonl/v10/SiteTelemetryJsonlV10Format';
+export * from './format/site/telemetry/jsonl/v11/SiteTelemetryJsonlV11Format';
+export * from './format/site/lap-recorder/csv/v1/SiteLapRecorderCsvV1SourceTable';
+export * from './format/site/lap-recorder/csv/v1/SiteLapRecorderCsvV1Format';
+export * from './pipeline/TelemetryPipeline';
+export * from './pipeline/text/CsvTelemetryPipeline';
+export * from './pipeline/text/JsonlTelemetryPipeline';
+export * from './pipeline/compressed/CompressedTelemetryZipPipeline';
+export * from './pipeline/TelemetryPipelineRegistry';
+export * from './LegacyFormatAdapter';
+
+// Compatibility aliases for callers still using the old schema names.
+export { TELEMETRY_COLUMNS as CANONICAL_COLUMNS, TELEMETRY_COLUMN_SET as CANONICAL_SET } from './format/schema/TelemetrySchema';
+export type { TelemetryTake as CanonicalTake, TelemetryColumns as CanonicalColumns } from './format/schema/TelemetrySchema';
+export { SITE_TELEMETRY_CSV_V1_SOURCE as SITE_CSV_SOURCE };
+export { READ_JSON_FIELDS as JSONL_FIELDS, READ_CSV_SOURCE };
+export { COMPRESSED_FORMAT, COMPRESSED_V3_VERSION as COMPRESSED_VERSION, COMPRESSED_V3_SYNTAX as COMPRESSED_SYNTAX } from './container/zip/ContainerMetadata';
+export const splitRow = splitCsvRow;
+
+export class CompressedAdapter extends FormatAdapter {
+  constructor() {
+    super({
+      id: 'compressed',
+      version: 3,
+      label: 'Compressed telemetry (ZIP: meta.json + telemetry.parquet)',
+      writeCsvSource: {},
+      writeJsonFields: [],
+      csvSignature: [],
+    });
+  }
+
+  detect(_text: string): boolean {
+    return false;
+  }
+}
+
+export const compressedAdapter = new CompressedAdapter();
+export const v1BlackboxAdapter = new FormatAdapter({
+  id: 'v1-blackbox', version: 1, label: 'Blackbox v1 (legacy feed names)',
+  writeCsvSource: BLACKBOX_SOURCE,
+  writeJsonFields: sourceTableToJsonFields(BLACKBOX_SOURCE),
+  csvSignature: ['time', 'pos.0'],
+});
+export const v2BlackboxAdapter = new FormatAdapter({
+  id: 'v2-blackbox', version: 2, label: 'Blackbox v2 (feed names + extras)',
+  writeCsvSource: V2_BLACKBOX_SOURCE,
+  writeJsonFields: sourceTableToJsonFields(V2_BLACKBOX_SOURCE),
+  csvSignature: ['time', 'pos.0', 'wheels.slipLong.2'],
+});
+export const v3BlackboxAdapter = new FormatAdapter({
+  id: 'v3-blackbox', version: 3, label: 'Blackbox v3 (site snake names + extras)',
+  writeCsvSource: V3_BLACKBOX_SOURCE,
+  writeJsonFields: sourceTableToJsonFields(V3_BLACKBOX_SOURCE),
+  csvSignature: ['time_s', 'speed_mps', 'pos_x'],
+});
+export const siteCsvAdapter = new FormatAdapter({
+  id: 'site-csv', version: 7, label: 'Site session export CSV (snake_case)',
+  writeCsvSource: SITE_TELEMETRY_CSV_V1_SOURCE,
+  writeJsonFields: SITE_JSONL_V7,
+  csvSignature: ['time_s', 'speed_mps', 'pos_x'],
+});
+export const siteJsonlAdapter = new FormatAdapter({
+  id: 'site-jsonl', version: 7, label: 'Site rig-telemetry JSONL',
+  writeCsvSource: SITE_TELEMETRY_CSV_V1_SOURCE,
+  writeJsonFields: SITE_JSONL_V7,
+  csvSignature: ['time', 'speed', 'pos'],
+});
 
 /** Adapters in preference order for format detection. */
 export const ADAPTERS: FormatAdapter[] = [
-  siteJsonlAdapter,
-  siteCsvAdapter,
-  v3BlackboxAdapter,
-  v2BlackboxAdapter,
-  v1BlackboxAdapter,
+  siteJsonlAdapter, siteCsvAdapter, v3BlackboxAdapter, v2BlackboxAdapter, v1BlackboxAdapter,
 ];
 
 /** Find the adapter that recognizes the text. */
@@ -41,9 +124,29 @@ export function detectAdapter(text: string): FormatAdapter | null {
   return null;
 }
 
-/** Convert any supported text to the site's canonical CSV export. */
+/** Convert any supported text to the site's session export CSV. */
 export function convertText(text: string, sourceName?: string): string {
   const adapter = detectAdapter(text) ?? siteCsvAdapter;
   const take = adapter.read(text, sourceName);
   return siteCsvAdapter.write(take, 'csv');
 }
+
+/** Serialize a take into the compressed v3 ZIP container. */
+export function writeZip(take: TelemetryTake): Uint8Array {
+  return compressedV3BlackboxZipPipeline.write(take);
+}
+
+/** Parse a compressed v3 ZIP container back into a take. */
+export async function readZip(input: Uint8Array | ArrayBuffer): Promise<TelemetryTake> {
+  return compressedV3BlackboxZipPipeline.read(input);
+}
+
+/** Read a ZIP only when it is our compressed telemetry, otherwise null. */
+export async function readZipIfCompressed(input: Uint8Array | ArrayBuffer): Promise<TelemetryTake | null> {
+  if (!isZip(input)) return null;
+  if (compressedV3BlackboxZipPipeline.detect(input)) return compressedV3BlackboxZipPipeline.read(input);
+  if (compressedV4BlackboxZipPipeline.detect(input)) return compressedV4BlackboxZipPipeline.read(input);
+  return null;
+}
+
+export { telemetryPipelines };
