@@ -6,6 +6,8 @@
 import type { Sel } from '../contracts';
 import type { JobOptions } from './busy';
 import type { Run, StoredRun, TrimRange } from '../model';
+import type { RaceSheetLibrary } from '../features/race-sheet-library';
+import { isRaceSheet, readRaceSheets } from '../features/race-sheets';
 import { readZipIfCompressed, siteCsvAdapter } from '../../common/telemetry/compat';
 
 export interface LoadFile {
@@ -32,6 +34,9 @@ type CreateLoadingDeps = {
   render: () => void;
   msg: (t: string) => void;
   keep: () => void;
+  sheets: RaceSheetLibrary;
+  /** show Race results after new sheets came in */
+  openResults: () => void;
 };
 
 /** Imports recordings/backups and turns them into runs in the session library. */
@@ -74,6 +79,8 @@ export class RecordingLoader {
       return true;
     };
     let n = 0;
+    let sheetFiles = 0;
+    let sheetsNew = 0;
     for (const f of ordered) {
       if (torn()) return;
       job('Loading ' + ++n + ' of ' + files.length + '…', { block: true });
@@ -95,6 +102,11 @@ export class RecordingLoader {
           txt = await f.text();
         }
         if (torn()) return;
+        if (!compressedTake && isRaceSheet(txt)) {
+          sheetsNew += this.takeSheet(f.name, txt);
+          sheetFiles++;
+          continue;
+        }
         if (!compressedTake && /\.(json|zip)$/i.test(f.name)) {
           for (const rec of fromBackup(txt)) {
             if (torn()) return;
@@ -151,12 +163,29 @@ export class RecordingLoader {
       job('');
       return;
     }
+    if (sheetsNew && sel.SEGS.length) this.deps.openResults();
     try {
       render();
     } finally {
       job('');
     }
-    if (errors.length) msg(errors.join('. '));
-    else if (added.length) msg('Added ' + added.length + ' recording' + (added.length > 1 ? 's' : '') + '.');
+    const news = [
+      ...errors,
+      added.length ? 'Added ' + added.length + ' recording' + (added.length > 1 ? 's' : '') : '',
+      sheetsNew ? 'Added ' + sheetsNew + ' race sheet' + (sheetsNew > 1 ? 's' : '') + ' (see Race results)' : '',
+      sheetFiles && !sheetsNew ? 'That race sheet is already here' : '',
+    ].filter(Boolean);
+    if (news.length) msg(news.join('. ') + '.');
+  }
+
+  /** Reads one race sheet file; answers how many sheets were new. */
+  private takeSheet(name: string, text: string): number {
+    let sheets;
+    try {
+      sheets = readRaceSheets(text);
+    } catch {
+      throw new Error(name + ' looks like a race sheet but could not be read');
+    }
+    return this.deps.sheets.add(sheets);
   }
 }

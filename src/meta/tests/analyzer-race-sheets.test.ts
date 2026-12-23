@@ -1,0 +1,84 @@
+// Race sheets: reading the site's CSV and signed JSON, keeping them, and pairing a
+// sheet with the recording of the same race; and the race story of a recording.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { Run } from '../../analyzer/model';
+import { makeRun } from '../../analyzer/parse';
+import { isRaceSheet, mergeRaceSheets, ordinal, ownRow, pairSheet, readRaceSheets, restoreRaceSheets, sheetTime } from '../../analyzer/features/race-sheets';
+import { raceStoryOf } from '../../analyzer/features/race-story';
+
+const RACE_END = Date.parse('2026-12-19T20:05:00Z');
+const HEAD = 'sheetId,timestampUtc,game,source,rev,track,mode,laps,evenCars,place,name,car,totalMs,bestLapMs,gapMs,points,status,sigKeyId,sig';
+const row = (place: number, name: string, car: string, totalMs: number, status = 'finished') =>
+  `S-1,2026-12-19T20:05:00Z,U2,lobby,1,4062,circuit,2,false,${place},"${name.replace(/"/g, '""')}",${car},${totalMs},60000,0,10,${status},k1,abc`;
+const SHEET_CSV = [HEAD, row(2, 'Ann, "the fast"', 'MIATA', 121300), row(1, 'Bob', 'SKYLINE', 120000), row(3, 'Cy', 'MIATA', 0, 'dnf')].join('\r\n');
+
+/** A take of a race: `places` by second, with gaps to the cars around. */
+function raceTake(places: number[], raceSeconds = places.length - 1): Run {
+  const head = 'recorded_at,time_s,speed_mps,pos_x,pos_y,car_model,track,race_laps,lap,race_position,race_time_s,race_gap_ahead_ms,race_gap_behind_ms';
+  const step = raceSeconds / (places.length - 1);
+  const lines = places.map((place, i) =>
+    [i ? '' : '2026-12-19T20:02:30Z', i, 20, i * 20, 0, 'MIATA', 4062, 2, i < places.length / 2 ? 1 : 2, place, i * step + 0.001, place > 1 ? 500 : '', 900].join(','));
+  return makeRun({ id: 'r', name: 'r.csv', text: [head, ...lines].join('\n') });
+}
+
+test('a sheet CSV is told from a recording, and quoted names survive', () => {
+  assert.ok(isRaceSheet(SHEET_CSV));
+  assert.ok(!isRaceSheet('frame,time,speed,pos.0,pos.1\n1,0,0,0,0'));
+  const [sheet] = readRaceSheets(SHEET_CSV);
+  assert.deepEqual(sheet.rows.map((entry) => [entry.place, entry.name, entry.status]),
+    [[1, 'Bob', 'finished'], [2, 'Ann, "the fast"', 'finished'], [3, 'Cy', 'dnf']]);
+  assert.equal(sheet.finishedAt, RACE_END);
+  assert.deepEqual(sheet.signature, { algorithm: 'Ed25519', keyId: 'k1' });
+});
+
+test('a signed JSON sheet is read; markup and odd values in it are only text', () => {
+  const json = JSON.stringify({ sheetId: 'J1<x>', timestampUtc: 'never', track: 4062, laps: -3, results: [{ place: 1, name: 'A\u0007', car: 'X', totalMs: 'abc', status: 'hacked' }], sig: { alg: 'Ed25519', keyId: 'k' } });
+  const [sheet] = readRaceSheets(json);
+  assert.equal(sheet.id, 'J1x');
+  assert.equal(sheet.finishedAt, null);
+  assert.equal(sheet.laps, 0);
+  assert.deepEqual([sheet.rows[0].name, sheet.rows[0].totalMs, sheet.rows[0].status], ['A', 0, 'finished']);
+});
+
+test('kept sheets: each once, newest first, and they survive the settings', () => {
+  const [sheet] = readRaceSheets(SHEET_CSV);
+  const older = { ...sheet, id: 'S-0', finishedAt: RACE_END - 1000 };
+  const kept = mergeRaceSheets([older], [sheet, sheet]);
+  assert.deepEqual(kept.map((entry) => entry.id), ['S-1', 'S-0']);
+  assert.deepEqual(restoreRaceSheets(JSON.parse(JSON.stringify(kept))), kept);
+  assert.deepEqual(restoreRaceSheets([{ id: '' }, null]), []);
+});
+
+test('a sheet finds its recording by the race time, else by place and car', () => {
+  const [sheet] = readRaceSheets(SHEET_CSV);
+  const byTime = raceTake(Array.from({ length: 61 }, () => 2), 121.3);
+  assert.deepEqual([pairSheet(sheet, [byTime])?.row, pairSheet(sheet, [byTime])?.matchedBy], [1, 'time']);
+  const byPlace = raceTake(Array.from({ length: 61 }, () => 2), 90);
+  assert.equal(pairSheet(sheet, [byPlace])?.matchedBy, 'place');
+  assert.equal(pairSheet({ ...sheet, track: '4001' }, [byTime]), null);
+  assert.equal(pairSheet({ ...sheet, finishedAt: RACE_END + 3600e3 }, [byTime]), null);
+  assert.equal(ownRow(sheet, null, 'bob'), 0);
+  assert.equal(ownRow(sheet, null, ''), -1);
+});
+
+test('the race story counts real passes, not two cars flickering side by side', () => {
+  const places = [...Array(20).fill(3), ...Array(20).fill(2), ...Array(20).fill(1)];
+  const story = raceStoryOf(raceTake(places));
+  assert.deepEqual(story?.changes.map((change) => [change.from, change.to]), [[3, 2], [2, 1]]);
+  assert.equal(story?.finish, 1);
+  assert.deepEqual(story?.laps.map((entry) => entry.lap), [2]);
+  assert.equal(story?.lastPlace, 4);
+  const flicker = raceStoryOf(raceTake([...Array(30).fill(2), 1, ...Array(29).fill(2)]));
+  assert.deepEqual(flicker?.changes, []);
+});
+
+test('a take without rivals has no story', () => {
+  const text = ['time_s,speed_mps,pos_x,pos_y,race_position,race_time_s,race_gap_ahead_ms', ...Array.from({ length: 40 }, (_, i) => `${i},20,${i * 20},0,1,${i + 1},`)].join('\n');
+  assert.equal(raceStoryOf(makeRun({ id: 's', name: 's.csv', text })), null);
+});
+
+test('times and places in words', () => {
+  assert.deepEqual([sheetTime(0), sheetTime(59999), sheetTime(121300)], ['–', '59.999', '2:01.300']);
+  assert.deepEqual([1, 2, 3, 4, 11, 22].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '22nd']);
+});

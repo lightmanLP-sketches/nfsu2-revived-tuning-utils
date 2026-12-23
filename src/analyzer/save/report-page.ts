@@ -5,7 +5,7 @@ export function createReportPage(deps) {
 
     async function reportPage() {
       const json = JSON.stringify({
-        settings: { ...settings(), preset: '' },
+        settings: { ...settings(), preset: '', raceSheets: [], driverName: '' },
         route: routeId(),
         runs: all().map((r) => ({
           ...record(r),

@@ -49,6 +49,7 @@ export const DEF: Settings = {
   level: 'detailed',
   tabs: null,
   section: 500,
+  gameSectors: true,
   charted: 5,
   crop: true,
   circuit: 'auto',
@@ -96,6 +97,14 @@ export const DEF: Settings = {
   cspeed: 0.5,
   cloop: true,
   clines: 'car',
+  lineWidth: 'normal',
+  idealLine: false,
+  cornerPlayer: {
+    carTags: false, cornerPanels: true, rivalDash: false, linesDrawn: 'whole', brakeMarks: true, slowestPoint: true,
+    throttleMarks: true, tightestPoints: true, sectorLines: true, directionArrow: true, slowMotion: false,
+  },
+  cornerPlayerOpen: false,
+  declutter: false,
   // tunes, notes, trims, presets
   groups: [],
   ga: null,
@@ -108,6 +117,9 @@ export const DEF: Settings = {
   pdf: null,
   perfNos: false,
   perfFlat: false,
+  // race sheets dropped in, and the name that marks your row
+  raceSheets: [],
+  driverName: '',
   seen: '',
   tracksHint: 0,
   tab: null,

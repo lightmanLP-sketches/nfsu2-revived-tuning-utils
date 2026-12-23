@@ -204,8 +204,9 @@ export function createViewActions(deps: CreateViewActionsDeps) {
     defaults: () => {
       const S = sel.S,
         groups = S.groups,
-        groupsAuto = S.groupsAuto;
-      sel.S = { ...DEF, groups, groupsAuto };
+        groupsAuto = S.groupsAuto,
+        raceSheets = S.raceSheets;
+      sel.S = { ...DEF, groups, groupsAuto, raceSheets };
       keep();
       refresh(true);
       render();
@@ -220,12 +221,13 @@ type CreateAskActionsDeps = {
   ask: (question: string) => Promise<void> | void;
   copyBrief: (question: string) => Promise<void> | void;
   stopAsk: Action;
+  clearAnswers: Action;
   buildPrompt: (question: string) => string;
   saveFile: (filename: string, blob: Blob) => Promise<unknown>;
   stampName: (what: string, ext: string) => string;
 };
 export function createAskActions(deps: CreateAskActionsDeps) {
-  const { $, QUESTIONS, ask, copyBrief, stopAsk, buildPrompt, saveFile, stampName } = deps;
+  const { $, QUESTIONS, ask, copyBrief, stopAsk, clearAnswers, buildPrompt, saveFile, stampName } = deps;
   return {
     ask: () => {
       const q = $('question').value.trim() || QUESTIONS[0][1];
@@ -233,6 +235,7 @@ export function createAskActions(deps: CreateAskActionsDeps) {
     },
     copyask: () => copyBrief($('question').value.trim() || QUESTIONS[0][1]),
     askstop: () => stopAsk(),
+    askclear: () => clearAnswers(),
     savebrief: () =>
       saveFile(
         stampName('data-for-claude', 'txt'),

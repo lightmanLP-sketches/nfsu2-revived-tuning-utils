@@ -5,6 +5,8 @@ import type { CanvasFit, CanvasText, EscapeHtml, FoldList, HtmlBuilder, PerfCell
 import type { HistoryEntry, HistoryMetric, createHistory } from '../features/history';
 import type { PerfResult, Run } from '../model';
 import type { ThemePalette } from '../model';
+import type { SetupAdvice } from '../features/setup-advice';
+import { EXPERIMENTAL_BADGE, setupAdviceHtml } from './setup-advice';
 
 type CreateTuningDeps = {
   sel: Sel;
@@ -34,6 +36,12 @@ type CreateTuningDeps = {
   getTheme: () => ThemePalette;
   fold: FoldList;
   history: ReturnType<typeof createHistory>;
+  /** the Dyno card of a recording against the one before it, as HTML */
+  dynoCardHtml: (run: Run, before: Run | null) => string;
+  /** what each change of tune did */
+  effectsTable: (car: string) => TableModel | null;
+  sectionWords: () => string;
+  setupAdvice: (car: string) => SetupAdvice | null;
 };
 
 export function createTuning(deps: CreateTuningDeps) {
@@ -118,6 +126,29 @@ export function createTuning(deps: CreateTuningDeps) {
     }
   }
 
+  function effectsSection(car: string) {
+    const table = deps.effectsTable(car);
+    if (!table) return;
+    add(
+      h3(
+        'What each change did',
+        'Each change of tune against the tune before it, best against best (seconds; green is faster). Sections are ' + deps.sectionWords() +
+          '; corners are grouped by their slowest speed. One change at a time tells you the most.',
+      ) + htmlTable(table),
+    );
+  }
+
+  function adviceSection(car: string) {
+    const advice = deps.setupAdvice(car);
+    if (!advice) return;
+    add(
+      h3(
+        'Setup advice ' + EXPERIMENTAL_BADGE("Experimental: rules of thumb from your data, not the game's handling model. Check every change with a new recording."),
+        "Experimental. Suggestions for this car's tune, from your newest recording of it (" + esc(advice.run.name) + '). Each one names what was measured and why the change should help.',
+      ) + setupAdviceHtml(advice),
+    );
+  }
+
   function perfSection() {
     const runs = sel.ALL.filter((r) => sel.carSel === 'all' || r.car === sel.carSel);
     const list = perfList(runs),
@@ -178,8 +209,8 @@ export function createTuning(deps: CreateTuningDeps) {
   const view = () => {
     add(
       h(
-        'Tuning',
-        'Every tune in every recording of this route in order: what the car data the game reported says, what changed since the one before, and whether it got faster. Power, torque and gearing tell tunes apart; the Dyno slot is shown as a label only. A recording that covers a tune change shows each tune episode separately. Car data is optional: a recording made without a matching car-info message has none. The game does not report suspension sliders: type those under Your own setup values.',
+        'Tuning ' + EXPERIMENTAL_BADGE('Experimental: the whole Tuning screen. It shows what the game reports and what was measured; how a tune feels and what to change still needs checking in the game.'),
+        'Experimental. Every tune in every recording of this route in order: what the car data the game reported says, what changed since the one before, and whether it got faster. Power, torque, gearing, the Dyno sliders and the parts fitted tell tunes apart (the sliders and parts are in recordings made with BLACKBOX 4.3 or later); the Dyno slot is shown as a label only. A recording that covers a tune change shows each tune episode separately. Car data is optional: a recording made without a matching car-info message has none. How the slider numbers map onto the in-game Dyno is not known: type what you see on the game\'s Dyno under Your own setup values if you want it on record.',
       ),
     );
     const cars = [...new Set(sel.VALID.map((s) => s.car))];
@@ -256,14 +287,8 @@ export function createTuning(deps: CreateTuningDeps) {
           fmtT(x.typical) +
           '</span></div>' +
           (facts.length || labels.length
-            ? (facts.length
-                ? '<div class="facts">' + facts.map(([k, v]) => '<span><i>' + esc(k) + '</i> ' + esc(v) + '</span>').join('') + '</div>'
-                : '') +
-              (labels.length
-                ? '<div class="facts labels" title="Shown for reference. It does not count as a change of tune: the game reports which Dyno slot is active, not the values inside it.">' +
-                  labels.map(([k, v]) => '<span><i>' + esc(k) + '</i> ' + esc(v) + '</span>').join('') +
-                  '<span class="dim">(label, not counted)</span></div>'
-                : '')
+            ? deps.dynoCardHtml(r, prev?.r ?? null) +
+              '<div class="row dynoexp"><button data-dynopng="' + esc(x.base.id) + '">Save Dyno card as PNG</button><button data-dynotext="' + esc(x.base.id) + '">Copy as text</button></div>'
             : '<p class="dim">No optional car data in this recording (the recorder had no car-info for this car).</p>') +
           '<p><b>Changed:</b>' +
           (prev
@@ -294,7 +319,7 @@ export function createTuning(deps: CreateTuningDeps) {
           '</details>' +
           '<details class="tunemore"><summary>Your own setup values' +
           (typedFacts(r).length ? ' (' + typedFacts(r).length + ')' : '') +
-          '</summary><p class="dim">For things the recorder cannot see, like springs and shocks. Optional.</p><div class="setup">' +
+          '</summary><p class="dim note">The values you see on the game\'s Dyno, if you want them on record: they count as part of the tune. Optional.</p><div class="setup">' +
           SETUP.map(
             (k) =>
               '<label>' +
@@ -324,7 +349,9 @@ export function createTuning(deps: CreateTuningDeps) {
         }),
       );
     }
+    effectsSection(car);
     add(h3('Tunes tried', 'Every tune of this car on this route, fastest typical time first, with how it handled.') + htmlTable(setupHistory(car)));
+    adviceSection(car);
     perfSection();
   };
   return { view };

@@ -2,7 +2,7 @@
 // share card for a single lap, and the index of what can be saved.
 export function createImages(deps) {
   const { withTheme, canvas, text, tableLayout, drawTable, drawLines, drawMap, at } = deps;
-  const { stats, fastest, cardLap, theme, accent, section, valid, segs, circuit, len, curRoute } = deps;
+  const { stats, fastest, cardLap, theme, accent, sectionWords, valid, segs, circuit, len, curRoute } = deps;
   const { label, num, spd, unit, fmtT, routeLine, tables, saveFile, stampName, toBlob, notebookTable } = deps;
   const { boardTable, sectionTable, lapTimeTable, groupPair, groupStatTable } = tables;
   const { matrixTable } = deps;
@@ -39,7 +39,7 @@ export function createImages(deps) {
     const imageTables = {
       matrix: () => ['Compare all (seconds)', matrixTable()],
       board: () => ['Leaderboard', boardTable(valid())],
-      sections: () => ['Section by section (' + section() + ' m, seconds)', sectionTable()],
+      sections: () => ['Section by section (' + sectionWords() + ', seconds)', sectionTable()],
       laps: () => [circuit() ? 'Lap times' : 'Run times', lapTimeTable()],
       groups: () => {
         const p = groupPair();

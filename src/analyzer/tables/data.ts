@@ -8,7 +8,9 @@
 import { esc, fmtT, mean, med, num, pctl } from '../format';
 
 import type { MatrixData, Seg, TableDeps, TuneComparison, TunePair } from '../contracts';
-import type { BalanceResult, Segment, TableRow, Run } from '../model';
+import type { BalanceResult, Segment, TableModel, TableRow, Run } from '../model';
+import { offRoadSeconds } from '../analysis/setup-evidence';
+import { frontBrakeShare } from '../features/dyno-card';
 
 export const who = (deps: TableDeps, s) => ({ t: deps.label(s), sw: s.color });
 export const bestOf = (vals, dir) => {
@@ -179,12 +181,17 @@ export function matrixDataOf(deps: TableDeps) {
     }
     rows = [...m.values()];
   }
-  const vals = rows.map((s) => cols.map((c) => (c.c && deps.startAffected(s, c.c) ? null : deps.segment(s, c.a, c.b)?.time ?? null)));
+  // the game's own sector times stand in for the measured ones where it has them
+  const game = rows.map((s) => cols.map((c, j) => (c.c ? null : deps.gameTime(s, j))));
+  const vals = rows.map((s, i) =>
+    cols.map((c, j) => (c.c && deps.startAffected(s, c.c) ? null : game[i][j]?.time ?? deps.segment(s, c.a, c.b)?.time ?? null)),
+  );
   const mins = cols.map((_, j) => {
-    const col = vals.map((v) => v[j]).filter((v) => v != null);
+    // a sector the game called not clean is never the best of its column
+    const col = vals.map((v, i) => (game[i][j]?.isClean === false ? null : v[j])).filter((v) => v != null);
     return col.length ? Math.min(...col) : Infinity;
   });
-  return { cols, rows, vals, mins, fast: deps.fastest(rows) };
+  return { cols, rows, vals, mins, game, fast: deps.fastest(rows) };
 }
 
 export function matrixTableOf(deps: TableDeps) {
@@ -559,6 +566,38 @@ export function suspensionTableOf(deps: TableDeps, list) {
         ],
       };
     }),
+  };
+}
+
+const degrees = (value: number | null) => (value === null ? '–' : String(Math.round(value)));
+
+/**
+ * Tires and brakes as the game reports them: the hottest brakes, the brake force
+ * split measured while braking, and the time off the road and in the air.
+ */
+export function brakeTableOf(deps: TableDeps, list: Segment[]): TableModel {
+  const hottest = (s: Segment, columns: string[]): number | null => {
+    const values = columns.flatMap((name) => (s.c[name] ?? []).filter((v): v is number => typeof v === 'number'));
+    return values.length ? values.reduce((a, b) => Math.max(a, b)) : null;
+  };
+  return {
+    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Hottest front brake °C', 'Hottest rear brake °C', 'Brake force front / rear', 'Off road (s)', 'In the air (s)'],
+    rows: list
+      .filter((s) => s.c.brake_temp_fl || s.c.wheel_surface_0)
+      .map((s) => {
+        const front = frontBrakeShare([s]);
+        const away = offRoadSeconds([s]);
+        return {
+          cells: [
+            who(deps, s),
+            degrees(hottest(s, ['brake_temp_fl', 'brake_temp_fr'])),
+            degrees(hottest(s, ['brake_temp_rl', 'brake_temp_rr'])),
+            front === null ? '–' : Math.round(100 * front) + '% / ' + Math.round(100 * (1 - front)) + '%',
+            away ? away.off.toFixed(1) : '–',
+            away ? away.air.toFixed(1) : '–',
+          ],
+        };
+      }),
   };
 }
 

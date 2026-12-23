@@ -52,6 +52,15 @@ import { createStart } from '../ui/start';
 import type { Action, AnalyzerElement, Clock, ElementLookup, LinkedChart, LossRow, Run, Scope, Segment, SegmentPick, SelectedSegments, Sel, Settings, Themeish, View } from '../contracts';
 import type { Corner, ReplayFrameOptions, ReplayMoment, RouteGroup, StoredRun, ThemeFile, ThemePalette } from '../model';
 import type { FoldOptions } from '../display/tables';
+import { RaceSheetLibrary } from '../features/race-sheet-library';
+import { ShareText } from '../features/share-text';
+import { ClearPanel } from '../ui/clear-panel';
+import { FeatureActions } from '../ui/feature-actions';
+import { copyOrSave } from '../ui/copy-text';
+import { DynoCards } from '../features/dyno-cards';
+import { DynoPicture } from '../report/dyno-picture';
+import { TuneEffects } from '../features/tune-effects';
+import { setupAdvice } from '../features/setup-advice';
 import { SessionLibrary } from './library';
 import { ReplayController } from './replay';
 
@@ -263,6 +272,18 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     set suspKey(v) {
       suspKey = v;
     },
+    get brakeKey() {
+      return brakeKey;
+    },
+    set brakeKey(v) {
+      brakeKey = v;
+    },
+    get wheelsShown() {
+      return wheelsShown;
+    },
+    set wheelsShown(v) {
+      wheelsShown = v;
+    },
     get lapsOpen() {
       return lapsOpen;
     },
@@ -368,6 +389,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
      owned here and travels in as accessors. */
   let cornerCache = null;
   const laps = new SessionLibrary({ sel, spd, PAL });
+  const sheets = new RaceSheetLibrary(sel, keep);
   const at = laps.at.bind(laps);
   const cornerName = laps.cornerName.bind(laps);
   const events = laps.events.bind(laps);
@@ -422,7 +444,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     ref: () => REF,
     len: () => LEN,
     circuit: () => isCircuit,
-    section: () => S.section,
+    sectionAt: laps.sectionAt.bind(laps),
     at,
     segment,
     events,
@@ -492,6 +514,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     segment,
     shared,
     sections,
+    gameTime: laps.gameTime.bind(laps),
     detail,
     reasons,
     events,
@@ -536,6 +559,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const handlingTable = (list) => tables.handlingTableOf(TD(), list);
   const phaseTable = (list) => tables.phaseTableOf(TD(), list);
   const suspensionTable = (list) => tables.suspensionTableOf(TD(), list);
+  const brakeTable = (list) => tables.brakeTableOf(TD(), list);
   const setupHistory = (car?) => tables.setupHistoryOf(TD(), car);
   const setupTable = () => tables.setupTableOf(TD());
   const eventTable = (list) => tables.eventTableOf(TD(), list);
@@ -546,7 +570,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const groupVerdict = (pair) => tables.groupVerdictOf(TD(), pair);
   /* ================= screen ================= */
   const { TABS, PICKS, visibleTabsOf, navHtml } = nav;
-  const visibleTabs = () => visibleTabsOf(S, TABS);
+  const visibleTabs = () => visibleTabsOf(S, TABS).filter(([id]) => id !== 'results' || sheets.hasResults());
   let tab = 'overview',
     picked = null,
     zoom = null,
@@ -566,6 +590,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
      are passed as thunks so they are not touched before their declaration. */
   let mapLap = '';
   let suspKey = null;
+  let brakeKey = null;
+  let wheelsShown = [true, true, true, true];
   let onCursor = null;
   const themeEditor = new ThemeEditor({
     sel,
@@ -599,6 +625,15 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     med,
     fastest,
   });
+  const dynoCards = new DynoCards({
+    sel, gearData, history, tuneName, curRoute, fastest, spd, unit, fmtT,
+    picture: new DynoPicture({ canvas, text, theme: () => TH, speed: (metresPerSecond) => spd(metresPerSecond * 3.6) }),
+  });
+  const tuneEffects = new TuneEffects({
+    runHistory: history.runHistory, tuneKey, tuneName, tuneChanges, fastest, sections, corners, startAffected, segment, stats, balanceOf, spd, unit, num,
+  });
+  const adviceFor = (car: string) =>
+    setupAdvice(car, { runHistory: history.runHistory, balanceOf, stats, frontBrakeShare: (run) => dynoCards.frontBrakeShare(run) });
   const screens = createScreens({
     document,
     $,
@@ -631,6 +666,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     techTable,
     handlingTable,
     suspensionTable,
+    brakeTable,
     setupHistory,
     eventTable,
     groupPair,
@@ -702,6 +738,11 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     PEDAL: () => PEDAL,
     getTorn: () => tornNow(),
     history,
+    laps,
+    sheets,
+    dynoCards,
+    tuneEffects,
+    setupAdvice: adviceFor,
   });
   const {
     view,
@@ -729,6 +770,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     view: () => view(),
     getTab: () => viewState.tab,
     tabs: TABS,
+    isDecluttered: () => S.declutter,
   });
   const screenOptions = new DisplayOptions({
     view,
@@ -855,6 +897,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     visibleTabs,
     navHtml,
     curRoute,
+    looseSheets: () => (sheets.sheets.length ? '<h2 class="sheetshead">Race results</h2>' + screens.results.sheetsHtml() : ''),
     afterRender: () => {
       screenOptions.apply();
       tableUI.apply();
@@ -879,6 +922,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     render: () => render(),
     msg,
     keep,
+    sheets,
+    openResults: () => (viewState.tab = 'results'),
   });
   const load = loader.load.bind(loader);
   const setPendingGroup = loader.setPendingGroup.bind(loader);
@@ -937,6 +982,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       gearData,
       bestShift,
       notebookTable: history.notebookTable,
+      toast,
+      render: () => render(),
     });
   const QUESTIONS = claude.QUESTIONS;
   const buildPrompt = claude.buildPrompt.bind(claude);
@@ -1031,7 +1078,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     cardLap: () => sel.SEGS.find((s) => s.key === sel.S.cardKey) || fastest(sel.VALID) || sel.SEGS[0],
     theme: () => TH,
     accent: () => S.accent,
-    section: () => S.section,
+    sectionWords: laps.sectionWords.bind(laps),
     valid: () => VALID,
     segs: () => SEGS,
     circuit: () => isCircuit,
@@ -1101,7 +1148,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     PH,
     M,
     theme: () => TH,
-    section: () => S.section,
+    sectionWords: laps.sectionWords.bind(laps),
     circuit: () => isCircuit,
     len: () => LEN,
     ref: () => REF,
@@ -1494,11 +1541,58 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     ask,
     copyBrief,
     stopAsk,
+    clearAnswers: () => claude.clearAnswers(),
     buildPrompt,
     saveFile,
     stampName,
   });
-  const ACT = { ...actFile, ...actView, ...actAsk, ...settingsUI.actions };
+  const shareText = new ShareText({ sel, sheets, curRoute, fastest, newest, theoretical, lossRows, cornerName, label, spd, unit });
+  const copyText = (what: string, content: string) => copyOrSave(content, what, { toast, saveFile, stampName });
+  const copyDynoText = (run: Run) => copyText('Dyno card', dynoCards.text(run));
+  const saveDynoPicture = (run: Run) => busy('Drawing the Dyno card…', async () => {
+    const picture = withTheme(() => dynoCards.canvas(run));
+    if (!picture) return toast('This recording has no car data for a Dyno card.');
+    await saveFile(dynoCards.fileName(run), await toBlob(picture));
+  });
+  const offeredDyno = () => dynoCards.offered(sel.SEGS.find((s) => s.key === sel.S.cardKey)?.run ?? fastest(sel.VALID)?.run);
+  const withOfferedDyno = (action: (run: Run) => unknown) => () => {
+    const run = offeredDyno();
+    if (run) action(run);
+  };
+  const actText = {
+    'png-dyno': withOfferedDyno(saveDynoPicture),
+    'copy-dyno': withOfferedDyno(copyDynoText),
+    'copy-summary': () => copyText('session summary', shareText.session()),
+    'copy-board': () => copyText('leaderboard', shareText.leaderboard()),
+  };
+  const features = new FeatureActions({
+    sel,
+    viewState,
+    sheets,
+    showTab,
+    refresh: (reset?: boolean) => refresh(reset),
+    render: () => render(),
+    run,
+    saveDynoPicture,
+    copyDynoText,
+    copyAnswer: (index: number) => copyText('answer', getAnswers()[index]?.a ?? ''),
+  });
+  const clearPanel = new ClearPanel({
+    $,
+    sel,
+    viewState,
+    DEF,
+    getAnswers,
+    setAnswers,
+    emptyStore: () => store('readwrite', (s) => s.clear()),
+    saveRun,
+    applyLook,
+    keep,
+    refresh: (reset?: boolean) => refresh(reset),
+    render: () => render(),
+    toast,
+  });
+  const ACT = { ...actText, ...actFile, ...actView, ...actAsk, ...settingsUI.actions };
   const cropper = new Cropper({
     document,
     sel,
@@ -1574,6 +1668,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     watch,
     openMoment,
     settingsUI,
+    features,
+    clearPanel,
     reparseAll,
     options: screenOptions,
     tables: tableUI,

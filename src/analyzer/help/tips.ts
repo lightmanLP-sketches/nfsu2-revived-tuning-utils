@@ -9,10 +9,12 @@ export interface HelpDeps {
   view: () => HTMLElement;
   getTab: () => string;
   tabs: [string, string, string?][];
+  /** the Declutter setting: no (?) marks */
+  isDecluttered: () => boolean;
 }
 
 export function createHelp(deps: HelpDeps) {
-  const { document, esc, view, getTab, tabs } = deps;
+  const { document, esc, view, getTab, tabs, isDecluttered } = deps;
   let tip: HTMLElement | null = null;
   let quiet: [HTMLElement, string][] = [];
   const qiHtml = (v: string | string[]): string => {
@@ -61,7 +63,7 @@ export function createHelp(deps: HelpDeps) {
 
   function addHelp() {
     const root = view();
-    if (!root) return;
+    if (!root || isDecluttered()) return;
     const tab = getTab();
     const h2 = root.querySelector('h2');
     if (h2) {

@@ -153,7 +153,7 @@ export function openReader(text: string, name: string): Reader {
   const { columns } = resolveColumns(head);
   const known = new Set(columns.map((column) => column.name));
   const miss = NEED.filter((column) => !known.has(column));
-  if (miss.length) throw new Error(name + ' is not a telemetry CSV (missing ' + miss.join(', ') + ')');
+  if (miss.length) throw new Error(name + ' is not a Blackbox recording or a race sheet: it is missing ' + miss.join(', '));
 
   const take: Columns = {};
   const sinks: (Sink | null)[] = new Array(width).fill(null);

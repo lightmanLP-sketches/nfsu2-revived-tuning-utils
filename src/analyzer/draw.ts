@@ -30,7 +30,8 @@ export function createDraw(deps: {
   ref: () => Segment;
   len: () => number;
   circuit: () => boolean;
-  section: () => number;
+  /** which section a distance falls in, from 0 */
+  sectionAt: (metres: number) => number;
   at: AtQuery;
   segment: SegmentQuery;
   events: (segment: Segment) => CarEvent[];
@@ -39,7 +40,7 @@ export function createDraw(deps: {
   pal: () => string[];
   palette?: (name: string) => ThemePalette;
 }) {
-  const { document, theme, setTheme, accent, ref, len, circuit, section, at, segment, events, isHard, nosBursts, pal, palette } =
+  const { document, theme, setTheme, accent, ref, len, circuit, sectionAt, at, segment, events, isHard, nosBursts, pal, palette } =
     deps;
 
   /** Build the palette for a theme name and install it. */
@@ -200,7 +201,7 @@ export function createDraw(deps: {
     diff: 'Which lap is faster',
     pedal: 'Throttle and brake',
     gear: 'Gear',
-    slip: 'Front tyre slip',
+    slip: 'Front tire slip',
     sect: 'Sections',
     nos: 'Nitrous',
   };
@@ -235,7 +236,7 @@ export function createDraw(deps: {
         col = v(A.c.brake) > 0.5 ? '#e5484d' : v(A.c.throttle) > 0.98 ? '#2fb574' : '#d8b93a';
       else if (mode === 'gear' && A.c.gear) col = pal()[Math.max(0, Math.round(v(A.c.gear) ?? 0)) % pal().length];
       else if (mode === 'slip' && A.slipF) col = hue(((v(A.slipF) ?? 0) / sm) * 1.5);
-      else if (mode === 'sect') col = pal()[Math.floor(d / section()) % pal().length];
+      else if (mode === 'sect') col = pal()[sectionAt(d) % pal().length];
       else if (mode === 'nos' && A.c.nitrous_on) col = v(A.c.nitrous_on) > 0.5 ? '#ff4fd8' : theme().track;
       g.strokeStyle = col;
       g.beginPath();
@@ -300,7 +301,7 @@ export function createDraw(deps: {
     diff: 'Coloured by the lap that is faster at that spot.',
     pedal: 'Green full throttle, red braking, yellow partial or coasting.',
     gear: 'One colour per gear.',
-    slip: 'Warmer means the front tyres slide more.',
+    slip: 'Warmer means the front tires slide more.',
     sect: 'One colour per timing section.',
     nos: 'Pink where the nitrous is firing. Numbers mark where each burst starts.',
   };

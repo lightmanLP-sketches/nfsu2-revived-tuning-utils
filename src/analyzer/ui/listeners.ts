@@ -81,6 +81,8 @@ type CreateListenersDeps = {
   options: OptionsApi;
   tables: TablesApi;
   lapsPanel: LapsPanelApi;
+  features: import('./feature-actions').FeatureActions;
+  clearPanel: { open: Action };
   settingsUI: import('./settings-actions').SettingsUi;
   reparseAll: Action;
   getREPORT: () => boolean;
@@ -126,6 +128,7 @@ export class AppListeners {
         const [k, o, a, b, title] = d.watch.split('|');
         return this.deps.watch(k, o, +a, +b, title);
       }
+      if (this.deps.features.click(d)) return;
       if (d.ref != null) return this.deps.setRef(d.ref);
       if (d.part) {
         const el = this.deps.document.getElementById(d.part);
@@ -403,6 +406,7 @@ export class AppListeners {
         const k = d.set;
         let val: string | number | boolean | string[] = v;
         if (t.type === 'checkbox') val = t.checked;
+        else if (k === 'driverName') val = v.trim();
         else if (k === 'simple') val = v === 'true';
         else if (
           !['units', 'theme', 'accent', 'bestMode', 'bestScope', 'secView', 'lapView', 'lapOrder', 'matrixRows', 'matrixCols'].includes(k)
@@ -433,6 +437,7 @@ export class AppListeners {
         },
         cornersel: () => (this.deps.view.cornerSel = +v),
         susp: () => (this.deps.view.suspKey = v),
+        brk: () => (this.deps.view.brakeKey = v),
         extra: () => (this.deps.view.extra = v),
         pdfstyle: () => {
           this.deps.sel.S.pdf = v;
@@ -462,7 +467,8 @@ export class AppListeners {
         return this.deps.render();
       }
       if (t.id === 'mxsec') {
-        this.deps.sel.S.section = +v;
+        this.deps.sel.S.gameSectors = v === 'game';
+        if (v !== 'game') this.deps.sel.S.section = +v;
         this.deps.keep();
         return this.deps.render();
       }
@@ -514,24 +520,7 @@ export class AppListeners {
       this.deps.$('file').click();
     };
 
-    this.deps.$('clearall').onclick = () =>
-      this.deps.armed(this.deps.$('clearall') as unknown as HTMLButtonElement, 'Click again: delete all ' + this.deps.sel.ALL.length, async () => {
-        const gone = this.deps.sel.ALL,
-          groups = this.deps.sel.S.groups,
-          talk = this.deps.getAnswers(),
-          back = this.deps.sel.routeId;
-        this.deps.sel.ALL = [];
-        this.deps.setAnswers([]);
-        this.deps.sel.S.groups = [];
-        this.deps.keep();
-        await this.deps.store('readwrite', (s) => s.clear());
-        this.deps.sel.routeId = null;
-        this.deps.sel.carSel = 'all';
-        this.deps.view.tab = 'overview';
-        this.deps.refresh(true);
-        this.deps.render();
-        this.deps.toast('Removed all ' + gone.length + ' recordings.', () => this.deps.restoreRecordings(gone, groups, back, talk));
-      });
+    this.deps.$('clearall').onclick = () => this.deps.clearPanel.open();
 
     this.deps.$('undo').onclick = () => {
       const f = this.deps.screens.getUndo();

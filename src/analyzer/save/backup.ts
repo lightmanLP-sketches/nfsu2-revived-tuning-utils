@@ -75,8 +75,13 @@ export function createBackup(deps: BackupDeps) {
         onSettings?.();
         return [];
       }
-      if (data.app !== 'blackbox-analyzer' || !Array.isArray(data.runs))
-        throw new Error('That JSON file is not a Blackbox backup');
+      // files of the recorder belong there: say where
+      if (data?.kind === 'nfsu2-blackbox-settings')
+        throw new Error("That is the recorder's settings file: load it in the recorder (⚙ → Settings file → Import)");
+      if (data?.kind === 'nfsu2-blackbox-delta')
+        throw new Error('That is a delta times backup: load it in the live telemetry (⚙ → Delta times → Restore delta times)');
+      if (data?.app !== 'blackbox-analyzer' || !Array.isArray(data.runs))
+        throw new Error('That JSON file is not a Blackbox backup or a race sheet');
       if (settings) {
         const byId = (value: unknown): Record<string, unknown> =>
           Object.fromEntries(

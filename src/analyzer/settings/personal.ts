@@ -55,6 +55,12 @@ export const PERSONAL = [
   'crop',
   'circuit',
   'startMode',
+  'gameSectors',
+  'lineWidth',
+  'idealLine',
+  'cornerPlayer',
+  'declutter',
+  'driverName',
 ];
 
 export const personalOf = (S: Settings): Partial<Settings> =>

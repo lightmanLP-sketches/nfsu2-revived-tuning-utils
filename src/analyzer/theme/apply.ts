@@ -72,6 +72,8 @@ export function applyLook(document: Document, S: Settings, defaults: Settings = 
   const custom: ThemeFile | null = own ? S.custom : null;
   root.dataset.theme = custom ? customBase(custom) : S.theme;
   root.classList.toggle('own', own);
+  if (S.declutter) root.dataset.calm = '1';
+  else delete root.dataset.calm;
   const vars: [string, string][] = [
     ['--bg', 'background'],
     ['--card', 'panel'],

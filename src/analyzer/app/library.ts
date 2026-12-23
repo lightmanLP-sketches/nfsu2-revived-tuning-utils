@@ -10,6 +10,7 @@ import { fmtT, mean, num } from '../format';
 import { average as averageOf, groupSegs as groupSegsOf } from '../groups';
 import { balanceOf as balanceOfFn } from '../analysis/balance';
 import { createBestPossible } from '../analysis/best-possible';
+import { GameSectors } from '../analysis/game-sectors';
 import {
   activeInfo as activeInfoOf,
   carFacts as carFactsOf,
@@ -62,11 +63,13 @@ export class SessionLibrary {
   private readonly PAL: readonly string[];
   readonly STATS: StatColumn[];
   readonly bestPossible: ReturnType<typeof createBestPossible>;
+  readonly gameSectors: GameSectors;
 
   constructor(deps: CreateLibraryDeps) {
     this.sel = deps.sel;
     this.spd = deps.spd;
     this.PAL = deps.PAL;
+    this.gameSectors = new GameSectors(this.sel, () => this.curRoute()?.runs ?? []);
     this.bestPossible = createBestPossible({
       ref: () => this.sel.REF,
       len: () => this.sel.LEN,
@@ -74,6 +77,7 @@ export class SessionLibrary {
       segment: (s, a, b) => this.segment(s, a, b),
       corners: () => this.corners(),
       section: () => this.sel.S.section,
+      sectorCuts: () => this.gameSectors.cuts(this.window()),
     });
     this.STATS = [
     ['time', 'Lap time', (v) => fmtT(v), -1],
@@ -117,7 +121,26 @@ export class SessionLibrary {
   stats(s) { return statsOf(s, this.sel.S); }
   segment(s, a, b) { return segmentOf(s, a, b); }
   // measurements always use the shared stretch of road, whatever the screens draw
-  sections() { return sectionsOf(sharedOf(this.sel.SEGS), this.sel.S.section); }
+  private window() { return sharedOf(this.sel.SEGS); }
+  /** The sections in use: the game's sectors when chosen and known, else fixed lengths. */
+  sections(): [number, number][] {
+    const cuts = this.gameSectors.cuts(this.window());
+    return cuts
+      ? cuts.slice(1).map((end, i): [number, number] => [cuts[i], end])
+      : sectionsOf(this.window(), this.sel.S.section);
+  }
+  usesGameSectors(): boolean { return this.gameSectors.cuts(this.window()) !== null; }
+  /** "the game's sectors" or "500 m sections", for headings. */
+  sectionWords(): string { return this.usesGameSectors() ? "the game's sectors" : this.sel.S.section + ' m sections'; }
+  /** The section a distance falls in, from 0. */
+  sectionAt(metres: number): number {
+    const later = this.sections().findIndex(([start]) => start > metres);
+    return later < 0 ? this.sections().length - 1 : Math.max(0, later - 1);
+  }
+  gameTime(s: Segment, sector: number) { return this.gameSectors.timeOf(s, sector, this.window()); }
+  sectorConsistency() {
+    return this.gameSectors.consistency(this.sel.VALID, this.window());
+  }
   shared(list) { return sharedOf(list); }
   detail(s, a, b) { return detailOf(s, a, b, this.sel.S.hard, this.sel.S); }
   reasons(me, best) { return reasonsOf(me, best, this.sel.S.units); }

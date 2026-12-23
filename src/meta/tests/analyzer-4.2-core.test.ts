@@ -460,6 +460,7 @@ test('section matrix table honours matrix rows and corner start protection', () 
     S: { matrixCols: 'sections', matrixRows: 'all' },
     VALID: segs,
     sections: () => [[0, 100], [100, 200]],
+    gameTime: () => null,
     allCorners: () => [],
     cornerName: () => 'Corner',
     segment: (q, a, b) => (q.cells[a + ':' + b] != null ? { time: q.cells[a + ':' + b] } : null),
