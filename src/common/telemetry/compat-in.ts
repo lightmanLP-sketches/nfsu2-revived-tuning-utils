@@ -16,9 +16,10 @@ import { READ_CSV_SOURCE, READ_JSON_FIELDS, READ_PREFER } from './compat/format/
 import { resolveCsvColumns } from './compat/format/FieldMapping';
 import { jsonlHeader, isJsonl } from './compat/container/jsonl/JsonlContainer';
 import { numberText, splitCsvRow as splitRow } from './compat/container/csv/CsvContainer';
+import { V4_TEMPORARY_COLUMNS } from './compat/format/blackbox/v4/BlackboxV4SourceTable';
 
 export type { Column, JsonField, ResolvedColumns };
-export { CANONICAL_COLUMNS, REQUIRED_COLUMNS, jsonlHeader, isJsonl };
+export { CANONICAL_COLUMNS, REQUIRED_COLUMNS, V4_TEMPORARY_COLUMNS, jsonlHeader, isJsonl };
 
 /** Back-compat name for the union of accepted CSV naming sets. */
 const SOURCE = READ_CSV_SOURCE;

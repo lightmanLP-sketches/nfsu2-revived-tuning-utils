@@ -21,6 +21,9 @@ export interface LegacyAdapterOptions {
   writeJsonFields: JsonField[];
   csvSignature?: string[];
   jsonVersion?: number;
+  /** Temporary format: identifies itself in the JSONL header. */
+  temporary?: boolean;
+  jsonlSyntax?: string;
 }
 
 export class FormatAdapter {
@@ -43,7 +46,7 @@ export class FormatAdapter {
     this.writeCsvSource = options.writeCsvSource;
     this.writeJsonFields = options.writeJsonFields;
     this.csvSignature = options.csvSignature ?? [];
-    this.jsonVersion = options.jsonVersion;
+    this.jsonVersion = options.jsonVersion ?? options.version;
     for (const field of options.writeJsonFields) {
       if (!this.jsonWriteByInternal.has(field.name)) this.jsonWriteByInternal.set(field.name, field);
     }
@@ -67,10 +70,11 @@ export class FormatAdapter {
       format: this.id,
       version: this.version,
       label: this.label,
-      syntax: this.id,
+      syntax: options.jsonlSyntax ?? this.id,
       fields: READ_JSON_FIELDS,
       writeFields: this.writeJsonFields,
       jsonVersion: this.version,
+      temporary: options.temporary,
     });
   }
 

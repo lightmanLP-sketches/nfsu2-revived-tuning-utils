@@ -21,6 +21,8 @@ export interface JsonlFormatSpec {
   fields: JsonField[];
   writeFields: JsonField[];
   jsonVersion: number;
+  /** Temporary format: mark the header so it never masquerades as a stable site version. */
+  temporary?: boolean;
 }
 
 function byteText(value: unknown): string {
@@ -120,9 +122,13 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
     });
     const header: JsonlHeader = {
       trace: 'rig-telemetry',
-      version: this.format.writeFields === this.format.fields ? this.format.jsonVersion : this.format.jsonVersion,
+      version: this.format.jsonVersion,
       fields: [...new Set(fields.map((field) => field.key))],
     };
+    if (this.format.temporary) {
+      header.syntax = this.format.syntax;
+      header.temporary = true;
+    }
     const samples: Record<string, unknown>[] = [];
     for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
       const sample: Record<string, unknown> = {};
@@ -149,8 +155,12 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
   }
 
   private columnNames(take: TelemetryTake): string[] {
-    const names: string[] = TELEMETRY_COLUMNS.filter((name) => take.columns[name]);
-    for (const name of Object.keys(take.columns)) if (!names.includes(name)) names.push(name);
+    const declared = new Set(this.format.writeFields.map((field) => field.name));
+    const names: string[] = TELEMETRY_COLUMNS.filter((name) => take.columns[name] && declared.has(name));
+    for (const name of Object.keys(take.columns)) {
+      if (names.includes(name)) continue;
+      if (declared.has(name) || (this.format.temporary && name.startsWith('info.'))) names.push(name);
+    }
     return names;
   }
 }

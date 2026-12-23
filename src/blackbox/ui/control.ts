@@ -6,7 +6,7 @@ import { buttonColumns } from './panel-layout';
 import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
 import { recorderSaveFormat } from './options';
 import { RECORDER_FORMAT } from '../recorder/RecorderFields';
-import { siteCsvAdapter, siteJsonlAdapter, writeZip } from '../../common/telemetry/compat';
+import { blackboxV4JsonlAdapter, siteCsvAdapter, writeZip } from '../../common/telemetry/compat';
 import type { SaveTakeOptions } from '../../common/io/BrowserDownload';
 
 export interface BlackboxActions {
@@ -248,7 +248,7 @@ export class BlackboxUiController implements BlackboxUi {
     const csv = this.state.csv;
     const take = () => siteCsvAdapter.read(csv, 'take.csv');
     const zip = () => writeZip(take(), RECORDER_FORMAT.version);
-    const jsonl = () => siteJsonlAdapter.write(take(), 'jsonl');
+    const jsonl = () => blackboxV4JsonlAdapter.write(take(), 'jsonl');
     if (this.actions.saveTakeFile) {
       await this.actions.saveTakeFile({ baseName, format, csv, jsonl, zip });
       return;
