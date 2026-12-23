@@ -4,7 +4,7 @@
 
 import type { CarInfo, CarInfoSnapshot } from './car-info';
 import type { TrackOutline } from './track-outline';
-import type { RaceSheet } from './features/race-sheets';
+import type { RaceSheet } from '../common/telemetry/compat';
 
 /** One canonical column value after parsing: numbers, text flags/labels or blank. */
 export type CellValue = number | string | null;

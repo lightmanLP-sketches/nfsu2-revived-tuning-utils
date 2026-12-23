@@ -7,8 +7,7 @@ import type { Sel } from '../contracts';
 import type { JobOptions } from './busy';
 import type { Run, StoredRun, TrimRange } from '../model';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
-import { isRaceSheet, readRaceSheets } from '../features/race-sheets';
-import { readZipIfCompressed, siteCsvAdapter } from '../../common/telemetry/compat';
+import { isRaceSheet, readRaceSheets, readZipIfCompressed, siteCsvAdapter } from '../../common/telemetry/compat';
 
 export interface LoadFile {
   name: string;

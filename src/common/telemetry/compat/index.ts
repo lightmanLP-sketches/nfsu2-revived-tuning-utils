@@ -25,6 +25,7 @@ export * from './format/ReadFieldSets';
 export * from './container/TelemetryContainer';
 export * from './container/csv/CsvContainer';
 export * from './container/jsonl/JsonlContainer';
+export * from './container/json/JsonDocumentContainer';
 export * from './container/zip/TelemetryZipContainer';
 export * from './container/zip/ContainerMetadata';
 export * from './container/zip/ParquetFrameTable';
@@ -45,11 +46,19 @@ export * from './format/site/telemetry/jsonl/v10/SiteTelemetryJsonlV10Format';
 export * from './format/site/telemetry/jsonl/v11/SiteTelemetryJsonlV11Format';
 export * from './format/site/lap-recorder/csv/v1/SiteLapRecorderCsvV1SourceTable';
 export * from './format/site/lap-recorder/csv/v1/SiteLapRecorderCsvV1Format';
+export * from './format/site/race-sheet/schema/RaceSheetSchema';
+export * from './format/site/race-sheet/RaceSheetStore';
+export * from './format/site/race-sheet/json/v1/SiteRaceSheetJsonV1Format';
+export * from './format/site/race-sheet/csv/v1/SiteRaceSheetCsvV1Format';
 export * from './pipeline/TelemetryPipeline';
 export * from './pipeline/text/CsvTelemetryPipeline';
 export * from './pipeline/text/JsonlTelemetryPipeline';
 export * from './pipeline/compressed/CompressedTelemetryZipPipeline';
 export * from './pipeline/TelemetryPipelineRegistry';
+export * from './pipeline/RaceSheetPipeline';
+export * from './pipeline/site/race-sheet/json/v1/SiteRaceSheetJsonV1Pipeline';
+export * from './pipeline/site/race-sheet/csv/v1/SiteRaceSheetCsvV1Pipeline';
+export * from './pipeline/site/race-sheet/RaceSheetPipelineRegistry';
 export * from './LegacyFormatAdapter';
 
 // Compatibility aliases for callers still using the old schema names.
