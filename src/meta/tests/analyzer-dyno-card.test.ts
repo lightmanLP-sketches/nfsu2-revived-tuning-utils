@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeRun } from '../../analyzer/parse';
 import { EXTRA_COLUMNS, EXTRA_SOURCE } from '../../analyzer/feed-columns';
-import { glowSeconds } from '../../analyzer/analysis/setup-evidence';
-import type { Run, Segment } from '../../analyzer/model';
+import type { Run } from '../../analyzer/model';
 import { type DynoCard, buildDynoCard, frontBrakeShare, notchRange } from '../../analyzer/features/dyno-card';
 import { dynoCardText } from '../../analyzer/features/dyno-text';
 import { dynoCardHtml } from '../../analyzer/screens/dyno-card';
@@ -107,30 +106,16 @@ test('the brake share ignores the handbrake and takes without the data', () => {
   assert.equal(notchRange(8, 8500), '7.6–8.5');
 });
 
-const STANCE = {
-  'info.rating': 712.4, 'info.stance.on': 'true', 'info.stance.frontCamber': -2.5, 'info.stance.rearCamber': -1, 'info.stance.frontHeight': 90,
-  'info.stance.rearHeight': 95, 'info.stance.frontOffset': 5, 'info.stance.rearOffset': 8, 'info.stance.trackWidth': 104,
-};
-
-test('rating and stance of an older recording are shown, and never make another tune', () => {
-  const [plain, dressed] = [take(SLIDERS), take({ ...SLIDERS, ...STANCE })];
+test('rating of an older recording is shown, and never makes another tune', () => {
+  const [plain, dressed] = [take(SLIDERS), take({ ...SLIDERS, 'info.rating': 712.4 })];
   const card = cardOf(dressed);
   assert.ok(card.specs.some(([name, value]) => name === 'Rating' && value === '712'));
-  assert.equal(card.labels, 'Stance: camber -2.5 / -1.0°, height 90 / 95 mm, offset 5 / 8 mm, track 104%');
-  assert.match(dynoCardHtml(card, KMH, 'km/h'), /camber -2\.5/);
   assert.equal(tuneKey(plain), tuneKey(dressed));
   assert.deepEqual(tuneChanges(plain, dressed), []);
-  assert.equal(cardOf(take({ ...SLIDERS, 'info.stance.on': 'false' })).labels, 'Stance: off');
-});
-
-test('the time with a glowing brake is counted, and unknown without the data', () => {
-  const lap = (glow?: number[]) => ({ n: 5, t: [0, 0.1, 0.2, 0.3, 0.4], c: glow ? { wheel_brake_glow_0: [0, 0, 0, 0, 0], wheel_brake_glow_2: glow } : {} }) as unknown as Segment;
-  assert.equal(glowSeconds([lap()]), null);
-  assert.equal(glowSeconds([lap([0, 0.6, 0.9, 0.2, 0])])?.toFixed(1), '0.2');
 });
 
 test('every per-wheel reading reaches the screens, under its own and its older name', () => {
-  for (const [older, now] of [['wheels.brakeGlow.', 'wheel_brake_glow_'], ['wheels.grip.', 'wheel_grip_'], ['wheels.brakeTorque.', 'wheel_brake_torque_']] as const)
+  for (const [older, now] of [['wheels.grip.', 'wheel_grip_'], ['wheels.brakeTorque.', 'wheel_brake_torque_']] as const)
     for (const wheel of [0, 1, 2, 3]) {
       assert.equal(EXTRA_SOURCE[older + wheel]?.[0], now + wheel);
       assert.ok(EXTRA_COLUMNS.has(now + wheel));

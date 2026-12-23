@@ -14,9 +14,9 @@
 //     have none: `takeCarInfos` returns an empty list and the analyzer must degrade
 //     gracefully (no engine curve, measured gearing fallback, unknown tunes).
 //   * `info.dyno.setup` / `info.dyno.custom` is a tune label: recorded and
-//     shown, never counted as a tune change. Cosmetic `info.stance.*`,
-//     `info.rating` and `info.name` are not recorded; the first two are read
-//     from older takes that have them and shown as labels.
+//     shown, never counted as a tune change. Cosmetic `info.rating` and
+//     `info.name` are not recorded; the rating is read from older takes
+//     that have it and shown as a label; cosmetic `info.stance.*` is ignored.
 //
 // Canonical names follow the site's `suggested` snake_case style (coverage
 // table). Feed column -> analyzer field:
@@ -48,7 +48,6 @@
 
 import { isInfoColumn } from './feed-columns';
 import type { CellValue, Run, RunColumns } from './model';
-import { type Stance, stanceAtRow } from './stance';
 
 export interface CarInfo {
   drivetrain: string | null;
@@ -70,9 +69,8 @@ export interface CarInfo {
   sliders: DynoSliders | null;
   /** parts fitted, tier 0 to 3 per part; null when the take has none */
   upgrades: Upgrades | null;
-  /** labels only older takes carry: the lobby rating, and the car's stance */
+  /** label only older takes carry: the lobby rating */
   rating: number | null;
-  stance: Stance | null;
 }
 
 /** One slider, or one per gear / rpm notch. */
@@ -110,7 +108,7 @@ const SLIDERS = 'info.dyno.sliders.';
 const UPGRADES = 'info.upgrades.';
 const UNIQUE_PARTS = 'uniques.';
 /** facts that say nothing about the car's tune: alone they are no car data */
-const LABELS_ONLY = new Set(['rating', 'stance']);
+const LABELS_ONLY = new Set(['rating']);
 
 /** The numeric cells under a column prefix at one row, as [name after the prefix, value]. */
 function numbersUnder(c: RunColumns, prefix: string, row: number): [string, number][] {
@@ -212,7 +210,6 @@ function infoAtRow(c: RunColumns, row: number): CarInfo {
     sliders: slidersAtRow(c, row),
     upgrades: upgradesAtRow(c, row),
     rating: v('rating'),
-    stance: stanceAtRow(c, row),
   };
 }
 

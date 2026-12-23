@@ -10,7 +10,6 @@ import type { Run, RunColumns } from '../model';
 import { PART_NAMES } from '../analysis/tuning';
 import { sliderText } from '../analysis/tune-sliders';
 import { med } from '../format';
-import { stanceText } from '../stance';
 import type { GearData } from './gears';
 
 export const DYNO_NOTE =
@@ -77,7 +76,7 @@ export interface DynoCard {
   tires: SliderRow[];
   hasNitrous: boolean;
   parts: PartReading[];
-  /** the Dyno slot, and the stance of older recordings: shown, not part of the tune */
+  /** the Dyno slot: shown, not part of the tune */
   labels: string;
   hasSliders: boolean;
   /** compared with a recording made before */
@@ -153,10 +152,7 @@ function specsOf(info: CarInfo, speedText: DynoCardContext['speedText'], curve: 
 }
 
 function labelsText(info: CarInfo): string {
-  return [
-    info.dyno_setup ? 'Dyno slot: ' + info.dyno_setup + (info.dyno_custom ? ', custom' : '') : '',
-    info.stance ? 'Stance: ' + stanceText(info.stance) : '',
-  ].filter(Boolean).join(' · ');
+  return info.dyno_setup ? 'Dyno slot: ' + info.dyno_setup + (info.dyno_custom ? ', custom' : '') : '';
 }
 
 function curveOf(info: CarInfo): EngineCurve | null {
