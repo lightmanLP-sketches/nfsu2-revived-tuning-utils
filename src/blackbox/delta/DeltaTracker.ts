@@ -8,6 +8,7 @@ import { DeltaLapStore } from './DeltaLapStore';
 
 const STEP_METRES = 3;
 const MIN_LAP_METRES = 400;
+const MAX_ROUTE_KEY = 40;
 
 type AutoTarget = 'off' | 'once' | 'always';
 
@@ -23,6 +24,9 @@ interface DeltaRun {
   model: string;
   race: string | null;
   raceKind: string;
+  routeKey: string;
+  /** the game called this lap not clean */
+  invalid?: boolean;
   raceLap?: number;
   t0: number;
   x0: number;
@@ -59,6 +63,7 @@ interface FinishDetail {
   best?: boolean;
   model?: string;
   short?: boolean;
+  invalid?: boolean;
   gain?: number | null;
   run?: string;
   bestTime?: number | null;
@@ -125,6 +130,18 @@ export class DeltaTracker {
       : '';
   }
 
+  private routeKey(message: any): string {
+    const key = message.race?.routeKey;
+    return typeof key === 'string' ? key.slice(0, MAX_ROUTE_KEY) : '';
+  }
+
+  /** The game's own start of a race's first lap (standing grid or rolling); our guess otherwise. */
+  private startsRolling(message: any, guess: boolean): boolean {
+    const race = message.race;
+    const isFirstLap = !(race?.lap > 1);
+    return isFirstLap && typeof race?.standingStart === 'boolean' ? !race.standingStart : guess;
+  }
+
   inRace(message: any): boolean {
     const race = message.race;
     return Boolean(race && race.kind && race.kind !== 'none' && race.kind !== 'roam'
@@ -137,6 +154,7 @@ export class DeltaTracker {
       model: message.carModel || '',
       race: this.raceKey(message),
       raceKind: this.raceKind(message),
+      routeKey: this.routeKey(message),
       raceLap: message.race && message.race.lap,
       t0: message.time,
       x0: x,
@@ -148,7 +166,7 @@ export class DeltaTracker {
       ref: null,
       index: 0,
       index0: 0,
-      rolling,
+      rolling: this.startsRolling(message, rolling),
     };
     this.run = run;
     this.tell({ phase: 'start', race: run.race });
@@ -178,7 +196,7 @@ export class DeltaTracker {
     const target = this.store.target;
     if (target.mode === 'newest') {
       const lap = this.store.refs
-        .filter((record) => record.kind === 'lap' && this.store.sameRoute(record, run))
+        .filter((record) => record.kind === 'lap' && !record.inv && this.store.sameRoute(record, run))
         .sort((a, b) => (b.when || 0) - (a.when || 0))[0];
       if (lap && !this.store.hot(lap)) {
         loadLater(lap);
@@ -210,6 +228,8 @@ export class DeltaTracker {
       if (picked && !this.store.hot(picked) && this.store.sameRoute(picked, run)) {
         loadLater(picked);
         run.tag = 'best (loading the picked lap)';
+      } else if (picked?.inv) {
+        run.tag = 'best (picked lap was not clean)';
       } else if (picked && fits(picked)) {
         run.tag = 'picked';
         return picked;
@@ -237,12 +257,16 @@ export class DeltaTracker {
     };
     run.time = time;
     const typical = run.race
-      ? this.store.typical({ car: run.car, race: run.race, rk: run.raceKind, x0: run.x0, y0: run.y0, dir: run.dir, len: run.len })
+      ? this.store.typical({ car: run.car, race: run.race, rk: run.raceKind, rkey: run.routeKey, x0: run.x0, y0: run.y0, dir: run.dir, len: run.len })
       : 0;
     if (typical && run.len < typical * 0.85) {
       this.flash = { time, best: null, at: performance.now(), note: 'lap not counted: shorter than a full lap here' };
       this.lastRun = run;
       this.tell({ phase: 'end', time, best: false, race: run.race, model: run.model, short: true });
+      return;
+    }
+    if (run.invalid) {
+      this.finishUnclean(run, time);
       return;
     }
     const saved = this.store.keepBest(run, time);
@@ -261,6 +285,22 @@ export class DeltaTracker {
       run: run.uid,
       bestTime: best ? best.time : null,
       standing: run.rolling === false,
+    });
+  }
+
+  /** A lap the game called not clean goes in the list, marked, and is never a best. */
+  private finishUnclean(run: DeltaRun, time: number): void {
+    this.flash = {
+      time,
+      best: this.flash?.best ?? null,
+      at: performance.now(),
+      note: 'lap not clean: kept in the list, never a best',
+    };
+    this.store.keepLap(run, time);
+    this.lastRun = run;
+    this.tell({
+      phase: 'end', time, best: false, race: run.race, model: run.model, run: run.uid,
+      invalid: true, standing: run.rolling === false,
     });
   }
 
@@ -366,6 +406,13 @@ export class DeltaTracker {
       this.output = { status: 'roam' };
       return;
     }
+    // A race quit before the finish: the lap under way is not counted.
+    if (message.race?.aborted === true) {
+      if (this.run) this.abandon();
+      return;
+    }
+    // The message before this one still belongs to the lap under way.
+    if (this.run && before.message.race?.lapValid === false) this.run.invalid = true;
     if (this.output.status === 'roam') this.output = { status: 'idle' };
 
     if (speed < 1) {

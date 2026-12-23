@@ -26,7 +26,7 @@ export class DeltaIdealBuilder {
     const best = records
       .filter((item) => item.kind !== 'lap' && this.store.sameRoute(item, source) && !item.name)
       .sort((a, b) => (a.ss ? 1 : 0) - (b.ss ? 1 : 0))[0];
-    const laps = records.filter((item) => item.kind === 'lap' && this.store.sameRoute(item, source));
+    const laps = records.filter((item) => item.kind === 'lap' && !item.inv && this.store.sameRoute(item, source));
     return best
       ? `${best.id}|${laps.length}|${laps.reduce((sum, lap) => sum + (lap.time || 0), 0).toFixed(2)}`
       : '';
@@ -107,7 +107,7 @@ export class DeltaIdealBuilder {
       then(null);
       return;
     }
-    const laps = records.filter((item) => item.kind === 'lap' && this.store.sameRoute(item, source));
+    const laps = records.filter((item) => item.kind === 'lap' && !item.inv && this.store.sameRoute(item, source));
     const have = laps.filter((item) => this.store.hot(item)).map((item) => item.pts);
     const cold = laps.filter((item) => !this.store.hot(item));
     const finish = (more: DeltaPoint[][]) => {

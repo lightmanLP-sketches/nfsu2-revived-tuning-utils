@@ -40,6 +40,10 @@ interface LapRecord {
   race?: string;
   /** race kind (circuit, sprint …) */
   rk?: string;
+  /** the game's route key, "<map>:<track>:<f|r>"; none on laps kept before it existed */
+  rkey?: string;
+  /** the game said the lap was not clean (a reset, a tow or autopilot): listed, never raced */
+  inv?: boolean;
   /** the run that drove it: a best and its own lap share this */
   run?: string;
   x0: number;
