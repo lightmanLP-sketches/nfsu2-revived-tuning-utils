@@ -18,6 +18,7 @@ NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, A
 
 - Never commit downloaded original game files or third-party archives. Only our own exports belong in the repository, under `resources/`.
 - Keep the build/target split intact: per-backend target folders for each tool, while widget splitting stays a build/target concern.
+- Branch flow: `master` is the main release branch; `experimental/main` is the integrating branch. Moving the integrating branch into main is a **merge** (`experimental/main` -> `master`), never squash/rebase. Moving main into the integrating branch is a **rebase** (rebase `experimental/main` onto `master`), never merge `master` into `experimental/main`. Use `--force-with-lease` when the rebased integrating branch was already pushed.
 
 ## Code standards
 
