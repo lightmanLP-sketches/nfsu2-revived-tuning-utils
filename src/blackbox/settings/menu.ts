@@ -9,6 +9,7 @@ import type { DeltaSection } from './delta-section';
 import type { SettingsFileSection } from './settings-file';
 import { escapeHtml } from './util';
 import { foldNotes } from './note-fold';
+import { BLACKBOX_VERSION } from '../version';
 
 export interface MenuParts {
   keys?: KeysSection;
@@ -38,12 +39,14 @@ export class SettingsMenu {
       `<details class="${classes.sec} bx-common" data-csec="${id}"${this.store.sec[id] ? ' open' : ''}><summary class="${classes.sum}">${title}</summary>${body}</details>`;
     const noLive = Boolean(window.SLPTuningUtils_NFSU2_NO_LIVE);
     const hasExtension = typeof chrome !== 'undefined' && Boolean(chrome.runtime && chrome.runtime.getManifest);
-    const credit = `<div class="${classes.credit}">BLACKBOX 4.2 · by LightmanLP, SCANDALOUZ &amp; Claude</div>`;
+    const credit = `<div class="${classes.credit}">BLACKBOX ${BLACKBOX_VERSION} · by LightmanLP, SCANDALOUZ &amp; Claude</div>`;
     if (classes.delta) return (this.parts.deltaSection ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '') + credit;
     const reload = `<div class="${classes.row} bxc-reload"><button type="button" data-ca="reload" title="Redraws the recorder, the live telemetry and the analyzer and puts their looks back in order. The game keeps running; nothing is lost.">Reload BLACKBOX</button></div>
         <div class="${classes.note}">Something looks wrong? This redraws the recorder, the live telemetry and the analyzer and puts their looks back in order. The game keeps running; nothing is lost.</div>${hasExtension ? `
         <label class="${classes.line}"><input type="checkbox" data-cc="autoUpdate"> Check for updates on launch</label>
-        <div class="${classes.note}">Once each time BLACKBOX starts, it looks at the official GitHub page; when there is a newer version, a row on the recorder offers the download (unzip it over your blackbox folder, then ⟳ on BLACKBOX in chrome://extensions). Nothing about you is sent.</div>` : ''}`;
+        <div class="${classes.note}">Once each time BLACKBOX starts, it looks at the official GitHub page; when there is a newer version, a row on the recorder offers the download (unzip it over your blackbox folder, then ⟳ on BLACKBOX in chrome://extensions). Nothing about you is sent.</div>` : ''}
+        <label class="${classes.line} bxc-calm" title="Hides the notes, explanations and tips in the recorder's and the live telemetry's menus, and the overlay's fit hint. Warnings and update prompts stay."><input type="checkbox" data-cc="declutter"> <span>Declutter the recorder and live telemetry<span class="bxc-aside">The analyzer has its own Declutter, in its Settings.</span></span></label>
+        <div class="${classes.note}">For when you know BLACKBOX well: the menus keep only their settings and buttons. Warnings (saved delta times getting big) and update prompts still show. Untick it to bring everything back.</div>`;
     return (classes.keys && this.parts.keys ? this.parts.keys.html(classes, noLive) : '')
       + (this.parts.themes ? this.parts.themes.html(classes, this.select.bind(this), section, noLive) : '')
       + (this.parts.deltaSection ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '')

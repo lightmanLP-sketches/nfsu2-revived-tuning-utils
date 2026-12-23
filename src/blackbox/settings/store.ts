@@ -17,7 +17,9 @@ export const DEFAULTS: SettingsStore = {
   sizeCheck: true,
   bestCsv: true,
   bestAuto: false,
+  secFlash: true,
   autoUpdate: true,
+  declutter: false,
   sec: {},
   customThemes: {},
 };
@@ -26,7 +28,7 @@ const CUSTOM_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const THEME_VALUE = /^(c:[a-z0-9][a-z0-9-]{0,47}|[a-z0-9-]{1,24})$/;
 const KEY_CODE = /^[A-Za-z0-9]{1,24}$/;
 const SECTION_KEY = /^[a-z0-9-]{1,24}$/;
-const BOOLEAN_KEYS = ['dSave', 'sizeCheck', 'bestCsv', 'bestAuto', 'autoUpdate'] as const;
+const BOOLEAN_KEYS = ['dSave', 'sizeCheck', 'bestCsv', 'bestAuto', 'secFlash', 'autoUpdate', 'declutter'] as const;
 
 function readJson(key: string): any {
   try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; }

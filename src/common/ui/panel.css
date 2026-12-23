@@ -515,6 +515,19 @@
   background: none !important; border: 0 !important; color: inherit !important; opacity: 1; text-decoration: underline;
 }
 #nfsu2-blackbox-menu .bxm-sub, #nfsu2-blackbox-live .bxl-menu .bxl-sub { margin: 14px 0 6px; }
+/* Declutter (the recorder's cog, off by default): the menus' notes and the overlay's fit
+   hint are hidden. Warnings and update prompts are other elements and stay. */
+/* (:is takes the weight of its strongest part, so this also beats the folded notes' own
+   !important display) */
+:root[data-bx-calm="1"] :is(#nfsu2-blackbox-menu, #nfsu2-blackbox-live, .bxc) :is(.bxm-note, .bxl-note, .bxc-note, button.bxf-note-toggle[data-bxf-toggle]),
+:root[data-bx-calm="1"] #nfsu2-blackbox-live .bxl-hint { display: none !important; }
+#nfsu2-blackbox-menu .bxc-calm .bxc-aside { display: block; opacity: 0.7; font-size: 0.92em; margin-top: 2px; }
+#nfsu2-blackbox-menu label.bxc-calm { align-items: flex-start; flex-wrap: nowrap; }
+#nfsu2-blackbox-menu label.bxc-calm > input { margin-top: 2px; flex: none; }
+#nfsu2-blackbox-menu label.bxc-calm > span { display: flex; flex-direction: column; min-width: 0; width: auto; }
+/* Without the notes the rows follow each other directly, so they sit a little closer. */
+:root[data-bx-calm="1"] #nfsu2-blackbox-menu :is(label, .bxm-line),
+:root[data-bx-calm="1"] #nfsu2-blackbox-live .bxl-menu :is(label, .bxl-line) { margin: 4px 0; }
 .bxc .bxc-empty { margin: 2px 0 6px; padding: 0; }
 .bxc .bxc-themes .bxc-run, .bxc .bxc-list .bxc-run { margin: 4px 0; }
 .bxc .bxc-fold { margin: 6px 0 8px; }
@@ -1038,6 +1051,8 @@
 .bxc .bxc-grp .bxc-delrace { margin: 3px 0 5px 12px; font-size: 10.5px; }
 /* a lap timed from a standstill: a small quiet tag after its time */
 .bxc .bxc-ss { font-style: normal; font-size: 0.78em; letter-spacing: 0.02em; opacity: 0.75; border: 1px solid currentColor; border-radius: 3px; padding: 0 3px; margin-left: 5px; white-space: nowrap; }
+.bxc .bxc-inv { opacity: 0.9; color: #ffb454; }
+.bxc button[disabled] { opacity: 0.5; cursor: default; }
 
 
 /* a new best lap, offered as a CSV (ui/best-offer.ts): quiet, and there until dealt with */

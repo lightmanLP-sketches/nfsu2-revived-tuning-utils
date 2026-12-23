@@ -8,14 +8,16 @@
 export const rpmPart = {
   id: 'rpm',
   name: 'RPM bar',
-  height: 28,
+  height: 32,
   // its looks: [look, name, height]; the first is the default
-  styles: [['bar', 'Bar', 28], ['lights', 'Shift lights', 30]],
+  // (room under the readout: small labels have a size floor, so on a small overlay the text is
+  // relatively bigger and would be cut at the bottom edge)
+  styles: [['bar', 'Bar', 32], ['lights', 'Shift lights', 34]],
   draw(k, m, W) {
     const { C, text, bar, num, revs, revZone, AMBER } = k;
     const b = revs(m), zone = revZone(m);
     bar(8, 3, W - 16, 9, num(m.rpm) / b.limit, zone === 2 ? C.stop : zone === 1 ? AMBER : C.cool);
-    text(`${Math.round(num(m.rpm))} / ${Math.round(b.limit)} rpm`, 8, 25, 8, C.soft);
+    text(`${Math.round(num(m.rpm))} / ${Math.round(b.limit)} rpm`, 8, 26, 8, C.soft);
   },
   // the other looks (the default look is draw)
   alt: {
@@ -36,7 +38,7 @@ export const rpmPart = {
         if (g.roundRect) g.roundRect(8 + i * (w + 3), 3, w, 11, 3); else g.rect(8 + i * (w + 3), 3, w, 11);
         g.fill();
       }
-      text(`${Math.round(num(m.rpm))} rpm`, W - 8, 27, 7, C.soft, 'right');
+      text(`${Math.round(num(m.rpm))} rpm`, W - 8, 29, 7, C.soft, 'right');
     },
   },
 };

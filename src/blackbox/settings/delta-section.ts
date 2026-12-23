@@ -18,6 +18,8 @@ interface LapEntry {
   title: string;
   run: string;
   ss: boolean;
+  /** the game said the lap was not clean */
+  inv?: boolean;
   car: string;
   model: string;
   time: number | null;
@@ -74,7 +76,7 @@ export function racesOf(all: LapEntry[]): RaceGroup[] {
       .sort((a, b) => byName(a.model || '~', b.model || '~'));
     race.cars = cars;
     cars.forEach((car) => {
-      car.laps.sort((a, b) => (a.time || 0) - (b.time || 0));
+      car.laps.sort((a, b) => Number(Boolean(a.inv)) - Number(Boolean(b.inv)) || (a.time || 0) - (b.time || 0));
       car.bests.sort((a, b) => (a.ss ? 1 : 0) - (b.ss ? 1 : 0));
       car.best = car.bests[0] || null;
       const lapOf = (best: LapEntry): LapEntry | null => car.laps.find((lap) =>
@@ -119,6 +121,8 @@ export class DeltaSection {
         <label class="${classes.line}">Race against ${select('dTarget', [['best', 'Your best lap'], ['ideal', 'Your ideal lap'], ['newest', 'Your newest lap'], ['pick', 'A lap you pick']], store.dTarget)}</label>
         <div class="${classes.note}" data-cv="dtnote"></div>
         <div class="bxc-fold" data-cv="pickfold"></div>
+        <label class="${classes.line}"><input type="checkbox" data-cc="secFlash"> Flash the game's sector times</label>
+        <div class="${classes.note}">At each of the game's three sector lines the delta shows that split for a few seconds: its time and how far it is from your best of that sector this session (purple a new best, green quicker, amber slower). The pips at its top left show this lap's sectors so far. The last sector ends at the finish line, so its split shows together with the lap time.</div>
         <label class="${classes.line}"><input type="checkbox" data-cc="bestCsv"> Offer a new best lap as a CSV</label>
         <label class="${classes.line}"><input type="checkbox" data-cc="bestAuto"> Save each new best lap's CSV by itself</label>
         <div class="${classes.note}">A small row on the recorder (★ New best · Save CSV · View · ✕) waits until you get to it, without a pop-up over the race. With <b>Save … by itself</b> on, the CSV goes to your downloads as soon as the lap ends and the row just says so. <b>Not a real lap</b> on that row deletes it from your delta times (for a best that came from a glitch).</div>
@@ -144,11 +148,17 @@ export class DeltaSection {
     const standing = record.ss
       ? ' <em class="bxc-ss" title="Standing start: timed from a standstill at the start of the race, so it is slower than a flying lap (one begun at speed over the line)">standing start</em>'
       : '';
+    const unclean = record.inv
+      ? ' <em class="bxc-ss bxc-inv" title="Not a clean lap: the game reported a reset, a tow or autopilot on the way. It is kept in the list but is never a best and never raced against.">not clean</em>'
+      : '';
     const subtitle = escapeHtml(record.title || when(record.when));
+    if (pick && record.inv) {
+      return `<button type="button" disabled title="Not a clean lap: it cannot be raced against">${lapClock(record.time)}${unclean}<i>${subtitle}</i></button>`;
+    }
     if (pick) {
       return `<button type="button" data-pick="${escapeHtml(record.id)}"${record.id === this.store.dPick ? ' class="on"' : ''} title="Race against this lap">${star}${lapClock(record.time)}${standing}<i>${subtitle}</i></button>`;
     }
-    return `<div class="bxc-run bxc-lap"><span title="${record.title ? escapeHtml(record.title) + ' · ' : ''}${escapeHtml(when(record.when))}">${star}${lapClock(record.time)}${standing}${record.title ? ` <b>${escapeHtml(record.title)}</b>` : ''}<i>${record.title ? escapeHtml(when(record.when)) : ''}${record.id === this.store.dPick ? (record.title ? ' · ' : '') + 'picked' : ''}</i></span><button type="button" data-ren="${escapeHtml(record.id)}" title="Name this lap (to tell tunes apart)">✎</button><button type="button" data-dell="${escapeHtml(record.id)}" title="Delete this lap${star ? ' (your best: the next fastest lap becomes the best)' : ''}">×</button></div>`;
+    return `<div class="bxc-run bxc-lap"><span title="${record.title ? escapeHtml(record.title) + ' · ' : ''}${escapeHtml(when(record.when))}">${star}${lapClock(record.time)}${standing}${unclean}${record.title ? ` <b>${escapeHtml(record.title)}</b>` : ''}<i>${record.title ? escapeHtml(when(record.when)) : ''}${record.id === this.store.dPick ? (record.title ? ' · ' : '') + 'picked' : ''}</i></span><button type="button" data-ren="${escapeHtml(record.id)}" title="Name this lap (to tell tunes apart)">✎</button><button type="button" data-dell="${escapeHtml(record.id)}" title="Delete this lap${star ? ' (your best: the next fastest lap becomes the best)' : ''}">×</button></div>`;
   }
 
   private bestOnly(car: CarGroup, pick: boolean): string {

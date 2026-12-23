@@ -8,7 +8,7 @@ export const graphPart = {
   name: 'Last 8 seconds graph',
   height: 96,
   // its looks: [look, name, height]; the first is the default
-  styles: [['all', 'Speed over pedals', 96], ['pedals', 'Pedals only', 78], ['speed', 'Speed only', 78]],
+  styles: [['all', 'Speed over pedals', 96], ['pedals', 'Pedals only', 81], ['speed', 'Speed only', 81]],
   draw(k, m, W) {
     const { g, C, text, label, clamp, speedOf, unitText, styleOf, history, HISTORY_MS } = k;
     const look = styleOf('graph');
@@ -37,8 +37,8 @@ export const graphPart = {
     };
     const speed = [['v', C.fg, 'speed'], ['r', C.cool, 'rpm']];
     const pedals = [['t', C.go, 'throttle'], ['b', C.stop, 'brake']];
-    if (look === 'pedals') { plot(2, 58, pedals); legend(74, pedals); return; }
-    if (look === 'speed') { plot(2, 58, speed.slice(0, 1)); legend(74, speed.slice(0, 1), `${speedOf(m.speed)} ${unitText()}`); return; }
+    if (look === 'pedals') { plot(2, 58, pedals); legend(75, pedals); return; }
+    if (look === 'speed') { plot(2, 58, speed.slice(0, 1)); legend(75, speed.slice(0, 1), `${speedOf(m.speed)} ${unitText()}`); return; }
     plot(2, 32, speed);
     legend(47, speed);
     plot(53, 26, pedals);

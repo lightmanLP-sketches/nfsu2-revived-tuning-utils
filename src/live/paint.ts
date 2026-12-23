@@ -16,7 +16,8 @@ export function createPainter(ctx) {
   const RACES_ONLY = new Set(['delta']);
   // ... and, in a race, only once they have something to show (a lap to race against):
   // until then they are left out too, instead of showing a "–".
-  const READY = { delta: (d) => Boolean(d.flash) || d.status === 'ok' || d.status === 'off' };
+  // (a sector split flashing on the delta counts: it shows even before there is a lap to race)
+  const READY = { delta: (d) => Boolean(d.flash) || d.status === 'ok' || d.status === 'off' || Boolean(ctx.sectors?.flash()) };
   const arranged = (ms = 3000) => { ctx.arrangeUntil = Math.max(ctx.arrangeUntil, performance.now() + ms); };
   const shownIds = () => {
     if (!ctx.menu.hidden) arranged(1500);

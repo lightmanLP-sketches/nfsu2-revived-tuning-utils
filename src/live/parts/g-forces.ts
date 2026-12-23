@@ -8,7 +8,7 @@ export const gForcesPart = {
   name: 'G forces',
   height: 96,
   // its looks: [look, name, height]; the first is the default
-  styles: [['circle', 'Circle', 98], ['bars', 'Bars', 42], ['numbers', 'Numbers only', 32]],
+  styles: [['circle', 'Circle', 98], ['bars', 'Bars', 42], ['numbers', 'Numbers only', 36]],
   draw(k, m, W) {
     const { g, C, text, at, mapRing, theme } = k;
     const lon = at(m.accel, 0) / 9.81;

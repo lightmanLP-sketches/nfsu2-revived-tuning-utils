@@ -53,3 +53,11 @@ test('settings store validates custom themes with cleanTheme', () => {
   const store = readFileSync('src/blackbox/settings/store.ts', 'utf8');
   assert.match(store, /import \{ cleanTheme \} from '\.\/themes'/);
 });
+
+test("Declutter outweighs the folded notes' own display", () => {
+  const css = readFileSync('src/common/ui/panel.css', 'utf8');
+  const rule = css.match(/^:root\[data-bx-calm="1"\] (:is\([^{]*?\)), *\n[^{]*\{ display: none !important; \}/m);
+  assert.ok(rule, 'the rule that hides the notes');
+  // the folded notes are shown by a rule with the menus' ids, so this one needs them too
+  for (const part of ['#nfsu2-blackbox-menu', '#nfsu2-blackbox-live', '.bxm-note', '.bxl-note', '.bxc-note', 'button.bxf-note-toggle']) assert.ok(rule[1].includes(part), part);
+});

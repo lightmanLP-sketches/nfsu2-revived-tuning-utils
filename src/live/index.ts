@@ -23,6 +23,7 @@ import { installAddonApi } from './addons';
 import { installBrakingPoint } from './addons/braking-point';
 import { listenCarFeed } from '../common/feed';
 import { commonApi, themeApi } from '../common/page-api';
+import { SectorSplits } from './sector-splits';
 
 export function installLive(): void {
   let observer: MutationObserver | null = null;
@@ -62,6 +63,8 @@ export function attachLive(panel: HTMLElement, button: Element): any {
     EXTRA: [],
     /** the latest car message, the car's facts, the most nitrous seen */
     message: null, carInfo: null, nosSeen: 1,
+    /** the game's sector times, for the delta */
+    sectors: new SectorSplits(),
     /** the last 8 seconds, for the graph */
     history: [],
     /** something changed since the last draw */
@@ -353,6 +356,7 @@ export function attachLive(panel: HTMLElement, button: Element): any {
   listenCarFeed((m) => {
     if (!m) return;
     if (m.nfsu2 === 'car-info') { ctx.carInfo = m; return; }
+    if (m.nfsu2 === 'sector') { ctx.sectors.take(m); ctx.dirty = true; return; }
     if (m.nfsu2 !== 'car') return;
     const firstMessage = !ctx.message;
     ctx.message = m;
@@ -385,7 +389,9 @@ export function attachLive(panel: HTMLElement, button: Element): any {
 
   if (state.open) setOpen(true);
   ctx.refreshControls();
-  if (common) common.on(() => { ctx.dirty = true; ctx.refreshControls(); if (state.open) draw(); });
+  const readSplitSetting = () => { ctx.sectors.enabled = !common || common.get('secFlash') !== false; };
+  readSplitSetting();
+  if (common) common.on(() => { readSplitSetting(); ctx.dirty = true; ctx.refreshControls(); if (state.open) draw(); });
 
   installDevTools(ctx, loop, fitHint);
   installAddonApi(ctx);
