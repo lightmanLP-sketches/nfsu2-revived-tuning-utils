@@ -13,15 +13,16 @@ export interface RaceSheetRow {
 }
 
 export interface RaceSheet {
-  id: string;
-  /** when the race ended, epoch ms */
-  finishedAt: number | null;
+  sheetId: string;
+  /** the site's timestampUtc spelling; empty/odd text is kept as text and parsed by the analyzer */
+  timestampUtc: string;
   source: string;
   track: string;
   mode: string;
   laps: number;
-  signature: { algorithm: string; keyId: string } | null;
-  rows: RaceSheetRow[];
+  /** site JSON spelling: sig.alg, sig.keyId */
+  sig: { alg: string; keyId: string } | null;
+  results: RaceSheetRow[];
 }
 
 export const RACE_SHEET_STATUSES: readonly RaceStatus[] = ['finished', 'dnf', 'dq', 'dns', 'retired'];
@@ -65,19 +66,18 @@ export function cleanRaceSheet(source: unknown): RaceSheet {
   const signature = raceSheetRecord(sheet.sig);
   const keyId = raceSheetText(signature.keyId ?? sheet.sigKeyId, 24);
   const id = raceSheetText(sheet.sheetId, 40).replace(/[^\w-]/g, '');
-  const rows = (Array.isArray(sheet.results) ? sheet.results : []).slice(0, MAX_RACE_SHEET_ROWS).map(cleanRow);
-  if (!id || !rows.length) throw new Error('not a race sheet');
-  const finishedAt = Date.parse(String(sheet.timestampUtc));
+  const results = (Array.isArray(sheet.results) ? sheet.results : []).slice(0, MAX_RACE_SHEET_ROWS).map(cleanRow);
+  if (!id || !results.length) throw new Error('not a race sheet');
   return {
-    id,
-    finishedAt: Number.isNaN(finishedAt) ? null : finishedAt,
+    sheetId: id,
+    timestampUtc: raceSheetText(sheet.timestampUtc, 40),
     source: raceSheetText(sheet.source, 24),
     track: raceSheetText(sheet.track, 16),
     mode: raceSheetText(sheet.mode, 24),
     laps: Math.round(raceSheetPositive(sheet.laps)),
-    signature: keyId
-      ? { algorithm: raceSheetText(signature.alg, 16) || DEFAULT_RACE_SHEET_SIGNATURE_ALGORITHM, keyId }
+    sig: keyId
+      ? { alg: raceSheetText(signature.alg, 16) || DEFAULT_RACE_SHEET_SIGNATURE_ALGORITHM, keyId }
       : null,
-    rows: rows.sort((a, b) => (a.place || MAX_RACE_SHEET_ROWS) - (b.place || MAX_RACE_SHEET_ROWS)),
+    results: results.sort((a, b) => (a.place || MAX_RACE_SHEET_ROWS) - (b.place || MAX_RACE_SHEET_ROWS)),
   };
 }

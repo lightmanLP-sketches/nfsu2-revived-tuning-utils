@@ -31,13 +31,13 @@ export class RaceSheetLibrary {
 
   /** Adds sheets and answers how many were new. */
   add(list: RaceSheet[]): number {
-    const before = new Set(this.sheets.map((sheet) => sheet.id));
+    const before = new Set(this.sheets.map((sheet) => sheet.sheetId));
     this.sheets = mergeRaceSheets(this.sheets, list);
-    return this.sheets.filter((sheet) => !before.has(sheet.id)).length;
+    return this.sheets.filter((sheet) => !before.has(sheet.sheetId)).length;
   }
 
   remove(id: string): void {
-    this.sheets = this.sheets.filter((sheet) => sheet.id !== id);
+    this.sheets = this.sheets.filter((sheet) => sheet.sheetId !== id);
   }
 
   pairOf(sheet: RaceSheet): SheetPair | null {

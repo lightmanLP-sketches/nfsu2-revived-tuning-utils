@@ -5,7 +5,7 @@ import test from 'node:test';
 import type { Run } from '../../analyzer/model';
 import { makeRun } from '../../analyzer/parse';
 import { isRaceSheet, mergeRaceSheets, raceSheetPipelines, readRaceSheets, restoreRaceSheets } from '../../common/telemetry/compat';
-import { ordinal, ownRow, pairSheet, sheetTime } from '../../analyzer/features/race-sheets';
+import { ordinal, ownRow, pairSheet, sheetFinishedAt, sheetTime } from '../../analyzer/features/race-sheets';
 import { raceStoryOf } from '../../analyzer/features/race-story';
 
 const RACE_END = Date.parse('2026-12-19T20:05:00Z');
@@ -27,28 +27,28 @@ test('a sheet CSV is told from a recording, and quoted names survive', () => {
   assert.ok(isRaceSheet(SHEET_CSV));
   assert.ok(!isRaceSheet('frame,time,speed,pos.0,pos.1\n1,0,0,0,0'));
   const [sheet] = readRaceSheets(SHEET_CSV);
-  assert.deepEqual(sheet.rows.map((entry) => [entry.place, entry.name, entry.status]),
+  assert.deepEqual(sheet.results.map((entry) => [entry.place, entry.name, entry.status]),
     [[1, 'Bob', 'finished'], [2, 'Ann, "the fast"', 'finished'], [3, 'Cy', 'dnf']]);
-  assert.equal(sheet.finishedAt, RACE_END);
-  assert.deepEqual(sheet.signature, { algorithm: 'Ed25519', keyId: 'k1' });
+  assert.equal(sheetFinishedAt(sheet), RACE_END);
+  assert.deepEqual(sheet.sig, { alg: 'Ed25519', keyId: 'k1' });
 });
 
 test('a signed JSON sheet is read; markup and odd values in it are only text', () => {
   const json = JSON.stringify({ sheetId: 'J1<x>', timestampUtc: 'never', track: 4062, laps: -3, results: [{ place: 1, name: 'A\u0007', car: 'X', totalMs: 'abc', status: 'hacked' }], sig: { alg: 'Ed25519', keyId: 'k' } });
   const [sheet] = readRaceSheets(json);
-  assert.equal(sheet.id, 'J1x');
-  assert.equal(sheet.finishedAt, null);
+  assert.equal(sheet.sheetId, 'J1x');
+  assert.equal(sheetFinishedAt(sheet), null);
   assert.equal(sheet.laps, 0);
-  assert.deepEqual([sheet.rows[0].name, sheet.rows[0].totalMs, sheet.rows[0].status], ['A', 0, 'finished']);
+  assert.deepEqual([sheet.results[0].name, sheet.results[0].totalMs, sheet.results[0].status], ['A', 0, 'finished']);
 });
 
 test('kept sheets: each once, newest first, and they survive the settings', () => {
   const [sheet] = readRaceSheets(SHEET_CSV);
-  const older = { ...sheet, id: 'S-0', finishedAt: RACE_END - 1000 };
+  const older = { ...sheet, sheetId: 'S-0', timestampUtc: new Date(RACE_END - 1000).toISOString() };
   const kept = mergeRaceSheets([older], [sheet, sheet]);
-  assert.deepEqual(kept.map((entry) => entry.id), ['S-1', 'S-0']);
+  assert.deepEqual(kept.map((entry) => entry.sheetId), ['S-1', 'S-0']);
   assert.deepEqual(restoreRaceSheets(JSON.parse(JSON.stringify(kept))), kept);
-  assert.deepEqual(restoreRaceSheets([{ id: '' }, null]), []);
+  assert.deepEqual(restoreRaceSheets([{ sheetId: '' }, null]), []);
 });
 
 test('a sheet finds its recording by the race time, else by place and car', () => {
@@ -58,7 +58,7 @@ test('a sheet finds its recording by the race time, else by place and car', () =
   const byPlace = raceTake(Array.from({ length: 61 }, () => 2), 90);
   assert.equal(pairSheet(sheet, [byPlace])?.matchedBy, 'place');
   assert.equal(pairSheet({ ...sheet, track: '4001' }, [byTime]), null);
-  assert.equal(pairSheet({ ...sheet, finishedAt: RACE_END + 3600e3 }, [byTime]), null);
+  assert.equal(pairSheet({ ...sheet, timestampUtc: new Date(RACE_END + 3600e3).toISOString() }, [byTime]), null);
   assert.equal(ownRow(sheet, null, 'bob'), 0);
   assert.equal(ownRow(sheet, null, ''), -1);
 });
@@ -105,6 +105,6 @@ test('race sheet readers are versioned compat pipelines', () => {
 test('quoted line breaks in a race sheet CSV stay in one cell', () => {
   const csv = [HEAD, row(1, 'Line\nBreak', 'MIATA', 120000)].join('\r\n');
   const [sheet] = readRaceSheets(csv);
-  assert.equal(sheet.rows.length, 1);
-  assert.equal(sheet.rows[0].name, 'LineBreak');
+  assert.equal(sheet.results.length, 1);
+  assert.equal(sheet.results[0].name, 'LineBreak');
 });

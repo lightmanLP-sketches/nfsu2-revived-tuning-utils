@@ -53,9 +53,9 @@ export class ShareText {
   private raceLines(): string[] {
     return this.deps.curRoute().runs.flatMap((run) => {
       const found = this.deps.sheets.sheetOf(run);
-      const mine = found?.sheet.rows[found.pair.row];
+      const mine = found?.sheet.results[found.pair.row];
       if (!found || mine?.status !== 'finished') return [];
-      return ['Race: ' + ordinal(mine.place) + ' of ' + found.sheet.rows.length + (mine.totalMs ? ' in ' + sheetTime(mine.totalMs) : '') + ' (' + run.name + ')'];
+      return ['Race: ' + ordinal(mine.place) + ' of ' + found.sheet.results.length + (mine.totalMs ? ' in ' + sheetTime(mine.totalMs) : '') + ' (' + run.name + ')'];
     });
   }
 
