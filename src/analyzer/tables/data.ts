@@ -9,7 +9,7 @@ import { esc, fmtT, mean, med, num, pctl } from '../format';
 
 import type { MatrixData, Seg, TableDeps, TuneComparison, TunePair } from '../contracts';
 import type { BalanceResult, Segment, TableModel, TableRow, Run } from '../model';
-import { glowSeconds, offRoadSeconds } from '../analysis/setup-evidence';
+import { offRoadSeconds } from '../analysis/setup-evidence';
 import { frontBrakeShare } from '../features/dyno-card';
 
 export const who = (deps: TableDeps, s) => ({ t: deps.label(s), sw: s.color });
@@ -581,20 +581,18 @@ export function brakeTableOf(deps: TableDeps, list: Segment[]): TableModel {
     return values.length ? values.reduce((a, b) => Math.max(a, b)) : null;
   };
   return {
-    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Hottest front brake °C', 'Hottest rear brake °C', 'Brake force front / rear', 'Brakes glowing (s)', 'Off road (s)', 'In the air (s)'],
+    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Hottest front brake °C', 'Hottest rear brake °C', 'Brake force front / rear', 'Off road (s)', 'In the air (s)'],
     rows: list
       .filter((s) => s.c.brake_temp_fl || s.c.wheel_surface_0)
       .map((s) => {
         const front = frontBrakeShare([s]);
         const away = offRoadSeconds([s]);
-        const glow = glowSeconds([s]);
         return {
           cells: [
             who(deps, s),
             degrees(hottest(s, ['brake_temp_fl', 'brake_temp_fr'])),
             degrees(hottest(s, ['brake_temp_rl', 'brake_temp_rr'])),
             front === null ? '–' : Math.round(100 * front) + '% / ' + Math.round(100 * (1 - front)) + '%',
-            glow === null ? '–' : glow.toFixed(1),
             away ? away.off.toFixed(1) : '–',
             away ? away.air.toFixed(1) : '–',
           ],
