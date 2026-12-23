@@ -22,10 +22,10 @@ test('only the approved table fields are added, and every row carries them', () 
   for (const name of ['drift_score', 'race_kind', 'lap', 'lap_time_s', 'race_name', 'progress', 'track', 'map', 'district', 'hydraulics_state', 'hydraulics_mode', 'state_finished', 'race_lap_time', 'race_time_s'])
     assert.ok(has(name), 'missing approved column ' + name);
   // the site's newer race fields the v3 format takes in (compat-format-design.md)
-  for (const name of ['race_reverse', 'race_laps', 'race_position', 'race_length_m'])
+  for (const name of ['race_reverse', 'race_laps', 'race_position'])
     assert.ok(has(name), 'missing v3 race column ' + name);
   // fields the field decisions leave out
-  for (const name of ['units', 'input_device', 'input_family', 'state_race', 'state_countdown', 'state_paused', 'state_driving', 'state_replay', 'race.racers', 'race.bestLap', 'race.driftPending', 'race.driftMultiplier', 'info.power'])
+  for (const name of ['race_length_m', 'units', 'input_device', 'input_family', 'state_race', 'state_countdown', 'state_paused', 'state_driving', 'state_replay', 'race.racers', 'race.bestLap', 'race.driftPending', 'race.driftMultiplier', 'info.power'])
     assert.ok(!has(name), 'unapproved column written: ' + name);
   const infoAt = head.indexOf('recorded_at');
   assert.ok(infoAt >= 0, 'take metadata column written');
