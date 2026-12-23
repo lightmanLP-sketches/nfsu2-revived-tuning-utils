@@ -43,7 +43,8 @@ export function distanceToPiece(x: number, y: number, [ax, ay]: readonly number[
   return { distance: Math.hypot(x - ax - along * dx, y - ay - along * dy), along };
 }
 
-const trackOf = (run: Run): string => String(run.c.track?.find((cell) => cell !== null && cell !== '') ?? '');
+/** Every track the take was on: one started before the race loads begins on another. */
+const tracksOf = (run: Run): Set<string> => new Set((run.c.track ?? []).filter((cell) => cell !== null && cell !== '').map(String));
 
 function liesOn(line: CentrePoint[], lap: Segment): boolean {
   const distances = Array.from({ length: CHECKED_SAMPLES }, (_, k) => {
@@ -77,9 +78,10 @@ export class TrackCentre {
   }
 
   private find(lap: Segment, runs: Run[]): CentrePoint[] | null {
-    const track = lap.run ? trackOf(lap.run) : '';
+    const tracks = lap.run ? tracksOf(lap.run) : new Set<string>();
     const isOurs = (outline: TrackOutline | null | undefined): outline is TrackOutline =>
-      Boolean(outline) && (outline as TrackOutline).points.length >= MIN_POINTS && (!track || !(outline as TrackOutline).track || (outline as TrackOutline).track === track);
+      Boolean(outline) && (outline as TrackOutline).points.length >= MIN_POINTS
+      && (!tracks.size || !(outline as TrackOutline).track || tracks.has((outline as TrackOutline).track));
     for (const { outline } of runs) {
       if (!isOurs(outline)) continue;
       const line = outline.closed ? [...outline.points, outline.points[0]] : outline.points;

@@ -3,6 +3,7 @@
 // analyzer. Races only; the CSV carries best_lap with the lap time.
 import { createRecorder, type Recorder } from './Recorder';
 import { suggestedName } from './PlaceFormatter';
+import { takeFacts } from './RecorderFeed';
 export interface BestLapOffer {
   id: number;
   csv: string | null;
@@ -116,8 +117,8 @@ export class BestLapRecorder {
   private onFeed(event: Event): void {
     const message = (event as CustomEvent).detail;
     if (!message) return;
-    if (message.nfsu2 === 'car-info') this.keep.handleCarInfo(message);
-    else if (message.nfsu2 === 'car' && this.keep.state.recording) this.keep.handleCarMessage(message);
+    if (message.nfsu2 !== 'car') takeFacts(this.keep, message);
+    else if (this.keep.state.recording) this.keep.handleCarMessage(message);
   }
 
   install(): void {

@@ -154,7 +154,7 @@ export class IdealLine {
       : "Needs the game's outline of the road, which recordings from BLACKBOX 5 carry";
     return (
       '<label title="' + tip + '"><input type="checkbox" data-ideal' + (this.deps.isWanted() && isPossible ? ' checked' : '') +
-      (isPossible ? '' : ' disabled') + '> Ideal line (generated)</label>'
+      (isPossible ? '' : ' disabled') + '> Ideal line (generated)' + (isPossible ? '' : ": needs a race recording with the game's road") + '</label>'
     );
   }
 
