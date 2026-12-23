@@ -26,6 +26,12 @@ WIDEST = 1500
 SETTINGS = {"skin": 1, "level": "full"}
 # on the track map of Head to head (css px)
 WHEEL_AT = {"x": 90, "y": 70}
+# typed under "Your own setup values", so the Dyno card shows its sliders
+DYNO_VALUES = {
+    "Front lowering": "-4.13", "Rear lowering": "0.38", "Front spring": "3.65", "Rear spring": "9.96",
+    "Front shock": "0.03", "Rear shock": "0.03", "Front sway": "10", "Rear sway": "0.05", "Steering ratio": "1.20",
+    "Front tire grip": "10", "Rear tire grip": "10", "Brake bias": "0.26", "Front downforce": "10", "Rear downforce": "10",
+}
 THEMES = ["ug", "menu", "min", "retro", "digi", "claude"]
 
 # A section of a screen: from its heading to the next one.
@@ -176,6 +182,13 @@ def car_and_tune(pictures: Pictures) -> None:
     pictures.section("a-balance", "Balance", 1200)
     pictures.screen("tuning")
     pictures.window("a-tuning")
+    page.locator("summary", has_text="Your own setup values").first.click()
+    for name, value in DYNO_VALUES.items():
+        page.locator(f'[data-k="{name}"]').first.fill(value)
+    page.keyboard.press("Tab")
+    page.locator("summary", has_text="Your own setup values").first.click()
+    page.wait_for_timeout(400)
+    page.evaluate("document.querySelector('#toast').hidden = true")
     pictures.element("a-dyno", page.locator(".tunecard"))
     page.evaluate("document.querySelectorAll('.advhow').forEach((how) => { how.open = true })")
     pictures.section("a-setup", "Setup advice", 3000)

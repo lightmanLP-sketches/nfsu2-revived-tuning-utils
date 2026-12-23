@@ -61,10 +61,18 @@ Recordings, settings and backups of 4.3 to 5.1.5 keep loading (`src/analyzer/fee
 
 ## Check against 4.3.0
 
-The base is `experimental/main` at c5606b4; no file of it was removed or renamed. Its 167
-tests, unedited, were run on this code: 160 pass. The other 7 state what was changed on
-purpose: the approved fields (2), settings no longer in `localStorage` (2), the replay speed
-slider in a module of its own, one more dependency in a table's list, the version number.
+The base is `experimental/main` at fd5919c; no file of it was removed or renamed. Its 169
+tests, unedited, were run on this code: 160 pass. The other 9 state what was changed on purpose:
+the approved fields (2), settings no longer in `localStorage` (2), the replay speed slider in a
+module of its own, one more dependency in a table's list, five more setup values for the Dyno
+card, exports that ask which theme is picked, the version number.
+
+## Check before a release
+
+Unit tests did not notice that five kinds of file could not be saved (REG-0054 to REG-0057).
+Before 5.2.5 every button of every screen was pressed and every option of every control was
+chosen, with old and new recordings, watching for errors, for "did not work" messages and for
+`undefined` on the page; every saved file was opened. Do that again after a change to the exports.
 
 ## Where the old things are
 
