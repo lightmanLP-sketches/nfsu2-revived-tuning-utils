@@ -33,6 +33,7 @@ export * from './format/blackbox/v2/BlackboxV2SourceTable';
 export * from './format/blackbox/v2/BlackboxV2Format';
 export * from './format/blackbox/v3/BlackboxV3SourceTable';
 export * from './format/blackbox/v3/BlackboxV3Format';
+export * from './format/blackbox/v4/BlackboxV4SourceTable';
 export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
 export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1Format';
 export * from './format/site/telemetry/jsonl/SiteTelemetryJsonlFields';
@@ -131,13 +132,16 @@ export function convertText(text: string, sourceName?: string): string {
   return siteCsvAdapter.write(take, 'csv');
 }
 
-/** Serialize a take into the compressed v3 ZIP container. */
-export function writeZip(take: TelemetryTake): Uint8Array {
-  return compressedV3BlackboxZipPipeline.write(take);
+/** Serialize a take into the requested compressed telemetry format version. */
+export function writeZip(take: TelemetryTake, version: number = 3): Uint8Array {
+  if (version === 3) return compressedV3BlackboxZipPipeline.write(take);
+  if (version === 4) return compressedV4BlackboxZipPipeline.write(take);
+  throw new Error('unsupported compressed telemetry version: ' + version);
 }
 
-/** Parse a compressed v3 ZIP container back into a take. */
+/** Parse a compressed ZIP container back into a take, detecting its version. */
 export async function readZip(input: Uint8Array | ArrayBuffer): Promise<TelemetryTake> {
+  if (compressedV4BlackboxZipPipeline.detect(input)) return compressedV4BlackboxZipPipeline.read(input);
   return compressedV3BlackboxZipPipeline.read(input);
 }
 
