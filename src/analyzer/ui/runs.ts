@@ -3,51 +3,72 @@
 // has to put the groups, the route and the Claude answers back exactly as they
 // were. ALL, S and routeId travel in the sel struct; the answers list stays owned
 // by app.ts, so it comes in as an accessor pair.
-import type { Sel } from '../contracts';
-type CreateRunsDeps = {
-  curRoute: any;
-  store: any;
-  keep: any;
-  refresh: any;
-  render: any;
-  toast: any;
-  getAnswers: any;
-  setAnswers: any;
-  saveRun: any;
+import type { Action, Sel } from '../contracts';
+import type { RouteGroup, Run, TuneGroup } from '../model';
+
+type StoredAnswer = { q: string; a: string };
+
+interface RunsStore {
+  (mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest | void): Promise<unknown>;
+}
+type RunsDeps = {
+  curRoute: () => RouteGroup;
+  store: RunsStore;
+  keep: Action;
+  refresh: (reset?: boolean) => void;
+  render: Action;
+  toast: (text: string, undo?: () => void) => void;
+  getAnswers: () => StoredAnswer[];
+  setAnswers: (answers: StoredAnswer[]) => void;
+  saveRun: (run: Run) => Promise<unknown> | unknown;
   sel: Sel;
 };
-export function createRuns(deps: CreateRunsDeps) {
-  const { sel, curRoute, store, keep, refresh, render, toast, getAnswers, setAnswers, saveRun } = deps;
+
+/** Owns the delete/undo interaction for recorded runs. */
+export class RecordingRuns {
+  constructor(private readonly deps: RunsDeps) {}
 
   /* ---------- two-step confirm ---------- */
-  const armed = (btn, label, fn) => {
+  armed(btn: HTMLButtonElement, label: string, fn: () => void): void {
     if (btn.dataset.armed) {
       fn();
       return;
     }
     const old = btn.textContent;
-    btn.dataset.armed = 1;
+    btn.dataset.armed = '1';
     btn.textContent = label;
     setTimeout(() => {
       delete btn.dataset.armed;
       btn.textContent = old;
     }, 4000);
-  };
-  const run = (id) => sel.ALL.find((r) => r.id === id);
-  async function removeRecording(id) {
-    const r = run(id),
-      groups = sel.S.groups.map((g) => ({ ...g, keys: [...g.keys] })),
-      back = sel.routeId;
+  }
+
+  run(id: string): Run | undefined {
+    return this.deps.sel.ALL.find((r) => r.id === id);
+  }
+
+  async removeRecording(id: string): Promise<void> {
+    const { sel, curRoute, store, keep, refresh, render, toast, getAnswers } = this.deps;
+    const r = this.run(id);
+    const groups: TuneGroup[] = sel.S.groups.map((g) => ({ ...g, keys: [...g.keys] }));
+    const back = sel.routeId;
     sel.routeId = curRoute().runs.find((x) => x !== r)?.id ?? sel.routeId;
     sel.ALL = sel.ALL.filter((x) => x !== r);
-    await store('readwrite', (s) => s.delete(r.id));
-    for (const g of sel.S.groups) g.keys = g.keys.filter((k) => !k.startsWith(r.id + ':'));
+    await store('readwrite', (s) => s.delete(r!.id));
+    for (const g of sel.S.groups) g.keys = g.keys.filter((k) => !k.startsWith(r!.id + ':'));
     keep();
     refresh(true);
     render();
-    toast('Deleted ' + r.name + '.', () => restoreRecordings([r], groups, back, getAnswers()));
+    toast('Deleted ' + r!.name + '.', () => this.restoreRecordings([r!], groups, back, getAnswers()));
   }
-  async function restoreRecordings(list, groups, route, talk) {
+
+  async restoreRecordings(
+    list: Run[],
+    groups: TuneGroup[],
+    route: string | null,
+    talk: StoredAnswer[],
+  ): Promise<void> {
+    const { sel, keep, refresh, render, toast, setAnswers, saveRun } = this.deps;
     toast('Putting it back…');
     for (const r of list) {
       if (!sel.ALL.includes(r)) {
@@ -64,6 +85,4 @@ export function createRuns(deps: CreateRunsDeps) {
     render();
     toast('Restored.');
   }
-
-  return { armed, run, removeRecording, restoreRecordings };
 }

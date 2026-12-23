@@ -4,6 +4,10 @@
 import { HV, HB } from './afm';
 import { winAnsi } from './winansi';
 import { n2 } from './num';
+import type { createPdf } from './doc';
+
+interface PdfLink { x: number; y: number; w: number; h: number; key: string }
+type PdfState = [string, string, number, number, string, string];
 
 // One shared 2D context is enough: it only resolves CSS colours and measures
 // strings the built-in fonts cannot encode. It is created on first use so the
@@ -11,23 +15,24 @@ import { n2 } from './num';
 let probe: CanvasRenderingContext2D | null = null;
 const canvas2d = () => (probe ||= document.createElement('canvas').getContext('2d'));
 
-export const rgb = (col) => {
+export const rgb = (colour: string): [number, number, number, number] => {
+  const col = colour;
   const probe = canvas2d();
   probe.fillStyle = '#000';
   probe.fillStyle = col;
   // fillStyle is typed as string | CanvasGradient | CanvasPattern; writing a CSS
   // colour and reading it back always yields the normalised string form.
   const v = probe.fillStyle as string;
-  if (v[0] === '#') return [1, 3, 5].map((i) => parseInt(v.substr(i, 2), 16) / 255).concat(1);
+  if (v[0] === '#') return [1, 3, 5].map((i) => parseInt(v.substr(i, 2), 16) / 255).concat(1) as [number, number, number, number];
   const p = (v.match(/[\d.]+/g) as RegExpMatchArray).map(Number);
   return [p[0] / 255, p[1] / 255, p[2] / 255, p[3] ?? 1];
 };
 
 export class PdfCtx {
-  doc: any;
-  ops: any[];
-  path: any[];
-  links: any[];
+  doc: ReturnType<typeof createPdf>;
+  ops: string[];
+  path: string[];
+  links: PdfLink[];
   fillStyle: string;
   strokeStyle: string;
   lineWidth: number;
@@ -37,9 +42,9 @@ export class PdfCtx {
   lineCap: string;
   lineJoin: string;
   dash: number[];
-  stack: any[];
+  stack: PdfState[];
 
-  constructor(doc: any) {
+  constructor(doc: ReturnType<typeof createPdf>) {
     this.doc = doc;
     this.ops = [];
     this.path = [];
@@ -96,7 +101,7 @@ export class PdfCtx {
     this.ops.push('q');
   }
   restore() {
-    [this.fillStyle, this.strokeStyle, this.lineWidth, this.globalAlpha, this.font, this.textAlign] = this.stack.pop();
+    [this.fillStyle, this.strokeStyle, this.lineWidth, this.globalAlpha, this.font, this.textAlign] = this.stack.pop() as PdfState;
     this.ops.push('Q');
   }
   setLineDash(d) {
@@ -129,7 +134,7 @@ export class PdfCtx {
   clip() {
     this.ops.push(...this.path, 'W n');
   }
-  paint(col: any, stroke?: boolean) {
+  paint(col: string, stroke?: boolean): string {
     const [r, g, b, a] = rgb(col);
     return this.doc.alpha(a * this.globalAlpha) + ' ' + n2(r) + ' ' + n2(g) + ' ' + n2(b) + (stroke ? ' RG' : ' rg');
   }

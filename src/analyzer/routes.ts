@@ -2,10 +2,18 @@
 // Nothing here reads app state: the few settings it needs (crop, circuit mode,
 // reference key) arrive as arguments. routeSegs is the one function that writes
 // back to its argument: it records g.finish.
+import { hasLocalizedReverseName } from '../common/telemetry/reverse-tracks';
 import { med, pctl } from './format';
+import type { Channel, ClampWindow, Corner, ManualCorner, RouteGroup, Run, RunColumns, Segment, StartLine, TrimRange } from './model';
+
+export interface Crossing {
+  i: number;
+  t: number;
+  d: number;
+}
 
 /** Two recordings are the same route when their GPS paths line up. */
-export function sameRoute(r, rep) {
+export function sameRoute(r: Run, rep: Run): boolean {
   const off = [];
   let fwd = 0;
   const P = rep.c['pos_x'],
@@ -33,7 +41,7 @@ export function sameRoute(r, rep) {
 }
 
 /** The start/finish line of a lap: a point and a heading from the first 15 m. */
-export function startLine(r) {
+export function startLine(r: Run): StartLine {
   const x = r.c['pos_x'],
     y = r.c['pos_y'],
     i = r.i0;
@@ -44,10 +52,10 @@ export function startLine(r) {
 }
 
 /** Every forward crossing of the line, with the interpolated time. */
-export function crossings(r, line) {
+export function crossings(r: Run, line: StartLine): Crossing[] {
   const x = r.c['pos_x'],
     y = r.c['pos_y'],
-    out = [];
+    out: Crossing[] = [];
   let last = r.d[r.i0],
     prev = null;
   for (let i = r.i0; i < r.n; i++) {
@@ -66,12 +74,19 @@ export function crossings(r, line) {
 }
 
 /** A slice of a run that behaves like a lap: own channels, own clock, own distance. */
-export function makeSeg(run, lap, i0, i1, o) {
-  const c: any = {};
+export function makeSeg(
+  run: Run,
+  lap: number,
+  i0: number,
+  i1: number,
+  o: { t0?: number; time: number; complete: boolean; standing: boolean },
+): Segment {
+  const c: RunColumns = {} as RunColumns;
   for (const k in run.c) c[k] = run.c[k].slice(i0, i1 + 1);
   const n = i1 - i0 + 1,
     t0 = o.t0 ?? c.time_s[0];
-  const s: any = {
+  const s: Segment = {
+    t0,
     key: run.id + ':' + lap,
     run,
     lap,
@@ -85,8 +100,16 @@ export function makeSeg(run, lap, i0, i1, o) {
     standing: !!o.standing,
     time: o.time,
     i0,
+    slipF: null,
+    slipR: null,
+    excluded: false,
+    x: [],
   };
-  const avg = (a, b) => (c[a] && c[b] ? c[a].map((v, i) => (Math.abs(v) + Math.abs(c[b][i])) / 2) : null);
+  const avg = (a: string, b: string): number[] | null => {
+    const ca = c[a],
+      cb = c[b];
+    return ca && cb ? ca.map((v, i) => (Math.abs(Number(v)) + Math.abs(Number(cb[i]))) / 2) : null;
+  };
   s.slipF = avg('wheel_slip_lat_0', 'wheel_slip_lat_1');
   s.slipR = avg('wheel_slip_lat_2', 'wheel_slip_lat_3');
   s.excluded = run.excl.includes(lap);
@@ -94,15 +117,15 @@ export function makeSeg(run, lap, i0, i1, o) {
 }
 
 /** Split a recording into laps at the crossings, with the crop rule applied. */
-export function lapSegs(run, line, crop) {
+export function lapSegs(run: Run, line: StartLine, crop: boolean): Segment[] {
   const cr = crossings(run, line),
     start = crop ? run.i0 : 0,
-    out = [];
+    out: Segment[] = [];
   const full = cr.slice(1).map((c, k) => c.d - cr[k].d);
   const near = Math.hypot(run.c['pos_x'][run.i0] - line.x, run.c['pos_y'][run.i0] - line.y) < 80;
   if (!full.length && cr.length && near) full.push(cr[0].d - run.d[run.i0]);
   const lapLen = med(full) || (cr.length ? cr[0].d - run.d[run.i0] : run.d[run.n - 1]);
-  const bounds = [
+  const bounds: { i: number; t: number; d: number; end?: boolean }[] = [
     { i: start, t: run.c.time_s[start], d: run.d[start] },
     ...cr,
     { i: run.n - 1, t: run.c.time_s[run.n - 1], d: run.d[run.n - 1], end: true },
@@ -117,7 +140,7 @@ export function lapSegs(run, line, crop) {
     if (!complete && b.end && crop && lap > 0) continue;
     lap++;
     out.push(
-      makeSeg(run, lap, a.i, Math.min(run.n - 1, b.i + 1), {
+      makeSeg(run, lap, a.i, Math.min(run.n - 1, b.i), {
         t0: a.t,
         time: b.t - a.t,
         complete,
@@ -130,7 +153,7 @@ export function lapSegs(run, line, crop) {
 }
 
 /** The feed also has the game's own lap times (race.*). Use them when a CSV carries them. */
-export function officialTimes(run, segs) {
+export function officialTimes(run: Run, segs: Segment[]): void {
   const last = run.c['lap_time_s'];
   if (!last) return;
   for (const s of segs) {
@@ -145,8 +168,8 @@ export function officialTimes(run, segs) {
   }
 }
 
-/** Where a point-to-point run finishes: saved value, then the last impact, then length. */
-export function sprintFinish(route) {
+/** Where a point-to-point run finishes: saved value, then the first qualifying late impact, then length. */
+export function sprintFinish(route: RouteGroup): number {
   const saved = route.runs.find((r) => r.fin)?.fin;
   if (saved) return saved;
   const rep = route.rep,
@@ -162,11 +185,11 @@ export function sprintFinish(route) {
   return Math.min(...route.runs.map(len).filter((v) => v > max * 0.95));
 }
 
-export function sprintSeg(run, finish, crop) {
+export function sprintSeg(run: Run, finish: number, crop: boolean): Segment {
   const a = crop ? run.i0 : 0;
   let b = run.n - 1;
   const d0 = run.d[a],
-    reach = run.d[run.n - 1] - run.d[run.i0] >= finish - 8;
+    reach = run.d[run.n - 1] - run.d[run.i0] >= finish - 1e-6;
   let time = run.c.time_s[run.n - 1] - run.c.time_s[a];
   if (crop && reach) {
     let i = a;
@@ -183,7 +206,8 @@ export function sprintSeg(run, finish, crop) {
 }
 
 /** Value of channel v of segment s at route distance x. */
-export function at(s, v, x) {
+export function at(s: Segment, v: Channel | number[] | null | undefined, x: number): number | null {
+  if (!v) return null;
   const a = s.x,
     hi0 = a.length - 1;
   let lo = 0,
@@ -201,9 +225,15 @@ export function at(s, v, x) {
     if (a[m] < x) lo = m + 1;
     else hi = m;
   }
-  if (!lo) return v[0];
+  if (!lo) return typeof v[0] === 'number' ? v[0] : null;
   const f = a[lo] === a[lo - 1] ? 0 : (x - a[lo - 1]) / (a[lo] - a[lo - 1]);
-  return typeof v[lo] === 'number' ? v[lo - 1] + (v[lo] - v[lo - 1]) * Math.max(0, Math.min(1, f)) : v[lo];
+  const value = v[lo],
+    prev = v[lo - 1];
+  return typeof value === 'number' && typeof prev === 'number'
+    ? prev + (value - prev) * Math.max(0, Math.min(1, f))
+    : typeof value === 'number'
+      ? value
+      : null;
 }
 
 /**
@@ -212,7 +242,7 @@ export function at(s, v, x) {
  * shifted in time: the one that started earlier is a fraction of a second
  * further along the lap at *every* point of the track. It then looks like a
  * slower car in the replay and shows up as a constant delta in every chart.
- * history/analyzer-start-alignment.md measures it on real files.
+ * context/history/analyzer-start-alignment.md measures it on real files.
  *
  * The clock zero of every segment is moved to the moment it reaches a common
  * route distance X0 (the furthest first sample, kept within 25 m of the route
@@ -233,7 +263,7 @@ export function at(s, v, x) {
  * and s.end where the segment itself stops. s.tRaw keeps the recorded clock so
  * flipping a setting is lossless.
  */
-export function syncStarts(segs, mode) {
+export function syncStarts(segs: Segment[], mode: string): Segment[] {
   const outer = mode === 'outer';
   for (const s of segs) {
     s.tRaw = s.tRaw || s.t;
@@ -283,9 +313,9 @@ export function syncStarts(segs, mode) {
  * A span that stopped with the first recording was a stall in the middle of the
  * race, not a choice of range.
  *
- * history/analyzer-start-alignment.md, 'the filtering layer'.
+ * context/history/analyzer-start-alignment.md, 'the filtering layer'.
  */
-export function clamp(segs, startMode?, finish?) {
+export function clamp(segs: Segment[], startMode?: string, finish?: number | null): ClampWindow {
   if (!segs.length) return { a: 0, b: 0 };
   let lo = -Infinity, hi = Infinity, a = Infinity, b = -Infinity;
   for (const s of segs) {
@@ -304,7 +334,7 @@ export function clamp(segs, startMode?, finish?) {
 }
 
 /** The road two recordings both drove: the range a comparison between them uses. */
-export function shared(segs) {
+export function shared(segs: Segment[]): ClampWindow {
   let a = -Infinity,
     b = Infinity;
   for (const s of segs) {
@@ -316,7 +346,7 @@ export function shared(segs) {
 }
 
 /** Put every lap on one distance scale: the longest recording's. */
-export function align(segs, A?) {
+export function align(segs: Segment[], A?: Segment): void {
   // the scale belongs to the group, never to the lap that happens to be picked as
   // the reference: with the reference's own scale, swapping the two files moved
   // every sample of the other one and changed the measurements (docs, 'reference')
@@ -372,12 +402,12 @@ export function align(segs, A?) {
 }
 
 /** Group recordings that drove the same route. Returns the new route list. */
-export function groupRoutes(all, circuitMode) {
-  const routes = [];
+export function groupRoutes(all: Run[], circuitMode: string): RouteGroup[] {
+  const routes: RouteGroup[] = [];
   const runs = all.filter((r) => r.d[r.n - 1] >= 200).sort((a, b) => b.d[b.n - 1] - a.d[a.n - 1]);
   for (const r of runs) {
     const g = routes.find((g) => sameRoute(r, g.rep));
-    g ? g.runs.push(r) : routes.push({ rep: r, runs: [r] });
+    g ? g.runs.push(r) : routes.push({ rep: r, runs: [r], id: r.id, name: '', line: startLine(r), circuit: false });
   }
   for (const g of routes) {
     g.runs.sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -391,23 +421,84 @@ export function groupRoutes(all, circuitMode) {
   return routes;
 }
 
-export function routeSegs(g, crop) {
-  if (g.circuit)
-    return g.runs.flatMap((r) => {
-      const l = lapSegs(r, g.line, crop);
-      officialTimes(r, l);
-      return l;
-    });
-  const f = sprintFinish(g);
-  g.finish = f;
-  return g.runs.map((r) => sprintSeg(r, f, crop));
+export function routeSegs(g: RouteGroup, crop: boolean, applyTrim = true): Segment[] {
+  const trim = applyTrim ? g.runs.find((r) => r.trim)?.trim || null : null;
+  if (applyTrim) g.trim = trim;
+  const base = g.circuit
+    ? g.runs.flatMap((r) => {
+        const l = lapSegs(r, g.line, crop);
+        officialTimes(r, l);
+        return l;
+      })
+    : (() => {
+        const f = sprintFinish(g);
+        g.finish = f;
+        return g.runs.map((r) => sprintSeg(r, f, crop));
+      })();
+  return trim ? base.map((s) => trimSeg(s, trim)) : base;
 }
+
+/** A hand-set start and end, in metres from where each lap or run begins. */
+export function trimSeg(s: Segment, t: TrimRange): Segment {
+  const from = t.from || 0,
+    to = t.to ?? Infinity;
+  let a = 0;
+  while (a < s.n - 3 && s.d[a + 1] <= from) a++;
+  let b = a + 1;
+  while (b < s.n - 1 && s.d[b] < to) b++;
+  if (from <= 0 && b >= s.n - 1 && to >= s.d[s.n - 1]) return s;
+  const run = s.run,
+    i0 = s.i0 + a,
+    i1 = s.i0 + b,
+    reached = to === Infinity || s.d[s.n - 1] >= to - 3;
+  // the moment the car passed exactly that metre, between two samples
+  const when = (m: number) => {
+    let i = 1;
+    while (i < s.n - 1 && s.d[i] < m) i++;
+    const f = Math.max(0, Math.min(1, (m - s.d[i - 1]) / (s.d[i] - s.d[i - 1] || 1)));
+    return run.c.time_s[s.i0 + i - 1] + (run.c.time_s[s.i0 + i] - run.c.time_s[s.i0 + i - 1]) * f;
+  };
+  const t0 = from > 0 ? when(from) : s.t0,
+    whole = to === Infinity || to >= s.d[s.n - 1];
+  const t1 = whole ? (s.complete ? s.t0 + s.time : run.c.time_s[i1]) : when(to);
+  const out = makeSeg(run, s.lap, i0, i1, {
+    t0,
+    time: t1 - t0,
+    complete: to === Infinity ? s.complete : reached,
+    standing: a === 0 && s.standing,
+  });
+  out.official = false;
+  return out;
+}
+
+/** The name the game gives this place: race name/direction, or free roam and district. */
+export function gameName(r: Run): string {
+  const c = r.c,
+    first = (k: string): Channel[number] | undefined => c[k]?.find((v) => v !== '' && v != null && v !== '~'),
+    race = first('race_name'),
+    track = Number(first('track'));
+  if (race) {
+    const rev = first('race_reverse');
+    const named =
+      hasLocalizedReverseName(track) ||
+      /\brev(erse|ersed)?\b/i.test(String(race));
+    return String(race) + ((rev === 'true' || rev === 1) && !named ? ' (reverse)' : '');
+  }
+  const map = first('map');
+  if (!map && !track) return '';
+  const place = MAPS[String(map)] || (track >= 4000 && track < 5000 ? 'Bayview' : '');
+  if (!place) return '';
+  const ds = c.district ? [...new Set(c.district.filter((v) => v && v !== '~').map(String))] : [];
+  return place + ' free roam' + (ds.length === 1 ? ' · ' + ds[0] : ds.length > 1 ? ' · ' + ds.slice(0, 2).join(' to ') : '');
+}
+
+const MAPS = { bayview: 'Bayview', ug1: 'Olympic City', rockport: 'Rockport', palmont: 'Palmont' };
 
 /**
  * Pick the lap the rest of the screen compares against, put every segment on its
  * distance scale, and report the route length used for chart axes.
  */
-export function chooseRef(g, segs, refKey, crop) {
+export function chooseRef(g: RouteGroup, segs: Segment[], refKey: string | null, crop: boolean): { A: Segment; len: number } {
   // FIX 4 (routes): a run whose start was clipped is systematically faster than
   // the same lap recorded whole, so it must not become the reference by default.
   const eligible = segs.filter((s) => s.complete && !s.excluded);
@@ -417,10 +508,10 @@ export function chooseRef(g, segs, refKey, crop) {
   align(segs);
   // the route length is the group's, not the reference's, for the same reason:
   // it is the axis every screen draws and the reference must not move it
-  const len = g.circuit || !crop ? Math.max(...segs.map((s) => s.x[s.n - 1])) : g.finish;
+  const len = g.circuit || !crop ? Math.max(...segs.map((s) => s.x[s.n - 1])) : g.finish ?? 0;
   return { A, len };
 }
 
-export function label(s, isCircuit) {
-  return s.avg ? s.name : s.run.name + (isCircuit ? ' · L' + s.lap : '');
+export function label(s: Segment, isCircuit: boolean): string {
+  return s.avg ? s.name || '' : s.run.name + (isCircuit ? ' · L' + s.lap : '');
 }

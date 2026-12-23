@@ -17,15 +17,19 @@ Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
 5. Reload the game page (`https://nfsu2.xyz/...`).
 5. Wait for Play, then press **Record**. Press **Stop** to save the CSV.
 
-When you click the CSV button, Blackbox asks for a file name (with a suggested
-default). The saved file uses that name and a `.csv` extension.
+When you click the CSV button, Blackbox asks for a file name. The suggestion
+says where and what you drove: the race (and whether it runs in reverse) or the
+district in free roam, then the car and the time, for example
+`Olympic Square reverse - 240SX 2026-12-14_23-30-05`. With nothing known it is
+`nfsu2-blackbox-<time>` as before. The saved file uses the name you confirm and
+a `.csv` extension.
 
 The CSV does **not** download on Stop. Stop finishes the take and the CSV
 button downloads it when you want it (one take is kept at a time: the next
 Stop replaces it). While a new take is recording, the CSV button still holds the
 **previous** take: the CSV button then reads **CSV (last)** (amber), its tooltip
 names it as the previous take, and its file name says so:
-`nfsu2-blackbox-prev-<time>.csv`.
+`<name> - previous.csv` (or `nfsu2-blackbox-<time>-prev.csv`).
 The feed only runs while a
 game is loaded; the panel shows `no feed` until the page answers.
 
@@ -52,13 +56,55 @@ First row: the column names. Every row after it: one car message, cells
 separated by commas, CRLF line endings. Nothing else in the file - no comment
 lines, no JSON, no quotes. Only the game's own values.
 
-Only the car's own fields are recorded. `blackbox.js` holds the whitelist in
+Only the car's own fields are recorded, plus the additions approved in the
+field-coverage table. `recorder/RecorderFields.ts` holds the whitelist in
 `CAR_FIELDS` - a name keeps that field and everything under it, so `wheels`
-brings `wheels.spin.2` and `events.shiftsUp` is listed by itself. Everything
-else in the message is left out: the feed envelope (`nfsu2`, `v`), `state`,
-`race`, `police`, `track`, `map`, `district`, `camera`, `traffic`, `rain`,
-`wet`, and the police counters in `events`. A car field the game adds later is
-ignored until it is added to the whitelist.
+brings `wheels.spin.2` and `events.shiftsUp` is listed by itself. Besides the
+car, the whitelist keeps `hydraulics` (the site's telemetry names
+`hydraulics.state` and `hydraulics.mode`) and the additions listed in
+`recorder/RecorderFields.ts` (`EXTRA_FIELDS`): `race.driftScore`, `race.kind`, `race.lap`,
+`race.lastLap`, `race.name`, `race.progress`, `track`, `map`, `district`,
+`state.finished`, `race.lapTime` and `race.raceTime`.
+Everything else is left out: the feed envelope (`nfsu2`,
+`v`), other `state.*` fields (pause is capture-only, not a column), `units`,
+`input.*`, `police`, `camera`, `traffic`, `rain`, `wet`, the police counters
+in `events`, and any other `race.*` field. A field the game adds later is ignored until it is
+added to the whitelist.
+
+Every column is written on every row, at the full precision the feed sends. The
+file is plain CSV, not a compressed format: unchanged values are not blanked and
+there is no `~` sentinel.
+
+## Optional car data (sparse snapshots)
+
+Car facts from the game's `car-info` message are **not** feed columns and are
+**optional**: a take has them only when the recorder got a `car-info` message
+for the car being driven. When they exist, the recorder writes a complete
+snapshot as `info.*` columns on the first row, and again on **every row where
+any recorded car fact differs from the last snapshot**; rows in between leave
+`info.*` blank. A take can therefore hold several tunes or cars, and each diff gets
+a fresh full snapshot. This is the only accepted one-row-per-change
+exception; all other columns stay plain full CSV with no blanking or `~`.
+A take without matching car-info writes no car-fact columns at all - the
+analyzer then reports that the optional car data is absent.
+
+- **Take metadata (separate from car data):** `info.recordedAt` is the
+  recorder's wall-clock start, written once on the first row whenever a take
+  exists; `info.bestLap` is an optional extra fact on that row. Neither is game
+  telemetry.
+- **Car facts kept:** `info.drivetrain`, `info.rearShare`, `info.mass`,
+  `info.power`, `info.topSpeed`, `info.gears`, `info.gearRatios.*`,
+  `info.reverseRatio`, `info.finalDrive.*`, `info.curve.rpm.*`, `info.curve.torque.*`,
+  `info.nitrousMax`, `info.boostMax`, `info.dyno.setup`, `info.dyno.custom`.
+- **Not kept:** `info.name` (the car name comes from the feed's `carModel`),
+  and cosmetic labels `info.rating` and `info.stance.*` (`stance` may only
+  change looks). `info.dyno.setup`/`info.dyno.custom` are recorded as a tune
+  label (shown, not counted as a tune change).
+- The analyzer reads the optional block in `src/analyzer/car-info.ts` using
+  snake_case canonical names (`drivetrain`, `rear_share`, `mass`, `power`,
+  `top_speed`, `gears`, `gear_ratios`, `reverse_ratio`, `final_drive`, `curve_rpm`,
+  `curve_torque`, `nitrous_max`, `boost_max`, `dyno_setup`, `dyno_custom`),
+  with `recorded_at`/`best_lap` as separate metadata.
 
 ## Compatible CSVs
 
@@ -84,9 +130,22 @@ site session export.
 ## Notes
 
 - **Start when the car moves** auto-starts a recording once the car is driving
-  and moving faster than 1 m/s (3.6 km/h) - not when it spawns on the grid. It
-  is one shot: firing unticks the option, so it never starts on its own again
-  until it is ticked again. It does not stop on its own; press Stop when done.
+  and moving faster than 1 m/s (3.6 km/h) - not when it spawns on the grid.
+  The panel has modes `off`, `once` and `every time`, a `stop after N s off
+  throttle` checkbox (with a quiet Save pop-up), and a ⚙ options menu for
+  presets, visible buttons, opacity, scale, borderless/slim/shrink, lock,
+  reset position, timings and the record/lock shortcut. While the game is
+  paused, no rows are appended.
+- **Live button / overlay**: part of the panel markup for the userscript and
+  extension hosts, hidden unless the separate live telemetry module is present
+  and running. That module lives outside Blackbox in `src/live/` and draws its
+  parts on its own canvas, with stacked or free layouts and an add-on API
+  (`window.SLPTuningUtils_NFSU2Live.addPart`). The widget target has no Live
+  button and no overlay; live telemetry is delivered as its own widget, and the
+  recorder works without it.
+- **Fonts/assets**: Saira Semi Condensed and icons live under
+  `resources/blackbox` (Git LFS); the extension ships fonts as files, while the
+  userscript and widget inline them in the bundle.
 - **Full screen**: the game puts `#stage` in the browser's top layer, where no
   `z-index` can reach over it. The panel is therefore moved inside whatever
   element the game fullscreens (and back to the page when full screen ends), so
@@ -107,14 +166,37 @@ site session export.
 
 ## Files
 
-| File | What it does |
+Each piece is its own module; the folders say what a module is about.
+
+| Folder / file | What it does |
 |---|---|
-| `manifest.json` | MV3 manifest, content script on `nfsu2.xyz`; the analyzer page is a web-accessible resource so the panel can frame it |
-| `feed.js` | sends `car-on`, re-sends until `feed-ready`, passes feed messages on |
-| `csv.js` | flattening a message into columns, building the file |
-| `blackbox.js` | the panel, recording, CSV download, analyzer preview |
-| `blackbox.css` | panel and analyzer overlay styling |
-| `analyzer.html` | analyzer interface and inert copy of the app source used when exporting interactive reports |
-| `analyzer.js` | shared analyzer application, loaded externally for MV3 compatibility; supports standalone and isolated embedded modes |
-| `compat-in.js` | reads a Blackbox take or another logger's CSV and rewrites it in the site's columns |
-| `compat-out.js` | writes the runs on screen as the site's session export |
+| `manifest.json` | name, version, author, matches; permissions and icons for the extension |
+| `targets/` | extension, userscript and widget entry points, analyzer viewer/host, analyzer page handoff |
+| **recorder/** | the data, no screen |
+| `recorder/Recorder.ts` | recording, CSV export, dynamic columns, auto start, idle stop and optional sparse `info.*` snapshots |
+| `recorder/RecorderFeed.ts`, `recorder/RecorderFields.ts` | feed subscription and the field whitelist / approved extra fields |
+| `recorder/LapRecordGuard.ts`, `recorder/PlaceFormatter.ts` | stored lap validation and descriptive file-name formatting |
+| `recorder/BestLapRecorder.ts` | best-lap capture to CSV (`SLPTuningUtils_NFSU2BestLap`) |
+| **delta/** | delta times in races (`SLPTuningUtils_NFSU2Delta`) |
+| `delta/DeltaRuntime.ts`, `delta/DeltaTracker.ts` | page API, feed wiring, timing and targets |
+| `delta/DeltaLapStore.ts`, `delta/DeltaGeometry.ts`, `delta/DeltaIdealBuilder.ts` | saved laps, route geometry/window and ideal lap |
+| **ui/** | the recorder panel and its menus |
+| `ui/panel.ts`, `ui/control.ts` | panel markup, buttons, prompts and recorder wiring |
+| `ui/panel-drag.ts` | dragging, minimizing, full screen |
+| `ui/options.ts` | recorder ⚙ menu settings |
+| `ui/best-offer.ts` | ★ New best row on the recorder |
+| `ui/updater.ts` | once-per-launch update check and update row |
+| `ui/start.ts` | host-free startup: delta, best-lap, feed, recorder, panel, settings and options |
+| **settings/** | shared settings (`SLPTuningUtils_NFSU2Common`) |
+| `settings/index.ts`, `settings/contracts.ts` | wires shared sections and typed contracts, publishes Common/Theme services to the page bridge |
+| `settings/store.ts` | shared store (`nfsu2-blackbox-common`) and migration |
+| `settings/context.ts` | shared context, mounts, listeners and change notification |
+| `settings/menu.ts` | section menu and synchronization across copies |
+| `settings/keys.ts` | record/save keys |
+| `settings/themes.ts`, `theme-look.ts`, `theme-maker.ts`, `theme-section.ts` | themes, CSS application, editor and theme section |
+| `settings/delta-section.ts`, `size-check.ts` | delta settings UI and daily storage check |
+| `settings/settings-file.ts`, `util.ts` | export/import/reset all and helpers |
+| **analyzer/** | modular analyzer loaded by the View hosts (see `src/analyzer/README.md`) |
+| **common/** and **resources/blackbox** | project-bound shared pieces: telemetry compatibility (`common/telemetry/compat-in.ts`, `compat-out.ts`, `reverse-tracks.ts`), feed relay/page bridge (`common/feed.ts`, `common/bridge/`), browser helpers (`common/io/`, `common/ui/`) and LFS fonts/icons |
+| **lib/** | generic helpers only (`lib/csv.ts`): column flattening and plain CSV export |
+| **live/** | separate live telemetry module built from `src/live/targets/` (see `src/live/README.md`) |

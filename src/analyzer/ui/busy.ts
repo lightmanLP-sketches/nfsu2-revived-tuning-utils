@@ -2,10 +2,15 @@
 // lets the spinner reach the screen before heavy work starts. jobStop is
 // reassigned by app.ts (the stop button and teardown), so it travels in the
 // `view` struct.
-import type { View } from '../contracts';
+import type { Action, ElementLookup, HtmlBuilder, View } from '../contracts';
+
+export interface JobOptions {
+  block?: boolean;
+  stop?: Action;
+}
 
 type CreateBusyDeps = {
-  $: (id: string) => any;
+  $: ElementLookup;
   /** the view state, for the jobStop the stop button clears */
   view: View;
   msg: (text: string) => void;
@@ -15,7 +20,7 @@ export function createBusy(deps: CreateBusyDeps) {
   const { $, view: viewState, msg } = deps;
 
   /* ================= busy indicator ================= */
-  function job(t: string, o: any = {}) {
+  function job(t: string, o: JobOptions = {}) {
     const el = $('job');
     el.hidden = !t;
     $('veil').hidden = !(t && o.block);
@@ -42,13 +47,13 @@ export function createBusy(deps: CreateBusyDeps) {
   const breathe = () => new Promise<void>((ok) => setTimeout(ok, 0));
 
   /* run fn behind the spinner and the veil, and report whatever it throws */
-  async function busy(text, fn) {
+  async function busy(text: string, fn: () => Promise<void> | void): Promise<void> {
     job(text, { block: true });
     await painted();
     try {
       await fn();
     } catch (e) {
-      msg('That did not work: ' + ((e && e.message) || e));
+      msg('That did not work: ' + ((e && e instanceof Error && e.message) || String(e)));
     }
     job('');
   }
@@ -60,7 +65,7 @@ export function createBusy(deps: CreateBusyDeps) {
 // view. target is owned by app.ts because it is reassigned rather than mutated, so
 // it travels in the `view` struct.
 type CreateColumnsDeps = {
-  add: (html: string) => any;
+  add: HtmlBuilder;
   /** the view state, for the column target */
   view: View;
 };
@@ -70,11 +75,11 @@ export function createColumns(deps: CreateColumnsDeps) {
 
   /* ================= two columns: the thing you control stays in view ================= */
   function split(main: () => void, side: () => void) {
-    const wrap = add('<div class="split"><div class="col"></div><div class="side"></div></div>').firstChild;
+    const wrap = add('<div class="split"><div class="col"></div><div class="side"></div></div>').firstChild as HTMLElement;
     try {
-      viewState.target = wrap.children[1];
+      viewState.target = wrap.children[1] as HTMLElement;
       side();
-      viewState.target = wrap.children[0];
+      viewState.target = wrap.children[0] as HTMLElement;
       main();
     } finally {
       viewState.target = null; // a throw must not send every later add() to one column

@@ -1,15 +1,62 @@
-// The host-free startup every Blackbox target runs: feed, recorder, panel.
-import { connectCarFeed } from '../../lib/feed';
-import { createRecorder, FEED_EVENT, listenCarFeed, type AutoStart } from '../core/recorder';
-import { createBlackboxUi, type BlackboxActions } from './control';
+// The host-free startup every Blackbox target runs: feed, recorder, panel,
+// drag/minimize and the recorder options menu. Live telemetry is a separate module
+// installed alongside Blackbox; the recorder only shows its Live button when that
+// module is present. Hosts that cannot draw it pass { live: false } and keep no button.
+import { connectCarFeed } from '../../common/feed';
+import { installDelta } from '../delta/DeltaRuntime';
+import { installBestLap } from '../recorder/BestLapRecorder';
+import { installBestOffer } from './best-offer';
+import { installUpdater } from './updater';
+import { FEED_EVENT, type AutoStart } from '../recorder/Recorder';
+import { listenCarFeed } from '../recorder/RecorderFeed';
+import { createBlackboxUi, type BlackboxActions, type BlackboxUi } from './control';
+import { installBlackboxPanelDrag } from './panel-drag';
+import { installOptions } from './options';
+import { installSettings } from '../settings';
 
-export function startBlackbox(actions: BlackboxActions) {
-  if (document.getElementById('nfsu2-blackbox')) return null;
-  const autoStart: AutoStart = { checked: false };
-  const recorder = createRecorder(autoStart);
-  connectCarFeed(FEED_EVENT);
-  listenCarFeed(recorder);
-  const ui = createBlackboxUi(recorder, actions, autoStart);
-  ui.mount();
-  return ui;
+export interface StartOptions {
+  /** keep the Live button (not in the in-app widget, which has no live button) */
+  live?: boolean;
+  /** the panel can be dragged and minimized (not in the widget dock) */
+  drag?: boolean;
+}
+
+export class BlackboxApplication {
+  private readonly autoStart: AutoStart = { mode: 'off' };
+  private ui: BlackboxUi | null = null;
+
+  constructor(
+    private readonly actions: BlackboxActions,
+    private readonly options: StartOptions = {},
+  ) {}
+
+  start(): BlackboxUi | null {
+    if (document.getElementById('nfsu2-blackbox')) return null;
+    const ui = createBlackboxUi(this.actions, this.autoStart);
+    this.ui = ui;
+    installDelta();
+    installBestLap();
+    connectCarFeed(FEED_EVENT);
+    listenCarFeed(ui.recorder);
+    ui.mount();
+    if (this.options.drag !== false) installBlackboxPanelDrag();
+    if (this.options.live === false) (window as any).SLPTuningUtils_NFSU2_NO_LIVE = true;
+    installSettings();
+    if (this.options.live === false) {
+      ui.elements.liveButton.remove();
+    } else if (!(window as any).SLPTuningUtils_NFSU2Live && !ui.panel.hasAttribute('data-slp-live')) {
+      // The button is part of the panel markup, but only a separately installed
+      // live telemetry module makes it visible.
+      ui.panel.classList.add('bx-no-live');
+    }
+    installBestOffer();
+    installOptions();
+    installUpdater();
+    ui.updatePanel();
+    return ui;
+  }
+}
+
+export function startBlackbox(actions: BlackboxActions, options: StartOptions = {}): BlackboxUi | null {
+  return new BlackboxApplication(actions, options).start();
 }

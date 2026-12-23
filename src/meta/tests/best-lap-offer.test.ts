@@ -1,0 +1,68 @@
+// Best-lap offer: a race best is captured as a CSV with info.bestLap, kept for
+// the recorder row, and can be taken out of delta times as a glitch.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { installBestLap } from '../../blackbox/recorder/BestLapRecorder';
+
+function withWindow<T>(win: any, fn: () => T): T {
+  const previous = (globalThis as any).window;
+  (globalThis as any).window = win;
+  try { return fn(); } finally { (globalThis as any).window = previous; }
+}
+
+test('a new best lap is captured with info.bestLap and its offer metadata', () => {
+  const listeners: Record<string, Array<(event: any) => void>> = {};
+  const win: any = {
+    addEventListener(type: string, fn: (event: any) => void) { (listeners[type] ||= []).push(fn); },
+    SLPTuningUtils_NFSU2Common: { get: (k: string) => (k === 'bestCsv' ? true : undefined) },
+  };
+  const emit = (type: string, detail: any) => (listeners[type] || []).forEach((fn) => fn({ detail }));
+  withWindow(win, () => {
+    installBestLap();
+    const best = win.SLPTuningUtils_NFSU2BestLap;
+    emit('nfsu2-blackbox-lap', { phase: 'start', race: 'Track 1|f' });
+    let t = 0;
+    for (let i = 0; i < 70; i++) {
+      t += 1 / 60;
+      emit('nfsu2-blackbox-feed', {
+        nfsu2: 'car', carKey: 'miata', carModel: 'MX-5', speed: 30,
+        pos: [i * 0.5, 0, 0], time: t, throttle: 1, brake: 0, handbrake: 0,
+        race: { kind: 'circuit', name: 'Track 1', laps: 3, lap: 1, reverse: false },
+        state: { paused: false },
+      });
+    }
+    emit('nfsu2-blackbox-lap', { phase: 'end', best: true, time: 30.123, race: 'Track 1|f', model: 'MX-5', run: 'r1', standing: false, gain: -0.25 });
+    assert.equal(best.list().length, 1);
+    const p = best.pending();
+    assert.equal(p.time, 30.123);
+    assert.equal(p.race, 'Track 1');
+    assert.match(p.name, /Track 1 best lap 0m30\.12s/);
+    assert.ok(p.csv.includes('best_lap'));
+    assert.ok(p.csv.includes('30.123'));
+    assert.equal(p.saved, false);
+
+    // "Not a real lap" removes the run from delta times and drops the offer.
+    let removed = '';
+    win.SLPTuningUtils_NFSU2Delta = { removeRun: (run: string) => { removed = run; } };
+    best.glitch(p.id);
+    assert.equal(removed, 'r1');
+    assert.equal(best.list().length, 0);
+  });
+});
+
+test('best-lap capture and offer are wired into Blackbox startup', () => {
+  const start = readFileSync('src/blackbox/ui/start.ts', 'utf8');
+  const lap = start.indexOf('installBestLap()');
+  const offer = start.indexOf('installBestOffer()');
+  assert.ok(lap >= 0 && offer >= 0);
+  assert.ok(lap < start.indexOf('connectCarFeed(FEED_EVENT)'));
+  assert.ok(offer > start.indexOf('installSettings()'));
+  assert.ok(offer < start.indexOf('installOptions()'));
+  assert.ok(start.indexOf('installUpdater()') > start.indexOf('installOptions()'));
+  const css = readFileSync('src/common/ui/panel.css', 'utf8');
+  assert.match(css, /\.bx-bestrow/);
+  assert.match(readFileSync('src/blackbox/ui/best-offer.ts', 'utf8'), /Not a real lap/);
+  assert.match(readFileSync('src/blackbox/settings/delta-section.ts', 'utf8'), /bestAuto/);
+  assert.match(readFileSync('src/blackbox/ui/updater.ts', 'utf8'), /compareVersions/);
+});

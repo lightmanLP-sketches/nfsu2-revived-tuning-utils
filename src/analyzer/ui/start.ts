@@ -4,30 +4,32 @@
 // takes a CSV from the game page and the Escape key that asks it to close.
 // app.ts owns every binding this reads: the settings, the recordings and the route
 // travel in as `sel`, the tab as `viewState`.
-import type { Sel, View } from '../contracts';
+import type { Action, ElementLookup, Sel, StateFlag, View } from '../contracts';
+import type { Settings, StoredRun } from '../model';
 
 type CreateStartDeps = {
-  applyLook: any;
-  readEmbedded: any;
-  msg: any;
-  $: any;
-  document: any;
-  EMBED: any;
-  EMBED_MESSAGE: any;
-  embedPost: any;
-  setEmbedParentOrigin: any;
-  store: any;
+  applyLook: Action;
+  readEmbedded: () => Promise<{ settings: Partial<Settings>; runs: StoredRun[]; route: string | null }>;
+  msg: (text: string) => void;
+  $: ElementLookup;
+  document: Document;
+  EMBED: boolean;
+  EMBED_MESSAGE: { TAKE: string; READY: string; CLOSE: string; LOADING: string; LOADED: string };
+  embedPost: (message: { type: string; [key: string]: unknown }) => void;
+  setEmbedParentOrigin: (origin: string) => void;
+  setThemeFromHost: (theme: unknown, custom?: unknown) => void;
+  store: (mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest | void) => Promise<unknown>;
   /** read one take into a run, in slices, pausing between them */
-  makeRun: (rec: any, pause: () => Promise<void>) => Promise<any>;
+  makeRun: (rec: StoredRun, pause: () => Promise<void>) => Promise<import('../model').Run>;
   /** hand the thread back between slices */
   breathe: () => Promise<void>;
-  refresh: any;
-  render: any;
-  REPORT: any;
-  load: any;
-  toast: any;
+  refresh: Action;
+  render: Action;
+  REPORT: boolean;
+  load: (files: Array<{ name: string; text: () => Promise<string> }>) => Promise<void>;
+  toast: (text: string) => void;
   /** the teardown flag; not part of the selection struct, so it stays a plain dep */
-  getTorn: any;
+  getTorn: StateFlag;
   /** the settings, the recordings and the route id it loads */
   sel: Sel;
   /** the tab it starts on */
@@ -36,12 +38,12 @@ type CreateStartDeps = {
 export function createStart(deps: CreateStartDeps) {
   const { sel, viewState } = deps;
   const { applyLook, readEmbedded, msg, $, document, EMBED, EMBED_MESSAGE, embedPost } = deps;
-  const { setEmbedParentOrigin, store, makeRun, breathe, refresh, render, REPORT, load, toast, getTorn } = deps;
+  const { setEmbedParentOrigin, setThemeFromHost, store, makeRun, breathe, refresh, render, REPORT, load, toast, getTorn } = deps;
 
   /* ================= start ================= */
   (async () => {
     applyLook();
-    let recs;
+    let recs: StoredRun[];
     if (REPORT) {
       try {
         const data = await readEmbedded();
@@ -67,7 +69,7 @@ export function createStart(deps: CreateStartDeps) {
       recs = [];
       viewState.tab = 'overview';
     } else {
-      recs = (await store('readonly', (s) => s.getAll())) || [];
+      recs = ((await store('readonly', (s) => s.getAll())) as StoredRun[] | undefined) || [];
       if (getTorn()) return;
       viewState.tab = sel.S.tab || 'overview';
     }
@@ -88,16 +90,29 @@ export function createStart(deps: CreateStartDeps) {
   })();
 
   /* ---------- Blackbox iframe bridge ---------- */
+  window.addEventListener('nfsu2-blackbox-set-theme', (event) => {
+    const detail = (event as CustomEvent).detail || {};
+    setThemeFromHost(detail.theme, detail.custom);
+  });
+
   if (EMBED) {
     window.addEventListener('message', async (event) => {
       if (event.source !== window.parent) return;
-      if (!/^https:\/\/(?:[a-z0-9-]+\.)*nfsu2\.xyz(?::\d+)?$/i.test(event.origin)) return;
-      const message = event.data;
-      if (!message || typeof message !== 'object' || message.type !== EMBED_MESSAGE.TAKE) return;
+      const siteOrigin = /^https:\/\/(?:[a-z0-9-]+\.)*nfsu2\.xyz(?::\d+)?$/i.test(event.origin);
+      const extensionOrigin = location.protocol === 'chrome-extension:' && event.origin === location.origin;
+      if (!siteOrigin && !extensionOrigin) return;
+      const message = event.data as { type?: string; csv?: unknown; name?: unknown; theme?: unknown; custom?: unknown } | null;
+      if (!message || typeof message !== 'object') return;
+      if (message.type === 'nfsu2-blackbox-set-theme') {
+        setThemeFromHost(message.theme, message.custom);
+        return;
+      }
+      if (message.type !== EMBED_MESSAGE.TAKE) return;
       if (typeof message.csv !== 'string' || !message.csv.trim()) return;
+      const csv = message.csv;
       setEmbedParentOrigin(event.origin);
       const name = String(message.name || 'blackbox.csv').slice(0, 180);
-      if (sel.ALL.some((run) => run.text === message.csv)) {
+      if (sel.ALL.some((run) => run.text === csv)) {
         embedPost({ type: EMBED_MESSAGE.LOADED, name });
         return;
       }
@@ -106,11 +121,12 @@ export function createStart(deps: CreateStartDeps) {
       sel.routeId = null;
       sel.carSel = 'all';
       try {
-        await load([{ name, text: async () => message.csv }]);
-        if (sel.ALL.some((run) => run.text === message.csv)) embedPost({ type: EMBED_MESSAGE.LOADED, name });
+        await load([{ name, text: async () => csv }]);
+        if (sel.ALL.some((run) => run.text === csv)) embedPost({ type: EMBED_MESSAGE.LOADED, name });
         else toast('The supplied CSV could not be loaded. Check that it is a Blackbox recording.');
       } catch (error) {
-        toast(error && error.message ? error.message : 'Could not load the recording.');
+        const e = error as { message?: string };
+        toast(e && e.message ? e.message : 'Could not load the recording.');
       }
     });
     document.addEventListener('keydown', (event) => {

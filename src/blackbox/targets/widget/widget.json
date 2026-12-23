@@ -1,7 +1,112 @@
 {
   "id": "lightmanlp.nfsu2-blackbox",
-  "layer": "dock",
-  "feeds": ["car"],
+  "layer": "overlay",
+  "feeds": [
+    "car"
+  ],
   "rateHz": 60,
-  "capabilities": ["download"]
+  "capabilities": [
+    "interactive",
+    "modal",
+    "download"
+  ],
+  "settings": [
+    {
+      "key": "theme",
+      "label": "Theme",
+      "type": "select",
+      "options": [
+        {
+          "value": "ug",
+          "label": "XYX"
+        },
+        {
+          "value": "map",
+          "label": "UG2"
+        },
+        {
+          "value": "min",
+          "label": "MINIMAL"
+        },
+        {
+          "value": "retro",
+          "label": "RETRO"
+        },
+        {
+          "value": "digi",
+          "label": "DIGITAL"
+        },
+        {
+          "value": "claude",
+          "label": "CLAUDE"
+        }
+      ],
+      "default": "ug",
+      "group": "Look"
+    },
+    {
+      "key": "auto_start",
+      "label": "Start on move",
+      "type": "select",
+      "options": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "once",
+          "label": "Once"
+        },
+        {
+          "value": "always",
+          "label": "Always"
+        }
+      ],
+      "default": "off",
+      "group": "Recording"
+    },
+    {
+      "key": "stop_throttle",
+      "label": "Stop when off throttle",
+      "type": "bool",
+      "default": false,
+      "group": "Recording"
+    },
+    {
+      "key": "stop_seconds",
+      "label": "Stop after",
+      "type": "number",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "unit": "s",
+      "default": 5,
+      "showIf": {
+        "key": "stop_throttle",
+        "eq": true
+      },
+      "group": "Recording"
+    },
+    {
+      "key": "save_format",
+      "label": "Save as",
+      "type": "select",
+      "options": [
+        {
+          "value": "csv",
+          "label": "CSV"
+        },
+        {
+          "value": "zip",
+          "label": "Compressed (ZIP + Parquet)"
+        },
+        {
+          "value": "jsonl",
+          "label": "JSONL"
+        }
+      ],
+      "default": "csv",
+      "group": "Saving"
+    }
+  ]
 }

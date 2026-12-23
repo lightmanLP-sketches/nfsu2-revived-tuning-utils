@@ -1,7 +1,7 @@
 // Reading a take into columns, and turning one into the run object everything
 // else works on. Three input shapes are accepted: the Blackbox feed's own
 // columns, another logger's session export, and the site's `rig-telemetry`
-// JSONL. All are read straight from the file — `lib/compat-in` resolves the
+// JSONL. All are read straight from the file — `common/telemetry/compat-in` resolves the
 // header names and their scales, so a take no longer has to be rewritten into a
 // site export first. `toColumns` is still there for the export button, where a
 // converted *file* is what is wanted.
@@ -13,15 +13,28 @@ import {
   REQUIRED_COLUMNS,
   toColumns,
   type JsonField,
-} from '../lib/compat-in';
+} from '../common/telemetry/compat-in';
+import {
+  applyCalibration,
+  blankNumericToNull,
+  inputKind,
+  inputRanges,
+  isExtraColumn,
+  resolveExtraColumns,
+  type Calibration,
+} from './feed-columns';
+import { takeBestLap, takeCarInfos, takeRecordedAt } from './car-info';
+import { DEF } from './settings/defaults';
+import type { CellValue, Run, RunColumns, StoredRun } from './model';
 
 export const NEED = REQUIRED_COLUMNS;
+const DEFAULT_CALIBRATION = DEF as Calibration;
 
 /** The columns the analyzer keeps: the canonical set a converted file carries. */
 const KEEP = new Set(CANONICAL_COLUMNS);
 
 /** One value in a column: a number, a flag as 1/0, or the cell's text. */
-export type Cell = number | string;
+export type Cell = CellValue;
 /** A take, by canonical column name. */
 export type Columns = Record<string, Cell[]>;
 
@@ -103,9 +116,34 @@ export interface Reader {
  * `+s`, which parsed every cell twice), and it is pushed through a
  * pre-resolved handle rather than looked up by name per cell.
  */
+/** Quote-aware CSV split; quoted commas stay inside one cell. */
+function splitCsvLine(line: string): string[] {
+  const out: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') {
+      out.push(cell);
+      cell = '';
+    } else cell += ch;
+  }
+  out.push(cell);
+  return out;
+}
+
 export function openReader(text: string, name: string): Reader {
   if (jsonlHeader(text)) return openJsonlReader(text, name);
-  const head = text.slice(0, text.indexOf('\n')).split(',');
+  const nl = text.indexOf('\n');
+  const first = (nl < 0 ? text : text.slice(0, nl)).replace(/\r$/, '');
+  const head = splitCsvLine(first).map((v) => v.trim());
   const width = head.length;
   // The one place the shapes are reconciled: canonical name, the cell it
   // lives in, and the scale that turns it into metres, seconds, m/s, radians.
@@ -116,8 +154,14 @@ export function openReader(text: string, name: string): Reader {
 
   const take: Columns = {};
   const sinks: (Sink | null)[] = new Array(width).fill(null);
-  for (const column of columns) {
-    if (!KEEP.has(column.name)) continue;
+  // Canonical columns come from compat-in; the 4.2 recorder's own extra fields
+  // (race place facts, car facts, wheel ground, impact z) are added beside them
+  // without changing compat-in's conversion semantics.
+  const seenName = new Set<string>();
+  for (const column of [...columns, ...resolveExtraColumns(head)]) {
+    if (seenName.has(column.name)) continue;
+    if (!KEEP.has(column.name) && !isExtraColumn(column.name)) continue;
+    seenName.add(column.name);
     take[column.name] = [];
     sinks[column.index] = { values: take[column.name], scale: column.scale };
   }
@@ -131,27 +175,33 @@ export function openReader(text: string, name: string): Reader {
     // the reader splits on \n, so a \r\n file leaves the \r on every line
     if (len && line.charCodeAt(len - 1) === 13) line = line.slice(0, len - 1);
     const base = times.length;
-    let from = 0;
     let complete = false;
-    for (let j = 0; j < width; j++) {
-      const comma = line.indexOf(',', from);
-      const end = comma < 0 ? len : comma;
-      const sink = sinks[j];
-      if (sink !== null) sink.values.push(value(end === from ? '' : line.slice(from, end), sink.scale));
-      if (comma < 0) {
-        // the line ended on this cell: the row is whole only if it was the last one
-        complete = j === width - 1;
-        break;
+    if (line.includes('"')) {
+      const cells = splitCsvLine(line);
+      complete = cells.length === width;
+      for (let j = 0; j < width; j++) {
+        const sink = sinks[j];
+        if (sink !== null) sink.values.push(value(cells[j] ?? '', sink.scale));
       }
-      from = comma + 1;
+    } else {
+      let from = 0;
+      for (let j = 0; j < width; j++) {
+        const comma = line.indexOf(',', from);
+        const end = comma < 0 ? len : comma;
+        const sink = sinks[j];
+        if (sink !== null) sink.values.push(value(end === from ? '' : line.slice(from, end), sink.scale));
+        if (comma < 0) {
+          // the line ended on this cell: the row is whole only if it was the last one
+          complete = j === width - 1;
+          break;
+        }
+        from = comma + 1;
+      }
     }
     // A row with a cell missing or a cell too many is not a sample: drop what it
-    // pushed, which leaves every column the same length, as the reader relied on.
+    // pushed from every kept column (canonical and extra alike).
     if (!complete)
-      for (const column of columns) {
-        const values = take[column.name];
-        if (values && values.length > base) values.length = base;
-      }
+      for (const values of Object.values(take)) if (values.length > base) values.length = base;
   }
 
   return {
@@ -185,10 +235,10 @@ function openJsonlReader(text: string, name: string): Reader {
   const head = jsonlHeader(text);
   if (!head) throw new Error(name + ' is not a telemetry JSONL');
 
-  const declared: string[] = Array.isArray(head.fields) ? head.fields.map((key: any) => String(key)) : [];
+  const declared: string[] = Array.isArray(head.fields) ? head.fields.map((key: unknown) => String(key)) : [];
   // A header without a field list is still readable: the first sample's keys
   // say what the file carries.
-  let probe: any = null;
+  let probe: unknown = null;
   if (!declared.length) {
     try {
       probe = JSON.parse(lines[1] || '');
@@ -218,19 +268,71 @@ function openJsonlReader(text: string, name: string): Reader {
     handles.push({ field, values: take[column] });
   }
 
+  // Dynamic `info.*` columns and the official header `carInfo` block.
+  const headerFacts: Record<string, Cell> = {};
+  if (head.carInfo && typeof head.carInfo === 'object' && !Array.isArray(head.carInfo)) {
+    const camelToSnake: Record<string, string> = {
+      rearShare: 'rear_share', topSpeed: 'top_speed', gearRatios: 'gear_ratios',
+      reverseRatio: 'reverse_ratio', finalDrive: 'final_drive', nitrousMax: 'nitrous_max',
+      boostMax: 'boost_max',
+    };
+    const allowed = new Set(['drivetrain', 'rear_share', 'mass', 'power', 'top_speed', 'gears',
+      'gear_ratios', 'reverse_ratio', 'final_drive', 'nitrous_max', 'boost_max', 'dyno']);
+    const walk = (value: unknown, parts: string[]): void => {
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => walk(item, [...parts, String(index)]));
+        return;
+      }
+      if (value && typeof value === 'object') {
+        const record = value as Record<string, unknown>;
+        for (const key of Object.keys(record)) walk(record[key], [...parts, key]);
+        return;
+      }
+      const mapped = parts.map((part, index) => (index === 0 ? camelToSnake[part] ?? part : part));
+      const name = mapped[0];
+      if (!allowed.has(name)) return;
+      if (name === 'dyno' && mapped.length === 2) {
+        const key = 'info.dyno.' + mapped[1];
+        headerFacts[key] = typeof value === 'boolean' ? (value ? 'true' : 'false') : String(value);
+        return;
+      }
+      if (name === 'dyno') return;
+      const key = 'info.' + mapped.join('.');
+      headerFacts[key] = typeof value === 'number' ? value : String(value);
+    };
+    walk(head.carInfo, []);
+  }
+  const sampleKeys = declared.length ? declared : probe && typeof probe === 'object' ? Object.keys(probe) : [];
+  const dynamicInfo = new Set<string>(Object.keys(headerFacts));
+  for (const key of sampleKeys) if (key.startsWith('info.')) dynamicInfo.add(key);
+  for (const key of dynamicInfo) {
+    if (take[key]) continue;
+    take[key] = [];
+    handles.push({ field: { key, name: key, scale: 1 }, values: take[key] });
+  }
+
   const times = take.time_s;
   let next = 1;
+  let row = 0;
   const total = lines.length;
 
   function readLine(line: string): void {
-    let sample: any;
+    let parsed: unknown;
     try {
-      sample = JSON.parse(line);
+      parsed = JSON.parse(line);
     } catch {
       return;
     }
-    if (!sample || typeof sample !== 'object' || Array.isArray(sample)) return;
-    for (const handle of handles) handle.values.push(jsonlCell(sample, handle.field));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+    const sample = parsed as Record<string, unknown>;
+    for (const handle of handles) {
+      if (row === 0 && handle.field.name in headerFacts) {
+        handle.values.push(headerFacts[handle.field.name]);
+      } else {
+        handle.values.push(jsonlCell(sample, handle.field));
+      }
+    }
+    row++;
   }
 
   return {
@@ -254,13 +356,13 @@ function openJsonlReader(text: string, name: string): Reader {
 }
 
 /** A JSONL sample key in canonical units; missing and non-finite values are blank. */
-function jsonlCell(sample: any, field: JsonField): Cell {
-  let raw = sample[field.key];
+function jsonlCell(sample: Record<string, unknown>, field: JsonField): Cell {
+  let raw: unknown = sample[field.key];
   if (field.axis !== undefined) {
     raw = Array.isArray(raw)
       ? raw[field.axis]
       : raw && typeof raw === 'object'
-        ? (raw[field.axis] ?? raw[String(field.axis)])
+        ? ((raw as Record<string, unknown>)[field.axis] ?? (raw as Record<string, unknown>)[String(field.axis)])
         : undefined;
   }
   if (raw === undefined || raw === null) return '';
@@ -278,13 +380,13 @@ function jsonlCell(sample: any, field: JsonField): Cell {
 }
 
 /** The printable prefix of a byte array or an object keyed by index. */
-function byteText(value: any): string {
-  const bytes = Array.isArray(value)
+function byteText(value: unknown): string {
+  const bytes: unknown[] = Array.isArray(value)
     ? value
     : value && typeof value === 'object'
       ? Object.keys(value)
           .sort((a, b) => Number(a) - Number(b))
-          .map((key) => value[key])
+          .map((key) => (value as Record<string, unknown>)[key])
       : [];
   let out = '';
   for (const byte of bytes) {
@@ -320,61 +422,94 @@ export async function readColumnsInSlices(
   return reader.finish();
 }
 
-export function makeRun(rec: any): any {
+export function makeRun(rec: StoredRun, calibration: Calibration = DEFAULT_CALIBRATION): Run {
   // A file in a shape the plain reader cannot follow is converted once, and the
   // converted text is what gets kept: a saved backup or shared report must not
   // need the loader. A feed take is read as it is, so its own text is kept.
   const seen: { text?: string } = {};
-  return buildRun(rec, parse(rec.text, rec.name, seen), seen);
+  return buildRun(rec, parse(rec.text, rec.name, seen), seen, calibration);
 }
 
 /** `makeRun`, reading the take in slices. */
-export async function makeRunInSlices(rec: any, pause: () => Promise<void>): Promise<any> {
+export async function makeRunInSlices(
+  rec: StoredRun,
+  pause: () => Promise<void>,
+  calibration: Calibration = DEFAULT_CALIBRATION,
+): Promise<Run> {
   const seen: { text?: string } = {};
-  return buildRun(rec, await parseInSlices(rec.text, rec.name, seen, pause), seen);
+  return buildRun(rec, await parseInSlices(rec.text, rec.name, seen, pause), seen, calibration);
 }
 
 /** A parsed take turned into the run the rest of the analyzer works on. */
-function buildRun(rec: any, columns: Columns, seen: { text?: string }): any {
+function buildRun(rec: StoredRun, columns: Columns, seen: { text?: string }, fallback: Calibration = DEFAULT_CALIBRATION): Run {
   // The reader keeps a few text columns (surfaces, names) beside the numbers;
   // everything that computes reads a numeric column.
-  const c = columns as Record<string, number[]>,
+  const c = columns as unknown as RunColumns,
     n = c.time_s.length;
   if (seen.text) rec = Object.assign({}, rec, { text: seen.text });
-  const r: any = {
+  // Every feed column is written on every row; no blank/~ compression to undo.
+  // Sparse numeric cells are "no value", not empty text.
+  blankNumericToNull(c);
+  // Optional car data (see car-info.ts): metadata first, then every car-fact
+  // snapshot; `takeCarInfos` removes all info.* columns from c.
+  const recorded_at = takeRecordedAt(c);
+  const best_lap = takeBestLap(c);
+  const info_snapshots = takeCarInfos(c);
+  const info = info_snapshots[0]?.info ?? null;
+  const ranges = inputRanges(c);
+  const calibration: Calibration = (rec.calibration as Calibration | undefined) || fallback;
+  applyCalibration(c, calibration);
+  const r: Run = {
     id: rec.id,
     name: rec.name,
     text: rec.text,
     setup: rec.setup || {},
     notes: rec.notes || '',
     routeName: rec.routeName || '',
-    fin: rec.fin || null,
+    fin: rec.fin ?? null,
     excl: rec.excl || [],
+    why: rec.why || '',
+    date: rec.date ?? null,
+    trim: rec.trim ?? null,
+    info,
+    info_snapshots,
+    recorded_at,
+    best_lap,
+    seen: ranges,
+    input: inputKind(c),
     c,
     n,
     car: c.car_model ? String(c.car_model[0]) : 'Unknown car',
+    when: null,
+    d: [],
+    i0: 0,
+    restSamples: 0,
+    partialStart: false,
+    standing: false,
   };
+  const when = Date.parse(recorded_at || rec.date || '');
+  r.when = isNaN(when) ? null : when;
   // Cumulative distance, ignoring gaps over 25 m so a teleport does not count.
-  r.d = new Array(n).fill(0);
+  r.d = new Array<number>(n).fill(0);
   for (let i = 1; i < n; i++) {
-    const s = Math.hypot(c['pos_x'][i] - c['pos_x'][i - 1], c['pos_y'][i] - c['pos_y'][i - 1]);
-    r.d[i] = r.d[i - 1] + (s < 25 ? s : 0);
+    const step = Math.hypot(c.pos_x[i] - c.pos_x[i - 1], c.pos_y[i] - c.pos_y[i - 1]);
+    r.d[i] = r.d[i - 1] + (step < 25 ? step : 0);
   }
   // FIX 1 (parse): a recorder that starts mid-launch has no standstill prefix.
   // The old findIndex() then returns 0 and the run looks like a standing start,
   // so a clipped lap is scored as the fastest lap of the route.
-  const sp = c.speed_mps;
-  let at = 0;
-  while (at < n && !(sp[at] > 0.5)) at++;
-  r.i0 = Math.min(at, n - 1);
+  const speed = c.speed_mps;
+  let start = 0;
+  while (start < n && !(speed[start] > 0.5)) start++;
+  r.i0 = Math.min(start, n - 1);
   r.restSamples = r.i0; // samples spent at a standstill before the run
-  r.partialStart = r.i0 === 0 && sp[0] > 1.5; // already rolling on the first sample
+  r.partialStart = r.i0 === 0 && speed[0] > 0.5; // already rolling on the first sample
   r.standing = !r.partialStart && r.restSamples >= 5;
   return r;
 }
 
 /** The subset of a run that is persisted: derived data is rebuilt on load. */
-export const record = (r: any): any => ({
+export const record = (r: Run): StoredRun => ({
   id: r.id,
   name: r.name,
   text: r.text,
@@ -383,4 +518,7 @@ export const record = (r: any): any => ({
   routeName: r.routeName,
   fin: r.fin,
   excl: r.excl,
+  why: r.why,
+  date: r.date,
+  trim: r.trim,
 });

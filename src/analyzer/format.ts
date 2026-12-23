@@ -2,37 +2,51 @@
 // the unit setting take it as an argument, so the caller decides which units the
 // analyzer is in.
 
-export const esc = (s) =>
+export const esc = (s: unknown): string =>
   String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
 
-export const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
+export const mean = (a: readonly number[]): number | null =>
+  a.length ? a.reduce((total, v) => total + v, 0) / a.length : null;
 
-export const med = (a) => {
+export const med = (a: readonly number[]): number | null => {
   if (!a.length) return null;
   const b = [...a].sort((x, y) => x - y);
-  return b[b.length >> 1];
+  const m = b.length >> 1;
+  return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
 };
 
-export const pctl = (a, p) => {
+export const pctl = (a: readonly number[], p: number): number => {
   if (!a.length) return 0;
   const b = [...a].sort((x, y) => x - y);
   return b[Math.min(b.length - 1, Math.floor(p * b.length))];
 };
 
 /** Seconds as "12.34 s" or "1:02.34", and a dash for anything not measured. */
-export const fmtT = (s) => {
+export const fmtT = (s: number | null | undefined): string => {
   if (s == null || !isFinite(s)) return '–';
-  if (s < 60) return s.toFixed(2) + ' s';
-  const m = Math.floor(s / 60 + 1e-9);
-  let r = (s - m * 60).toFixed(2);
+  const rounded = Math.round(s * 100) / 100;
+  if (rounded < 60) return rounded.toFixed(2) + ' s';
+  const m = Math.floor(rounded / 60);
+  const r = (rounded - m * 60).toFixed(2);
   return m + ':' + r.padStart(5, '0');
 };
 
-export const num = (v, d = 1) => (v == null || !isFinite(v) ? '–' : v.toFixed(d));
+export const num = (v: number | null | undefined, d = 1): string => (v == null || !isFinite(v) ? '–' : v.toFixed(d));
 
-/** Metres per second in the unit the operator picked. */
-export const spd = (v, units) => (v == null ? null : units === 'mph' ? v * 0.621371 : v);
+/** Kilometres per hour in the unit the operator picked. */
+export const spd = (v: number | null | undefined, units: string): number | null => (v == null ? null : units === 'mph' ? v * 0.621371 : v);
 
-export const unit = (units) => (units === 'mph' ? 'mph' : 'km/h');
+export const unit = (units: string): string => (units === 'mph' ? 'mph' : 'km/h');
 
-export const km = (m) => (m / 1000).toFixed(2);
+export const km = (m: number): string => (m / 1000).toFixed(2);
+
+/** Largest / smallest number in a list, however long (Math.max(...list) overflows a long take). */
+export const amax = (a: readonly (number | string | null)[] | null | undefined, lo = -Infinity): number => {
+  let m = lo;
+  if (a)
+    for (let i = 0; i < a.length; i++) {
+      const v = a[i];
+      if (typeof v === 'number' && v > m) m = v;
+    }
+  return m;
+};

@@ -46,7 +46,7 @@ feed's `accel` vector in m/s²:
 
 The numbers are the game's own values with light smoothing for readability.
 Drag it by the header to move it, `-` to minimize; it stays visible in full
-screen. Source: `src/accel-graph/`.
+screen. Source: `src/archived/accel-graph/`.
 
 ### 3. Analyzer - compare runs
 
@@ -78,7 +78,7 @@ can be inspected without leaving the game.
 5. Reload the game page (`https://nfsu2.xyz/...`).
 
 Each extension's own README has the details (`src/blackbox/README.md`,
-`src/accel-graph/README.md`).
+`src/archived/accel-graph/README.md`).
 
 ### Userscripts
 
@@ -96,6 +96,24 @@ itself.
 
 Open an install link in a browser that has the manager installed and accept the
 prompt.
+
+No build output is committed to the repo. `npm run build` writes the current tree to
+`build/`:
+
+```text
+build/
+  landing/
+  analyzer/
+  <tool>/
+    script/       userscript
+    extension/    unpacked folder + its zip
+    widget/       widget bundle zip
+```
+
+CI builds the stable and experimental worktrees with the same script, lays them out as
+`build/main/` and `build/experimental/`, serves only the landing pages and analyzers from
+`build/site/`, and attaches the userscripts, extension zips and widget zips to the rolling
+releases (`latest` for main, `preview` for experimental).
 
 ### Analyzer
 
@@ -136,7 +154,8 @@ GitHub Actions**.
    redeploys Pages.
 
 The `@version` in the published header is what makes a manager install the new
-build.
+build. Built userscripts are written to `build/<tool>/script/` locally (and `build/<channel>/<tool>/script/`
+in CI); that layout is fixed — do not move it.
 
 ## Maintenance
 

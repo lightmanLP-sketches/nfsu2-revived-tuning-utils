@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telemetry converter — BLACKBOX</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="stylesheet" href="converter.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../index.html">BLACKBOX</a>
+  <nav><a href="../analyzer/index.html">Analyzer</a></nav>
+</header>
+<main>
+  <h1>Telemetry converter</h1>
+  <p class="lead">Drop a telemetry file and convert it to another supported format. Everything runs in your browser; files never leave your computer.</p>
+  <section class="panel">
+    <label id="drop" class="drop" for="file">
+      <input id="file" type="file" accept=".csv,.jsonl,.zip,.bb.zip,.json,application/zip">
+      <span>Drop a CSV, JSONL or compressed ZIP here, or click to choose</span>
+    </label>
+    <div class="row">
+      <label for="target">Export as</label>
+      <select id="target">
+        <option value="v3-csv">Blackbox v3 CSV (site snake + extras)</option>
+        <option value="v3-jsonl">Blackbox v3 JSONL</option>
+        <option value="site-csv">Site session CSV (snake_case)</option>
+        <option value="site-jsonl">Site rig-telemetry JSONL</option>
+        <option value="v2-csv">Blackbox v2 CSV (legacy feed names)</option>
+        <option value="v2-jsonl">Blackbox v2 JSONL</option>
+        <option value="v1-csv">Blackbox v1 CSV (legacy feed names)</option>
+        <option value="v1-jsonl">Blackbox v1 JSONL</option>
+        <option value="zip">Compressed ZIP (v3-blackbox syntax: meta.json + telemetry.parquet)</option>
+      </select>
+    </div>
+    <div class="row">
+      <button id="convert" type="button" disabled>Convert</button>
+      <button id="reset" type="button" class="ghost">Clear</button>
+    </div>
+    <p id="status" class="status">No file loaded.</p>
+    <p id="download" class="download" hidden></p>
+  </section>
+</main>
+<script src="converter.js" defer></script>
+</body>
+</html>

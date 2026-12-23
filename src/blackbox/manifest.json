@@ -1,9 +1,32 @@
 {
   "name": "NFSU2 Blackbox",
-  "version": "3.2.1",
-  "description": "Records every car feed message as raw CSV for tuning analysis.",
+  "version": "4.3.0",
+  "description": "Records car telemetry from nfsu2.xyz as CSV, shows it live, and analyzes it.",
+  "author": "LightmanLP, SCANDALOUZ, Claude & DeepSeek",
   "matches": [
-    "*://nfsu2.xyz/*",
-    "*://*.nfsu2.xyz/*"
-  ]
+    "https://nfsu2.xyz/*",
+    "https://*.nfsu2.xyz/*"
+  ],
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3xLhI9qvdMVHR0ADhzB6sLgn8Wyb6akQfRvZ5PJF2wqi+r2yRX7jd0V5/rwFGnuWUU1QWPCSQ0zTNb/M6j6Rcuj1LC3bUKhCrqOgI1tZiUrQGqJviR3Y7jf3/lVbcbY6kU6qDG1XD9S//7qk3U6Ozy9SZVDN+g9EqIULPpwldIlqzE3qdXaH59A83g6/swktqAmeawbk17GUTAIQizTR8YMwveUBdeW4YCAU4E2xn6BQM3kH429NMmM3FQzqDcSVTaq9sEsBZBggWe9aq5BFO4Jk0/TyCoNA4a6uH3DG+s08FGMMarWzERzy5XeQYrsidFJ7KYyiHDi3F3HIxTMB1wIDAQAB",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "nfsu2-blackbox@lightmanlp",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
 }

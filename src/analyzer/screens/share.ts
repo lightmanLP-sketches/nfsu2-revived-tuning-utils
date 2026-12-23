@@ -1,34 +1,36 @@
 // Export & backup tab: the report, image, CSV and backup buttons plus the share
 // card. The buttons only carry data-act values; the work is done by the handlers
 // in ui/listeners.ts. The settings and the lap lists travel in as the `sel` struct.
-import type { Sel } from '../contracts';
+import type { EscapeHtml, HtmlBuilder, LabelText, Seg, SegmentPick, Sel, TextBuilder, TunePair } from '../contracts';
+import type { Segment } from '../model';
 
 type CreateShareDeps = {
   /** the settings and the lap lists */
   sel: Sel;
-  add: any;
-  h: any;
-  h3: any;
-  esc: (v: any) => string;
-  fastest: any;
-  groupPair: any;
-  label: any;
-  shareCard: (s: any) => any;
+  add: HtmlBuilder;
+  h: TextBuilder;
+  h3: TextBuilder;
+  esc: EscapeHtml;
+  fastest: SegmentPick;
+  groupPair: () => TunePair | null;
+  label: LabelText;
+  circuit: () => boolean;
+  shareCard: (segment: Seg) => HTMLCanvasElement;
 };
 
 export function createShare(deps: CreateShareDeps) {
   const { sel } = deps;
-  const { add, h, h3, esc, fastest, groupPair, label, shareCard } = deps;
+  const { add, h, h3, esc, fastest, groupPair, label, circuit, shareCard } = deps;
   const view = () => {
-    const s = fastest(sel.VALID) || sel.SEGS[0];
+    const s = (fastest(sel.VALID) || sel.SEGS[0]) as Segment;
     const box = (t, d, b) =>
       '<div class="card"><b>' + t + '</b><p class="sub">' + d + '</p><div class="row">' + b + '</div></div>';
-    const btn = (a, t, p?: any) => '<button data-act="' + a + '"' + (p ? ' class="primary"' : '') + '>' + t + '</button>';
+    const btn = (a: string, t: string, primary?: boolean | number) => '<button data-act="' + a + '"' + (primary ? ' class="primary"' : '') + '>' + t + '</button>';
     add(h('Export & backup', 'Everything here is made in your browser from what is loaded now.'));
     add(
-      '<div class="row"><label>Image and PDF style <select id="pdfstyle"><option value="dark"' +
+      '<div class="row"><label>Image and PDF style <select id="pdfstyle"><option value="ug"' +
         (sel.S.pdf !== 'light' ? ' selected' : '') +
-        '>Dark</option><option value="light"' +
+        '>Theme colours (dark)</option><option value="light"' +
         (sel.S.pdf === 'light' ? ' selected' : '') +
         '>Light (for printing)</option></select></label></div>',
     );
@@ -60,8 +62,24 @@ export function createShare(deps: CreateShareDeps) {
         ) +
         box(
           'Ghost replay',
-          'A video of the selected laps racing each other, or a small web page anyone can open and scrub through.',
-          '<label>Video speed <select id="vspeed2"><option value="1">1× (real time)</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>' +
+          'A video of the laps shown racing each other, or a web page with the full replay (cameras, race order, dashboard) that anyone can open.',
+          '<label title="Camera for the video">Video camera <select id="vcam">' +
+            [['same', 'As on screen'], ['track', 'Whole track'], ['follow', 'Follow'], ['chase', 'Chase'], ['battle', 'Battle']]
+              .map(([v, t]) => '<option value="' + v + '"' + (sel.S.vcam === v ? ' selected' : '') + '>' + t + '</option>')
+              .join('') +
+            '</select></label><label>Quality <select id="vq">' +
+            [['720', '720p'], ['1080', '1080p']]
+              .map(([v, t]) => '<option value="' + v + '"' + (sel.S.vq === v ? ' selected' : '') + '>' + t + '</option>')
+              .join('') +
+            '</select></label><label>Frame rate <select id="vfps">' +
+            [30, 60].map((v) => '<option value="' + v + '"' + (+sel.S.vfps === v ? ' selected' : '') + '>' + v + ' fps</option>').join('') +
+            '</select></label><label title="Slow down and zoom in at each key moment in the video"><input type="checkbox" id="vslow"' +
+            (sel.S.vslow ? ' checked' : '') +
+            '> Slow motion at key moments</label><label>Video speed <select id="vspeed">' +
+            [0.25, 0.5, 0.75, 1, 1.5, 2, 4, 8]
+              .map((v) => '<option value="' + v + '"' + (v === sel.S.vspeed ? ' selected' : '') + '>' + v + '×</option>')
+              .join('') +
+            '</select></label>' +
             btn('video', 'Make video') +
             btn('replay-html', 'Download replay page'),
         ) +
@@ -76,9 +94,9 @@ export function createShare(deps: CreateShareDeps) {
           btn('csv-board', 'Leaderboard') + btn('csv-sections', 'Sections') + btn('csv-laps', 'Lap times'),
         ) +
         box(
-          'Other loggers',
-          "The runs shown in the charts, written in the site's snake_case CSV, the columns the lap recorder file is a subset of.",
-          btn('csv-compat', 'CSV'),
+          'For other loggers',
+          "The recordings of the laps shown, in the site's own session export columns (one file each).",
+          btn('csv-site', 'Site format CSV'),
         ) +
         box(
           'Backup and restore',
@@ -91,9 +109,29 @@ export function createShare(deps: CreateShareDeps) {
     add(
       '<p class="dim">The PDFs have selectable text, a clickable contents page and bookmarks; corner rows jump to their close-up. In Firefox or Adobe Reader the layers panel can hide single laps in the charts. A PDF cannot animate: use the interactive report or the replay for that.</p>',
     );
-    add(h3('Share card') + '<img class="cardimg" alt="Share card for ' + esc(label(s)) + '">').querySelector(
-      'img',
-    ).src = shareCard(s).toDataURL('image/png');
+    const R = sel.SEGS.find((x) => x.key === sel.S.cardKey) || s;
+    const cbox = add(
+      h3('Share card', 'A picture of one ' + (circuit() ? 'lap' : 'run') + ' to post anywhere. It uses the image style picked above.') +
+        '<div class="card sharecard"><div class="row" style="margin-top:0"><label>' +
+        (circuit() ? 'Lap' : 'Run') +
+        ' <select id="cardlap">' +
+        sel.SEGS.map((x) => '<option value="' + esc(x.key) + '"' + (x === R ? ' selected' : '') + '>' + esc(label(x)) + '</option>').join('') +
+        '</select></label><button class="primary" data-act="png-card">Download share card (PNG)</button>' +
+        (typeof navigator !== 'undefined' && navigator.clipboard && typeof ClipboardItem !== 'undefined'
+          ? '<button data-act="copy-card">Copy picture</button>'
+          : '') +
+        '</div><img class="cardimg" alt="Share card for ' + esc(label(R)) + '"></div>',
+    );
+    const img = cbox.querySelector<HTMLImageElement>('img');
+    setTimeout(() => {
+      if (!img || !img.isConnected) return;
+      shareCard(R).toBlob((b) => {
+        if (!b || !img.isConnected) return;
+        const u = URL.createObjectURL(b);
+        img.onload = () => URL.revokeObjectURL(u);
+        img.src = u;
+      }, 'image/png');
+    }, 0);
   };
   return { view };
 }

@@ -3,67 +3,73 @@
 // app.ts, so everything here reads them through the accessors it was built with.
 import { km } from './format';
 import { cell, textCols } from './tables';
+import type { AtQuery, CanvasFit, Projector, SegmentQuery, WorldPoint } from './contracts';
+import type { CarEvent, NosBurst, Segment, TableModel, ThemePalette } from './model';
+
+export interface DrawSeries {
+  color: string;
+  dash?: number[];
+  name?: string;
+  f: (x: number) => number | null | undefined;
+}
+
+export interface MapDrawOptions {
+  lap?: Segment | null;
+  mode?: string;
+  width?: number;
+  other?: Segment | null;
+  hits?: Segment[];
+  cursor?: number | null;
+}
 
 export function createDraw(deps: {
-  document: any;
-  theme: () => any;
-  setTheme: (v: any) => void;
+  document: Document;
+  theme: () => ThemePalette;
+  setTheme: (theme: ThemePalette) => void;
   accent: () => string;
-  ref: () => any;
+  ref: () => Segment;
   len: () => number;
   circuit: () => boolean;
   section: () => number;
-  at: (s: any, v: any, x: any) => any;
-  segment: (s: any, a: any, b: any) => any;
-  events: (s: any) => any[];
-  isHard: (s: any, e: any) => boolean;
-  nosBursts: (s: any) => any;
+  at: AtQuery;
+  segment: SegmentQuery;
+  events: (segment: Segment) => CarEvent[];
+  isHard: (segment: Segment, event: CarEvent) => boolean;
+  nosBursts: (segment: Segment) => NosBurst[];
   pal: () => string[];
+  palette?: (name: string) => ThemePalette;
 }) {
-  const { document, theme, setTheme, accent, ref, len, circuit, section, at, segment, events, isHard, nosBursts, pal } =
+  const { document, theme, setTheme, accent, ref, len, circuit, section, at, segment, events, isHard, nosBursts, pal, palette } =
     deps;
 
-  /** Build the light or dark palette from the accent colour and install it. */
-  function buildTheme(name: string) {
+  /** Build the palette for a theme name and install it. */
+  function buildTheme(name: string): void {
+    if (palette) {
+      setTheme(palette(name));
+      return;
+    }
     const light = name === 'light';
     setTheme(
       light
-        ? {
-            bg: '#ffffff',
-            card: '#ffffff',
-            fg: '#171a21',
-            dim: '#5d6472',
-            line: '#dde0e7',
-            track: '#c3c8d2',
-            accent: accent(),
-          }
-        : {
-            bg: '#111215',
-            card: '#1a1c21',
-            fg: '#e9ebef',
-            dim: '#949ba8',
-            line: '#2d3038',
-            track: '#454954',
-            accent: accent(),
-          },
+        ? { bg: '#ffffff', card: '#ffffff', fg: '#171a21', dim: '#5d6472', line: '#dde0e7', track: '#c3c8d2', accent: accent() }
+        : { bg: '#111215', card: '#1a1c21', fg: '#e9ebef', dim: '#949ba8', line: '#2d3038', track: '#454954', accent: accent() },
     );
   }
-
-  function fit(cv, h) {
+  function fit(cv: HTMLCanvasElement, h: number): [CanvasRenderingContext2D, number] {
     const d = Math.min(devicePixelRatio || 1, 2),
       w = cv.clientWidth || 600;
     cv.width = w * d;
     cv.height = h * d;
     cv.style.height = h + 'px';
-    const g = cv.getContext('2d');
+    const g = cv.getContext('2d') as CanvasRenderingContext2D;
     g.scale(d, d);
     return [g, w];
   }
-  function canvas(w, h, k = 1, bg) {
+  function canvas(w: number, h: number, k = 1, bg?: string): [HTMLCanvasElement, CanvasRenderingContext2D] {
     const c = document.createElement('canvas');
     c.width = w * k;
     c.height = h * k;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d') as CanvasRenderingContext2D;
     g.scale(k, k);
     if (bg) {
       g.fillStyle = bg;
@@ -71,17 +77,36 @@ export function createDraw(deps: {
     }
     return [c, g];
   }
-  function text(g, t, x, y, size, col?, weight?, align?) {
-    g.font = (weight || 400) + ' ' + size + 'px system-ui,sans-serif';
+  function text(
+    g: CanvasRenderingContext2D,
+    t: string,
+    x: number,
+    y: number,
+    size: number,
+    col?: string,
+    weight?: number,
+    align?: CanvasTextAlign,
+  ): void {
+    g.font = (weight >= 700 && !theme().upright ? 'italic ' : '') + (weight || 400) + ' ' + size + 'px BBX,system-ui,sans-serif';
     g.fillStyle = col || theme().fg;
     g.textAlign = align || 'left';
     g.fillText(t, x, y);
     g.textAlign = 'left';
   }
-  const hue = (t) => 'hsl(' + (230 - 230 * Math.max(0, Math.min(1, t))) + ',75%,55%)';
+  const hue = (t: number): string => 'hsl(' + (230 - 230 * Math.max(0, Math.min(1, t))) + ',75%,55%)';
 
   /* line chart against distance. series: [{color,dash,f(x)}] */
-  function drawLines(g, X, Y, W, H, series, x0, x1, zero) {
+  function drawLines(
+    g: CanvasRenderingContext2D,
+    X: number,
+    Y: number,
+    W: number,
+    H: number,
+    series: DrawSeries[],
+    x0: number,
+    x1: number,
+    zero?: boolean,
+  ): void {
     const L = 46,
       pw = W - L - 4,
       N = Math.max(2, Math.floor(pw));
@@ -104,7 +129,7 @@ export function createDraw(deps: {
       hi = m;
     }
     if (hi - lo < 1e-6) hi = lo + 1;
-    const py = (v) => Y + H - 16 - ((v - lo) / (hi - lo)) * (H - 24);
+    const py = (v: number): number => Y + H - 16 - ((v - lo) / (hi - lo)) * (H - 24);
     g.lineWidth = 1;
     g.strokeStyle = theme().line;
     g.lineCap = 'butt';
@@ -127,7 +152,8 @@ export function createDraw(deps: {
         i === 5 ? 'right' : i ? 'center' : 'left',
       );
     data.forEach((s, k) => {
-      if (series[k].name && g.layer) g.layer(series[k].name);
+      if (series[k].name && (g as CanvasRenderingContext2D & { layer?: (name: string) => void }).layer)
+        (g as CanvasRenderingContext2D & { layer: (name: string) => void }).layer(series[k].name as string);
       g.strokeStyle = series[k].color;
       g.lineWidth = 1.5;
       g.setLineDash(series[k].dash || []);
@@ -143,13 +169,14 @@ export function createDraw(deps: {
         pen = true;
       });
       g.stroke();
-      if (series[k].name && g.endLayer) g.endLayer();
+      if (series[k].name && (g as CanvasRenderingContext2D & { endLayer?: () => void }).endLayer)
+        (g as CanvasRenderingContext2D & { endLayer: () => void }).endLayer();
     });
     g.setLineDash([]);
   }
 
   /* fit a set of world points into a box */
-  function projector(pts, X, Y, W, H, pad = 14) {
+  const projector: Projector = (pts, X, Y, W, H, pad = 14) => {
     let a = 1e9,
       b = -1e9,
       c = 1e9,
@@ -162,9 +189,9 @@ export function createDraw(deps: {
     }
     const k = Math.min((W - 2 * pad) / (b - a || 1), (H - 2 * pad) / (d - c || 1));
     return (x, y) => [X + W / 2 + (x - (a + b) / 2) * k, Y + H / 2 - (y - (c + d) / 2) * k];
-  }
-  const refPoints = () => {
-    const p = [];
+  };
+  const refPoints = (): WorldPoint[] => {
+    const p: WorldPoint[] = [];
     for (let i = 0; i < ref().n && ref().d[i] <= len(); i += 3) p.push([ref().c['pos_x'][i], ref().c['pos_y'][i], i]);
     return p;
   };
@@ -177,7 +204,7 @@ export function createDraw(deps: {
     sect: 'Sections',
     nos: 'Nitrous',
   };
-  function drawMap(g, X, Y, W, H, o: any = {}) {
+  function drawMap(g: CanvasRenderingContext2D, X: number, Y: number, W: number, H: number, o: MapDrawOptions = {}) {
     const A = o.lap || ref(),
       pts = refPoints(),
       P = projector(pts, X, Y, W, H, 22),
@@ -191,7 +218,7 @@ export function createDraw(deps: {
       const i = pts[k][2],
         d = ref().d[i];
       let col = theme().track;
-      const v = (a) => (A === ref() ? a[i] : at(A, a, d));
+      const v = (a: number[]): number | null => (A === ref() ? a[i] : at(A, a, d));
       if (mode === 'speed') col = hue((v(A.kmh) || 0) / top);
       else if (mode === 'diff' && o.other) {
         // a local 120 m window, kept inside the clamp so both sides have real samples
@@ -199,15 +226,15 @@ export function createDraw(deps: {
           lo = Math.max(w.a, d - 60),
           hi = Math.min(w.b, d + 60);
         const a = lo < hi ? segment(o.lap || ref(), lo, hi) : null,
-          b = lo < hi ? segment(o.other, lo, hi) : null;
+          b = lo < hi && o.other ? segment(o.other, lo, hi) : null;
         if (a && b) {
           const q = a.time - b.time;
-          col = Math.abs(q) < 0.006 ? theme().track : q < 0 ? (o.lap || ref()).color : o.other.color;
+          col = Math.abs(q) < 0.006 ? theme().track : q < 0 ? (o.lap || ref()).color || theme().fg : o.other?.color || theme().fg;
         }
       } else if (mode === 'pedal' && A.c.brake && A.c.throttle)
         col = v(A.c.brake) > 0.5 ? '#e5484d' : v(A.c.throttle) > 0.98 ? '#2fb574' : '#d8b93a';
-      else if (mode === 'gear' && A.c.gear) col = pal()[Math.max(0, Math.round(v(A.c.gear))) % pal().length];
-      else if (mode === 'slip' && A.slipF) col = hue((v(A.slipF) / sm) * 1.5);
+      else if (mode === 'gear' && A.c.gear) col = pal()[Math.max(0, Math.round(v(A.c.gear) ?? 0)) % pal().length];
+      else if (mode === 'slip' && A.slipF) col = hue(((v(A.slipF) ?? 0) / sm) * 1.5);
       else if (mode === 'sect') col = pal()[Math.floor(d / section()) % pal().length];
       else if (mode === 'nos' && A.c.nitrous_on) col = v(A.c.nitrous_on) > 0.5 ? '#ff4fd8' : theme().track;
       g.strokeStyle = col;
@@ -237,8 +264,8 @@ export function createDraw(deps: {
     }
     for (const s of o.hits || [])
       for (const e of events(s).filter((e) => isHard(s, e))) {
-        const p = P(s.c['pos_x'][e.i], s.c['pos_y'][e.i]);
-        g.strokeStyle = s.color;
+        const p = P(s.c.pos_x[e.i], s.c.pos_y[e.i]);
+        g.strokeStyle = s.color || theme().fg;
         g.lineWidth = 2.5;
         g.beginPath();
         g.moveTo(p[0] - 5, p[1] - 5);
@@ -249,7 +276,7 @@ export function createDraw(deps: {
       }
     if (mode === 'nos')
       nosBursts(A).forEach((b, n) => {
-        const p = P(A.c['pos_x'][b.i], A.c['pos_y'][b.i]);
+        const p = P(A.c.pos_x[b.i], A.c.pos_y[b.i]);
         g.fillStyle = '#ff4fd8';
         g.beginPath();
         g.arc(p[0], p[1], 9, 0, 7);
@@ -278,8 +305,8 @@ export function createDraw(deps: {
     nos: 'Pink where the nitrous is firing. Numbers mark where each burst starts.',
   };
 
-  function wrapText(g, t, w) {
-    const out = [];
+  function wrapText(g: CanvasRenderingContext2D, t: string, w: number): string[] {
+    const out: string[] = [];
     let line = '';
     for (const word of String(t).split(' ')) {
       const n = line ? line + ' ' + word : word;
@@ -292,17 +319,17 @@ export function createDraw(deps: {
     return out;
   }
   /* draws table rows [from,to) and returns the height used. Columns shrink to fit the width. */
-  function tableLayout(g, t, W, size) {
+  function tableLayout(g: CanvasRenderingContext2D, t: TableModel, W: number, size: number) {
     const rows = t.rows.map((r) => r.cells.map(cell));
     for (; ; size -= 0.5) {
       g.font = '600 ' + size + 'px system-ui,sans-serif';
       const widths = t.cols.map((c, j) => {
         const head = typeof c === 'object' ? c.t : c;
-        let m = g.measureText(head).width;
-        for (const r of rows) if (r[j] && !r[j].wrap) m = Math.max(m, g.measureText(r[j].t).width + (r[j].sw ? 14 : 0));
+        let m = g.measureText(String(head)).width;
+        for (const r of rows) if (r[j] && !r[j].wrap) m = Math.max(m, g.measureText(String(r[j].t)).width + (r[j].sw ? 14 : 0));
         return m + size * 1.4;
       });
-      const wi = t.cols.findIndex((c, j) => rows.some((r) => r[j]?.wrap));
+      const wi = t.cols.findIndex((_c, j) => rows.some((r) => r[j]?.wrap));
       const total = widths.reduce((s, v, j) => s + (j === wi ? 0 : v), 0);
       if (wi >= 0) widths[wi] = Math.max(W - total, W * 0.25);
       const sum = widths.reduce((s, v) => s + v, 0);
@@ -312,7 +339,14 @@ export function createDraw(deps: {
       }
     }
   }
-  function drawTable(g, t, X, Y, W, o: any = {}) {
+  function drawTable(
+    g: CanvasRenderingContext2D,
+    t: TableModel,
+    X: number,
+    Y: number,
+    W: number,
+    o: { size?: number; from?: number; maxY?: number; onRow?: (i: number, x: number, y: number, w: number, h: number) => void } = {},
+  ) {
     const L = tableLayout(g, t, W, o.size || 13),
       { widths, size } = L,
       A = textCols(t),
@@ -350,7 +384,7 @@ export function createDraw(deps: {
     for (; i < L.rows.length; i++) {
       const r = L.rows[i];
       g.font = '400 ' + size + 'px system-ui,sans-serif';
-      const lines = r.map((c, j) => (c.wrap ? wrapText(g, c.t, widths[j] - 12) : [c.t])),
+      const lines = r.map((c, j) => (c.wrap ? wrapText(g, String(c.t), widths[j] - 12) : [String(c.t)])),
         h = Math.max(...lines.map((l) => l.length)) * lh + 7;
       if (y + h > maxY && i > from) break;
       o.onRow?.(

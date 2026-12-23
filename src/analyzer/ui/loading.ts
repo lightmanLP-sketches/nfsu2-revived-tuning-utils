@@ -4,42 +4,60 @@
 // everything it touches in the app comes in through the deps below, and the runs,
 // laps and current route it feeds arrive as the `sel` struct.
 import type { Sel } from '../contracts';
+import type { JobOptions } from './busy';
+import type { Run, StoredRun, TrimRange } from '../model';
+import { readZipIfCompressed, siteCsvAdapter } from '../../common/telemetry/compat';
+
+export interface LoadFile {
+  name: string;
+  text: () => Promise<string>;
+  arrayBuffer?: () => Promise<ArrayBuffer>;
+  slice?: (start?: number, end?: number) => Blob;
+}
 
 type CreateLoadingDeps = {
   torn: () => boolean;
   /** the loaded runs, the derived laps, the settings and the current route/car */
   sel: Sel;
   /** read one take into a run, in slices, pausing between them */
-  makeRun: (rec: any, pause: () => Promise<void>) => Promise<any>;
+  makeRun: (rec: StoredRun, pause: () => Promise<void>) => Promise<Run>;
   /** hand the thread back between slices */
   breathe: () => Promise<void>;
-  saveRun: (r: any) => any;
-  job: (t: string, o?: any) => void;
+  saveRun: (run: Run) => Promise<unknown> | unknown;
+  job: (text: string, options?: JobOptions) => void;
   painted: () => Promise<void>;
-  unzipText: (f: any) => Promise<string>;
-  fromBackup: (txt: string) => any[];
+  unzipText: (file: File) => Promise<string>;
+  fromBackup: (txt: string) => StoredRun[];
   refresh: (reset?: boolean) => void;
   render: () => void;
   msg: (t: string) => void;
   keep: () => void;
 };
 
-export function createLoading(deps: CreateLoadingDeps) {
-  const { sel, torn, makeRun, breathe, saveRun, job, painted, unzipText, fromBackup, refresh, render, msg, keep } =
-    deps;
-  let pendingGroup = null;
-  async function load(files) {
-    const errors = [],
-      added = [],
-      touched = [];
-    const group = pendingGroup;
-    pendingGroup = null;
-    const when = (f) => f.name.match(/\d{4}-\d\d-\d\d_[\d-]+/)?.[0] || '0 ' + f.name;
-    files = [...files].sort((a, b) => when(a).localeCompare(when(b)));
+/** Imports recordings/backups and turns them into runs in the session library. */
+export class RecordingLoader {
+  private pendingGroup: string | null = null;
+
+  constructor(private readonly deps: CreateLoadingDeps) {}
+
+  setPendingGroup(group: string | null): void {
+    this.pendingGroup = group;
+  }
+
+  async load(files: LoadFile[]): Promise<void> {
+    const { sel, torn, makeRun, breathe, saveRun, job, painted, unzipText, fromBackup, refresh, render, msg, keep } =
+      this.deps;
+    const errors: string[] = [];
+    const added: Run[] = [];
+    const touched: Run[] = [];
+    const group = this.pendingGroup;
+    this.pendingGroup = null;
+    const when = (f: LoadFile): string => f.name.match(/\d{4}-\d\d-\d\d_[\d-]+/)?.[0] || '0 ' + f.name;
+    const ordered = [...files].sort((a, b) => when(a).localeCompare(when(b)));
     // torn is set by teardown when the host removes this analyzer. Any await
     // below can straddle that, so each one checks before doing more work: a
     // closed View must not keep parsing a take or drawing a screen behind the game.
-    const take = async (rec) => {
+    const take = async (rec: StoredRun): Promise<boolean> => {
       if (torn()) return false;
       const dup = sel.ALL.find((r) => r.text === rec.text);
       if (dup) {
@@ -56,15 +74,28 @@ export function createLoading(deps: CreateLoadingDeps) {
       return true;
     };
     let n = 0;
-    for (const f of files) {
+    for (const f of ordered) {
       if (torn()) return;
       job('Loading ' + ++n + ' of ' + files.length + '…', { block: true });
       await painted();
       if (torn()) return;
       try {
-        const txt = /\.zip$/i.test(f.name) ? await unzipText(f) : await f.text();
+        let txt = '';
+        let compressedTake = false;
+        if (/\.zip$/i.test(f.name)) {
+          const bytes = f.arrayBuffer ? await f.arrayBuffer() : await (f as File).arrayBuffer();
+          const takeFromZip = await readZipIfCompressed(bytes);
+          if (takeFromZip) {
+            txt = siteCsvAdapter.write(takeFromZip, 'csv');
+            compressedTake = true;
+          } else {
+            txt = await unzipText(f as File);
+          }
+        } else {
+          txt = await f.text();
+        }
         if (torn()) return;
-        if (/\.(json|zip)$/i.test(f.name)) {
+        if (!compressedTake && /\.(json|zip)$/i.test(f.name)) {
           for (const rec of fromBackup(txt)) {
             if (torn()) return;
             await take(rec);
@@ -82,8 +113,9 @@ export function createLoading(deps: CreateLoadingDeps) {
           !group
         )
           errors.push(f.name + ' is already loaded');
-      } catch (e) {
-        errors.push(e.message);
+      } catch (error) {
+        const e = error as { message?: string };
+        errors.push(e.message || String(error));
       }
     }
     if (torn()) return;
@@ -127,6 +159,4 @@ export function createLoading(deps: CreateLoadingDeps) {
     if (errors.length) msg(errors.join('. '));
     else if (added.length) msg('Added ' + added.length + ' recording' + (added.length > 1 ? 's' : '') + '.');
   }
-
-  return { load, getPendingGroup: () => pendingGroup, setPendingGroup: (v) => (pendingGroup = v) };
 }

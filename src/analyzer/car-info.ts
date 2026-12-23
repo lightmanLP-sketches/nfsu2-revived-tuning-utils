@@ -1,0 +1,179 @@
+// ============================================================================
+// OPTIONAL CAR DATA — separate block
+// ============================================================================
+//
+// The recorder writes `info.*` as complete snapshots on the take's first row
+// and whenever the car or tune changes, from the game's car-info message.
+// Unlike the car feed itself, this block is **optional**:
+//
+//   * `info.recordedAt` (and `info.bestLap` when an extra fact was supplied) is
+//     take metadata written by the recorder; it is not a game field and is
+//     read separately (`takeRecordedAt`, `takeBestLap`).
+//   * car facts (`info.drivetrain`, ...) exist only when the recorder has a
+//     car-info message whose carKey matches the recorded car. Old/site takes
+//     have none: `takeCarInfos` returns an empty list and the analyzer must degrade
+//     gracefully (no engine curve, measured gearing fallback, unknown tunes).
+//   * `info.dyno.setup` / `info.dyno.custom` is a tune label: recorded and
+//     shown, never counted as a tune change. Cosmetic `info.stance.*`,
+//     `info.rating` and `info.name` are not part of the optional block.
+//
+// Canonical names follow the site's `suggested` snake_case style (coverage
+// table). Feed column -> analyzer field:
+//   info.drivetrain       -> drivetrain
+//   info.rearShare        -> rear_share
+//   info.mass             -> mass
+//   info.power            -> power
+//   info.topSpeed         -> top_speed
+//   info.gears            -> gears
+//   info.gearRatios.*     -> gear_ratios[]
+//   info.reverseRatio     -> reverse_ratio
+//   info.finalDrive.*     -> final_drive[]
+//   info.curve.rpm.*      -> curve_rpm[]
+//   info.curve.torque.*   -> curve_torque[]
+//   info.nitrousMax       -> nitrous_max
+//   info.boostMax         -> boost_max
+//   info.dyno.setup       -> dyno_setup (label, not a tune fact)
+//   info.dyno.custom      -> dyno_custom (label, not a tune fact)
+//   info.recordedAt       -> recorded_at (take metadata, always possible)
+//   Car facts are optional: one full snapshot row at the start of the take and
+//   at each car/tune change (blank/`~` never count as a fact).
+//   `takeCarInfos` returns all snapshots by row; `infoAt` selects the state
+//   active at a sample.
+//   info.bestLap          -> best_lap (optional extra metadata)
+// ============================================================================
+
+import { isInfoColumn } from './feed-columns';
+import type { CellValue, Run, RunColumns } from './model';
+
+export interface CarInfo {
+  drivetrain: string | null;
+  rear_share: number | null;
+  mass: number | null;
+  power: number | null;
+  top_speed: number | null;
+  gears: number | null;
+  gear_ratios: number[];
+  reverse_ratio: number | null;
+  final_drive: number[];
+  curve_rpm: number[];
+  curve_torque: number[];
+  nitrous_max: number | null;
+  boost_max: number | null;
+  dyno_setup: string | null;
+  dyno_custom: boolean | null;
+}
+
+/** Take metadata: wall-clock start written by the recorder (ISO), never a game field. */
+export function takeRecordedAt(c: RunColumns): string | null {
+  const x = c['recorded_at']?.[0] ?? c['info.recordedAt']?.[0];
+  return x === '' || x == null ? null : String(x);
+}
+
+/** Optional extra fact supplied by the recorder (best lap of the take), if present. */
+export function takeBestLap(c: RunColumns): string | null {
+  const x = c['best_lap']?.[0] ?? c['info.bestLap']?.[0];
+  return x === '' || x == null ? null : String(x);
+}
+
+/** One complete car-fact snapshot written on a CSV row (0-based sample index). */
+export interface CarInfoSnapshot {
+  at: number;
+  info: CarInfo;
+}
+
+function infoAtRow(c: RunColumns, row: number): CarInfo {
+  const legacy: Record<string, string> = {
+    rear_share: 'rearShare',
+    top_speed: 'topSpeed',
+    gear_ratios: 'gearRatios',
+    reverse_ratio: 'reverseRatio',
+    final_drive: 'finalDrive',
+    nitrous_max: 'nitrousMax',
+    boost_max: 'boostMax',
+  };
+  const raw = (key: string): CellValue | undefined => {
+    let x = c['info.' + key]?.[row];
+    if (x === '' || x == null) {
+      const dot = key.indexOf('.');
+      const head = dot < 0 ? key : key.slice(0, dot);
+      const oldHead = legacy[head];
+      if (oldHead) {
+        const oldKey = dot < 0 ? oldHead : oldHead + key.slice(dot);
+        x = c['info.' + oldKey]?.[row];
+      }
+    }
+    return x === '' || x == null || x === '~' ? null : x;
+  };
+  const v = (key: string): number | null => {
+    const x = raw(key);
+    return x == null ? null : Number(x);
+  };
+  const bool = (key: string): boolean | null => {
+    const x = raw(key);
+    if (x == null) return null;
+    const s = String(x).toLowerCase();
+    return s === 'true' || s === '1';
+  };
+  const arr = (prefix: string): number[] => {
+    const first = raw(prefix + 0);
+    if (first == null) return [];
+    const out: number[] = [];
+    for (let i = 0; ; i++) {
+      const x = raw(prefix + i);
+      if (x == null) break;
+      out.push(Number(x));
+    }
+    return out;
+  };
+  return {
+    drivetrain: raw('drivetrain') == null ? null : String(raw('drivetrain')),
+    rear_share: v('rear_share'),
+    mass: v('mass'),
+    power: v('power'),
+    top_speed: v('top_speed'),
+    gears: v('gears'),
+    gear_ratios: arr('gear_ratios.'),
+    reverse_ratio: v('reverse_ratio'),
+    final_drive: arr('final_drive.'),
+    curve_rpm: arr('curve.rpm.'),
+    curve_torque: arr('curve.torque.'),
+    nitrous_max: v('nitrous_max'),
+    boost_max: v('boost_max'),
+    dyno_setup: raw('dyno.setup') == null ? null : String(raw('dyno.setup')),
+    dyno_custom: bool('dyno.custom'),
+  };
+}
+
+/**
+ * Read every optional car-info snapshot and remove all `info.*` columns from
+ * `c`. A snapshot is written as a complete block on the take's first row and
+ * again on each row where the car or tune changes; other rows are blank.
+ * Returns `[]` when the take carries no usable car fact. Call `takeRecordedAt`
+ * / `takeBestLap` first, because this removes all `info.*` columns.
+ */
+export function takeCarInfos(c: RunColumns): CarInfoSnapshot[] {
+  const cols = Object.keys(c).filter(isInfoColumn);
+  let rows = 0;
+  for (const key of cols) rows = Math.max(rows, c[key]?.length || 0);
+  const out: CarInfoSnapshot[] = [];
+  for (let row = 0; row < rows; row++) {
+    const info = infoAtRow(c, row);
+    const present =
+      Object.entries(info).some(([, value]) => (Array.isArray(value) ? value.length > 0 : value != null));
+    if (present) out.push({ at: row, info });
+  }
+  for (const key of cols) delete c[key];
+  return out;
+}
+
+/** The car-info state active at absolute sample `row` of a run. */
+export function infoAt(run: Run | null | undefined, row: number): CarInfo | null {
+  const snaps: CarInfoSnapshot[] | undefined = run?.info_snapshots;
+  if (!snaps?.length) return run?.info ?? null;
+  let out = snaps[0].info;
+  for (const snap of snaps) {
+    if (snap.at <= row) out = snap.info;
+    else break;
+  }
+  return out;
+}

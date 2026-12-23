@@ -18,6 +18,7 @@ const ZIP_DATE = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src');
+const RESOURCES = path.join(ROOT, 'resources', 'blackbox');
 const NEXT = path.join(ROOT, 'build.next');
 const REPO_URL = 'https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils';
 
@@ -63,17 +64,32 @@ const BANNED = new Set([
 const TOOLS = [
   {
     dir: 'accel-graph',
+    source: 'archived/accel-graph',
     userScript: 'nfsu2-accel-meter.user.js',
     namespace: 'nfsu2-accel-meter',
     analyzer: false,
+    listed: false,
   },
   {
     dir: 'blackbox',
     userScript: 'nfsu2-blackbox.user.js',
     namespace: 'nfsu2-blackbox',
     analyzer: true,
+    shared: true,
+    splitWidget: true,
+  },
+  {
+    dir: 'live',
+    source: 'live',
+    userScript: 'nfsu2-live-telemetry.user.js',
+    namespace: 'nfsu2-live-telemetry',
+    analyzer: false,
+    listed: true,
+    shared: true,
+    widgetVariants: true,
   },
 ];
+
 
 function readText(file) {
   return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -86,6 +102,17 @@ function writeText(file, text) {
 
 function src(...parts) {
   return path.join(SRC, ...parts);
+}
+
+// A tool kept under src/archived still builds to its existing build/<dir> paths.
+function toolSrc(tool, ...parts) {
+  return src(tool.source || tool.dir, ...parts);
+}
+
+// Blackbox and live telemetry share the page stylesheet; an archived tool keeps
+// its own stylesheet and does not inherit the shared fonts or icons.
+function panelCss(tool) {
+  return readText(tool.shared ? src('common', 'ui', 'panel.css') : toolSrc(tool, 'ui', 'panel.css'));
 }
 
 // Build output paths are printed as /-separated paths, so the log reads the same
@@ -106,7 +133,7 @@ const cssTextLfPlugin = {
   },
 };
 
-async function bundleText(options) {
+async function bundleOutputs(options) {
   const result = await esbuild.build({
     bundle: true,
     format: 'iife',
@@ -117,8 +144,14 @@ async function bundleText(options) {
     legalComments: 'none',
     ...options,
     plugins: [...(options.plugins || []), cssTextLfPlugin],
+    loader: { '.woff2': 'binary', ...(options.loader || {}) },
   });
-  return result.outputFiles[0].text;
+  return result.outputFiles;
+}
+
+async function bundleText(options) {
+  const outputs = await bundleOutputs(options);
+  return outputs[0].text;
 }
 
 // --- analyzer assets -------------------------------------------------------
@@ -203,15 +236,16 @@ function analyzerPage(appText, { inline }) {
 function userScriptHeader(tool, manifest, version, url) {
   const grants = GRANTS.map((grant) => `// @grant       ${grant}\n`).join('');
   const excludes = SANDBOX_EXCLUDES.map((pattern) => `// @exclude    ${pattern}\n`).join('');
+  const matches = manifest.matches
+    .map((pattern) => `// @match       ${pattern}\n`)
+    .join('');
   return `// ==UserScript==
 // @name        ${manifest.name}
 // @version     ${version}
 // @description ${manifest.description}
 // @namespace   ${tool.namespace}
-// @author      lightmanLP & SCANDALOUZ
-// @match       *://nfsu2.xyz/*
-// @match       *://*.nfsu2.xyz/*
-${grants}// @run-at      document-idle
+// @author      ${manifest.author || 'lightmanLP & SCANDALOUZ'}
+${matches}${grants}// @run-at      document-idle
 ${excludes}// @downloadURL ${url}
 // @updateURL   ${url}
 // ==/UserScript==
@@ -224,6 +258,13 @@ function extensionManifest(manifest, resources) {
     name: manifest.name,
     version: manifest.version,
     description: manifest.description,
+    // fixed identity (public half of a key): same extension and saved data
+    // whichever folder it is loaded from
+    ...(manifest.key ? { key: manifest.key } : {}),
+    // Firefox add-on identity, minimum version and data-collection declaration.
+    ...(manifest.browser_specific_settings ? { browser_specific_settings: manifest.browser_specific_settings } : {}),
+    ...(manifest.permissions ? { permissions: manifest.permissions } : {}),
+    ...(manifest.icons ? { icons: manifest.icons } : {}),
     content_scripts: [
       {
         matches: manifest.matches,
@@ -245,17 +286,17 @@ function widgetManifest(source, manifest) {
   const out = {
     manifestVersion: 1,
     id: source.id,
-    name: manifest.name,
+    name: source.name || manifest.name,
     version: manifest.version,
-    author: 'lightmanLP & SCANDALOUZ',
-    description: manifest.description,
+    author: manifest.author || 'lightmanLP & SCANDALOUZ',
+    description: source.description || manifest.description,
     games: ['ug2'],
     layer: source.layer,
     entry: 'index.html',
     feeds: source.feeds,
     rateHz: source.rateHz,
   };
-  if (source.capabilities) out.capabilities = source.capabilities;
+  if (source.capabilities && source.capabilities.length) out.capabilities = source.capabilities;
   if (source.settings) out.settings = source.settings;
   if (source.hotkeys) out.hotkeys = source.hotkeys;
   if (source.showWhenHudHidden) out.showWhenHudHidden = true;
@@ -274,31 +315,41 @@ function escapeHtml(text) {
   return text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 }
 
-function row(href, label, note) {
-  return `<tr><td><a href="${href}">${escapeHtml(label)}</a></td><td>${escapeHtml(note)}</td></tr>`;
+function escapeAttr(text) {
+  return escapeHtml(text).replace(/"/g, '&quot;');
 }
 
-// The landing page lives in src/landing/index.html and its stylesheet in
-// src/landing/landing.css; the build fills the link tables and emits them
-// together in build/landing/.
+// One download button on the landing page, with the version beside it.
+function button(href, text, version, ghost) {
+  return (
+    `<a class="btn${ghost ? ' ghost' : ''}" href="${escapeAttr(href)}">${escapeHtml(text)}</a>` +
+    `<span class="ver">Version ${escapeHtml(version)}</span>`
+  );
+}
+
+// The landing page lives in src/landing/index.html, its stylesheet in
+// src/landing/landing.css and its pictures in resources/landing/img; the build fills the
+// version, hero and download buttons, and emits them together in build/landing/
+// (with the fonts and the icon). It links releases for installs, never local files.
+// Tools marked `listed: false` are built but not offered here.
 function landingPage(entries) {
   const shell = readText(src('landing', 'index.html'));
   if (!shell.includes('<link rel="stylesheet" href="landing.css">')) {
     throw new Error('src/landing/index.html: missing the landing.css link');
   }
+  const shown = entries.filter((e) => e.listed !== false);
+  const main = shown.find((e) => e.dir === 'blackbox') || shown[0];
+  const short = (v) => String(v).split('.').slice(0, 2).join('.');
+  // with one tool the buttons need no name; with more, each says which tool it is
+  const named = (e, text) => (shown.length > 1 ? `${text}: ${e.name}` : text);
 
   const slots = {
-    userscripts: entries.map((e) => row(`${RELEASE_BASE}/${e.userScript}`, e.name, e.description)),
-    extensions: entries.map((e) =>
-      row(
-        `${RELEASE_BASE}/${e.extension}`,
-        `${e.name} extension`,
-        'Manifest V3 zip; unzip it and load the folder unpacked.'
-      )
-    ),
-    widgets: entries.map((e) =>
-      row(`${RELEASE_BASE}/${e.id}.zip`, `${e.name} widget`, 'In-app widget bundle for nfsu2.xyz.')
-    ),
+    version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${EXPERIMENTAL ? 'preview' : 'stable'}`] : [],
+    hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
+    extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
+    userscripts: shown.map((e) => button(`${RELEASE_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
+    widgets: shown.flatMap((e) => (e.widgets || []).map((w) =>
+      button(`${RELEASE_BASE}/${w.id}.zip`, `Download: ${w.name}`, w.version, true))),
   };
 
   return Object.entries(slots).reduce((page, [name, rows]) => {
@@ -307,6 +358,50 @@ function landingPage(entries) {
     // Replace with a function: the manifest text may contain `$` sequences.
     return page.replace(marker, () => rows.join('\n      '));
   }, shell);
+}
+
+// The landing page's pictures, its two fonts (the same Saira Semi Condensed as the
+// panel) and the icon, copied into build/landing/ next to its html and css.
+function copyFile(from, to) {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.copyFileSync(from, to);
+}
+
+function landingFiles() {
+  const base = path.join(NEXT, 'landing');
+  const img = path.join(ROOT, 'resources', 'landing', 'img');
+  for (const name of fs.readdirSync(img)) copyFile(path.join(img, name), path.join(base, 'img', name));
+  for (const weight of ['500', '800']) {
+    const name = `saira-semi-condensed-latin-${weight}-normal.woff2`;
+    copyFile(path.join(RESOURCES, 'fonts', name), path.join(base, 'fonts', name));
+  }
+  copyFile(path.join(RESOURCES, 'fonts', 'LICENSE.txt'), path.join(base, 'fonts', 'LICENSE.txt'));
+  copyFile(path.join(RESOURCES, 'icons', '128.png'), path.join(base, 'img', 'icon.png'));
+}
+
+// --- Converter page --------------------------------------------------------
+
+async function buildConverterJs() {
+  const result = await esbuild.build({
+    entryPoints: [src('converter', 'converter.ts')],
+    bundle: true,
+    format: 'iife',
+    target: ['chrome100', 'firefox115', 'safari16'],
+    minify: true,
+    write: false,
+    logLevel: 'silent',
+    legalComments: 'none',
+  });
+  return result.outputFiles[0].text;
+}
+
+async function converterCss() {
+  const result = await esbuild.transform(readText(src('converter', 'converter.css')), {
+    loader: 'css',
+    minify: true,
+    legalComments: 'none',
+  });
+  return result.code;
 }
 
 async function landingCss() {
@@ -335,6 +430,7 @@ function zipDirectory(dir, target) {
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const item of items) {
       const full = path.join(current, item.name);
+      if (full === target) continue;
       if (item.isDirectory()) {
         walk(full);
         continue;
@@ -358,12 +454,24 @@ function zipDirectory(dir, target) {
 async function buildExtension(tool, manifest, appBundle) {
   const dir = path.join(NEXT, tool.dir, 'extension');
   const content = await bundleText({
-    entryPoints: [src(tool.dir, 'targets', 'extension', 'index.ts')],
+    entryPoints: [toolSrc(tool, 'targets', 'extension', 'index.ts')],
   });
   writeText(path.join(dir, 'content.js'), content);
-  writeText(path.join(dir, 'app.css'), readText(src(tool.dir, 'ui', 'panel.css')));
+  writeText(path.join(dir, 'app.css'), panelCss(tool));
 
-  const resources = tool.analyzer ? ['analyzer.html', 'analyzer.js'] : [];
+  const resources = [...(tool.analyzer ? ['analyzer.html', 'analyzer.js'] : [])];
+  if (tool.shared) {
+    const fontDir = path.join(RESOURCES, 'fonts');
+    const iconDir = path.join(RESOURCES, 'icons');
+    if (fs.existsSync(fontDir)) resources.push('fonts/*.woff2');
+    for (const [from, name] of [[fontDir, 'fonts'], [iconDir, 'icons']]) {
+      if (!fs.existsSync(from)) continue;
+      fs.mkdirSync(path.join(dir, name), { recursive: true });
+      for (const file of fs.readdirSync(from)) {
+        fs.copyFileSync(path.join(from, file), path.join(dir, name, file));
+      }
+    }
+  }
   writeText(
     path.join(dir, 'manifest.json'),
     JSON.stringify(extensionManifest(manifest, resources), null, 2) + '\n'
@@ -390,7 +498,7 @@ async function buildUserScript(tool, manifest, appBundle) {
     ? [analyzerAssetsPlugin(appBundle, shadowCss)]
     : [];
   const code = await bundleText({
-    entryPoints: [src(tool.dir, 'targets', 'script', 'index.ts')],
+    entryPoints: [toolSrc(tool, 'targets', 'script', 'index.ts')],
     target: ['chrome100'],
     loader: { '.css': 'text' },
     plugins,
@@ -401,16 +509,37 @@ async function buildUserScript(tool, manifest, appBundle) {
   return current;
 }
 
-async function buildWidget(tool, manifest, appBundle) {
-  const widgetDir = src(tool.dir, 'targets', 'widget');
-  const source = JSON.parse(readText(path.join(widgetDir, 'widget.json')));
+async function buildWidget(tool, manifest, appBundle, spec = {}) {
+  const widgetDir = toolSrc(tool, 'targets', 'widget');
+  const source = spec.source || JSON.parse(readText(path.join(widgetDir, 'widget.json')));
   const plugins = tool.analyzer
     ? [analyzerAssetsPlugin(appBundle, analyzerCss)]
     : [];
-  const app = await bundleText({
-    entryPoints: [path.join(widgetDir, 'index.ts')],
-    plugins,
-  });
+  const entry = spec.entry || path.join(widgetDir, 'index.ts');
+  let appFiles;
+  if (tool.splitWidget) {
+    const outputs = await bundleOutputs({
+      entryPoints: [entry],
+      plugins,
+      ...(spec.define ? { define: spec.define } : {}),
+      format: 'esm',
+      splitting: true,
+      outdir: path.join(NEXT, tool.dir, 'widget'),
+      entryNames: 'app',
+      chunkNames: 'chunk-[hash]',
+    });
+    appFiles = outputs.map((file) => ({
+      name: path.basename(file.path),
+      data: Buffer.from(file.text),
+    }));
+  } else {
+    const app = await bundleText({
+      entryPoints: [entry],
+      plugins,
+      ...(spec.define ? { define: spec.define } : {}),
+    });
+    appFiles = [{ name: 'app.js', data: Buffer.from(app) }];
+  }
 
   const merged = widgetManifest(source, manifest);
   const page = readText(path.join(widgetDir, 'page.html')).replace(
@@ -418,14 +547,14 @@ async function buildWidget(tool, manifest, appBundle) {
     () => `<title>${manifest.name}</title>`
   );
   const css =
-    readText(src(tool.dir, 'ui', 'panel.css')) +
+    panelCss(tool) +
     '\n' +
     readText(path.join(widgetDir, 'page.css'));
 
   const files = [
     { name: 'widget.json', data: Buffer.from(JSON.stringify(merged, null, 2) + '\n') },
     { name: 'index.html', data: Buffer.from(page) },
-    { name: 'app.js', data: Buffer.from(app) },
+    ...appFiles,
     { name: 'app.css', data: Buffer.from(css) },
   ];
   if (!files.some((file) => file.name === merged.entry)) {
@@ -457,6 +586,105 @@ async function buildWidget(tool, manifest, appBundle) {
   return { manifest: merged, target, total };
 }
 
+
+const LIVE_THEMES = ['ug', 'map', 'min', 'retro', 'digi', 'claude'];
+
+function liveWidgetSpecs(widgetDir) {
+  const catalog = JSON.parse(readText(path.join(widgetDir, 'widgets.json')));
+  const parts = catalog.parts;
+  const base = {
+    layer: catalog.layer,
+    feeds: catalog.feeds,
+    rateHz: catalog.rateHz,
+    capabilities: catalog.capabilities || [],
+  };
+  const themeSetting = {
+    key: 'theme', label: 'Theme', type: 'select', group: 'Look',
+    options: LIVE_THEMES.map((value) => ({ value, label: value.toUpperCase() })),
+    default: 'ug',
+  };
+  const lookSettings = [
+    themeSetting,
+    { key: 'bare', label: 'Values only', type: 'bool', default: false, group: 'Look' },
+    {
+      key: 'outline', label: 'Text edge', type: 'select', default: 'normal', group: 'Look',
+      options: [
+        { value: 'off', label: 'Off' },
+        { value: 'normal', label: 'Normal' },
+        { value: 'strong', label: 'Strong' },
+      ],
+    },
+    { key: 'plate', label: 'Backing', type: 'number', min: 0, max: 0.85, step: 0.05, default: 0.15, group: 'Look' },
+  ];
+  const cueSettings = [
+    { key: 'cue_lead', label: 'Corner guide lead', type: 'number', min: 1, max: 6, step: 1, unit: 's', default: 3, group: 'Corner guide' },
+    { key: 'cue_lift', label: 'Show LIFT cues', type: 'bool', default: true, group: 'Corner guide' },
+    { key: 'cue_throttle', label: 'Show THROTTLE/NOS cues', type: 'bool', default: true, group: 'Corner guide' },
+  ];
+  const deltaSetting = {
+    key: 'delta_target', label: 'Race against', type: 'select', group: 'Delta',
+    options: [
+      { value: 'best', label: 'Best lap' },
+      { value: 'newest', label: 'Newest lap' },
+      { value: 'ideal', label: 'Ideal lap' },
+    ],
+    default: 'best',
+  };
+  const specs = [];
+  const fullParts = parts.map((p) => p.id);
+  const fullSettings = [
+    ...lookSettings,
+    ...parts.map((p) => ({
+      key: 'show_' + p.id, label: p.name, type: 'bool', group: 'Show',
+      default: (catalog.defaultShow || []).includes(p.id),
+    })),
+    ...parts.filter((p) => p.styles && p.styles.length).map((p) => ({
+      key: 'style_' + p.id, label: p.short + ' look', type: 'select', group: 'Looks',
+      options: p.styles.map(([value, label]) => ({ value, label })),
+      default: p.styles[0][0],
+    })),
+    ...cueSettings,
+    deltaSetting,
+  ];
+  specs.push({
+    source: Object.assign({}, base, {
+      id: catalog.id,
+      name: catalog.name,
+      description: 'Live car telemetry from nfsu2.xyz as an in-app widget.',
+      settings: fullSettings,
+    }),
+    define: {
+      __LIVE_FULL__: JSON.stringify(true),
+      __LIVE_PARTS__: JSON.stringify(fullParts),
+    },
+  });
+  for (const part of parts) {
+    const settings = [...lookSettings];
+    if (part.styles && part.styles.length) {
+      settings.push({
+        key: 'style', label: 'Look', type: 'select', group: 'Look',
+        options: part.styles.map(([value, label]) => ({ value, label })),
+        default: part.styles[0][0],
+      });
+    }
+    if (part.id === 'cue') settings.push(...cueSettings);
+    if (part.id === 'delta') settings.push(deltaSetting);
+    specs.push({
+      source: Object.assign({}, base, {
+        id: 'lightmanlp.nfsu2-live-' + part.id,
+        name: 'NFSU2 Live: ' + part.short,
+        description: 'Live ' + part.name + ' from nfsu2.xyz as an in-app widget.',
+        settings,
+      }),
+      define: {
+        __LIVE_FULL__: JSON.stringify(false),
+        __LIVE_PARTS__: JSON.stringify([part.id]),
+      },
+    });
+  }
+  return specs;
+}
+
 async function run() {
   fs.rmSync(NEXT, { recursive: true, force: true });
   fs.mkdirSync(NEXT, { recursive: true });
@@ -470,25 +698,63 @@ async function run() {
 
   const entries = [];
   for (const tool of TOOLS) {
-    const manifest = JSON.parse(readText(src(tool.dir, 'manifest.json')));
+    const manifest = JSON.parse(readText(toolSrc(tool, 'manifest.json')));
     const extensionZip = await buildExtension(tool, manifest, appBundle);
     const userScript = await buildUserScript(tool, manifest, appBundle);
-    const widget = await buildWidget(tool, manifest, appBundle);
+    const widgets = [];
+    if (tool.widgetVariants) {
+      const widgetDir = toolSrc(tool, 'targets', 'widget');
+      for (const spec of liveWidgetSpecs(widgetDir)) {
+        widgets.push(await buildWidget(tool, manifest, appBundle, spec));
+      }
+    } else if (tool.widget !== false) {
+      widgets.push(await buildWidget(tool, manifest, appBundle));
+    }
+    // Live ships as two downloads on the landing page: the full widget and one
+    // pack with every individual widget. The individual zips stay release assets
+    // for direct links and for the pack itself.
+    let downloads = widgets.map((w) => ({ id: w.manifest.id, name: w.manifest.name, version: w.manifest.version }));
+    let packTarget = null;
+    if (tool.widgetVariants && widgets.length > 1) {
+      const full = widgets[0];
+      const individual = widgets.slice(1);
+      const packId = full.manifest.id.replace(/-telemetry$/, '-widgets');
+      if (packId === full.manifest.id) throw new Error('live widget id must end in -telemetry');
+      packTarget = path.join(NEXT, tool.dir, 'widget', `${packId}.zip`);
+      const packed = {};
+      for (const w of individual) {
+        if (!fs.existsSync(w.target)) throw new Error(`missing live widget bundle ${w.target}`);
+        packed[`${w.manifest.id}.zip`] = [new Uint8Array(fs.readFileSync(w.target)), { level: 0, mtime: ZIP_DATE }];
+      }
+      fs.writeFileSync(packTarget, zipSync(packed));
+      downloads = [
+        { id: full.manifest.id, name: full.manifest.name, version: manifest.version },
+        { id: packId, name: manifest.name + ': individual widgets (pack)', version: manifest.version },
+      ];
+    }
     entries.push({
       dir: tool.dir,
       name: manifest.name,
-      description: manifest.description,
+      version: manifest.version,
+      listed: tool.listed,
       userScript: tool.userScript,
       extension: extensionAsset(tool),
-      id: widget.manifest.id,
+      widgets: downloads,
     });
     console.log(
-      `${rel(userScript)} (${manifest.version}), ${rel(extensionZip)}, ` +
-        `${rel(widget.target)} (${(widget.total / 1024).toFixed(1)} kB)`
+      `${rel(userScript)} (${manifest.version}), ` +
+        `${rel(extensionZip)}` +
+        widgets.map((w) => `, ${rel(w.target)} (${(w.total / 1024).toFixed(1)} kB)`).join('') +
+        (packTarget ? `, ${rel(packTarget)} (${(fs.statSync(packTarget).size / 1024).toFixed(1)} kB)` : '')
     );
   }
   writeText(path.join(NEXT, 'landing', 'index.html'), landingPage(entries));
   writeText(path.join(NEXT, 'landing', 'landing.css'), await landingCss());
+  landingFiles();
+
+  writeText(path.join(NEXT, 'converter', 'index.html'), readText(src('converter', 'index.html')));
+  writeText(path.join(NEXT, 'converter', 'converter.css'), await converterCss());
+  writeText(path.join(NEXT, 'converter', 'converter.js'), await buildConverterJs());
 
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.renameSync(NEXT, OUT);

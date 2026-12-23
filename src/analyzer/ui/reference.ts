@@ -2,34 +2,39 @@
 // choice saved per route, and the picker the pinned toolbar renders. The settings,
 // the route and the segment lists travel in as `sel`; the zoom, cursor and clip
 // that have to be dropped when the pick changes travel in as `viewState`.
-import type { Sel, View } from '../contracts';
+import type { Action, EscapeHtml, LabelText, SegmentPick, Sel, TimeText, View } from '../contracts';
 
-type CreateReferenceLapDeps = {
-  keep: any;
-  rebuild: any;
-  render: any;
-  toast: any;
-  label: any;
-  fastest: any;
-  esc: any;
-  fmtT: any;
+type ReferenceLapDeps = {
+  keep: Action;
+  rebuild: Action;
+  render: Action;
+  toast: (text: string) => void;
+  label: LabelText;
+  fastest: SegmentPick;
+  esc: EscapeHtml;
+  fmtT: TimeText;
   /** the settings, the route and the segment lists */
   sel: Sel;
   /** the zoom, cursor and clip the pick has to drop */
   viewState: View;
 };
-export function createReferenceLap(deps: CreateReferenceLapDeps) {
-  const { viewState, sel, keep, rebuild, render, toast, label, fastest, esc, fmtT } = deps;
 
-  const refState = () => {
-    const k = sel.S.refs?.[sel.routeId];
+/** Stores and renders the per-route reference lap choice. */
+export class ReferenceLap {
+  constructor(private readonly deps: ReferenceLapDeps) {}
+
+  readonly refState = (): string => {
+    const { sel } = this.deps;
+    const k = sel.S.refs?.[sel.routeId as string];
     return k === 'none' ? 'none' : k && sel.SEGS.some((s) => s.key === k) ? 'lap' : 'auto';
   };
-  function setRef(k) {
+
+  readonly setRef = (k: string | null | undefined): void => {
+    const { sel, viewState, keep, rebuild, render, toast, label } = this.deps;
     const S = sel.S;
     S.refs = { ...S.refs };
-    if (k) S.refs[sel.routeId] = k;
-    else delete S.refs[sel.routeId];
+    if (k && sel.routeId) S.refs[sel.routeId] = k;
+    else if (sel.routeId) delete S.refs[sel.routeId];
     keep();
     sel.cornerCache = null;
     viewState.zoom = null;
@@ -42,14 +47,16 @@ export function createReferenceLap(deps: CreateReferenceLapDeps) {
         ? 'Reference: your fastest, picked automatically.'
         : k === 'none'
           ? 'No reference. Nothing is measured against one lap.'
-          : 'Now comparing against ' + label(sel.REF) + '.',
+          : 'Now comparing against ' + (sel.REF ? label(sel.REF) : '') + '.',
     );
-  }
-  const refSelect = () => {
-    const st = refState(),
-      fast = fastest(sel.VALID),
-      SEGS = sel.SEGS,
-      REF = sel.REF;
+  };
+
+  readonly refSelect = (): string => {
+    const { sel, fastest, label, esc, fmtT } = this.deps;
+    const st = this.refState();
+    const fast = fastest(sel.VALID);
+    const SEGS = sel.SEGS;
+    const REF = sel.REF;
     return (
       '<label title="The lap that gaps and charts are measured against">Reference <select id="refsel"><option value="">Auto: fastest</option><option value="none"' +
       (st === 'none' ? ' selected' : '') +
@@ -71,6 +78,4 @@ export function createReferenceLap(deps: CreateReferenceLapDeps) {
       '</select></label>'
     );
   };
-
-  return { refState, setRef, refSelect };
 }

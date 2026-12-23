@@ -1,0 +1,27 @@
+{
+  "name": "NFSU2 Live Telemetry",
+  "version": "4.3.0",
+  "description": "Draws live car telemetry from nfsu2.xyz on the Blackbox recorder's Live button.",
+  "author": "LightmanLP, SCANDALOUZ, Claude & DeepSeek",
+  "matches": [
+    "https://nfsu2.xyz/*",
+    "https://*.nfsu2.xyz/*"
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "nfsu2-live-telemetry@lightmanlp",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}
