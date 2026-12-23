@@ -17,7 +17,9 @@ Rules:
   marked `Status: temporary` in its file and in code (`RECORDER_FORMAT.status`), and must
   identify itself as temporary rather than look normal.
 - Every added field gets its own row in the version file: meaning of the field, why it is
-  added, what it is for, and why we cannot do without it.
+  added, what it is for, and why we cannot do without it. The last column must be grounded in
+  real code: cite an existing `src/...` file or symbol and describe what that code actually
+  does; if no code consumes the field, say so plainly instead of inventing a consequence.
 - The running list of changes for the current integration is in
   [`CHANGES.md`](CHANGES.md).
 
