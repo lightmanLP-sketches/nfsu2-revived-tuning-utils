@@ -3,7 +3,7 @@
 - **Status:** fixed
 - **Area:** analyzer / external formats
 - **Source:** `src/common/telemetry/compat/format/site/race-sheet/schema/RaceSheetSchema.ts`
-- **Guard:** `src/meta/tests/compat-canonical-names.test.ts` — "compat race sheet canonical fields keep the site names" and "compat telemetry canonical columns stay site-like snake_case"
+- **Guard:** `src/meta/tests/compat-canonical-names.test.ts` — source-level checks "compat race sheet canonical schema keeps the site field names" and "compat telemetry canonical columns stay site-like snake_case"
 
 ## What regressed
 
