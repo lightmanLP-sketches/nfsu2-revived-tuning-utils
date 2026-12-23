@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { parquetReadObjects } from 'hyparquet';
-import { isZip, readZip, writeZip } from '../../common/telemetry/compat';
+import { isZip, readZip, siteCsvAdapter, writeZip } from '../../common/telemetry/compat';
 import type { CanonicalTake } from '../../common/telemetry/compat';
 
 function sampleTake(): CanonicalTake {
@@ -70,4 +70,31 @@ test('analyzer-style probe detects compressed telemetry ZIP and ignores other ZI
   const { zipSync } = await import('fflate');
   const other = zipSync({ 'backup.json': new TextEncoder().encode('{}') });
   assert.equal(await readZipIfCompressed(other), null);
+});
+
+
+test('writeZip writes the requested format version and keeps temporary v4 sector fields', async () => {
+  const take = sampleTake();
+  take.columns.sector_crossings = [0, 1, 1];
+  take.columns.sector_ms = [0, 49900, 49900];
+  const zip = writeZip(take, 4);
+  const files = unzipSync(zip);
+  const meta = JSON.parse(strFromU8(files['meta.json']));
+  assert.equal(meta.version, 4);
+  assert.equal(meta.syntax, 'v4-blackbox');
+  const back = await readZip(zip);
+  assert.deepEqual(back.columns.sector_crossings, take.columns.sector_crossings);
+  assert.deepEqual(back.columns.sector_ms, take.columns.sector_ms);
+  assert.throws(() => writeZip(take, 5), /unsupported compressed telemetry version/);
+});
+
+
+test('recorder CSV sector columns survive the v4 compressed round-trip', async () => {
+  const csv = 'time_s,speed_mps,pos_x,pos_y,sector_crossings,sector_ms\n0,10,0,0,1,49900\n0.1,11,1,0,1,49900\n';
+  const take = siteCsvAdapter.read(csv, 'take.csv');
+  assert.deepEqual(take.columns.sector_crossings, [1, 1]);
+  assert.deepEqual(take.columns.sector_ms, [49900, 49900]);
+  const back = await readZip(writeZip(take, 4));
+  assert.deepEqual(back.columns.sector_crossings, [1, 1]);
+  assert.deepEqual(back.columns.sector_ms, [49900, 49900]);
 });
