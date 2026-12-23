@@ -1,0 +1,49 @@
+<section id="live"><div class="chap"><div class="cn">04</div><div><div class="ck">Your telemetry on top of the game</div><h2>The live telemetry overlay</h2></div></div>
+<div class="two"><figure class=""><img src="images/e-live-racing.jpg" style="width:88%"><figcaption>The overlay with the Racing preset</figcaption></figure>
+<div>
+<p>Turn it on and off with <b>Live</b> on the recorder panel. The overlay has no toolbar of its own: its settings (<b>⚙</b>) and its <b>lock</b> sit inside the Live button, and its menu opens beside the recorder. It draws only while on, never takes the keyboard from the game, and can be locked so clicks pass through to the game.</p>
+<h3>Layout</h3>
+<ul>
+<li><b>Stacked</b>: all parts in one window. Drag the overlay itself to move it; scroll over it (or drag the corner) to make it bigger or smaller, double-click for the default size. Two columns makes it wide. If it is taller than your screen, a hint says so once.</li>
+<li><b>Free</b>: every part floats on its own, with no window around them. Drag a part to move it, scroll over it to resize it, double-click to reset its size. Reset positions and Same size tidy up. Each part's box is trimmed to what it actually draws, so the see-through margin around a dial or a bar never keeps it from the edge of the screen or from another part.</li>
+<li><b>Lock</b> (the lock in the Live button, or Shift+Y): clicks go through to the game; the same again unlocks.</li>
+</ul>
+<h3>Look and readability</h3>
+<ul>
+<li>Its theme is picked in the recorder's menu (⚙ → Themes), per tool or for all.</li>
+<li><b>Values only</b> (⚙ → How each part looks): leaves out the headings and legends (DELTA, TIRES, THR, BOOST…) and shows just the readings.</li>
+<li><b>Borderless</b>: no frame; the title shows on hover.</li>
+<li><b>Text edge</b> (off, normal, strong) and <b>Backing</b> (a dark plate behind each part) for reading over bright roads.</li>
+<li><b>See-through</b>, and <b>Refresh</b>: with the game's frames (the default: one redraw per new frame from the game), or capped at 30 or 15 a second to save power. Parts you switch off are not drawn at all, and a closed overlay leaves nothing running.</li>
+</ul>
+</div></div>
+<h3>Parts and their looks</h3>
+<p>Under ⚙ → <b>What to show</b> you switch parts on and off; under ⚙ → <b>How each part looks</b> you pick each part's look. Picking a look also switches the part on, so the change always shows.</p>
+<table class="">
+<tr><th>Part</th><th>Looks</th></tr>
+<tr><td>Delta to your best (or chosen) lap</td><td>Full · Compact</td></tr>
+<tr><td>Braking point (corner guide)</td><td>Text and lamps · Big countdown · Slim bar</td></tr>
+<tr><td>Dial: revs, gear, speed, nitrous</td><td>Full dial · Clean dial · Half dial</td></tr>
+<tr><td>Digital speed and gear</td><td>Speed and gear · Stacked · One line</td></tr>
+<tr><td>RPM bar</td><td>Bar · Shift lights</td></tr>
+<tr><td>Throttle, brake, steering</td><td>Bars · Upright bars · Numbers only</td></tr>
+<tr><td>Boost and nitrous</td><td>Bars · Numbers · Rings</td></tr>
+<tr><td>Tire slip</td><td>Car with labels · Slip bars · Warnings only</td></tr>
+<tr><td>G forces</td><td>Circle · Bars · Numbers only</td></tr>
+<tr><td>Race and lap</td><td>Full · One line</td></tr>
+<tr><td>Last 8 seconds graph</td><td>Speed over pedals (two plots) · Pedals only · Speed only</td></tr>
+</table>
+<p class="note"><b>Revs</b> (the dial, the RPM bar and its shift lights, the gear number): green below peak torque, <b style="color:#d97706">amber</b> in the power band, <b style="color:#dc2626">red</b> when it is time to change up, worked out from the car's own torque curve and gearing for the gear you are in (the shift lights flash then). The scale ends where the engine really stops revving, the limiter, not at the game's red line.</p>
+<p class="note"><b>Tire slip</b> names what each tire is doing, in colour: <b style="color:#16a34a">slip</b> in green (the tire working hard, which is what you want), <b style="color:#ea580c">SLIDE</b> in orange, <b style="color:#dc2626">SPIN</b> in red, <b style="color:#2563eb">LOCK</b> in blue, and no colour while it grips. <i>Warnings only</i> names slides, spins and locks (slip is not a warning).</p>
+<div class="two"><figure class=""><img src="images/e-live-all.jpg" style="width:72%"><figcaption>The Everything preset: tires with labels, the braking point and the graph as two plots</figcaption></figure>
+<figure class=""><img src="images/e-live-bare.jpg" style="width:72%"><figcaption>The same with Values only: no headings, just the readings</figcaption></figure>
+</div>
+<figure class=""><img src="images/e-live-menu-top.jpg" style="width:40%"><figcaption>The top of the overlay&#x27;s menu: parts, Values only and the looks</figcaption></figure>
+<p class="note"><b>Sector splits on the delta</b>: at each of the game's three sector lines the Delta part shows that split for about 4 seconds, its time and how far it is from your best of that sector this session: <b style="color:#8b3fd9">purple</b> a new best, <b style="color:#16a34a">green</b> quicker, <b style="color:#d97706">amber</b> slower, and <i>not clean</i> when the game says so. Then the live delta comes back. Three small pips after the DELTA label show this lap's sectors so far. Both looks of the delta show them; turn them off with <b>Flash the game's sector times</b> under ⚙ → Delta times.</p>
+<div class="two"><figure class=""><img src="images/e-secflash.jpg" style="width:92%"><figcaption>A split flashing on the delta: S2, 2.24 s slower than your best S2</figcaption></figure>
+<figure class=""><img src="images/e-secpips.jpg" style="width:92%"><figcaption>The live delta again, with the pips for this lap</figcaption></figure>
+</div>
+<p class="note"><b>The last sector</b> ends at the finish line, so its split arrives together with the lap time, and both are shown: the full look shows it on the lap flash's bottom line for its first 2.5 seconds (the lap's note follows), and the compact look shows the split for 2 seconds and then the lap.</p>
+<figure class=""><img src="images/e-secfin.jpg" style="width:60%"><figcaption>The full look at the finish line: the lap time with the last sector&#x27;s split under it</figcaption></figure>
+<p><b>Presets</b>: Minimal (dial only), Racing (delta, braking point, dial, pedals, race), Everything, No speedo (everything except the parts that repeat the game's own speedometer). To keep or move your whole overlay set-up, use the settings file in the recorder's menu (section 9).</p>
+</section>

@@ -1,0 +1,52 @@
+<section id="delta"><div class="chap"><div class="cn">05</div><div><div class="ck">Know if you are ahead before the line</div><h2>Delta times and the braking point</h2></div></div>
+<h3>In races</h3>
+<ul>
+<li>Delta times and the braking point (corner guide) work <b>in races only</b>. Free roam is not timed, and the delta and braking point parts are left out of the overlay there; in a race they show up by themselves as soon as there is a lap to race against (until then, and whenever there is nothing to show, they stay empty rather than showing a dash). While you arrange the overlay (its ⚙ menu open, or a part dragged or resized in the last few seconds) they show anyway, so you can place them in free roam too.</li>
+<li><b>How it works:</b> every lap you drive in a race is timed by itself; there is nothing to press. Your fastest lap with each car in each race is kept as your <b>best</b>, and a faster lap replaces it the moment you finish it. Laps from a standing start (the first lap of a race) and flying laps (begun at speed over the line) each have a <b>best of their own</b>: the first lap of a race is raced against your standing-start best, every other lap against your flying best, and a lap can only beat the best of its own kind. <b>Every lap</b> is kept too, by race and by car, until you delete it, so you can race your newest lap or one you pick.</li>
+<li>Races are told apart by their name, which carries the track number (Bayview Speedway Track 1 and Track 5 are two races), by their direction, by their kind (circuit, sprint…) and by where their laps start; a lap that runs on into another race starts a new lap. A track that has <i>Reverse</i> in its own name is not given “(reverse)” again; any other track raced backwards is.</li>
+<li>A lap much shorter than your other laps in that race (the race or the lobby ended mid-lap) is <b>not counted</b>: it is neither a best nor kept, and the delta says so. If such a best got in anyway, <b>Not a real lap</b> on the ★ New best row takes it out.</li>
+<li>As you drive, the delta shows how far ahead (−, green) or behind (+, red) of that lap you are, with a bar that fills at two seconds either way.</li>
+<li>Laps end on the game's lap counter or finish flag; the game's own lap time is used when it has one.</li>
+<li><b>The game's own word</b>: a lap the game calls <b>not clean</b> (a reset, a tow or autopilot on the way) is kept in the list, marked <i>not clean</i>, but is never a best, never your newest lap to race and cannot be picked. Whether the first lap was a <b>standing start</b> comes from the game, not from a guess. A race you <b>quit</b> before the finish does not count the lap you were on. And the game's <b>route key</b> is kept with every lap, so two layouts the game names alike are never raced against each other (laps saved by older versions still match by name).</li>
+<li>The <b>braking point</b> is a corner guide that follows the same lap as the delta (best, ideal, newest or picked). It counts down to what that lap did next at each corner, and lights up as you get there (on straights it stays quiet: a lift, a dab of the brake or a throttle blip there is no cue): <b>BRAKE</b> (red) where it braked, lit for as long as it held the brake, with the speed it slowed to and for how long; <b>TAP</b> (orange) for a quick touch of the brake; <b>HANDBRAKE</b> (purple) where it pulled the handbrake alone (with the foot brake as well, BRAKE or TAP says <i>+ handbrake</i>); <b>LIFT</b> (yellow) where it came off the gas without braking; <b>THROTTLE</b> (green) where it got back on the gas, or <b>NOS</b> (blue) where that lap also hit the nitrous on the way out. The pedals, the handbrake and the nitrous are read from every message, so even a short tap between two stored points is caught. The cue colours are the same in every theme. How far ahead it warns (2, 3 or 4 seconds), and whether LIFT and THROTTLE show, are set in its own section of the overlay's menu. Laps saved by older versions of BLACKBOX give BRAKE and TAP only.</li>
+</ul>
+<div class="grid3"><figure class=""><img src="images/bp-hb-soon.jpg" style="width:100%"><figcaption>HANDBRAKE coming up</figcaption></figure>
+<figure class=""><img src="images/bp-hb.jpg" style="width:100%"><figcaption>HANDBRAKE, lit</figcaption></figure>
+<figure class=""><img src="images/bp-hb-both.jpg" style="width:100%"><figcaption>BRAKE with the handbrake too</figcaption></figure>
+</div>
+<div class="grid3"><figure class=""><img src="images/bp-lamps-tap.jpg" style="width:100%"><figcaption>TAP coming up</figcaption></figure>
+<figure class=""><img src="images/bp-lamps-brake.jpg" style="width:100%"><figcaption>BRAKE, lit while that lap braked</figcaption></figure>
+<figure class=""><img src="images/bp-lamps-thr.jpg" style="width:100%"><figcaption>THROTTLE: back on the gas</figcaption></figure>
+</div>
+<h3>Choosing what you race against</h3>
+<div class="two"><figure class=""><img src="images/e-delta-menu.jpg" style="width:92%"><figcaption>The overlay&#x27;s ⚙ → Delta times</figcaption></figure>
+<div>
+<ul>
+<li>Delta settings have their own <b>Delta times</b> section, in the recorder's ⚙ and in the live overlay's ⚙. It is the same section: a change in one shows in the other.</li>
+<li><b>Race against</b> decides what each race lap is measured against: <b>Your best lap</b> (the default), <b>Your ideal lap</b> (your fastest stretch of each part of the track, from all your laps there, stitched together), <b>Your newest lap</b> (each lap against the one you drove just before it) or <b>A lap you pick</b>.</li>
+<li><b>Picked: … ▾</b> opens every kept lap as one scrolling list: races (A to Z, Track 2 before Track 10), then the cars driven there, then their laps, fastest first, each with its date or the name you gave it. Each race and car opens on its own; a <i>Find a race</i> box appears once there are many. The best is marked ★.</li>
+<li>A picked lap applies in its own race with its own car; anywhere else your best is used, so you never race against the wrong track.</li>
+<li>The delta part says which one you are racing: <i>best</i> (or <i>standing best</i> on the first lap of a race), <i>ideal</i>, <i>newest</i> or <i>picked</i>. After a lap it says, for example, <i>against your ideal lap</i>, or <i>new best saved</i> (<i>new standing-start best saved</i>) when the lap set one.</li>
+</ul>
+</div></div>
+<div class="two"><figure class=""><img src="images/e-delta-picked.jpg" style="width:66%"><figcaption>A lap just finished, measured against a picked lap</figcaption></figure>
+<figure class=""><img src="images/e-pick-open.jpg" style="width:86%"><figcaption>Picked ▾ opened: races as groups, each with its laps</figcaption></figure>
+</div>
+<h3>Saving delta times</h3>
+<p><b>Save delta times</b> (⚙ → Delta times) is on by default: bests and laps are kept and are there after a restart. Switch it off and delta times last for this session only: nothing is written, and they are gone when you reload. Times saved earlier stay untouched and come back when you switch saving on again; a best learned meanwhile is merged in, keeping the faster one.</p>
+<h3>Backing up and restoring delta times</h3>
+<p>Under the saved list, <b>Back up delta times</b> saves every best and lap, and nothing else, to a file (<code>blackbox-delta-times-<i>date</i>.json</code>). <b>Restore delta times</b> brings them back from it, on this computer or another, after a mistake (a Clear all too many), a reinstall or anything else going wrong. Restoring never deletes: laps you do not have are added, and a best is taken only where you have none of that kind for that car and race, or where it is faster than yours. Restoring the same file twice adds nothing. A whole settings file (Settings file → Export) works too: its delta times are taken.</p>
+<h3>Saved bests and storage</h3>
+<div class="two"><figure class=""><img src="images/e-saved-open.jpg" style="width:92%"><figcaption>Saved delta times, opened: one row per race</figcaption></figure>
+<div>
+<ul>
+<li>Saved times are folded into one line: how many races, how many laps, and their size. Click it to open a scrolling list: every <b>race</b> (A to Z) with how many cars and laps and its best, then each <b>car</b> by name with its best, then every <b>lap</b>, fastest first (★ marks the best). A lap timed from a standstill (the start of a race) is tagged <b>standing start</b>: it is slower than a flying lap, begun at speed over the line. The ★ New best row says so too.</li>
+<li><b>✎</b> names a lap, for example after the tune you tried (“stiffer rear”), so you can tell tunes apart; the name shows in the lists and the pick list. <b>×</b> deletes one lap; if it was your best, your next fastest lap there becomes the best. <b>Delete race</b> forgets a whole race, every car.</li>
+<li><b>Keep 10 fastest</b> keeps the 10 fastest laps of each car in each race and deletes the rest; your bests, the laps you named and the lap you picked always stay. <b>Clear all</b> deletes every saved delta time, bests included, so each race is learned again. A note under the buttons says the same, and recordings and CSV files are never touched.</li>
+<li>Runs saved in free roam by earlier versions show under <i>Free-roam runs (no longer used)</i>, so you can delete them.</li>
+<li>They live in the extension's own storage, never in nfsu2.xyz's, so they cannot crowd the site. Bests from older versions move over by themselves.</li>
+<li><b>Daily size check</b>: once a day, a minute after the page loads, BLACKBOX checks whether the saved delta times take more than 500 MB and, if they do, offers to delete them. Turn the check off in the same section.</li>
+<li>Bests are included in the settings file (the recorder's ⚙ → Settings file).</li>
+</ul>
+</div></div>
+</section>
