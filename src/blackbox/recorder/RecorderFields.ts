@@ -1,7 +1,11 @@
 // The recorder writes every approved car field exactly as the game sent it.
 // Extra fields are listed in one place so a field decision changes one list.
 // Feed fields recorded in addition to the car message's own whitelist.
-export const EXTRA_FIELDS = [
+/** Recorder format: v3 is locked; v4 is temporary until its added fields are approved. */
+export const RECORDER_FORMAT = { id: 'v4-blackbox', version: 4, status: 'temporary' } as const;
+
+/** v3 approved extras, locked. Do not add fields here. */
+export const EXTRA_FIELDS_V3 = [
   'race.driftScore',
   'race.kind',
   'race.lap',
@@ -11,12 +15,13 @@ export const EXTRA_FIELDS = [
   'track',
   'map',
   'district',
-  // recorder decisions for the future merge: approved extras
   'state.finished',
   'race.lapTime',
   'race.raceTime',
-  // v3 field decisions (context/history/compat-format-design.md): the site's
-  // newer race fields, read by the delta times and the analyzer
+] as const;
+
+/** Temporary v4 additions (pending approval); each row is justified in context/formats/v4-blackbox.md. */
+export const EXTRA_FIELDS_V4_TEMPORARY = [
   'race.reverse',
   'race.laps',
   'race.length',
@@ -27,6 +32,11 @@ export const EXTRA_FIELDS = [
   'race.aborted',
   'race.gapAheadMs',
   'race.gapBehindMs',
+] as const;
+
+export const EXTRA_FIELDS = [
+  ...EXTRA_FIELDS_V3,
+  ...EXTRA_FIELDS_V4_TEMPORARY,
 ] as const;
 
 export const MAX_ROWS = 300000;

@@ -4,6 +4,7 @@ Central place for durable project knowledge.
 
 - [History](history/INDEX.md) — longer reference documents and write-ups.
 - [Regressions](regressions/INDEX.md) — one file per regression, with stable `REG-NNNN` IDs.
+- [Formats](formats/README.md) — one locked manifest per telemetry format version, the pending change list (`formats/CHANGES.md`), and the reasoning for every added field.
 
 ## Conventions
 
