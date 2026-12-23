@@ -49,6 +49,7 @@ import { Cropper } from '../ui/cropper';
 import { RecordingRuns } from '../ui/runs';
 import { AppListeners } from '../ui/listeners';
 import { createStart } from '../ui/start';
+import { tellWhatsNew } from '../ui/whats-new';
 import type { Action, AnalyzerElement, Clock, ElementLookup, LinkedChart, LossRow, Run, Scope, Segment, SegmentPick, SelectedSegments, Sel, Settings, Themeish, View } from '../contracts';
 import type { Corner, ReplayFrameOptions, ReplayMoment, RouteGroup, StoredRun, ThemeFile, ThemePalette } from '../model';
 import type { FoldOptions } from '../display/tables';
@@ -1739,6 +1740,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     REPORT,
     load,
     toast,
+    tellWhatsNew: () => tellWhatsNew(sel, keep, toast),
     getTorn: () => isTorn(),
     sel,
     viewState,

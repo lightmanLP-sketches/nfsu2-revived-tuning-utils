@@ -7,7 +7,7 @@ import type { RaceSheet, RaceSheetRow } from '../../common/telemetry/compat';
 export type { RaceSheet, RaceSheetRow, RaceStatus } from '../../common/telemetry/compat';
 
 /** How a sheet's row was recognised as yours. */
-export type RowMatch = 'time' | 'place';
+export type RowMatch = 'name' | 'time' | 'place';
 
 export interface SheetPair {
   run: Run;
@@ -28,6 +28,7 @@ interface RaceFacts {
   startedAt: number | null;
   endedAt: number | null;
   car: string;
+  driver: string;
 }
 
 /** Epoch ms of the site's timestampUtc, or null when it is not a date. */
@@ -36,7 +37,12 @@ export const sheetFinishedAt = (sheet: RaceSheet): number | null => {
   return Number.isNaN(time) ? null : time;
 };
 
+/** how sure each way of finding your row is, for picking between recordings */
+const MATCH_SCORE: Record<RowMatch, number> = { name: 4, time: 3, place: 1 };
+
 const carKey = (name: string): string => name.toUpperCase().replace(/[^A-Z0-9]/g, '');
+/** a recording's name lost what a CSV cell cannot hold */
+const nameKey = (name: string): string => name.replace(/[,"]/g, ' ').trim().toLowerCase();
 const factCache = new WeakMap<Run, RaceFacts>();
 
 /** What a recording says about its race: track, laps, its race time at the finish, its place. */
@@ -66,13 +72,16 @@ function raceFactsOf(run: Run): RaceFacts {
     startedAt: run.when,
     endedAt: run.when === null ? null : run.when + duration * 1000,
     car: carKey(run.car),
+    driver: nameKey(run.driver ?? ''),
   };
   factCache.set(run, facts);
   return facts;
 }
 
-/** Your row on a sheet by what a recording measured: the total time first, then place and car. */
+/** Your row on a sheet: by the name in the recording, else its total time, else place and car. */
 function rowOf(sheet: RaceSheet, facts: RaceFacts): { row: number; matchedBy: RowMatch } | null {
+  const named = facts.driver ? sheet.rows.findIndex((entry) => nameKey(entry.name) === facts.driver) : -1;
+  if (named >= 0) return { row: named, matchedBy: 'name' };
   if (facts.raceMs > 0) {
     let row = -1;
     let nearest = SAME_TIME_MS;
@@ -103,9 +112,9 @@ export function pairSheet(sheet: RaceSheet, runs: Run[]): SheetPair | null {
     if (tracksKnown && sheet.track !== facts.track) continue;
     if (sheet.laps && facts.laps && sheet.laps !== facts.laps) continue;
     const match = rowOf(sheet, facts);
-    // Place and car alone fit many races: that needs the track or the time of day to agree too.
-    if (!match || (match.matchedBy === 'place' && !timesKnown && !tracksKnown)) continue;
-    const score = (match.matchedBy === 'time' ? 3 : 1) + Number(tracksKnown) + Number(timesKnown);
+    // A name, or place and car, fit many races: that needs the track or the time of day to agree too.
+    if (!match || (match.matchedBy !== 'time' && !timesKnown && !tracksKnown)) continue;
+    const score = MATCH_SCORE[match.matchedBy] + Number(tracksKnown) + Number(timesKnown);
     if (!best || score > best.score) best = { run, ...match, score };
   }
   return best && { run: best.run, row: best.row, matchedBy: best.matchedBy };

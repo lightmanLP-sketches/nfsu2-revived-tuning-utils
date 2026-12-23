@@ -15,7 +15,8 @@
 //     gracefully (no engine curve, measured gearing fallback, unknown tunes).
 //   * `info.dyno.setup` / `info.dyno.custom` is a tune label: recorded and
 //     shown, never counted as a tune change. Cosmetic `info.stance.*`,
-//     `info.rating` and `info.name` are not part of the optional block.
+//     `info.rating` and `info.name` are not recorded; the first two are read
+//     from older takes that have them and shown as labels.
 //
 // Canonical names follow the site's `suggested` snake_case style (coverage
 // table). Feed column -> analyzer field:
@@ -36,6 +37,7 @@
 //   info.dyno.custom      -> dyno_custom (label, not a tune fact)
 //   info.dyno.sliders.*   -> sliders (raw game values; they tell tunes apart)
 //   info.upgrades.*       -> upgrades (parts fitted, tier 0 to 3)
+//   info.driver           -> Run.driver (take metadata: your name in the race)
 //   info.recordedAt       -> recorded_at (take metadata, always possible)
 //   Car facts are optional: one full snapshot row at the start of the take and
 //   at each car/tune change (blank/`~` never count as a fact).
@@ -46,6 +48,7 @@
 
 import { isInfoColumn } from './feed-columns';
 import type { CellValue, Run, RunColumns } from './model';
+import { type Stance, stanceAtRow } from './stance';
 
 export interface CarInfo {
   drivetrain: string | null;
@@ -67,6 +70,9 @@ export interface CarInfo {
   sliders: DynoSliders | null;
   /** parts fitted, tier 0 to 3 per part; null when the take has none */
   upgrades: Upgrades | null;
+  /** labels only older takes carry: the lobby rating, and the car's stance */
+  rating: number | null;
+  stance: Stance | null;
 }
 
 /** One slider, or one per gear / rpm notch. */
@@ -89,6 +95,11 @@ export function takeBestLap(c: RunColumns): string | null {
   return x === '' || x == null ? null : String(x);
 }
 
+/** Your name as the game had it in the race, when the recorder heard it. */
+export function takeDriver(c: RunColumns): string {
+  return String(c['info.driver']?.[0] ?? '').trim();
+}
+
 /** One complete car-fact snapshot written on a CSV row (0-based sample index). */
 export interface CarInfoSnapshot {
   at: number;
@@ -98,6 +109,8 @@ export interface CarInfoSnapshot {
 const SLIDERS = 'info.dyno.sliders.';
 const UPGRADES = 'info.upgrades.';
 const UNIQUE_PARTS = 'uniques.';
+/** facts that say nothing about the car's tune: alone they are no car data */
+const LABELS_ONLY = new Set(['rating', 'stance']);
 
 /** The numeric cells under a column prefix at one row, as [name after the prefix, value]. */
 function numbersUnder(c: RunColumns, prefix: string, row: number): [string, number][] {
@@ -198,6 +211,8 @@ function infoAtRow(c: RunColumns, row: number): CarInfo {
     dyno_custom: bool('dyno.custom'),
     sliders: slidersAtRow(c, row),
     upgrades: upgradesAtRow(c, row),
+    rating: v('rating'),
+    stance: stanceAtRow(c, row),
   };
 }
 
@@ -216,7 +231,7 @@ export function takeCarInfos(c: RunColumns): CarInfoSnapshot[] {
   for (let row = 0; row < rows; row++) {
     const info = infoAtRow(c, row);
     const present =
-      Object.entries(info).some(([, value]) => (Array.isArray(value) ? value.length > 0 : value != null));
+      Object.entries(info).some(([name, value]) => !LABELS_ONLY.has(name) && (Array.isArray(value) ? value.length > 0 : value != null));
     if (present) out.push({ at: row, info });
   }
   for (const key of cols) delete c[key];

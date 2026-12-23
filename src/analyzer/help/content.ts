@@ -117,6 +117,7 @@ export const COLHELP: [RegExp, string][] = [
   [/^Apex$/, 'Where the lap comes closest to the inside, against the corner\'s tightest point. Early (over 8 m before it) means running wide on the way out; late is after it. A dash: no single apex to judge.'],
   [/^Hottest /, 'The highest temperature a brake reached. Hot brakes can fade.'],
   [/^Brake force/, 'How the braking was split between the axles, measured while braking.'],
+  [/^Brakes glowing/, 'Seconds with a brake disc glowing, as the game draws it: that hot, brakes can fade.'],
   [/^Off road/, 'Seconds with a wheel on a surface that is off the road on this route.'],
   [/^To gain/, 'Your typical time in the sector minus your best there.'],
   [/^Wheelspin/, 'Seconds with the driven wheels spinning faster than the car moves.'],

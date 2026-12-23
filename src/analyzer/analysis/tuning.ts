@@ -12,6 +12,7 @@ import { infoAt, type CarInfo, type Upgrades } from '../car-info';
 import { movedSliders, sliderSetName } from './tune-sliders';
 import { num } from '../format';
 import type { Run, Segment } from '../model';
+import { stanceText } from '../stance';
 import { SETUP as DEFAULT_SETUP } from '../settings/defaults';
 
 type TuneSubject = Run | Segment;
@@ -125,6 +126,14 @@ function factEntriesOfInfo(i: CarInfo | null): Fact[] {
     const text = i.dyno_setup + (i.dyno_custom ? ', custom' : '');
     out.push({ name: 'Dyno slot', text, exact: text, key: 'dyno:' + text, label: true });
   }
+  if (i.rating) {
+    const text = String(Math.round(i.rating));
+    out.push({ name: 'Rating', text, exact: text, key: 'rating:' + text, label: true });
+  }
+  if (i.stance) {
+    const text = stanceText(i.stance);
+    out.push({ name: 'Stance', text, exact: text, key: 'stance:' + text, label: true });
+  }
   return out;
 }
 
@@ -153,7 +162,7 @@ export function evidence(x: TuneSubject): [string, string][] {
   return evidenceEntries(infoOf(x)).map((f) => [f.name, f.text]);
 }
 
-/** Optional labels (Dyno slot/custom) shown but never counted. */
+/** Optional labels (Dyno slot/custom; rating and stance of older takes) shown but never counted. */
 export function labelsOf(x: TuneSubject): [string, string][] {
   return factEntriesOfInfo(infoOf(x))
     .filter((f) => f.label)

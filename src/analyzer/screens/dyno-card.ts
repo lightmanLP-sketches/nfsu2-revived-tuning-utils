@@ -141,7 +141,7 @@ export function dynoCardHtml(card: DynoCard, speed: (metresPerSecond: number) =>
     '<div class="dyno"><div class="dtitle">Dyno card <span class="xbadge"' + attribute('title', DYNO_NOTE) + '>Experimental</span></div><div class="dspec">' +
     card.specs.map(([name, value, tip]) => '<span' + attribute('title', tip) + '><i>' + name + '</i>' + esc(value) + '</span>').join('') + '</div>' +
     (boxes ? '<div class="dgrid">' + boxes + '</div>' : '') +
-    (card.slot ? '<p class="dim small dlabels" title="Shown for reference: the Dyno slot is a name for the tune and does not count as a change of tune.">' + esc(card.slot) + '</p>' : '') +
+    (card.labels ? '<p class="dim small dlabels" title="Shown for reference: the Dyno slot is a name for the tune and the stance only changes the looks, so neither counts as a change of tune.">' + esc(card.labels) + '</p>' : '') +
     notes.map((note) => '<p class="dim small note">' + note + '</p>').join('') + '</div>'
   );
 }

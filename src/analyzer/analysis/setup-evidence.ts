@@ -104,6 +104,15 @@ export function offRoadSeconds(laps: Segment[]): { off: number; air: number } | 
   };
 }
 
+const GLOWING = 0.5;
+
+/** Seconds with a brake disc glowing; null when the take does not say. */
+export function glowSeconds(laps: Segment[]): number | null {
+  const measured = laps.filter((lap) => lap.c.wheel_brake_glow_0);
+  if (!measured.length) return null;
+  return secondsOf(measured, (lap, i) => [0, 1, 2, 3].some((wheel) => valueAt(lap.c, 'wheel_brake_glow_' + wheel, i) > GLOWING));
+}
+
 /** A keyboard's steering is 0 or full lock nearly all the time. */
 export function isKeyboardSteering(laps: Segment[]): boolean {
   return laps.every((lap) => {

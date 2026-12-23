@@ -55,6 +55,7 @@ export const EXTRA_SOURCE: Record<string, [string, number]> = {
   // per-wheel readings the game reports
   ...wheelColumns('wheels.grip.', 'wheel_grip_', ['0', '1', '2', '3']),
   ...wheelColumns('wheels.brakeTorque.', 'wheel_brake_torque_', ['0', '1', '2', '3']),
+  ...wheelColumns('wheels.brakeGlow.', 'wheel_brake_glow_', ['0', '1', '2', '3']),
   ...wheelColumns('wheels.brakeTemp.', 'brake_temp_', ['fl', 'fr', 'rl', 'rr']),
 };
 

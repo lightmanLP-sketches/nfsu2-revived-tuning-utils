@@ -63,6 +63,14 @@ test('a sheet finds its recording by the race time, else by place and car', () =
   assert.equal(ownRow(sheet, null, ''), -1);
 });
 
+test('the name in a recording finds the row before anything else', () => {
+  const [sheet] = readRaceSheets(SHEET_CSV);
+  const run = Object.assign(raceTake(Array.from({ length: 61 }, () => 1), 120), { driver: 'Ann   the fast' });
+  assert.deepEqual([pairSheet(sheet, [run])?.row, pairSheet(sheet, [run])?.matchedBy], [1, 'name']);
+  const stranger = Object.assign(raceTake(Array.from({ length: 61 }, () => 2), 121.3), { driver: 'Nobody here' });
+  assert.equal(pairSheet(sheet, [stranger])?.matchedBy, 'time');
+});
+
 test('the race story counts real passes, not two cars flickering side by side', () => {
   const places = [...Array(20).fill(3), ...Array(20).fill(2), ...Array(20).fill(1)];
   const story = raceStoryOf(raceTake(places));
