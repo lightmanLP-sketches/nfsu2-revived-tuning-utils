@@ -43,3 +43,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0037](0037-replay-tick-lost-this.md) | Replay stopped after one frame because the tick callback lost its controller receiver | fixed | analyzer / replay clock |
 | [REG-0038](0038-replay-rate-raw-log-value.md) | Dragging replay speed left past 1× played the replay backwards | fixed | analyzer / replay speed slider |
 | [REG-0039](0039-firefox-userscript-delete-teardown-proxy.md) | Closing the analyzer in Firefox userscripts threw on window delete | fixed | blackbox / userscript analyzer viewer |
+| [REG-0040](0040-live-widget-drift-profile-top-left.md) | Live overlay widgets piled up in the top-left corner in an unconfigured drift profile | fixed | live telemetry / widget target placement |
