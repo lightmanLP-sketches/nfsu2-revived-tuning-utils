@@ -14,3 +14,4 @@ when verified they go to `context/regressions/`.
 
 | ID | Issue | Source | Status | Area |
 |---|---|---|---|---|
+| [ISSUE-0001](0001-one-shared-settings-and-recordings-storage.md) | Settings and recordings must share one storage across all builds | developer | open | storage / settings / recordings |
