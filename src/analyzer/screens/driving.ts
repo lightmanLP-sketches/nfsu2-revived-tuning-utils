@@ -305,7 +305,7 @@ export function createDriving(deps: CreateDrivingDeps) {
         esc(r.name) + ': ' + (r.input.pedals ? 'analog pedals' : 'on/off pedals') + ', ' + (r.input.steer ? 'analog steering' : 'on/off steering'),
     );
     add(
-      '<p class="dim">Input detected. ' +
+      '<p class="dim note">Input detected. ' +
         inp.join(' · ') +
         '. A pedal counts as pressed from ' +
         sel.S.pedalOn +

@@ -3,6 +3,7 @@
 // old saved looks are migrated once while the rest of the user's setup stays.
 import type { Settings } from '../model';
 import { DEF } from './defaults';
+import { underPresentNames } from './former-names';
 
 /** The old analyzer's default accent, replaced by the theme's own accent. */
 const OLD_DEFAULT_ACCENT = '#6f8cf0';
@@ -29,7 +30,7 @@ export function migrateSavedSettings(
     typeof source.skin === 'number' && Number.isFinite(source.skin) ? source.skin : 0;
   const targetVersion = defaults.skin;
   const changed = version < targetVersion;
-  const migrated: Record<string, unknown> = { ...source };
+  const migrated = underPresentNames(source, defaults.cornerPlayer);
   if (changed) {
     delete migrated.theme;
     if (migrated.accent === OLD_DEFAULT_ACCENT) delete migrated.accent;

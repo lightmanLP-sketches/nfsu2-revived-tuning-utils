@@ -162,7 +162,7 @@ export class LapsPanel {
       : '') +
     '<div class="lprow"><b>Count</b>' +
     quickCount.map(([k, t]) => '<button data-lsel="' + k + '">' + t + '</button>').join('') +
-    '</div><p class="dim lpnote">' +
+    '</div><p class="dim lpnote note">' +
     (pick
       ? 'Click a ' +
         word.slice(0, -1) +

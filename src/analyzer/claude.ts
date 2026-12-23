@@ -7,6 +7,11 @@ import type { BestLine } from './analysis/best-possible';
 import type { ShiftSuggestion } from './features/gears';
 import type { GearData } from './features/gears';
 import type { CarInfo } from './car-info';
+import type { ConsistencyReport } from './analysis/game-sectors';
+import { adviceLines, raceLines, sectorLines, steeringNote, tuneDataNote } from './features/ask-data';
+import type { RaceSheetLibrary } from './features/race-sheet-library';
+import { raceStoryOf } from './features/race-story';
+import type { SetupAdvice } from './features/setup-advice';
 import type { Corner, PerfResult, Run, Segment, Settings, TableCell, TableModel, TuneGroup } from './model';
 
 interface ClaudeResponse {
@@ -107,9 +112,15 @@ export interface ClaudeDeps {
   notebookTable: () => TableModel;
   lossRows: (list: Segment[]) => LossRow[];
   history: ClaudeHistory;
+  brakeTable: TableBuilder;
+  sectorReport: () => ConsistencyReport | null;
+  adviceFor: (car: string) => SetupAdvice | null;
+  sheets: RaceSheetLibrary;
   toast: (text: string, undo?: Action) => void;
   render: Action;
 }
+
+const RACE_REVIEW = 'Race review';
 
 /** Owns the Ask Claude panel, prompt construction and request lifecycle. */
 export class ClaudeAsk {
@@ -129,6 +140,8 @@ export class ClaudeAsk {
     ['Gearing and nitrous', 'Analyse gear changes and nitrous. For each gear compare where I shift with where the data says to shift, and estimate what it costs. Note corners where a different gear would help, time on the limiter, and whether the final drive or ratios look too short or long for this route. For each nitrous burst judge whether it was used in the best place, and suggest where to use it instead.'],
     ['Braking', 'Analyse every braking zone: where braking starts, the speed there and at the slowest point, distance used, locking, and whether the exit suffers. Rank zones where braking later is realistic, with how many metres later to try first. Flag zones where braking earlier and getting on the throttle sooner would be faster.'],
     ['Practice plan', 'Build a practice plan from the weakest points: three short drills of a few laps each, the corner or skill, what to do, the target number read from this data (for example minimum speed or throttle point), and how to tell it has been learned. Finish with a realistic target lap time and why.'],
+    ['Check the setup advice', 'The DATA ends with the setup advice the app shows. Check each item against the data: is the finding real and big enough to act on, is the suggested change the right lever in a Need for Speed Underground 2 style game (its Dyno settings), and what could make it wrong. Say which items you agree with, which you would change or drop and why, and give the order to test them in, one change per recording.'],
+    [RACE_REVIEW, 'Review the online races in the data: where places were gained or lost and why (compare the lap and corner data around each change), how the gaps to the cars ahead and behind moved, and what would have changed the result. End with the two things to do differently in the next race.'],
   ];
     this.deps.V.ask = () => this.renderAsk();
   }
@@ -269,6 +282,7 @@ export class ClaudeAsk {
   if (n && !few.includes(n)) few.push(n);
   if (!few.length) few.push(this.deps.getSEGS()[0]);
   const list = this.deps.getSEGS().length > 40 ? this.deps.getSEGS().slice(-40) : this.deps.getSEGS(),
+    section = (title: string, text: string): string => (text ? '\n## ' + title + '\n' + text : ''),
     part = (t, tb) => (tb.rows.length ? '\n## ' + t + '\n' + this.tableText(tb) : '');
   const trace = (s: Segment): string => {
     const out = [
@@ -295,7 +309,8 @@ export class ClaudeAsk {
   return [
     'Telemetry from the browser game NFSU2.XYZ (a Need for Speed Underground 2 style racer), recorded at about 60 samples per second.',
     'Route: ' + this.deps.routeLine() + '. ' + (this.deps.circuit() ? 'Circuit, timed lap by lap.' : 'Point-to-point run.') + ' Speeds in ' + this.deps.unit() + '. Times in seconds. Balance: oversteer counts cornering time with body slip angle over ' + S.overAngle + ' degrees or countersteer; understeer counts time with the front tires\' slip angle over ' + S.underDeg + ' degrees above the rears\' while steering (fronts past 5 degrees). Slip angles come from each axle\'s sideways tire slip; airborne moments, landings, hits, handbrake and wheels off the ground are left out. Balance by corner phase splits it into entry (braking or turning in), mid-corner and exit (on the throttle while unwinding).',
-    'Setup values the player may have typed (the game does not report them): ' + this.deps.SETUP.join(', ') + '. The recorder saves optional car data from the game\'s car-info message: power, torque curve, weight, drivetrain, gear ratios, final drive, nitrous fitted and peak boost (these tell tunes apart). Car data may be absent in a take. It cannot see the suspension sliders.',
+    tuneDataNote(this.deps.SETUP),
+    steeringNote(few),
     'Channel notes: steering -1 full left to 1 full right; throttle and brake 0-1; body slip angle positive when the nose points left of the direction of travel; tire side slip in m/s; impacts are hits on walls or cars, bumps are ground hits and jump landings. Laps the driver left out are not in this data.',
     tip,
     part('Car data and tunes per recording', {
@@ -322,11 +337,18 @@ export class ClaudeAsk {
     part('Handling by corner speed', this.deps.handlingTable(few)),
     part('Balance by corner phase', this.deps.phaseTable(few)),
     part('Suspension', this.deps.suspensionTable(few)),
+    part('Tires and brakes (brake force split measured from the game\'s brake torque)', this.deps.brakeTable(few)),
+    section('The game\'s sector times: consistency', sectorLines(this.deps.sectorReport())),
     part('Setups and notes', this.deps.setupTable()),
     pair ? '\n## Tune comparison\n' + this.deps.groupVerdict(pair).join('\n') + part('Best and average per group', this.deps.groupStatTable(pair)) + part('Group sections', this.deps.groupSectionTable(pair)) + part('Group setups', this.deps.groupSetupTable(pair)) : '',
     this.extraData(few),
     ...few.slice(0, 3).map(trace),
     part('Events', this.deps.eventTable(few)),
+    section('Online races (the game\'s own place and gaps)', raceLines(this.deps.getALL(), this.deps.sheets)),
+    ...[...new Set(few.map((s) => s.car))].map((car) => {
+      const advice = this.deps.adviceFor(car);
+      return advice ? section('Setup advice the app shows for ' + car + ' (EXPERIMENTAL: rules of thumb from the data and the game\'s own tuning descriptions; check them against the data above)', adviceLines(advice)) : '';
+    }),
   ]
     .filter(Boolean)
     .join('\n')
@@ -337,6 +359,12 @@ export class ClaudeAsk {
     return (
     [
       'You are an experienced race engineer and driving coach reviewing telemetry for one driver.',
+      '',
+      'Before you analyse anything, get up to speed on the subject, and say in one or two lines what you did:',
+      '- If you can search the web, look things up first: how Need for Speed Underground 2 handles and what each of its Dyno tuning settings does (springs, shocks, sway bars, ride height, steering ratio, gears and final drive, downforce, tire grip, brake bias, ECU, turbo, nitrous), and race-engineering and telemetry practice for what the question is about (braking, corner phases, under- and oversteer, gearing). Prefer the game\'s own descriptions and well-known racing sources, and name what you used.',
+      '- If you cannot search, use what you know of those subjects, and say which conclusions rest on that rather than on a source.',
+      '- Read the car, the route and every section of the DATA before answering, so the answer fits this car and this track.',
+      '- Where the game may differ from real cars (it is an arcade-style racer), say so, and let the numbers in the DATA decide.',
       '',
       'How to work:',
       '- Base every claim on the DATA below. Quote corner names, distances in km, times in seconds and speeds with units. Work out differences yourself and check the arithmetic.',
@@ -370,13 +398,16 @@ export class ClaudeAsk {
 
   private renderAsk(): void {
     this.deps.add(this.deps.h('Ask Claude', this.canAsk() ? 'Sends a summary of everything loaded on this route to Claude. It counts against your own Claude usage.' : 'This offline copy cannot call Claude directly. Copy the data with your question, then paste it into a Claude chat.'));
+    const hasRace = this.deps.getALL().some((run) => raceStoryOf(run));
+    const size = Math.round(this.brief().length / 1000);
     this.deps.add(
-      '<div class="row">' + this.QUESTIONS.map((q, i) => '<button data-q="' + i + '">' + q[0] + '</button>').join('') +
+      '<div class="row">' + this.QUESTIONS.map((q, i) => (q[0] === RACE_REVIEW && !hasRace ? '' : '<button data-q="' + i + '">' + q[0] + '</button>')).join('') +
         '</div><textarea id="question" placeholder="Or ask your own question, for example: would softer rear springs help at T3?" aria-label="Your question">' +
         this.deps.esc(this.draft) + '</textarea>' +
         '<div class="row"><button class="primary" data-act="ask">' + (this.canAsk() ? 'Ask' : 'Copy question and data') + '</button>' +
         (this.canAsk() ? '<button data-act="copyask">Copy data instead</button><button data-act="askstop">Stop</button><label>Depth <select id="depth"><option value="default">Normal</option><option value="quick">Quick</option><option value="complex">Deep (uses more)</option></select></label>' : '') +
-        '<button data-act="savebrief">Download the data as text</button></div>',
+        '<button data-act="savebrief">Download the data as text</button>' + (this.answers.length ? '<button data-act="askclear">Clear answers</button>' : '') +
+        '</div><p class="dim small note">About ' + size + ' thousand characters of data go with each question: every loaded lap on this route, the car and tune data and the app\'s own findings.</p>',
     );
     this.deps.add('<div id="answers"></div>');
     this.showAnswers();
@@ -387,9 +418,12 @@ export class ClaudeAsk {
   const el = this.deps.$('answers');
   if (el)
     el.innerHTML = this.answers
-      .slice()
+      .map((a, i) => {
+        const isComplete = a.a && !(this.asking && i === this.answers.length - 1);
+        return '<div class="card" style="margin-top:10px"><div class="answer q">' + this.deps.esc(a.q) + '</div><div class="answer">' + this.deps.esc(a.a || 'Thinking…') + '</div>' +
+          (isComplete ? '<div class="row"><button data-copyans="' + i + '">Copy answer</button></div>' : '') + '</div>';
+      })
       .reverse()
-      .map((a) => '<div class="card" style="margin-top:10px"><div class="answer q">' + this.deps.esc(a.q) + '</div><div class="answer">' + this.deps.esc(a.a || 'Thinking…') + '</div></div>')
       .join('');
   }
 
