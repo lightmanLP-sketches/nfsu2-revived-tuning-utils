@@ -59,7 +59,7 @@ export function createTune(deps: CreateTuneDeps) {
     ];
     if (mode === 'setup')
       add(
-        '<details class="card"><summary>How are tunes told apart?</summary><p>Tunes are told apart by the optional car data the recorder saves with a recording: power, torque curve, weight, drive, gear ratios, final drive, nitrous and turbo. A change in any of them is a new tune. The Dyno slot is shown as a label only: the game reports which slot is active, not the values inside it. Car data may be absent (old recorder or no car-info for this car); then tunes are known only by their car and any values you type on Tuning (springs, shocks, sway bars, ride height).</p></details>',
+        '<details class="card"><summary>How are tunes told apart?</summary><p>Tunes are told apart by the car data the recorder saves with a recording: power, torque curve, weight, drive, gear ratios, final drive, nitrous and turbo, and from BLACKBOX 5 the Dyno sliders (suspension, steering, brake bias, grip, downforce, ECU, turbo) and the parts fitted. A change in any of them is a new tune. The Dyno slot is shown as a label only. Older recordings lack the sliders and may have no car data at all: then two tunes with the same engine and gearing look the same unless you type their values on Tuning (springs, shocks, sway bars, ride height).</p></details>',
       );
     add(
       '<div class="row"><span class="seg"><span class="dim">Groups</span>' +

@@ -247,7 +247,7 @@ export function createLaps(deps: CreateLapsDeps) {
           : '') +
         '</table></div>',
     );
-    add('<p class="dim">Click a heading to sort by it. Point at a cell for where it is and the time itself.' +
+    add('<p class="dim note">Click a heading to sort by it. Point at a cell for where it is and the time itself.' +
       (d.game.some((row) => row.some(Boolean))
         ? " Sector times are the game's own, at its sector lines; ★ is a new best for that sector in the game's session, and a sector it called not clean is never the best of a column."
         : '') +

@@ -1006,6 +1006,10 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       gearData,
       bestShift,
       notebookTable: history.notebookTable,
+      brakeTable,
+      sectorReport: () => laps.sectorConsistency(),
+      adviceFor,
+      sheets,
       toast,
       render: () => render(),
     });

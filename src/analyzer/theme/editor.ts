@@ -83,7 +83,7 @@ export class ThemeEditor {
           hex6(this.draft.colors[k]) +
           '" maxlength="7" spellcheck="false"></label>',
       ).join('') +
-      '</div><p class="dim">The whole analyzer shows the colours while you pick. Click a swatch for a colour picker, or type a #hex code.</p>' +
+      '</div><p class="dim note">The whole analyzer shows the colours while you pick. Click a swatch for a colour picker, or type a #hex code.</p>' +
       '<div class="row"><button class="primary" data-act="themesave">Save and use</button><button data-act="themecancel">Cancel</button></div></div>'
     );
   }

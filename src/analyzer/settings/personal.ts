@@ -2,6 +2,7 @@
 // now: what a personal preset or a settings file carries, and the validation
 // applied to settings arriving from a file someone else made.
 import type { Settings } from '../model';
+import { underPresentNames } from './former-names';
 
 export const PERSONAL = [
   'units',
@@ -75,7 +76,7 @@ const SAFE_TEXT = /^[\w .#:,%-]{0,64}$/;
 /** Copy known, type-checked settings from a file into S. */
 export function takeSettings(S: Settings, source: unknown, defaults: Settings): void {
   if (!source || typeof source !== 'object') return;
-  const src = source as Record<string, unknown>;
+  const src = underPresentNames(source as Record<string, unknown>, defaults.cornerPlayer);
   const target = S as unknown as Record<string, unknown>;
   const DEF = defaults as unknown as Record<string, unknown>;
   for (const k of PERSONAL) {
