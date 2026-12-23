@@ -80,7 +80,7 @@ function raceFactsOf(run: Run): RaceFacts {
 
 /** Your row on a sheet: by the name in the recording, else its total time, else place and car. */
 function rowOf(sheet: RaceSheet, facts: RaceFacts): { row: number; matchedBy: RowMatch } | null {
-  const named = facts.driver ? sheet.rows.findIndex((entry) => nameKey(entry.name) === facts.driver) : -1;
+  const named = facts.driver ? sheet.results.findIndex((entry) => nameKey(entry.name) === facts.driver) : -1;
   if (named >= 0) return { row: named, matchedBy: 'name' };
   if (facts.raceMs > 0) {
     let row = -1;
