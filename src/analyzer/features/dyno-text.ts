@@ -32,6 +32,7 @@ export function dynoCardText(title: string, card: DynoCard, speedText: (metresPe
   if (card.suspension.length) lines.push('Suspension: ' + card.suspension.map(rowText).join(', '));
   if (card.tires.length) lines.push('Tires, brakes, aero: ' + card.tires.map(rowText).join(', '));
   if (card.parts.length) lines.push('Parts: ' + card.parts.map((part) => part.name + ' ' + (part.tier || 'stock') + (part.isUnique ? '★' : '')).join(', '));
+  if (card.labels) lines.push(card.labels);
   if (card.hasSliders) lines.push('(slider values as the game reports them, −1 to +1; they may not match the in-game Dyno screen)');
   return lines.join('\n');
 }

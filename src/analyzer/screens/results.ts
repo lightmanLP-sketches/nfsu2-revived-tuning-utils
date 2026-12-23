@@ -18,6 +18,7 @@ const LOST_COLOUR = '#e5604d';
 const SHEET_SOURCE_NOTE =
   '<p class="dim small note">Race sheets come from nfsu2.xyz after an online race: F9 → Friends &amp; crews → Copy link or CSV. They hold the finishing order and total times only (no lap-by-lap data and no positions on the track), so where you gained or lost time comes from your own recordings.</p>';
 const MATCH_NOTES: Record<SheetPair['matchedBy'], string> = {
+  name: 'Your row is the one with your name, as the game had it in the race.',
   time: "Your row is the one whose total time is your recording's race time.",
   place: 'Your row is the one with your place and car.',
 };

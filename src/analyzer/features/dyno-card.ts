@@ -10,6 +10,7 @@ import type { Run, RunColumns } from '../model';
 import { PART_NAMES } from '../analysis/tuning';
 import { sliderText } from '../analysis/tune-sliders';
 import { med } from '../format';
+import { stanceText } from '../stance';
 import type { GearData } from './gears';
 
 export const DYNO_NOTE =
@@ -76,7 +77,8 @@ export interface DynoCard {
   tires: SliderRow[];
   hasNitrous: boolean;
   parts: PartReading[];
-  slot: string;
+  /** the Dyno slot, and the stance of older recordings: shown, not part of the tune */
+  labels: string;
   hasSliders: boolean;
   /** compared with a recording made before */
   isCompared: boolean;
@@ -146,7 +148,15 @@ function specsOf(info: CarInfo, speedText: DynoCardContext['speedText'], curve: 
   if (info.boost_max)
     specs.push(['Turbo', 'fitted', 'the game reports a peak boost of ' + info.boost_max.toFixed(2) + ' on its own 0 to 1 scale']);
   if (info.nitrous_max) specs.push(['Nitrous', 'fitted', '']);
+  if (info.rating) specs.push(['Rating', String(Math.round(info.rating)), 'the lobby rating the game gives the car']);
   return specs;
+}
+
+function labelsText(info: CarInfo): string {
+  return [
+    info.dyno_setup ? 'Dyno slot: ' + info.dyno_setup + (info.dyno_custom ? ', custom' : '') : '',
+    info.stance ? 'Stance: ' + stanceText(info.stance) : '',
+  ].filter(Boolean).join(' · ');
 }
 
 function curveOf(info: CarInfo): EngineCurve | null {
@@ -292,7 +302,7 @@ export function buildDynoCard(run: Run, before: Run | null, context: DynoCardCon
     ],
     hasNitrous,
     parts,
-    slot: info.dyno_setup ? 'Dyno slot: ' + info.dyno_setup + (info.dyno_custom ? ', custom' : '') : '',
+    labels: labelsText(info),
     hasSliders: Boolean(info.sliders),
     isCompared: Boolean(old),
   };

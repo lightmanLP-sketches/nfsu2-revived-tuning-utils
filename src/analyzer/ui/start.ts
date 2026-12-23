@@ -28,6 +28,8 @@ type CreateStartDeps = {
   REPORT: boolean;
   load: (files: Array<{ name: string; text: () => Promise<string> }>) => Promise<void>;
   toast: (text: string) => void;
+  /** says once what a new version brings */
+  tellWhatsNew: Action;
   /** the teardown flag; not part of the selection struct, so it stays a plain dep */
   getTorn: StateFlag;
   /** the settings, the recordings and the route id it loads */
@@ -87,6 +89,7 @@ export function createStart(deps: CreateStartDeps) {
     refresh();
     render();
     if (EMBED) embedPost({ type: EMBED_MESSAGE.READY });
+    else if (!REPORT) deps.tellWhatsNew();
   })();
 
   /* ---------- Blackbox iframe bridge ---------- */

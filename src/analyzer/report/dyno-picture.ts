@@ -98,7 +98,7 @@ export class DynoPicture {
     left = this.transmission(card, left, texts.unit);
     const right = this.sliders(card, top, left);
     let y = this.parts(card, Math.max(left, right));
-    const notes = [card.slot, card.hasSliders ? DYNO_NOTE : '', card.isCompared ? 'Lit: different from the recording before (its value is the small tick).' : ''];
+    const notes = [card.labels, card.hasSliders ? DYNO_NOTE : '', card.isCompared ? 'Lit: different from the recording before (its value is the small tick).' : ''];
     for (const note of notes.filter(Boolean)) {
       this.write(note, MARGIN, y + 4, 11.5, theme.dim);
       y += 20;

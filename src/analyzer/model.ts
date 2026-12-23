@@ -154,6 +154,8 @@ export interface Run {
   outline: TrackOutline | null;
   recorded_at: string | null;
   best_lap: string | null;
+  /** your name in the game's standings; empty when the take has none */
+  driver: string;
   seen: InputRanges;
   input: InputKind;
   c: RunColumns;
