@@ -19,6 +19,10 @@ interface Session {
   listeners: any[][];
 }
 
+interface ScriptWindow extends Window {
+  __nfsu2AnalyzerTeardown?: () => void;
+}
+
 export class ScriptAnalyzerViewer {
   private session: Session | null = null;
   private readonly keyHandler = (event: KeyboardEvent): void => {
@@ -57,9 +61,12 @@ export class ScriptAnalyzerViewer {
     this.session = null;
     // The analyzer runs in this page, so its replay loop and timers have to be
     // stopped before the window they draw into is removed.
-    if (typeof (window as any).__nfsu2AnalyzerTeardown === 'function') {
-      try { (window as any).__nfsu2AnalyzerTeardown(); } catch (_) { /* ignore */ }
-      delete (window as any).__nfsu2AnalyzerTeardown;
+    const hostWindow = window as ScriptWindow;
+    if (typeof hostWindow.__nfsu2AnalyzerTeardown === 'function') {
+      try { hostWindow.__nfsu2AnalyzerTeardown(); } catch (_) { /* ignore */ }
+      // Firefox userscript sandboxes proxy window and refuse delete on expando
+      // properties. Clear the hook by assignment so close can still finish.
+      try { hostWindow.__nfsu2AnalyzerTeardown = undefined; } catch (_) { /* ignore */ }
     }
     for (const [target, type, fn, options] of current.listeners) {
       target.removeEventListener(type, fn, options);

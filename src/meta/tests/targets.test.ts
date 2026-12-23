@@ -62,6 +62,13 @@ test('analyzer viewer sends takes only to the extension frame origin', () => {
   assert.match(script, /if \(!csv\)/);
 });
 
+test('script analyzer close clears its teardown hook without deleting from window', () => {
+  const script = read('src/blackbox/targets/script/viewer.ts');
+  assert.doesNotMatch(script, /delete\(?\s*window/);
+  assert.doesNotMatch(script, /delete\s+\(window as any\)\.__nfsu2AnalyzerTeardown/);
+  assert.match(script, /__nfsu2AnalyzerTeardown = undefined/);
+});
+
 test('background loops pause while hidden across analyzer, recorder and accel meter', () => {
   const host = read('src/blackbox/targets/widget/analyzer-host.ts');
   assert.match(host, /if \(typeof this\.view\.load\.pause === 'function'\) this\.view\.load\.pause\(\);/);
