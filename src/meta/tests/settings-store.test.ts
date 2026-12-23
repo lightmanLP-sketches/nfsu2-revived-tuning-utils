@@ -59,6 +59,9 @@ test('stored lap check accepts real laps and rejects malformed ones', () => {
   assert.equal(lapOk({ ...lap, kind: 'ideal' }), false);
   assert.equal(lapOk({ ...lap, time: Infinity }), false);
   assert.equal(lapOk({ ...lap, id: 'bad id' }), false);
+  assert.equal(lapOk({ ...lap, rkey: 'm1:4062:f', inv: true }), true);
+  assert.equal(lapOk({ ...lap, rkey: 42 }), false);
+  assert.equal(lapOk({ ...lap, inv: 'yes' }), false);
 });
 
 test('recorder startup installs shared settings before the options menu', () => {

@@ -116,7 +116,8 @@ export class DeltaLapStore {
 
   /** The game's route key of a stored lap or of the lap being driven. */
   private routeKeyOf(source: any): string {
-    return source.rkey || source.routeKey || '';
+    const key = source.rkey ?? source.routeKey;
+    return typeof key === 'string' ? key : '';
   }
 
   startsHere(record: LapRecord, source: any): boolean {
