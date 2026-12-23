@@ -61,7 +61,7 @@ export class PdfCtx {
     this.stack = [];
   }
   fontInfo() {
-    const m = this.font.match(/^(?:(\d+) )?([\d.]+)px/) || [0, 400, 12];
+    const m = this.font.match(/(?:(\d{3}) )?([\d.]+)px/) || [0, 400, 12];
     return { bold: +m[1] >= 600, size: +m[2] };
   }
   measureText(t) {
@@ -130,6 +130,27 @@ export class PdfCtx {
       P(x + k, y - r, x + r, y - k, x + r, y) + ' c',
       'h',
     );
+  }
+  closePath(): void {
+    this.path.push('h');
+  }
+  /** Square corners: at the size of a report's marks the rounding does not show. */
+  roundRect(x: number, y: number, w: number, h: number): void {
+    this.rect(x, y, w, h);
+  }
+  translate(x: number, y: number): void {
+    this.transform(1, 0, 0, 1, x, y);
+  }
+  rotate(angle: number): void {
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    this.transform(cos, sin, -sin, cos, 0, 0);
+  }
+  scale(x: number, y: number): void {
+    this.transform(x, 0, 0, y, 0, 0);
+  }
+  private transform(...matrix: number[]): void {
+    // two decimals are not enough for an angle
+    this.ops.push(matrix.map((value) => Math.round(value * 1e5) / 1e5).join(' ') + ' cm');
   }
   clip() {
     this.ops.push(...this.path, 'W n');

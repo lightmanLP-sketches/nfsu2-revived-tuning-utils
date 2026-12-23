@@ -1,7 +1,7 @@
 // The standalone copy of the analyzer with the loaded runs inside it: one self
 // contained web page, and the reader for the same page.
 export function createReportPage(deps) {
-  const { $, REPORT, SHELL, record, all, routeId, settings, saveFile, stampName } = deps;
+  const { $, SHELL, record, all, routeId, settings, saveFile, stampName } = deps;
 
     async function reportPage() {
       const json = JSON.stringify({
@@ -41,7 +41,7 @@ export function createReportPage(deps) {
     const saveReport = async () =>
       saveFile(stampName('interactive-report', 'html'), new Blob([await reportPage()], { type: 'text/html' }));
     async function readEmbedded() {
-      const bin = atob(REPORT.textContent),
+      const bin = atob($('embedded').textContent),
         b = new Uint8Array(bin.length);
       for (let i = 0; i < b.length; i++) b[i] = bin.charCodeAt(i);
       return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());

@@ -79,7 +79,8 @@ export function createCsv(deps) {
     function saveCsv(kind) {
       const filename = askName(kind);
       if (!filename) return;
-      const t = kind === 'corners' ? cornerCsvTable() : imageTables()[kind]();
+      // a picture's table comes with its title in front
+      const [, t] = kind === 'corners' ? ['', cornerCsvTable()] : imageTables()[kind]();
       const q = (v) => {
         v = String(v ?? '');
         return /[\",\n]/.test(v) ? '\"' + v.replace(/\"/g, '\"\"') + '\"' : v;
