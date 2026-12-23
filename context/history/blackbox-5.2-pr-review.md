@@ -6,10 +6,10 @@ Per-commit notes are kept in `.tmp/reviewed-commits.md` while a commit is in rev
 
 ## Status
 
-- Reviewed through PR commit **#10 `f0e18ba`** — Analyzer: race-sheet row by name, brake glow, rating/stance labels, what's new.
-- Next PR commit: **`4328a5b` — Record your own name from the standings** (recorder adds `info.driver`).
+- Reviewed through PR commit **#11 `4328a5b`** — Record your own name from the standings (recorder adds `info.driver` metadata; standings are recorder-only).
+- Next PR commit: **`00c8341` — Add the feature manual and its PDF build**.
 - The working `experimental/main` contains the review commits locally; remote `experimental/main` was reset to `master` (`e46e266`, tree = `v4`) so preview does not publish the unmerged PR review.
-- Checks on the adapted tree: `npm run typecheck` clean, `npm test` 255/255, after the REG-0061 guard.
+- Checks on the adapted tree: `npm run typecheck` clean, `npm test` 258/258, after REG-0062 and #11 `4328a5b`.
 
 ## Main review decisions
 
@@ -37,6 +37,6 @@ Per-commit notes are kept in `.tmp/reviewed-commits.md` while a commit is in rev
 - Review adaptations use canonical `RaceSheet.results` (not PR-local `sheet.rows`) and preserve our `sheetFinishedAt` and `MATCH_SCORE`.
 
 ## Open points for the other reviewer
-- Next PR commit `4328a5b` adds the recorder side of `info.driver`; keep its role metadata-only.
+- `info.driver` from #11 `4328a5b` is recorded from the player's own standings row only; keep its role metadata-only for race-sheet lookup.
 - Any further v5 metric/visual label that is not grounded in game physics should be added to the v5 game verification table first and hidden until checked.
 - Do not merge `master` into `experimental/main`; branch flow is `experimental/main -> master` merge, `master -> experimental/main` rebase.
