@@ -12,6 +12,7 @@ import { SizeCheckScheduler } from './size-check';
 import { SettingsFileSection } from './settings-file';
 import { SettingsMenu } from './menu';
 import { menuEvent, publishService } from '../../common/page-api';
+import { giveHeldLiveSettings } from './live-settings';
 import type { ThemeDraft } from './contracts';
 
 export class BlackboxSettingsService {
@@ -85,6 +86,7 @@ export class BlackboxSettingsService {
 
     publishService('common', {
       get: (payload: any) => store[payload.key],
+      giveLiveSettings: () => giveHeldLiveSettings(),
       base: (payload: any) => look.base(payload.part),
       liveLook: () => common.liveLook(),
       refresh: () => { context.refreshAll(); return true; },

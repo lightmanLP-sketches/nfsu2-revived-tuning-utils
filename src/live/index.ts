@@ -8,6 +8,7 @@
 // This file builds the overlay and wires its pieces together; `ctx` is what they share:
 // the settings (state), the elements, the canvas being drawn (g) and its colours (C), the
 // latest car message, the last 8 seconds (history), and the steps each module provides.
+import { settingsStorage } from '../common/storage/SettingsStorage';
 import { loadState, STORE_KEY } from './store';
 import { createCatalog, SPEEDO } from './catalog';
 import { createKit, HISTORY_MS } from './kit';
@@ -24,6 +25,7 @@ import { installBrakingPoint } from './addons/braking-point';
 import { listenCarFeed } from '../common/feed';
 import { commonApi, themeApi } from '../common/page-api';
 import { SectorSplits } from './sector-splits';
+import { installLiveSettings } from './settings-exchange';
 
 export function installLive(): void {
   let observer: MutationObserver | null = null;
@@ -56,6 +58,7 @@ export function attachLive(panel: HTMLElement, button: Element): any {
   panel.classList.remove('bx-no-live');
 
   const common = commonApi();
+  installLiveSettings();
   const ctx = {
     panel, button, common,
     SPEEDO,
@@ -195,9 +198,11 @@ export function attachLive(panel: HTMLElement, button: Element): any {
 
   // Settings saved by another tab or window of the game (the lock, the layout, the looks):
   // taken here and shown, without saving them back.
-  window.addEventListener('storage', (event) => {
-    if (event.key !== STORE_KEY || !event.newValue || !adopt(event.newValue)) return;
+  settingsStorage.onChange((key, value) => {
+    if (key !== STORE_KEY || !value || !adopt(value)) return;
     if (state.locked) menu.hidden = true;
+    // the recorder reads the overlay's lock here
+    panel.setAttribute('data-slp-live-locked', state.locked ? '1' : '0');
     ctx.dirty = true;
     ctx.refreshControls();
     if (state.open) mount();

@@ -1,5 +1,6 @@
 // The one store for settings shared between modules: keys, themes (including custom
-// ones), delta targets and open menu sections. Kept in localStorage under STORE_KEY.
+// ones), delta targets and open menu sections. Kept in the settings storage under STORE_KEY.
+import { settingsStorage } from '../../common/storage/SettingsStorage';
 import { cleanTheme } from './themes';
 import type { SettingsStore } from './contracts';
 
@@ -31,7 +32,7 @@ const SECTION_KEY = /^[a-z0-9-]{1,24}$/;
 const BOOLEAN_KEYS = ['dSave', 'sizeCheck', 'bestCsv', 'bestAuto', 'secFlash', 'autoUpdate', 'declutter'] as const;
 
 function readJson(key: string): any {
-  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; }
+  try { return JSON.parse(settingsStorage.getItem(key) || 'null'); } catch (_) { return null; }
 }
 
 /** Validates every value read from page storage or a shared settings file. */
@@ -107,7 +108,7 @@ export class SettingsRepository {
   }
 
   save(): void {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(this.store)); } catch (_) { /* Session only. */ }
+    try { settingsStorage.setItem(STORE_KEY, JSON.stringify(this.store)); } catch (_) { /* Session only. */ }
   }
 }
 

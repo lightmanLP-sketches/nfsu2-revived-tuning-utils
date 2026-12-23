@@ -15,6 +15,7 @@
 // [x, y, time, brake on, km/h, least throttle %, most brake %, most handbrake %, nitrous on]; laps saved
 // before 3.0.6 have only the first five, and give BRAKE and TAP but no LIFT or THROTTLE
 // (their handbrake counts as a brake).
+import { settingsStorage } from '../../common/storage/SettingsStorage';
 type DeltaPoint = number[];
 
 /** One cue along the lap raced against: what it did (kind), from point i to point end,
@@ -124,20 +125,20 @@ export function installBrakingPoint(): void {
   const opts = { lead: 3, lift: true, throttle: true };
   try {
     // (the site's page storage: each value checked)
-    const kept = JSON.parse(localStorage.getItem(KEY)) || {};
+    const kept = JSON.parse(settingsStorage.getItem(KEY)) || {};
     if (typeof kept.lead === 'number' && kept.lead >= 1 && kept.lead <= 6) opts.lead = kept.lead;
     if (typeof kept.lift === 'boolean') opts.lift = kept.lift;
     if (typeof kept.throttle === 'boolean') opts.throttle = kept.throttle;
   } catch (_) { /* defaults */ }
   // The overlay used to keep this setting itself.
-  try { const old = JSON.parse(localStorage.getItem('nfsu2-blackbox-live')) || {}; if (typeof old.lead === 'number' && old.lead >= 1 && old.lead <= 6 && !localStorage.getItem(KEY)) opts.lead = old.lead; } catch (_) { /* none */ }
+  try { const old = JSON.parse(settingsStorage.getItem('nfsu2-blackbox-live')) || {}; if (typeof old.lead === 'number' && old.lead >= 1 && old.lead <= 6 && !settingsStorage.getItem(KEY)) opts.lead = old.lead; } catch (_) { /* none */ }
   const hostOpts = (window as any).SLPTuningUtils_NFSU2BrakingOpts;
   if (hostOpts) {
     if (typeof hostOpts.lead === 'number' && hostOpts.lead >= 1 && hostOpts.lead <= 6) opts.lead = hostOpts.lead;
     if (typeof hostOpts.lift === 'boolean') opts.lift = hostOpts.lift;
     if (typeof hostOpts.throttle === 'boolean') opts.throttle = hostOpts.throttle;
   }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch (_) { /* session only */ } };
+  const save = () => { try { settingsStorage.setItem(KEY, JSON.stringify(opts)); } catch (_) { /* session only */ } };
 
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const wanted = (c) => (c.kind === 'lift' ? opts.lift !== false : c.kind === 'throttle' || c.kind === 'nos' ? opts.throttle !== false : true);

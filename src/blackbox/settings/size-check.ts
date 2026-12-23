@@ -1,5 +1,6 @@
 // Once a day, a minute after the page loads: checks whether saved delta times are
 // getting big. Above 500 MB it offers to clear them (or not to check again).
+import { settingsStorage } from '../../common/storage/SettingsStorage';
 import type { SettingsContext } from './contracts';
 import { sizeText } from './util';
 
@@ -10,7 +11,7 @@ export class SizeCheckScheduler {
 
   install(): void {
     let dev: { limit?: number; wait?: number } = {};
-    try { dev = JSON.parse(localStorage.getItem('nfsu2-blackbox-sizecheck-dev') || '{}') || {}; } catch (_) { /* none */ }
+    try { dev = JSON.parse(settingsStorage.getItem('nfsu2-blackbox-sizecheck-dev') || '{}') || {}; } catch (_) { /* none */ }
     const limit = dev.limit !== undefined && dev.limit >= 0 ? dev.limit : 500 * 1048576;
     setTimeout(() => this.check(limit), dev.wait !== undefined && dev.wait >= 0 ? dev.wait : 60000);
   }
@@ -21,9 +22,9 @@ export class SizeCheckScheduler {
     if (!delta || ctx.store.sizeCheck === false) return;
     const today = new Date().toISOString().slice(0, 10);
     let last = '';
-    try { last = localStorage.getItem(SIZE_KEY) || ''; } catch (_) { /* fine */ }
+    try { last = settingsStorage.getItem(SIZE_KEY) || ''; } catch (_) { /* fine */ }
     if (last === today) return;
-    try { localStorage.setItem(SIZE_KEY, today); } catch (_) { /* fine */ }
+    try { settingsStorage.setItem(SIZE_KEY, today); } catch (_) { /* fine */ }
     Promise.resolve(delta.bytes()).then((total) => {
       if (total > limit) this.askToClear(total);
     });

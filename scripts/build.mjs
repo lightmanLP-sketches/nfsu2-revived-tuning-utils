@@ -48,6 +48,7 @@ const GRANTS = [
   'GM_getValue',
   'GM_listValues',
   'GM_deleteValue',
+  'GM_addValueChangeListener',
   'GM_xmlhttpRequest',
   'GM_registerMenuCommand',
   'GM_openInTab',

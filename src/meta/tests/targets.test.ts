@@ -40,6 +40,10 @@ test('live manifest carries Firefox identity, minimum version and no data collec
   assert.notEqual(gecko.id, manifest.browser_specific_settings.gecko.id);
   assert.ok(parseFloat(gecko.strict_min_version) >= 140);
   assert.deepEqual(gecko.data_collection_permissions, { required: ['none'] });
+  // its settings are in its own storage, which a fixed identity keeps through updates
+  assert.deepEqual(live.permissions, ['storage']);
+  assert.ok(live.key.length > 100);
+  assert.notEqual(live.key, manifest.key);
 });
 
 test('extension build packages fonts and icons and keeps the manifest fields', () => {

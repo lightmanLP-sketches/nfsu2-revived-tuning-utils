@@ -3,6 +3,7 @@
 // installed alongside Blackbox; the recorder only shows its Live button when that
 // module is present. Hosts that cannot draw it pass { live: false } and keep no button.
 import { connectCarFeed } from '../../common/feed';
+import { pageMount } from '../../common/ui/page-mount';
 import { installDelta } from '../delta/DeltaRuntime';
 import { installBestLap } from '../recorder/BestLapRecorder';
 import { installBestOffer } from './best-offer';
@@ -36,6 +37,8 @@ export class BlackboxApplication {
     this.ui = ui;
     installDelta();
     installBestLap();
+    // the page's answer to the feed request also names its container for extensions
+    window.addEventListener(FEED_EVENT, (event) => pageMount.take((event as CustomEvent).detail));
     connectCarFeed(FEED_EVENT);
     listenCarFeed(ui.recorder);
     ui.mount();

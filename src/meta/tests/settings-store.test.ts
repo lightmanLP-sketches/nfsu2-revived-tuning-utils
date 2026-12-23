@@ -3,28 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkStore, DEFAULTS, loadStore, STORE_KEY } from '../../blackbox/settings/store';
+import { settingsStorage } from '../../common/storage/SettingsStorage';
 import { lapOk } from '../../blackbox/recorder/LapRecordGuard';
 
-function memoryStorage(initial: Record<string, string> = {}) {
-  const data = new Map(Object.entries(initial));
-  return {
-    get length() { return data.size; },
-    key(i: number) { return [...data.keys()][i] ?? null; },
-    getItem(k: string) { return data.has(k) ? data.get(k)! : null; },
-    setItem(k: string, v: string) { data.set(k, String(v)); },
-    removeItem(k: string) { data.delete(k); },
-    clear() { data.clear(); },
-  };
-}
-
 test('shared store migrates old recorder/live settings and validates values', () => {
-  const previous = (globalThis as any).localStorage;
   try {
-    const ls = memoryStorage({
-      'nfsu2-blackbox-opts': JSON.stringify({ hotkey: 'KeyT', theme: 'min' }),
-      'nfsu2-blackbox-live': JSON.stringify({ theme: 'retro', dTarget: 'newest', dSave: false }),
-    });
-    (globalThis as any).localStorage = ls;
+    settingsStorage.setItem('nfsu2-blackbox-opts', JSON.stringify({ hotkey: 'KeyT', theme: 'min' }));
+    settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({ theme: 'retro', dTarget: 'newest', dSave: false }));
     const { store, save } = loadStore();
     assert.equal(store.hotkey, 'KeyY');
     assert.equal(store.themeRec, 'min');
@@ -34,7 +19,7 @@ test('shared store migrates old recorder/live settings and validates values', ()
     assert.deepEqual(store.sec, {});
     assert.equal(store.saveKey, DEFAULTS.saveKey);
     save();
-    assert.ok(ls.getItem(STORE_KEY));
+    assert.ok(settingsStorage.getItem(STORE_KEY));
 
     const bad = { hotkey: 'not a key', saveKey: 4, dTarget: 'nope', dSave: 'yes', customThemes: { 'good-id': { kind: 'nfsu2-blackbox-theme', name: 'Good', base: 'ug', colors: { background: '#000000', panel: '#111111', line: '#222222', text: '#ffffff', dim: '#cccccc', accent: '#b6f12a', accent2: '#3bd6e6', good: '#b6f12a', bad: '#ef4444', needle: '#ff8a1e' } }, 'bad id': {} }, extra: 1 } as any;
     checkStore(bad);
@@ -45,7 +30,7 @@ test('shared store migrates old recorder/live settings and validates values', ()
     assert.deepEqual(Object.keys(bad.customThemes), ['good-id']);
     assert.equal('extra' in bad, false);
   } finally {
-    (globalThis as any).localStorage = previous;
+    settingsStorage.keys().forEach((key) => settingsStorage.removeItem(key));
   }
 });
 

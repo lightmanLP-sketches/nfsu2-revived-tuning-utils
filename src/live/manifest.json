@@ -7,6 +7,10 @@
     "https://nfsu2.xyz/*",
     "https://*.nfsu2.xyz/*"
   ],
+  "permissions": [
+    "storage"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAo4Z1F8cpR+ogN+q+8XYNGnr060lOebjrcMp4CKm7wEH2fw5urLlmO1m57tvQx/dialtijEAWR9KFb2ds+GY0zLCkx2NyZ03M5LjIVHJO9C1gBQRO25guFB8RtpLJoS5N+k/62d+U95nUeFvDqLCFXHmir2TjSZQUimLdEy18xIywhqPNq8A1ldnNQqvXJh0A0Jw5e9c8und7g0NL2xZO4yTvOL6lMnuyn9FaW9orA6SsIrXl1OYkO5L0wxtw82JABRIGFY6XUy/Le8bGziTRbS5Y0GJS7i4ofswcg/ByfBK/2Jnqf2CqtO2GFDNV+GnRammvrp9FqyUo46Od8H4ZfQIDAQAB",
   "icons": {
     "16": "icons/16.png",
     "32": "icons/32.png",

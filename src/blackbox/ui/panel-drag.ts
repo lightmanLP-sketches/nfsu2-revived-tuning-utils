@@ -1,10 +1,10 @@
 // Panel extras: drag the BLACKBOX window by its title bar, or minimize it.
 // Recording is not touched. Only the window position and state are remembered.
+import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { pageMount } from '../../common/ui/page-mount';
+
 const STORAGE_KEY = 'nfsu2-blackbox-panel';
 const MINIMIZE_LABEL = { open: '–', closed: '+' } as const;
-// Fullscreen elements live in the browser's top layer, where no z-index reaches.
-// The panel moves inside such an element; elements without children use Popover.
-const ELEMENTS_WITHOUT_CHILDREN = /^(CANVAS|VIDEO|AUDIO|IMG|OBJECT|EMBED|IFRAME|INPUT|TEXTAREA|SELECT)$/;
 
 interface PanelGeometry {
   x?: number;
@@ -24,7 +24,7 @@ export class PanelDragController {
     this.panel = panel;
     this.titleBar = titleBar;
     this.minimizeButton = this.createMinimizeButton();
-    try { this.state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (_) { this.state = {}; }
+    try { this.state = JSON.parse(settingsStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (_) { this.state = {}; }
     this.bindEvents();
   }
 
@@ -38,7 +38,7 @@ export class PanelDragController {
   }
 
   private saveState(): void {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch (_) { /* session only */ }
+    try { settingsStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch (_) { /* session only */ }
   }
 
   private setImportantStyle(element: HTMLElement, property: string, value: string): void {
@@ -76,18 +76,11 @@ export class PanelDragController {
   }
 
   private followFullscreenHost(): void {
-    const fullscreenElement = document.fullscreenElement as HTMLElement | null;
-    if (!fullscreenElement) {
-      this.disablePopover();
-      if (this.panel.parentElement !== document.body) document.body.appendChild(this.panel);
-    } else if (ELEMENTS_WITHOUT_CHILDREN.test(fullscreenElement.tagName)) {
-      if (typeof this.panel.showPopover !== 'function') return;
-      this.disablePopover();
-      this.enablePopover();
-    } else {
-      this.disablePopover();
-      if (this.panel.parentElement !== fullscreenElement) fullscreenElement.appendChild(this.panel);
-    }
+    // A full screen element is in the browser's top layer, where no z-index reaches: the
+    // windows are inside it, or in the top layer themselves (Popover).
+    const needsTopLayer = pageMount.followFullScreen();
+    this.disablePopover();
+    if (needsTopLayer && typeof this.panel.showPopover === 'function') this.enablePopover();
     if (typeof this.state.x === 'number') this.place(this.state.x, this.state.y!);
   }
 
