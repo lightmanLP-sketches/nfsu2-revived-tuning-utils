@@ -52,4 +52,12 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0061](0061-removed-nonphysics-fields-shaped-into-analysis.md) | Removed/non-physics fields were shown as analyzer analysis | fixed | analyzer / non-physics labels and metrics |
 | [REG-0062](0062-analyzer-owned-feed-column-aliases.md) | Analyzer owned feed-column aliases outside versioned compat | fixed | analyzer / recording column compatibility |
 | [REG-0063](0063-dotted-info-columns.md) | Car-info columns kept legacy dotted names | fixed | blackbox / recorder, telemetry compat, analyzer |
+| [REG-0064](0064-tuning-sections-never-called.md) | Setup advice and What each change did were missing from Tuning | fixed | analyzer / Tuning screen |
+| [REG-0065](0065-line-left-the-road-when-zoomed.md) | A driven line poked out of the grey road at some zooms | fixed | analyzer / Corners, Replay, track maps |
+| [REG-0066](0066-road-band-reduce-index-as-width.md) | The road became tens of thousands of metres wide and the page froze | fixed | analyzer / road band |
+| [REG-0067](0067-sector-flash-without-time.md) | The delta flashed a sector split of 0.00 | fixed | live / delta |
+| [REG-0068](0068-dyno-values-read-as-in-game.md) | The Dyno card presented slider numbers as if they were the in-game Dyno values | fixed | analyzer / Dyno card, tune facts, Ask Claude |
+| [REG-0069](0069-declutter-left-folded-notes.md) | Declutter left the long, folded notes in the menus | fixed | blackbox, live / menus |
+| [REG-0070](0070-open-menus-never-redrawn.md) | Settings menus were never redrawn after they were built | fixed | blackbox, live / settings menus |
+| [REG-0071](0071-settings-and-windows-on-the-page.md) | Settings and windows were left on the game's page | fixed | blackbox, live / settings, windows |
 | [REG-0077](0077-blackbox-widget-still-self-pinned.md) | Blackbox widget stayed pinned top-right after removing its own corner CSS | fixed | blackbox / widget target placement |

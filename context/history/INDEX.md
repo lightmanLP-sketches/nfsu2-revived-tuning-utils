@@ -30,3 +30,6 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [shared-storage-research.md](shared-storage-research.md) | 2026-12-23 | Shared storage research and design across extension/userscript/standalone builds (ISSUE-0001) |
 | [analyzer-v5-game-verification.md](analyzer-v5-game-verification.md) | 2026-12-24 | v5 analyzer metrics/labels pending in-game verification (hide if cosmetic or meaningless) |
 | [blackbox-5.2-pr-review.md](blackbox-5.2-pr-review.md) | 2026-12-24 | BLACKBOX 5.2 PR review running summary: decisions, adaptations, open points |
+| [blackbox-5-port.md](blackbox-5-port.md) | 2026-12-23 | BLACKBOX 5 rewritten on this tree: what was ported and what not, fields that need approval, open points |
+| [dyno-slider-findings.md](dyno-slider-findings.md) | 2026-12-20 | Reported Dyno sliders against the in-game Dyno screens; why values are not converted |
+| [track-outline-findings.md](track-outline-findings.md) | 2026-12-20 | What the game's track outline and surfaces do and do not say |
