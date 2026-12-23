@@ -15,7 +15,9 @@ export function lapOk(record: any, needPoints = true): record is LapRecord {
   if (typeof record.id !== 'string' || !ID.test(record.id)) return false;
   if (!(record.time === null || (finite(record.time) && record.time > 0 && record.time < 36000))) return false;
   if (!validKey(record.car, 120) || !shortString(record.model, 120) || !validKey(record.race, 200)
-    || !shortString(record.rk, 40) || !shortString(record.run, 64)
+    || !shortString(record.rk, 40) || !shortString(record.rkey, 40)
+    || (record.inv !== undefined && typeof record.inv !== 'boolean')
+    || !shortString(record.run, 64)
     || !shortString(record.title, 80) || !shortString(record.name, 120)) return false;
   if (record.kind !== undefined && record.kind !== 'lap') return false;
   if ((record.x0 !== undefined && !finite(record.x0)) || (record.y0 !== undefined && !finite(record.y0))) return false;
