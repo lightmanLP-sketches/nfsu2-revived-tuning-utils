@@ -72,8 +72,10 @@ export function installLiveWidget(): void {
     state.columns = 1;
     state.reversed = false;
     state.w = 280;
-    state.x = 0;
-    state.y = 0;
+    // Keep the overlay's own default placement: an unconfigured host mode profile
+    // applies no transform, and pinning these to 0 puts every live widget top-left.
+    state.x = null;
+    state.y = null;
     state.fps = 'game';
     state.locked = false;
     state.bare = Boolean(settings.bare);
