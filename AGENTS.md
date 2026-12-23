@@ -35,6 +35,7 @@ These apply to every new or refactored file, not only to code reviewed in a spec
 - Start at [`context/INDEX.md`](context/INDEX.md).
 - History and long-form write-ups live under `context/history/`; index at `context/history/INDEX.md`.
 - Regressions live under `context/regressions/`, one file per regression, indexed at `context/regressions/INDEX.md`.
+- Developer and user complaints live under `context/issues/`, one file per issue, indexed at `context/issues/INDEX.md`. Source is `developer` or `user`; never record agent complaints there.
 - When you find a new regression or guard, add a record under `context/regressions/` and update the index. Keep IDs stable.
 
 ## Principles
