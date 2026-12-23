@@ -63,6 +63,9 @@ export const TELEMETRY_COLUMNS: readonly string[] = [
   'wheel_ground_0', 'wheel_ground_1', 'wheel_ground_2', 'wheel_ground_3',
   'wheel_grip_0', 'wheel_grip_1', 'wheel_grip_2', 'wheel_grip_3',
   'hydraulics_state', 'hydraulics_mode',
+  // the game's sector crossings, latched (sector_crossings counts them)
+  'sector_crossings', 'sector_lap', 'sector_n', 'sector_count', 'sector_ms',
+  'sector_pb', 'sector_valid',
 ] as const;
 
 export type TelemetryColumn = string;

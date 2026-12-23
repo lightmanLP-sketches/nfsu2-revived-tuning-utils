@@ -1,0 +1,63 @@
+// The game's sector lines, track outline and parts: recorded, and read back by
+// the analyzer from both the v3 take and an older feed-named one.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createRecorder } from '../../blackbox/recorder/Recorder';
+import { makeRun } from '../../analyzer/parse';
+
+const carMessage = (row: number) => ({
+  nfsu2: 'car', time: row * 0.1, speed: 20, pos: [row * 2, 0, 0], car: true, carKey: 7, carModel: '240SX',
+  track: 4062,
+  race: { kind: 'circuit', name: 'Loop', reverse: true, lap: 1, laps: 2, position: 2, length: 3000, routeKey: 'bayview:4062:r', standingStart: true, lapValid: row < 6, aborted: false },
+});
+
+function recordedTake(): string {
+  const recorder = createRecorder({ mode: 'off' });
+  recorder.start();
+  recorder.handleCarInfo({
+    nfsu2: 'car-info', carKey: 7, power: 300000,
+    dyno: { setup: 'circuit', custom: true, sliders: { frontSprings: -0.54, ecu: [-0.5, 0.25] } },
+    upgrades: { engine: 3, tires: 2, uniqueMask: 1, uniques: ['weight'] },
+  });
+  recorder.handleRoute({ track: 4062, closed: true, points: [[0, 0], [100.04, 5]], sectorFracs: [0.3333, 0.6667, 1] });
+  for (let row = 0; row < 10; row++) {
+    if (row === 4) recorder.handleSector({ lap: 1, sector: 1, sectorCount: 3, sectorTimeMs: 49900, pb: true, valid: true });
+    recorder.handleCarMessage(carMessage(row));
+  }
+  recorder.stop();
+  return recorder.state.csv;
+}
+
+test('a sector line is latched: every row holds the newest crossing', () => {
+  const lines = recordedTake().trim().split('\r\n');
+  const head = lines[0].split(',');
+  const column = (name: string) => lines.slice(1).map((line) => line.split(',')[head.indexOf(name)]);
+  assert.deepEqual(column('sector_crossings'), ['', '', '', '', '1', '1', '1', '1', '1', '1']);
+  assert.equal(column('sector_ms')[9], '49900');
+  lines.forEach((line) => assert.equal(line.split(',').length, head.length));
+});
+
+test('the analyzer reads the sliders, the parts and the outline of a take', () => {
+  const run = makeRun({ id: 'a', name: 'a.csv', text: recordedTake() });
+  assert.deepEqual(run.info?.sliders, { frontSprings: -0.54, ecu: [-0.5, 0.25] });
+  assert.deepEqual(run.info?.upgrades, { tiers: { engine: 3, tires: 2 }, uniques: ['weight'] });
+  assert.deepEqual(run.outline, { track: '4062', closed: true, points: [[0, 0], [100, 5]], sectorShares: [0.3333, 0.6667] });
+  assert.equal(run.c.race_route_key?.[9], 'bayview:4062:r');
+  assert.deepEqual(run.c.race_lap_valid?.slice(4, 8), [1, 1, 0, 0]);
+});
+
+test('an outline of another track is not recorded with the take', () => {
+  const recorder = createRecorder({ mode: 'off' });
+  recorder.start();
+  recorder.handleRoute({ track: 4001, closed: true, points: [[0, 0], [1, 1]] });
+  recorder.handleCarMessage(carMessage(0));
+  recorder.stop();
+  assert.ok(!recorder.state.csv.includes('info.route'));
+});
+
+test('race facts an older take wrote only on change are carried to every row', () => {
+  const text = ['time,speed,pos.0,pos.1,race.lapValid,sector.n', '0,10,0,0,true,', '1,10,10,0,,', '2,10,20,0,false,1', '3,10,30,0,,'].join('\n');
+  const run = makeRun({ id: 'b', name: 'b.csv', text });
+  assert.deepEqual(run.c.race_lap_valid, [1, 1, 0, 0]);
+  assert.deepEqual(run.c.sector_n, [null, null, 1, null]);
+});

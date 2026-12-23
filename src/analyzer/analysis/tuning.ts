@@ -8,7 +8,7 @@
 // The game reports the numbers a tune really changes (engine and gearing);
 // suspension values typed by the driver count as part of the tune too.
 
-import { infoAt, type CarInfo } from '../car-info';
+import { infoAt, type CarInfo, type DynoSliders, type Upgrades } from '../car-info';
 import { num } from '../format';
 import type { Run, Segment } from '../model';
 import { SETUP as DEFAULT_SETUP } from '../settings/defaults';
@@ -31,6 +31,46 @@ interface Fact {
   /** exact canonical identity for tune keys and change detection */
   key: string;
   label?: boolean;
+}
+
+/** The ten performance parts, in the order the game's shop lists them. */
+export const PART_NAMES: readonly [string, string][] = [
+  ['engine', 'Engine'], ['ecu', 'ECU'], ['turbo', 'Turbo'], ['transmission', 'Transmission'], ['nitrous', 'Nitrous'],
+  ['suspension', 'Suspension'], ['brakes', 'Brakes'], ['tires', 'Tires'], ['weight', 'Weight'], ['aero', 'Aero'],
+];
+
+const SLIDER_NAMES: readonly [string, string][] = [
+  ['frontLowering', 'Front lowering slider'], ['rearLowering', 'Rear lowering slider'],
+  ['frontSprings', 'Front springs slider'], ['rearSprings', 'Rear springs slider'],
+  ['frontShocks', 'Front shocks slider'], ['rearShocks', 'Rear shocks slider'],
+  ['frontSwayBar', 'Front sway bar slider'], ['rearSwayBar', 'Rear sway bar slider'],
+  ['steeringRatio', 'Steering ratio slider'], ['frontTireGrip', 'Front tire grip slider'],
+  ['rearTireGrip', 'Rear tire grip slider'], ['brakeBias', 'Brake bias slider'],
+  ['frontDownforce', 'Front downforce slider'], ['rearDownforce', 'Rear downforce slider'],
+  ['nosDuration', 'Nitrous slider'], ['ecu', 'ECU notches'], ['turbo', 'Turbo notches'],
+];
+
+/** A slider value as the game reports it: "+0.51" (-1 to +1, 0 the middle). */
+export function sliderText(value: number): string {
+  return (value > 0 ? '+' : value < 0 ? '−' : '') + Math.abs(value).toFixed(2);
+}
+
+/** The Dyno sliders as facts. Gears and final drive have their real ratios instead. */
+function sliderFacts(sliders: DynoSliders): Fact[] {
+  return SLIDER_NAMES.flatMap(([slider, name]) => {
+    const value = sliders[slider];
+    if (value === undefined) return [];
+    const text = (Array.isArray(value) ? value : [value]).map(sliderText).join(' ');
+    return [{ name, text, exact: text, key: slider + ':' + value }];
+  });
+}
+
+/** "Engine 3, ECU 2★, …": the tier of every part, a star on a Unique one. */
+function partsFact(upgrades: Upgrades): Fact {
+  const text = PART_NAMES.filter(([part]) => upgrades.tiers[part] !== undefined)
+    .map(([part, name]) => name + ' ' + (upgrades.tiers[part] || 'stock') + (upgrades.uniques.includes(part) ? '★' : ''))
+    .join(', ');
+  return { name: 'Parts', text, exact: text, key: 'parts:' + text };
 }
 
 function factEntriesOfInfo(i: CarInfo | null): Fact[] {
@@ -99,6 +139,8 @@ function factEntriesOfInfo(i: CarInfo | null): Fact[] {
         key: 'torque:' + i.curve_torque[k] + '@' + i.curve_rpm[k],
       });
   }
+  if (i.sliders) out.push(...sliderFacts(i.sliders));
+  if (i.upgrades) out.push(partsFact(i.upgrades));
   if (i.dyno_setup) {
     const text = i.dyno_setup + (i.dyno_custom ? ', custom' : '');
     out.push({ name: 'Dyno slot', text, exact: text, key: 'dyno:' + text, label: true });

@@ -20,10 +20,12 @@ import {
   inputKind,
   inputRanges,
   isExtraColumn,
+  fillOlderTakes,
   resolveExtraColumns,
   type Calibration,
 } from './feed-columns';
 import { takeBestLap, takeCarInfos, takeRecordedAt } from './car-info';
+import { takeTrackOutline } from './track-outline';
 import { DEF } from './settings/defaults';
 import type { CellValue, Run, RunColumns, StoredRun } from './model';
 
@@ -450,10 +452,12 @@ function buildRun(rec: StoredRun, columns: Columns, seen: { text?: string }, fal
   // Every feed column is written on every row; no blank/~ compression to undo.
   // Sparse numeric cells are "no value", not empty text.
   blankNumericToNull(c);
+  fillOlderTakes(c);
   // Optional car data (see car-info.ts): metadata first, then every car-fact
   // snapshot; `takeCarInfos` removes all info.* columns from c.
   const recorded_at = takeRecordedAt(c);
   const best_lap = takeBestLap(c);
+  const outline = takeTrackOutline(c);
   const info_snapshots = takeCarInfos(c);
   const info = info_snapshots[0]?.info ?? null;
   const ranges = inputRanges(c);
@@ -473,6 +477,7 @@ function buildRun(rec: StoredRun, columns: Columns, seen: { text?: string }, fal
     trim: rec.trim ?? null,
     info,
     info_snapshots,
+    outline,
     recorded_at,
     best_lap,
     seen: ranges,

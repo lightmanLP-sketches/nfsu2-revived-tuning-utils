@@ -7,5 +7,7 @@ export function listenCarFeed(recorder: Recorder): void {
     if (!message) return;
     if (message.nfsu2 === 'car') recorder.handleCarMessage(message);
     else if (message.nfsu2 === 'car-info') recorder.handleCarInfo(message);
+    else if (message.nfsu2 === 'route') recorder.handleRoute(message);
+    else if (message.nfsu2 === 'sector') recorder.handleSector(message);
   });
 }

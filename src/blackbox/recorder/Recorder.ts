@@ -3,6 +3,7 @@
 // snapshot on that row and blank cells on the rows between snapshots.
 import { cellText, cellsFrom, columnsOf, flatten, isKept, makeCsv, rowFrom } from '../../lib/csv';
 import { PlaceTracker, suggestedName, type Place } from './PlaceFormatter';
+import { SectorLatch, outlineFacts } from './TrackData';
 import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS, recorderColumn, recorderScale, v3InfoColumn } from './RecorderFields';
 
 export { FEED_EVENT, MAX_ROWS, CAR_FIELDS, CAR_INFO_FIELDS };
@@ -23,6 +24,8 @@ export interface RecorderState {
   carInfo: Map<any, any>;
   lastCarInfo: any;
   carKey: any;
+  /** The newest track outline the game sent. */
+  route: any;
   recordedAt: string;
   place: Place;
   infoSnapshots: Array<Record<string, string> | null>;
@@ -62,6 +65,7 @@ export class Recorder {
   private feedColumns: string[] = [];
   private scales: number[] = [];
   private readonly placeTracker: PlaceTracker;
+  private readonly sectors = new SectorLatch();
 
   constructor(
     readonly autoStart: AutoStart,
@@ -82,6 +86,7 @@ export class Recorder {
       carInfo: new Map(),
       lastCarInfo: null,
       carKey: null,
+      route: null,
       recordedAt: '',
       place: { place: '', roam: false, car: '' },
       infoSnapshots: [],
@@ -107,6 +112,7 @@ export class Recorder {
     this.lastSnapshotKey = '';
     this.feedColumns = [];
     this.scales = [];
+    this.sectors.reset();
     state.startedAt = performance.now();
     state.lastRowCount = 0;
     state.lastDurationMs = 0;
@@ -171,7 +177,10 @@ export class Recorder {
     const rows = state.rows;
     if (!rows.length) return makeCsv(columns, []);
 
-    const extra = this.hooks.extraInfo ? this.hooks.extraInfo() || {} : {};
+    const extra: Record<string, string> = {
+      ...outlineFacts(state.route, state.latestMessage?.track),
+      ...(this.hooks.extraInfo ? this.hooks.extraInfo() || {} : {}),
+    };
     const extraEntries = Object.keys(extra).map((source) => ({ name: v3InfoColumn(source), source }));
     const snapshotColumns: string[] = [];
     state.infoSnapshots.forEach((snapshot) => {
@@ -286,9 +295,10 @@ export class Recorder {
       this.start();
     }
 
-    const flat = flatten(message);
+    const sample = this.sectors.addTo(message);
+    const flat = flatten(sample);
     if (!state.columns) {
-      this.feedColumns = columnsOf(message, CAR_FIELDS);
+      this.feedColumns = columnsOf(sample, CAR_FIELDS);
       state.columns = this.feedColumns.map(recorderColumn);
       this.scales = this.feedColumns.map(recorderScale);
       this.knownKeys = new Set(Object.keys(flat));
@@ -333,6 +343,14 @@ export class Recorder {
     if (!message) return;
     this.state.carInfo.set(message.carKey, message);
     this.state.lastCarInfo = message;
+  }
+
+  handleRoute(message: any): void {
+    this.state.route = message;
+  }
+
+  handleSector(message: any): void {
+    if (this.state.recording) this.sectors.update(message);
   }
 }
 
