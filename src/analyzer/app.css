@@ -501,29 +501,27 @@ html[data-calm] #view h2{margin-bottom:12px}html[data-calm] #view h3{margin-bott
 .dbox.wide{grid-column:1/-1}
 .dbox h4{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .dcap{margin:3px 0 6px;font-size:10.5px;color:var(--dim);line-height:1.35}
-/* a slider row: name, then a track with a knob and the game's end words; its value at the right */
+/* a slider row: name, then a track filled up to its knob and the game's end words; its value at the right */
 .drow{display:grid;grid-template-columns:84px minmax(0,1fr) 42px;min-width:0;align-items:start;gap:8px;font-size:12px;padding:4px 0 2px}
 .drow.pair{grid-template-columns:84px minmax(0,1fr) 42px minmax(0,1fr) 42px}
 .drow>span:first-child{color:var(--dim);padding-top:1px}
 .drow em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;line-height:16px}
 .drow.moved>span:first-child{color:var(--acc);font-weight:700}
-.dyk.moved+em{color:var(--acc);font-weight:700}
+.drow em.m{color:var(--acc);font-weight:700}
 .dfr{display:grid;grid-template-columns:84px minmax(0,1fr) 42px minmax(0,1fr) 42px;gap:8px;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
 .dfr span:nth-child(2),.dfr span:nth-child(4){text-align:center}
 .dyk{display:flex;flex-direction:column;min-width:0}
 .dyk .trk{position:relative;height:6px;margin:5px 5px 0;border-radius:3px;background:color-mix(in srgb,var(--line) 75%,transparent)}
-.dyk .trk::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--dim);opacity:.45}
 .dyk .trk i{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--card) 80%,transparent);z-index:1}
 .dyk .trk b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--fg);opacity:.7}
 .dyk.moved .trk i{box-shadow:0 0 0 2px var(--acc)}
 .dyk .ends{display:flex;justify-content:space-between;gap:4px;font-size:9.5px;line-height:12px;color:var(--dim);opacity:.85;margin-top:3px;white-space:nowrap;overflow:hidden}
-.dyk.empty{height:6px;margin:5px 5px 0;border-radius:3px;background:color-mix(in srgb,var(--line) 75%,transparent);opacity:.35}
-/* the engine: the readout, the curve, and the ECU / turbo notches under it on the same rpm axis */
+.dyk .trk s{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--acc);opacity:.45}
+/* the engine: the readout and the curve over the rpm axis */
 .dread{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;font-size:12px;margin:0 0 4px;font-variant-numeric:tabular-nums}
 .dread b{font-size:15px}
 .dread .dkey{margin:0 0 0 auto}
-.dplot{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:6px;row-gap:3px;align-items:stretch}
-.dplot .dlab{font-size:11px;color:var(--dim);align-self:center}
+.dplot{display:grid;gap:3px}
 .dgraph{position:relative;display:block;height:100px;border-bottom:1px solid color-mix(in srgb,var(--line) 90%,transparent)}
 .dcurve{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 .dcurve path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
@@ -534,13 +532,7 @@ html[data-calm] #view h2{margin-bottom:12px}html[data-calm] #view h3{margin-bott
 .dgraph .dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%}
 .dgraph .dot.t{background:var(--acc)}
 .dgraph .dot.p{background:var(--fg)}
-.dbars,.daxis{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
-.dbars{height:34px}
-.dbars i{position:relative;background:color-mix(in srgb,var(--line) 60%,transparent);border-radius:2px;overflow:hidden}
-.dbars i::after{content:"";position:absolute;left:0;right:0;bottom:50%;height:1px;background:var(--dim);opacity:.55}
-.dbars b{position:absolute;left:0;right:0;bottom:0;background:var(--acc);opacity:.9}
-.dbars u{position:absolute;left:0;right:0;height:2px;margin-bottom:-1px;background:var(--fg);opacity:.8}
-.dbars i.m{outline:1px solid var(--acc);outline-offset:-1px}
+.daxis{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
 .daxis i{font-style:normal;font-size:9.5px;color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
 .dkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--dim);margin:2px 0 6px}
 .dkey span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}

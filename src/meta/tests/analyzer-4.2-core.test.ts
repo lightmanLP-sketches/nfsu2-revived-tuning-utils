@@ -382,7 +382,7 @@ test('theme files validate and the template carries the six examples', () => {
 
 test('settings defaults keep old keys and add the 4.2 ones', () => {
   assert.deepEqual(Object.keys(PAL).length, 12);
-  assert.equal(SETUP.length, 9);
+  assert.equal(SETUP.length, 14);
   assert.equal(DEF.units, 'kmh');
   assert.equal(DEF.overAngle, 6);
   assert.equal(DEF.underDeg, 4);

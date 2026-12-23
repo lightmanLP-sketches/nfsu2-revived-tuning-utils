@@ -45,6 +45,8 @@ export function createStart(deps: CreateStartDeps) {
   /* ================= start ================= */
   (async () => {
     applyLook();
+    // the charts are drawn with the page's font: they wait until it is there
+    await Promise.all([document.fonts?.load('500 14px BBX'), document.fonts?.load('800 14px BBX')]).catch(() => undefined);
     let recs: StoredRun[];
     if (REPORT) {
       try {

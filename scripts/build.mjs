@@ -158,13 +158,22 @@ async function bundleText(options) {
 // --- analyzer assets -------------------------------------------------------
 
 const shell = readText(src('analyzer', 'index.html'));
-const analyzerCss = readText(src('analyzer', 'app.css'));
+// The typeface travels in the page: the analyzer is also a single file, and its pictures and
+// PDFs are drawn with it. A shadow root ignores these rules; hosts that draw the analyzer in
+// the game's page load the fonts themselves (common/ui/FontLoader.ts).
+const fontFace = (weight, range) => {
+  const file = path.join(RESOURCES, 'fonts', `saira-semi-condensed-latin-${weight}-normal.woff2`);
+  const data = fs.readFileSync(file).toString('base64');
+  return `@font-face{font-family:BBX;font-weight:${range};font-display:swap;src:url(data:font/woff2;base64,${data}) format('woff2')}\n`;
+};
+const analyzerStyles = readText(src('analyzer', 'app.css'));
+const analyzerCss = fontFace('500', '100 650') + fontFace('800', '651 900') + analyzerStyles;
 const bodyMatch = shell.match(/<body>([\s\S]*?)<script src="app\.js" defer><\/script>/);
 if (!bodyMatch) throw new Error('src/analyzer/index.html: expected <body> … <script src="app.js">');
 const analyzerMarkup = bodyMatch[1].trim();
 
 const shadowCss =
-  analyzerCss.replace(/:root/g, ':host') +
+  analyzerStyles.replace(/:root/g, ':host') +
   '\n:host{display:block;height:100%;overflow:auto;box-sizing:border-box}\n';
 
 async function buildAnalyzer() {

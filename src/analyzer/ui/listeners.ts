@@ -54,6 +54,7 @@ type CreateListenersDeps = {
   msg: (text: string) => void;
   playPause: Action;
   refresh: (reset?: boolean) => void;
+  redrawDynoCards: (id: string) => void;
   removeRecording: (id: string) => Promise<void>;
   render: Action;
   replayFrame: Action;
@@ -380,6 +381,7 @@ export class AppListeners {
         const r = this.deps.run(d.setup);
         r.setup[d.k] = v.trim();
         this.deps.saveRun(r);
+        this.deps.redrawDynoCards(d.setup);
         return this.deps.toast('Setup saved.');
       }
       if (d.notes) {

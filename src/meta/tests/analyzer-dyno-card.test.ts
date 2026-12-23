@@ -1,5 +1,5 @@
 // The Dyno card's readings, its text and HTML, and how tunes are told apart by the
-// sliders and the parts.
+// sliders and the parts. The game's raw slider numbers are never on it (REG-0046).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeRun } from '../../analyzer/parse';
@@ -53,48 +53,63 @@ test('gear top speeds follow the speed per rpm of the recording, at the red line
   assert.equal(card.finalDrive, '4.00');
 });
 
-test('every slider the game reports is on the card, with its value and its end words', () => {
+const TYPED = { 'Front spring': '3.65', 'Rear spring': '9.96', 'Front lowering': '-4.13', 'Rear lowering': '0,38', 'Brake bias': '0.26', 'Front tire grip': '10' };
+const typedIn = (run: Run, setup: Record<string, string>): Run => Object.assign(run, { setup });
+
+test("the game's raw slider numbers are not shown, and the card says how to add the real ones", () => {
   const card = cardOf(take({ ...SLIDERS, ...PARTS }));
-  const springs = card.suspension.find((row) => row.name === 'Springs');
-  assert.deepEqual(springs?.readings.map((reading) => reading?.text), ['−0.54', '+0.19']);
-  assert.deepEqual(springs?.readings[0]?.ends, ['soft', 'hard']);
-  const bias = card.tires.find((row) => row.name === 'Brake bias')?.readings[0];
-  assert.equal(bias?.text, '+0.40');
-  assert.ok(bias && Math.abs(bias.position - 0.3) < 1e-9, 'a positive bias sits toward the rear, at the left end');
-  assert.equal(card.tires.find((row) => row.name === 'Brake force')?.fact, '25% front · 75% rear, measured');
-  assert.deepEqual(card.notches.map((row) => row.name), ['ECU'], 'no turbo row without a turbo');
-  assert.equal(card.notches[0].levels[0], 0);
+  assert.deepEqual([card.suspension, card.tires], [[], []]);
+  assert.equal(card.isIncomplete, true);
+  const shown = dynoCardHtml(card, KMH, 'km/h') + dynoCardText('x', card, String);
+  for (const raw of ['0.54', '0.19', '0.40', 'ECU <', 'class="dyk']) assert.ok(!shown.includes(raw), raw);
+  assert.match(shown, /Your own setup values/);
+  assert.ok(card.specs.some(([name, value]) => name === 'Brake force' && value === '25% front · 75% rear'));
   assert.deepEqual(card.parts.map((part) => [part.name, part.tier, part.isUnique]), [['Engine', 3, true], ['Tires', 0, false]]);
 });
 
+test('typed Dyno values are shown at the place they have in the game', () => {
+  const card = cardOf(typedIn(take({ ...SLIDERS, ...PARTS }), TYPED));
+  const row = (name: string) => [...card.suspension, ...card.tires].find((each) => each.name === name)?.readings;
+  assert.deepEqual(row('Springs')?.map((reading) => [reading?.text, reading?.position?.toFixed(3)]), [['3.65', '0.365'], ['9.96', '0.996']]);
+  assert.deepEqual(row('Springs')?.[0]?.ends, ['soft', 'hard']);
+  // the game's range is not known for these: the number, and no knob
+  assert.deepEqual(row('Lowering, cm')?.map((reading) => [reading?.text, reading?.position]), [['-4.13', null], ['0,38', null]]);
+  assert.equal(row('Brake bias')?.[0]?.position, null);
+  assert.deepEqual(row('Tire grip')?.map((reading) => reading?.position ?? null), [1, null]);
+  assert.equal(row('Shocks'), undefined);
+  const html = dynoCardHtml(cardOf(typedIn(take(SLIDERS), { 'Front spring': '12', 'Rear spring': '<b>' })), KMH, 'km/h');
+  assert.ok(html.includes('&lt;b&gt;') && !html.includes('class="dyk'), 'out of range or no number: no knob');
+});
+
 test('what moved since the recording before is marked', () => {
-  const before = take({ ...SLIDERS, ...PARTS });
-  const after = take({ ...SLIDERS, ...PARTS, 'info_dyno_sliders_rear_springs': 0.5, 'info_upgrades_tires': 2 });
+  const before = typedIn(take({ ...SLIDERS, ...PARTS }), { 'Front spring': '5', 'Rear spring': '5' });
+  const after = typedIn(take({ ...SLIDERS, ...PARTS, 'info_dyno_sliders_rear_springs': 0.5, 'info_upgrades_tires': 2, 'info_final_drive_0': 4.2, 'info_final_drive_1': 4.2 }), { 'Front spring': '5.0', 'Rear spring': '7' });
   const card = cardOf(after, before);
-  const springs = card.suspension.find((row) => row.name === 'Springs');
-  assert.equal(springs?.readings[0]?.before, null);
-  assert.ok(Math.abs((springs?.readings[1]?.before ?? 0) - 0.595) < 1e-9);
+  const springs = card.suspension.find((row) => row.name === 'Springs')?.readings;
+  assert.deepEqual(springs?.map((reading) => [reading?.isMoved, reading?.before]), [[false, null], [true, 0.5]]);
+  assert.equal(card.isFinalDriveMoved, true);
+  assert.equal(cardOf(before, before).isFinalDriveMoved, false);
   assert.equal(card.parts.find((part) => part.name === 'Tires')?.before, 0);
   assert.notEqual(tuneKey(before), tuneKey(after));
-  assert.deepEqual(tuneChanges(before, after), ['Dyno sliders changed: springs (rear)', 'Parts Engine 3★, Tires stock → Engine 3★, Tires 2']);
+  assert.ok(tuneChanges(before, after).includes('Dyno sliders changed: springs (rear)'));
 });
 
 test('a recording without sliders shows what it has', () => {
   const card = cardOf(take({}));
-  assert.equal(card.hasSliders, false);
-  assert.deepEqual([card.suspension.length, card.notches.length, card.parts.length], [0, 0, 0]);
+  assert.equal(card.isIncomplete, false);
+  assert.deepEqual([card.suspension.length, card.tires.length, card.parts.length], [0, 0, 0]);
   assert.ok(card.specs.some(([name, value]) => name === 'Power' && value === Math.round(((300 * 8000 * 2 * Math.PI) / 60 / 1000) * 1.341) + ' hp'));
   assert.equal(buildDynoCard({ ...take({}), info: null } as Run, null, { gearData: (runs) => gearData(runs), speedText: String, lapsOf: (of) => [of] }), null);
 });
 
 test('text and HTML carry the same readings, and the experimental note', () => {
-  const card = cardOf(take({ ...SLIDERS, ...PARTS }));
+  const card = cardOf(typedIn(take({ ...SLIDERS, ...PARTS }), TYPED));
   const text = dynoCardText('MIATA (tune A)', card, (speed) => Math.round(KMH(speed)) + ' km/h');
   assert.match(text, /^BLACKBOX Dyno card \(experimental\): MIATA/);
-  assert.match(text, /springs −0\.54 front \/ \+0\.19 rear/);
+  assert.match(text, /springs 3\.65 front \/ 9\.96 rear/);
   assert.match(text, /Engine 3★, Tires stock/);
   const html = dynoCardHtml(card, KMH, 'km/h');
-  assert.match(html, /−0\.54/);
+  assert.match(html, /3\.65/);
   assert.match(html, /Experimental/);
   assert.ok(!html.includes('undefined') && !html.includes('NaN'));
 });

@@ -163,7 +163,7 @@ export function createVersus(deps: CreateVersusDeps) {
         add(h3('Corner by corner', 'Click a row for the close-up, or ▶ to watch it.') + htmlTable(t));
       },
       () => {
-        const remap = mapCard(() => ({ mode: 'diff', lap: a, other: b, fixed: true }), 'Track map');
+        const remap = mapCard(() => ({ mode: 'diff', lap: a, other: b, fixed: true }), 'Who is faster where');
         viewState.onCursor = remap;
       },
     );

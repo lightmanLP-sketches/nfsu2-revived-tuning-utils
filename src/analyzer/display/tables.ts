@@ -80,6 +80,8 @@ export class TablesDisplay {
   private tsort: Record<string, SortState>;
   private readonly tallOpen = new Set<string>();
   private readonly foldOpen = new Set<string>();
+  /** every other folded part of a screen, by screen and title: open or shut as it was left */
+  private readonly detailsOpen = new Map<string, boolean>();
   private drag: DragState | null = null;
   private dragged = false;
   private readonly view: () => HTMLElement;
@@ -319,9 +321,30 @@ export class TablesDisplay {
   return true;
   }
 
+  private detailsKey(details: HTMLElement): string | null {
+    const title = details.querySelector(':scope>summary')?.cloneNode(true) as HTMLElement | undefined;
+    title?.querySelectorAll('.qi,i,.dim').forEach((aside) => aside.remove());
+    // the same part of two cards (Your own setup values) is told apart by its card
+    const card = details.parentElement?.closest('.card')?.querySelector('b')?.textContent ?? '';
+    const name = title?.textContent?.replace(/\s*(\(\d+\)|\?)\s*$/, '').trim();
+    return name ? [this.viewState.tab, card, name].join('|') : null;
+  }
+
+  /** After a redraw: a part opened or shut by hand stays so. */
+  keepDetails(): void {
+    this.view().querySelectorAll<HTMLDetailsElement>('details:not(.fold)').forEach((details) => {
+      const wasOpen = this.detailsOpen.get(this.detailsKey(details) ?? '');
+      if (wasOpen !== undefined) details.open = wasOpen;
+    });
+  }
+
   onToggle(e: Event): void {
   const d = e.target as HTMLDetailsElement;
-  if (!d.classList?.contains('fold')) return;
+  if (!d.classList?.contains('fold')) {
+    const key = d.closest?.('#view') ? this.detailsKey(d) : null;
+    if (key) this.detailsOpen.set(key, d.open);
+    return;
+  }
   const id = d.dataset.fold!;
   if (d.open) this.foldOpen.add(id);
   else this.foldOpen.delete(id);

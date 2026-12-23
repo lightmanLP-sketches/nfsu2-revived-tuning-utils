@@ -1,6 +1,6 @@
 // Tune vs tune: groups of recordings compared by their best and average.
 // The settings and the laps travel in as the `sel` struct, the cursor hook as `viewState`.
-import type { EscapeHtml, HtmlBuilder, LabelText, Sel, SpeedText, TableBuilder, TableModel, TextBuilder, TimeText, TuneGroup, TunePair, UnitText, View } from '../contracts';
+import type { EscapeHtml, FoldList, HtmlBuilder, LabelText, Sel, SpeedText, TableBuilder, TableModel, TextBuilder, TimeText, TuneGroup, TunePair, UnitText, View } from '../contracts';
 import type { ThemePalette } from '../model';
 import type { ChartKit, MapCard } from '../contracts';
 
@@ -15,6 +15,9 @@ type CreateTuneDeps = {
   esc: EscapeHtml;
   keep: () => void;
   emptyGroups: () => TuneGroup[];
+  /** makes the groups by 'setup', 'file' or 'car'; false when there would be only one */
+  autoFill: (by: string, quiet?: boolean) => boolean;
+  fold: FoldList;
   label: LabelText;
   fmtT: TimeText;
   circuit: () => boolean;
@@ -34,20 +37,24 @@ type CreateTuneDeps = {
   htmlTable: (table: TableModel) => string;
 };
 
+const FEW_GROUPS = 6;
+
 export function createTune(deps: CreateTuneDeps) {
   const { sel, viewState } = deps;
-  const { add, h, h3, esc, keep, emptyGroups, label, fmtT, circuit, groupPair, groupVerdict, groupStatTable, unit, chart, series, spd, getTheme, diffChannel, mapCard, versusTable, groupSectionTable, groupSetupTable, htmlTable } = deps;
+  const { add, h, h3, esc, keep, emptyGroups, autoFill, fold, label, fmtT, circuit, groupPair, groupVerdict, groupStatTable, unit, chart, series, spd, getTheme, diffChannel, mapCard, versusTable, groupSectionTable, groupSetupTable, htmlTable } = deps;
   const view = () => {
     add(
       h(
         'Tune vs tune',
-        'Put several recordings of one tune or car in group A and several of another in group B. Each group is boiled down to its BEST (fastest) and AVERAGE, then compared.',
+        'Two groups of laps, each boiled down to its BEST (fastest) and AVERAGE, then compared. Let the app make the groups, or build your own.',
       ),
     );
-    if (!sel.S.groups.length) {
+    if (!sel.S.groups.some((group) => group.keys.length)) {
+      // nothing grouped yet: by tune when there are two, else by recording
       sel.S.groups = emptyGroups();
+      if (sel.VALID.length > 1 && !autoFill('setup', true)) autoFill('file', true);
       keep();
-    }
+    } else if (sel.S.groupsAuto && sel.S.groupsAuto !== 'manual') autoFill(sel.S.groupsAuto === true ? 'setup' : sel.S.groupsAuto, true);
     const pair = groupPair(),
       all = new Set(sel.SEGS.map((s) => s.key));
     const mode = sel.S.groupsAuto === true ? 'setup' : sel.S.groupsAuto || 'manual';
@@ -67,10 +74,12 @@ export function createTune(deps: CreateTuneDeps) {
         '</span><span class="dim">' + esc(mode === 'setup' ? 'One group per tune the recorder told apart.' : MODES.find((m) => m[0] === mode)[2]) + '</span></div>',
     );
     if (mode !== 'manual') {
+      const byHand = '<button data-auto="manual" title="Keep these groups and change them by hand">Edit groups by hand</button>';
+      const names = sel.S.groups.map((g) => '<span class="grpitem">' + esc(g.name) + ' <span class="dim">(' + g.keys.filter((k) => all.has(k)).length + ')</span></span>');
       add(
-        '<div class="row"><span class="dim">' +
-          sel.S.groups.map((g) => esc(g.name) + ' (' + g.keys.filter((k) => all.has(k)).length + ')').join(' · ') +
-          '</span><button data-auto="manual" title="Keep these groups and change them by hand">Edit groups by hand</button></div>',
+        names.length > FEW_GROUPS
+          ? fold('groups-' + mode, names.length + ' groups', names, { cls: 'grplist', find: 'Find a group' }) + '<div class="row">' + byHand + '</div>'
+          : '<div class="row">' + names.join(' <span class="dim">·</span> ') + byHand + '</div>',
       );
     } else {
       add('<div class="row"><button data-act="gadd">+ New group</button></div>');

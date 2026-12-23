@@ -1,9 +1,8 @@
 // The Dyno sliders as the game reports them: -1 to +1 each, 0 the middle.
 //
 // How those numbers map onto the in-game Dyno screen is not known (a slider maxed in
-// the game can read 0; see context/history/dyno-slider-findings.md), so they are always
-// labelled as the game's own numbers. They still tell two tunes apart: a change names
-// the sliders that moved.
+// the game can read 0; see context/history/dyno-slider-findings.md), so the numbers are
+// never shown. They still tell two tunes apart: a change names the sliders that moved.
 import type { CarInfo } from '../car-info';
 
 const SLIDER_NAMES: readonly [slider: string, name: string][] = [
@@ -19,11 +18,6 @@ const SLIDER_NAMES: readonly [slider: string, name: string][] = [
 const NOTCHES = 9;
 const FNV_OFFSET = 2166136261;
 const FNV_PRIME = 16777619;
-
-/** A slider value in words: "+0.51". */
-export function sliderText(value: number): string {
-  return (value > 0 ? '+' : value < 0 ? '−' : '') + Math.abs(value).toFixed(2);
-}
 
 /** The sliders of the parts the car has, as [name, values]: no turbo row without a turbo, one value per gear. */
 function sliderValues(info: CarInfo): [string, string][] {

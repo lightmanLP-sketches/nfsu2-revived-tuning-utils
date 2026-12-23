@@ -1,13 +1,15 @@
 // Canvas drawing shared by the screen, the PNG exports and the PDF pages.
 // The palette (TH), the reference lap and the route length stay owned by
 // app.ts, so everything here reads them through the accessors it was built with.
-import { km } from './format';
+import { amax, amin, km } from './format';
 import { cell, textCols } from './tables';
-import type { AtQuery, CanvasFit, Projector, SegmentQuery, WorldPoint } from './contracts';
-import type { CarEvent, NosBurst, Segment, TableModel, ThemePalette } from './model';
+import type { AtQuery, CanvasFit, LabelText, Projector, SegmentQuery, SpeedText, UnitText, WorldPoint } from './contracts';
+import type { CarEvent, NosBurst, ReplayMoment, Segment, TableModel, ThemePalette } from './model';
 import type { createRoad } from './replay/road';
 import type { MapFrame, MapView } from './ui/map-zoom';
-import { ROAD, surfaceColour, surfaceUnder } from './display/surfaces';
+import { ROAD, surfaceColour, surfaceName, surfaceUnder } from './display/surfaces';
+import { type LegendItem, MapLegend } from './display/map-legend';
+import { clusterMarks, drawMarkPin } from './display/pins';
 
 export interface DrawSeries {
   color: string;
@@ -23,6 +25,8 @@ export interface MapDrawOptions {
   other?: Segment | null;
   hits?: Segment[];
   cursor?: number | null;
+  /** key moments to pin on the track */
+  marks?: ReplayMoment[] | null;
   /** zoomed in: the part of the map in view */
   view?: MapView;
   /** leave the sector lines, the road and the direction out (small pictures) */
@@ -49,11 +53,19 @@ export function createDraw(deps: {
   sectorCuts: () => number[] | null;
   /** the line width setting as a factor */
   lineScale: () => number;
+  /** the pedal settings: counted as pressed from, and as full from (0 to 1) */
+  pedalOn: () => number;
+  fullAt: () => number;
+  spd: SpeedText;
+  unit: UnitText;
+  label: LabelText;
+  sectionCount: () => number;
   pal: () => string[];
   palette?: (name: string) => ThemePalette;
 }) {
   const { document, theme, setTheme, accent, ref, len, circuit, sectionAt, at, segment, events, isHard, nosBursts, road, sectorCuts, lineScale, pal, palette } =
     deps;
+  const { pedalOn, fullAt, spd, unit, label, sectionCount } = deps;
 
   /** Build the palette for a theme name and install it. */
   function buildTheme(name: string): void {
@@ -242,6 +254,66 @@ export function createDraw(deps: {
           const [u, v] = whole(x, y);
           return [centreX + (u - view.x) * view.zoom, centreY + (v - view.y) * view.zoom];
         };
+  const legend = new MapLegend(text, theme, hue);
+  const gearColour = (gear: number): string => (gear < 0 ? '#8b97ad' : gear === 0 ? '#9aa0a6' : pal()[(gear - 1) % pal().length]);
+  const speedText = (kmh: number): string => String(Math.round(spd(kmh) ?? 0));
+  const hottestFront = (lap: Segment): number => lap.kmh.reduce((most, _, i) => Math.max(most, frontBrakeHeat(lap, i)), 1);
+
+  /** What the colours of a map mode mean on this lap. */
+  function modeLegend(mode: string, lap: Segment, other: Segment | null | undefined): LegendItem[] {
+    switch (mode) {
+      case 'speed': {
+        const fastest = amax(lap.kmh);
+        return [{ from: 'slow ' + speedText(Math.min(fastest, ...[amin(lap.kmh.filter((kmh) => kmh > 20))].filter(Number.isFinite))), to: speedText(fastest) + ' ' + unit() + ' fast' }];
+      }
+      case 'diff':
+        return other
+          ? [lap, other].map((each): LegendItem => ({ colour: each.color || theme().fg, label: label(each) + ' faster' })).concat({ colour: theme().track, label: 'level' })
+          : [];
+      case 'pedal':
+        return [
+          { colour: '#2fb574', label: 'full throttle' }, { colour: '#d8b93a', label: 'part throttle' },
+          { colour: '#8b97ad', label: 'coasting' }, { colour: '#e5484d', label: 'braking (darker = harder)' },
+        ];
+      case 'gear':
+        return [...new Set(lap.c.gear?.map((gear) => Math.round(Number(gear))) ?? [])].sort((a, b) => a - b)
+          .map((gear) => ({ colour: gearColour(gear), label: gear < 0 ? 'reverse' : gear === 0 ? 'neutral' : 'gear ' + gear }));
+      case 'slip':
+        return [{ from: 'grips', to: 'front slides' }];
+      case 'sect': {
+        const colours = pal();
+        return colours.slice(0, sectionCount()).map((colour, i) => ({ colour, label: 'S' + (i + 1) + (sectionCount() > colours.length + i ? ', S' + (i + 1 + colours.length) : '') }));
+      }
+      case 'nos':
+        return [{ colour: '#ff4fd8', label: 'nitrous firing' }, { colour: theme().track, label: 'off' }, { colour: '#ff4fd8', mark: '1', label: 'burst number' }];
+      case 'surface': {
+        if (!lap.c.wheel_surface_0) return [];
+        const seen = [...new Set(lap.kmh.map((_, i) => surfaceUnder(lap.c, i)))].sort((a, b) => Number(b === ROAD) - Number(a === ROAD));
+        return seen.map((surface) => ({ colour: surface === ROAD ? theme().dim : surfaceColour(surface), label: surfaceName(surface) }));
+      }
+      case 'heat':
+        return lap.c.brake_temp_fl ? [{ from: 'cool', to: 'hottest front brakes ' + Math.round(hottestFront(lap)) + ' °C' }] : [];
+      default:
+        return [];
+    }
+  }
+
+  function legendOf(o: MapDrawOptions, mode: string, lap: Segment): LegendItem[] {
+    if (o.plain) return [];
+    return [
+      ...modeLegend(mode, lap, o.other),
+      ...(road.gameRoad() ? [{ colour: road.roadCols().edge, label: "the game's road" }] : []),
+      ...(o.hits?.length ? [{ colour: theme().dim, mark: '×', label: 'hard hit (colour = lap)' }] : []),
+      ...(o.marks?.length ? [{ colour: '#ffb020', mark: '1', label: 'key moment (click; 3× = three in one place)' }] : []),
+    ];
+  }
+
+  /** Braking is darker the harder it is. */
+  const pedalColour = (throttle: number, brake: number): string => {
+    if (brake > pedalOn()) return 'hsl(358,75%,' + Math.round(75 - 30 * brake) + '%)';
+    return throttle >= fullAt() ? '#2fb574' : throttle > pedalOn() ? '#d8b93a' : '#8b97ad';
+  };
+
   /** The road under the lap, as wide as its line needs at this zoom, as in Replay. */
   function mapRoad(g: CanvasRenderingContext2D, P: ReturnType<Projector>, lineWidth: number): void {
     const [a, b] = [P(0, 0), P(16, 0)];
@@ -254,16 +326,18 @@ export function createDraw(deps: {
     const A = o.lap || ref(),
       pts = refPoints(),
       outline = o.plain ? null : road.gameRoad(),
-      frame: MapFrame = { centreX: X + W / 2, centreY: Y + H / 2, width: W, height: H },
-      P = mapProjection(projector(outline ? [...pts, ...outline.map(([x, y]): WorldPoint => [x, y, 0])] : pts, X, Y, W, H, 22), frame, o.view),
       mode = o.mode || 'speed',
+      items = legendOf(o, mode, A),
+      room = H - legend.heightFor(g, W, items),
+      frame: MapFrame = { centreX: X + W / 2, centreY: Y + room / 2, width: W, height: room },
+      P = mapProjection(projector(outline ? [...pts, ...outline.map(([x, y]): WorldPoint => [x, y, 0])] : pts, X, Y, W, room, 22), frame, o.view),
       lineWidth = (o.width || 5) * lineScale();
     const top = Math.max(...A.kmh),
       sm = A.slipF ? Math.max(...A.slipF) : 1;
-    const hottest = mode === 'heat' ? A.kmh.reduce((most, _, i) => Math.max(most, frontBrakeHeat(A, i)), 1) : 1;
+    const hottest = mode === 'heat' ? hottestFront(A) : 1;
     g.save();
     g.beginPath();
-    g.rect(X, Y, W, H);
+    g.rect(X, Y, W, room);
     g.clip();
     if (outline) mapRoad(g, P, lineWidth);
     g.lineWidth = lineWidth;
@@ -287,8 +361,8 @@ export function createDraw(deps: {
           col = Math.abs(q) < 0.006 ? theme().track : q < 0 ? (o.lap || ref()).color || theme().fg : o.other?.color || theme().fg;
         }
       } else if (mode === 'pedal' && A.c.brake && A.c.throttle)
-        col = v(A.c.brake) > 0.5 ? '#e5484d' : v(A.c.throttle) > 0.98 ? '#2fb574' : '#d8b93a';
-      else if (mode === 'gear' && A.c.gear) col = pal()[Math.max(0, Math.round(v(A.c.gear) ?? 0)) % pal().length];
+        col = pedalColour(v(A.c.throttle) ?? 0, v(A.c.brake) ?? 0);
+      else if (mode === 'gear' && A.c.gear) col = gearColour(Math.round(v(A.c.gear) ?? 0));
       else if (mode === 'slip' && A.slipF) col = hue(((v(A.slipF) ?? 0) / sm) * 1.5);
       else if (mode === 'sect') col = pal()[sectionAt(d) % pal().length];
       else if (mode === 'surface' && A.c.wheel_surface_0) {
@@ -346,6 +420,13 @@ export function createDraw(deps: {
         g.fill();
         text(g, String(n + 1), p[0], p[1] + 4, 11, '#111', 700, 'center');
       });
+    const pins = clusterMarks((o.marks ?? []).map((moment) => {
+      const middle = ((moment.a ?? 0) + (moment.b ?? 0)) / 2;
+      const i = Math.max(0, ref().d.findIndex((metres) => metres >= middle));
+      const [x, y] = P(ref().c.pos_x[i], ref().c.pos_y[i]);
+      return { x, y, moment };
+    }), 18).map(({ x, y, list }) => ({ x, y, moments: list.map(({ moment }) => moment) }));
+    for (const { x, y, moments } of pins) drawMarkPin(g, text, theme().bg, x, y, moments);
     if (o.cursor != null) {
       let i = ref().d.findIndex((v) => v >= o.cursor);
       if (i < 0) i = ref().n - 1;
@@ -357,20 +438,9 @@ export function createDraw(deps: {
       g.stroke();
     }
     g.restore();
-    return { P, pts, frame };
+    legend.draw(g, X, Y + room, W, items);
+    return { P, pts, frame, pins };
   }
-  const MAPKEY = {
-    speed: 'Blue is slow, red is fast.',
-    diff: 'Coloured by the lap that is faster at that spot.',
-    pedal: 'Green full throttle, red braking, yellow partial or coasting.',
-    gear: 'One colour per gear.',
-    slip: 'Warmer means the front tires slide more.',
-    sect: 'One colour per timing section.',
-    nos: 'Pink where the nitrous is firing. Numbers mark where each burst starts.',
-    surface: 'The first wheel that is not on the road gives the colour; grey is road.',
-    heat: 'The hotter of the two front brakes: blue is cool, red the hottest of this lap.',
-  };
-
   function wrapText(g: CanvasRenderingContext2D, t: string, w: number): string[] {
     const out: string[] = [];
     let line = '';
@@ -510,7 +580,6 @@ export function createDraw(deps: {
     MODES,
     MODE_NEEDS,
     drawMap,
-    MAPKEY,
     wrapText,
     tableLayout,
     drawTable,

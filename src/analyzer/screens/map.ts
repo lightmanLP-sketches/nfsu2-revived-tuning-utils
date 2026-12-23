@@ -3,10 +3,10 @@
 // mode, the map lap and the shared cursor travel in as `viewState` and the laps and
 // reference lap as `sel`.
 import type { CanvasFit, EscapeHtml, HtmlBuilder, LabelText, MapCard, Sel, SelectedSegments, TableModel, View } from '../contracts';
-import type { NosBurst, Segment } from '../model';
+import type { NosBurst, ReplayMoment, Segment } from '../model';
 import type { createDraw } from '../draw';
 import { lineWidthSelect } from '../display/line-width';
-import { ROAD, surfaceColour, surfaceName, surfaceUnder } from '../display/surfaces';
+import { openMomentPopup } from '../ui/moment-popup';
 import { MapZoom, mapViewOf, zoomButtons } from '../ui/map-zoom';
 
 type DrawApi = ReturnType<typeof createDraw>;
@@ -25,7 +25,8 @@ type CreateMapsDeps = {
   drawMap: DrawApi['drawMap'];
   fit: CanvasFit;
   MODES: DrawApi['MODES'];
-  MAPKEY: DrawApi['MAPKEY'];
+  /** the key moments among these laps, or none when their marks are switched off */
+  momentMarks: (list: Segment[]) => ReplayMoment[] | null;
   nosBursts: (segment: Segment) => NosBurst[];
   nosTable: import('../ui/nitrous').NitrousTable;
   selected: SelectedSegments;
@@ -36,9 +37,13 @@ type CreateMapsDeps = {
   hasSectorLines: () => boolean;
 };
 
+/** how close to a pin a press counts, and how far a press may move and still be one (px) */
+const PIN_REACH = 12;
+const DRAG_PX = 4;
+
 export function createMaps(deps: CreateMapsDeps) {
   const { sel, viewState } = deps;
-  const { document, add, esc, label, htmlTable, refPoints, drawMap, fit, MODES, MAPKEY, nosBursts, nosTable, selected, circuit, repaint, MODE_NEEDS, hasGameRoad, hasSectorLines } = deps;
+  const { document, add, esc, label, htmlTable, refPoints, drawMap, fit, MODES, momentMarks, nosBursts, nosTable, selected, circuit, repaint, MODE_NEEDS, hasGameRoad, hasSectorLines } = deps;
 
   /** What the map shows besides the lap. */
   const roadNote = (): string =>
@@ -49,20 +54,17 @@ export function createMaps(deps: CreateMapsDeps) {
     ' The arrow after the start shows which way the ' + (circuit() ? 'lap' : 'run') +
     ' goes. Zoom with + and −, Ctrl + wheel or a pinch; drag to move.';
 
-  /** The surfaces a lap drove on, with their colours. */
-  const surfaceKey = (lap: Segment): string => {
-    const seen = new Set(lap.kmh.map((_, i) => surfaceUnder(lap.c, i)));
-    seen.delete(ROAD);
-    return [...seen].map((surface) => ' <span class="sw" style="background:' + surfaceColour(surface) + '"></span>' + esc(surfaceName(surface))).join(' ');
-  };
-
-  /* every map carries its own controls */
+  /* every map carries its own controls; a fixed one shows a single thing and points to Charts & map */
   function mapCard(o: import('../contracts').MapRequest, title?: string): () => void {
+    const first = o(),
+      isFixed = Boolean(first.fixed),
+      shown = selected(),
+      choices = sel.SEGS.filter((s) => shown.includes(s) || s === sel.REF);
     const d = add(
-      '<div class="card mapcard" style="margin-top:10px"><div class="maphead"><b>' +
+      '<div class="card mapcard' + (isFixed ? ' slim' : '') + '" style="margin-top:10px"><div class="maphead"><b>' +
         (title || 'Track map') +
         '</b><label class="pin"><input type="checkbox" class="pinmap"> Pin</label><select class="maplap" aria-label="Lap on the map">' +
-        sel.SEGS.map((s) => '<option value="' + esc(s.key) + '">' + esc(label(s)) + '</option>').join('') +
+        choices.map((s) => '<option value="' + esc(s.key) + '">' + esc(label(s)) + '</option>').join('') +
         '</select>' +
         lineWidthSelect(sel.S) +
         '</div><div class="seg"></div><div class="stagewrap"><canvas></canvas>' +
@@ -73,15 +75,14 @@ export function createMaps(deps: CreateMapsDeps) {
     ).firstElementChild as HTMLElement;
     const cv = d.querySelector('canvas') as HTMLCanvasElement,
       seg = d.querySelector('.seg') as HTMLElement,
-      pick = d.querySelector('.maplap') as HTMLSelectElement,
-      first = o();
+      pick = d.querySelector('.maplap') as HTMLSelectElement;
     let mode = first.mode || 'speed',
       chosen = viewState.tab === 'charts' ? viewState.mapMode : mode,
       m;
-    if (mapModes[viewState.tab]) chosen = mapModes[viewState.tab];
+    if (mapModes[viewState.tab] && !isFixed) chosen = mapModes[viewState.tab];
     // each map keeps its zoom while you move between screens of the same route
     const view = mapViewOf([sel.routeId, viewState.tab, title || 'Track map'].join('|'));
-    const lapOf = (base) => sel.SEGS.find((s) => s.key === viewState.mapLap) || base.lap || sel.REF;
+    const lapOf = (base) => (!isFixed && choices.find((s) => s.key === viewState.mapLap)) || base.lap || (isFixed ? sel.REF : shown[0]) || sel.REF;
     const otherOf = (base, lap) =>
       base.other && base.other !== lap ? base.other : selected().find((s) => s !== lap) || sel.SEGS.find((s) => s !== lap);
     const height = () => {
@@ -107,7 +108,7 @@ export function createMaps(deps: CreateMapsDeps) {
         other = otherOf(base, lap),
         H = height(),
         [g, w] = fit(cv, H);
-      m = drawMap(g, 0, 0, w, H, { ...base, mode: chosen, lap, other, cursor: viewState.cursor, view });
+      m = drawMap(g, 0, 0, w, H, { ...base, mode: chosen, lap, other, cursor: viewState.cursor, marks: momentMarks(selected()), view });
     };
     const chrome = () => {
       const base = o();
@@ -124,22 +125,17 @@ export function createMaps(deps: CreateMapsDeps) {
             '</button>',
         )
         .join('');
-      pick.hidden = chosen === 'diff' || chosen === 'sect';
-      pick.value = lapOf(base).key;
+      seg.hidden = isFixed;
+      pick.hidden = isFixed || chosen === 'diff' || chosen === 'sect';
+      if (!pick.hidden) pick.value = lapOf(base).key;
       const lap = chosen === 'diff' ? base.lap || lapOf(base) : lapOf(base),
         other = otherOf(base, lap);
+      // the colours are explained in the picture; a fixed map says whose lap it is
+      const nameOf = (s) => (s ? esc(s.group ? s.name : label(s)) : '');
       (d.querySelector('.mapkey') as HTMLElement).innerHTML =
-        chosen === 'diff'
-          ? '<span class="sw" style="background:' +
-            lap.color +
-            '"></span>' +
-            esc(label(lap)) +
-            ' faster &nbsp; <span class="sw" style="background:' +
-            other.color +
-            '"></span>' +
-            esc(label(other)) +
-            ' faster'
-          : MAPKEY[chosen] + (chosen === 'surface' ? surfaceKey(lap) : '') + (base.hits ? ' Crosses mark hard hits.' : '');
+        isFixed && chosen !== 'sect'
+          ? (chosen === 'diff' ? nameOf(lap) + ' against ' + nameOf(other) : nameOf(lap)) + '. More map views on <button class="link" data-gotab="charts">Charts &amp; map</button>.'
+          : '';
       (d.querySelector('.mapextra') as HTMLElement).innerHTML =
         chosen !== 'nos'
           ? ''
@@ -175,7 +171,19 @@ export function createMaps(deps: CreateMapsDeps) {
     new MapZoom(d.querySelector('.stagewrap') as HTMLElement, cv, view, paintMap, () => m?.frame ?? null);
     chrome();
     paintMap();
+    const pinAt = (e: MouseEvent) => {
+      const b = cv.getBoundingClientRect();
+      return m.pins.find((pin) => (pin.x - e.clientX + b.left) ** 2 + (pin.y - e.clientY + b.top) ** 2 < PIN_REACH ** 2);
+    };
+    let pressedAt: [number, number] = [0, 0];
+    cv.addEventListener('pointerdown', (e) => (pressedAt = [e.clientX, e.clientY]));
+    cv.onclick = (e) => {
+      e.stopPropagation();
+      const isDrag = Math.hypot(e.clientX - pressedAt[0], e.clientY - pressedAt[1]) > DRAG_PX;
+      if (!isDrag) openMomentPopup(d, cv, pinAt(e));
+    };
     cv.onpointermove = (e) => {
+      cv.style.cursor = pinAt(e) ? 'pointer' : '';
       if (cv.classList.contains('dragging')) return;
       const b = cv.getBoundingClientRect(),
         mx = e.clientX - b.left,

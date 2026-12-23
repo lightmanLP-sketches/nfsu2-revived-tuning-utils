@@ -7,4 +7,4 @@
 
 ## What regressed
 
-The game reports every slider as -1 to 1, but how that maps onto its own Dyno screen is not known: a slider maxed in the game can read 0. The card shows the reported number as reported and says so; tables name which sliders changed instead of comparing values; Ask Claude is told that the values are unknown. See [dyno-slider-findings](../history/dyno-slider-findings.md).
+The game reports every slider as -1 to 1, but how that maps onto its own Dyno screen is not known: a slider maxed in the game can read 0. The card first showed the reported number and said so, which still misled; from 5.2.5 it shows no reported slider at all, only the values the driver typed from the game's Dyno; tables name which sliders changed instead of comparing values; Ask Claude is told that the values are unknown. See [dyno-slider-findings](../history/dyno-slider-findings.md).

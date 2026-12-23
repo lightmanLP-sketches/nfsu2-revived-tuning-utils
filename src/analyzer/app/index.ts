@@ -21,7 +21,7 @@ import { createRouteLine } from '../report/route';
 import { createCornerCloseup } from '../report/corner-closeup';
 import { createCsv } from '../save/csv';
 import { createReportPage } from '../save/report-page';
-import { createVideo } from '../save/video';
+import { ReplayVideo } from '../save/video';
 import { createReplayPage } from '../save/replay-page';
 import { createBackup } from '../save/backup';
 import * as nav from '../screens/nav';
@@ -471,6 +471,12 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     road,
     sectorCuts,
     lineScale: () => lineScale(S),
+    pedalOn: () => S.pedalOn / 100,
+    fullAt: () => S.fullAt / 100,
+    spd,
+    unit,
+    label: (segment: Segment) => label(segment),
+    sectionCount: () => laps.sections().length,
     pal: () => PAL,
     palette: (name: string) => paletteFor(name, S),
   });
@@ -484,7 +490,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     refPoints,
     MODES,
     drawMap,
-    MAPKEY,
+    hue,
     wrapText,
     tableLayout,
     drawTable,
@@ -657,6 +663,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     setupAdvice(car, { runHistory: history.runHistory, balanceOf, stats, frontBrakeShare: (run) => dynoCards.frontBrakeShare(run) });
   const screens = createScreens({
     document,
+    autoFill: (by: string, quiet?: boolean) => autoFill(by, quiet),
+    isInRecorder: Boolean(HOST?.post) || EMBED,
     $,
     esc,
     fmtT,
@@ -688,6 +696,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     handlingTable,
     suspensionTable,
     brakeTable,
+    momentMarks: (list: Segment[]) => (S.marks ? momentsOf(list) : null),
     setupHistory,
     eventTable,
     groupPair,
@@ -703,7 +712,6 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     projector,
     refPoints,
     MODES,
-    MAPKEY,
     SETUP,
     unit,
     spd,
@@ -928,6 +936,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       screenOptions.apply();
       tableUI.apply();
       tableUI.cap();
+      tableUI.keepDetails();
       help.addHelp();
     },
   });
@@ -1045,8 +1054,9 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     unit,
     fastest,
     refState,
-    moments: (list: Segment[]) => moments(list),
+    moments: (list: Segment[]) => momentsOf(list),
     isTorn: () => isTorn(),
+    msg,
     view: viewState,
     sel,
     clock: clockState,
@@ -1059,7 +1069,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     idealLine,
     sectorCuts,
   });
-  const { duration, indexAt, drawRace, drawHud, clipOff, span, cameraOpts, pedalCol, drawCar, drawNos, brakeGlow, pedalBars, PEDAL } = replay;
+  const { duration, indexAt, drawRace, clipOff, span, pedalCol, drawCar, drawNos, brakeGlow, pedalBars, PEDAL } = replay;
   const replayFrame = replay.replayFrame.bind(replay);
   const stop = replay.stop.bind(replay);
   const playPause = replay.playPause.bind(replay);
@@ -1094,6 +1104,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     look: theme,
     setTheme: (v) => (TH = v),
     pdf: () => S.pdf,
+    picked: () => S.theme,
   });
 
   /* ---------- images of tables and charts ---------- */
@@ -1103,14 +1114,14 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     text,
     tableLayout,
     drawTable,
-    drawLines,
-    drawMap,
-    at,
     stats,
     fastest,
     cardLap: () => sel.SEGS.find((s) => s.key === sel.S.cardKey) || fastest(sel.VALID) || sel.SEGS[0],
     theme: () => TH,
-    accent: () => S.accent,
+    theoretical,
+    hue,
+    projector,
+    km,
     sectionWords: laps.sectionWords.bind(laps),
     valid: () => VALID,
     segs: () => SEGS,
@@ -1271,20 +1282,23 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   });
 
   /* ---------- ghost replay as video and as a web page ---------- */
-  const vid = createVideo({
+  const vid = new ReplayVideo({
     $,
+    document,
     esc,
+    settings: () => S,
     canvas,
     text,
     drawRace,
-    drawHud,
+    momentOpts: replay.momentOpts,
+    momentNow: replay.momentNow,
+    momentsOf,
+    camera: (list) => replay.cameraOpts(list),
     selected,
     span,
-    clipOff,
     refPoints,
     route: curRoute,
     clip: () => clip,
-    camera: (list) => cameraOpts(list),
     stop,
     job,
     msg,
@@ -1292,9 +1306,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     theme: () => TH,
     setTheme: (v) => (TH = v),
     fmtT,
-    document,
   });
-  const { renderVideo, dropVideo, makeVideo } = vid;
+  const { render: renderVideo, drop: dropVideo, make: makeVideo } = vid;
   const { saveReplayPage } = createReplayPage({
     selected,
     refPoints,
@@ -1483,6 +1496,14 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     return top;
   }
 
+  /* worked out once per screen, not once per frame */
+  let momentCache: { key: string; moments: ReplayMoment[] } | null = null;
+  function momentsOf(list: Segment[]): ReplayMoment[] {
+    const key = [routeId, REF.key, LEN, WIN.a, S.hard, ...list.map((s) => s.key)].join('|');
+    if (momentCache?.key !== key) momentCache = { key, moments: moments(list) };
+    return momentCache.moments;
+  }
+
   /* ================= events ================= */
   /* Run/record bookkeeping. The two delete/undo handlers and the arm helper live
      in ui/runs.ts; the state they rewrite stays here behind accessors. */
@@ -1559,7 +1580,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     render: () => render(),
     refresh: (reset?: boolean) => refresh(reset),
     applyLook,
-    announceTheme: () => announceTheme(false),
+    announceTheme,
     requestReload,
     toast,
     msg,
@@ -1627,23 +1648,26 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   });
   const ACT = { ...actText, ...actFile, ...actView, ...actAsk, ...settingsUI.actions };
   const cropper = new Cropper({
-    document,
     sel,
     $,
     esc,
     routeSegs,
     curRoute,
     saveRun,
-    keep,
-    refresh: (reset?: boolean) => refresh(reset),
+    refresh: () => refresh(),
     render: () => render(),
     toast,
     label,
-    km,
     circuit: () => isCircuit,
+    km,
     spd,
     unit,
     num,
+    fit,
+    text,
+    projector,
+    theme: () => TH,
+    viewHeight: () => window.innerHeight,
   });
   /* Every listener, timer and the teardown hook live in ui/listeners.ts. app.ts
      keeps the state they drive and hands it over as accessors. */
@@ -1658,6 +1682,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     applyPreset,
     armed,
     ask,
+    redrawDynoCards: (id) => dynoCards.redraw(document, id),
     autoFill,
     canAsk,
     copyBrief,

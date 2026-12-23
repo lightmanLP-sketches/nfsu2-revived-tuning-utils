@@ -16,10 +16,12 @@ type CreateSettingsDeps = {
   h3: TextBuilder;
   esc: EscapeHtml;
   themeEditor: import('../theme/editor').ThemeEditor;
+  /** opened from the recorder, which can take over the theme */
+  isInRecorder: boolean;
 };
 
 export function createSettings(deps: CreateSettingsDeps) {
-  const { sel, add, h, h3, esc, themeEditor } = deps;
+  const { sel, add, h, h3, esc, themeEditor, isInRecorder } = deps;
   const view = () => {
     const pick = (k: string, list: [string, string][]) =>
       '<select data-set="' +
@@ -100,6 +102,9 @@ export function createSettings(deps: CreateSettingsDeps) {
         pick('theme', themeList(sel.S.custom)),
         'XYX is the original look, UG2 follows the 2004 menus, MINIMAL is see-through, RETRO is 80s synthwave, DIGITAL is a hypercar dash, CLAUDE is warm paper and clay.',
       ) +
+      (isInRecorder
+        ? row('Recorder and live telemetry', '<button data-act="theme-all">Use this style for them too</button>', 'Gives the recorder and live telemetry the same theme.')
+        : '') +
       row(
         'Your own theme',
         '<button data-act="thememake">' +

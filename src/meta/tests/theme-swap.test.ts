@@ -4,7 +4,7 @@
 // context/history/analyzer-start-alignment.md, 'along the way'.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createThemeSwap } from '../../analyzer/report/theme';
+import { createThemeSwap, exportLook } from '../../analyzer/report/theme';
 
 test('the theme swap returns the function, and puts the screen theme back', () => {
   let theme = 'dark';
@@ -17,6 +17,7 @@ test('the theme swap returns the function, and puts the screen theme back', () =
     },
     setTheme: (v: string) => (theme = v),
     pdf: () => 'light',
+    picked: () => 'ug',
   });
   assert.equal(typeof withTheme, 'function', 'callers use the return value as a function');
   const out = withTheme(() => {
@@ -35,9 +36,17 @@ test('a throwing builder still restores the screen theme', () => {
     look: (v: string) => (theme = v),
     setTheme: (v: string) => (theme = v),
     pdf: () => 'light',
+    picked: () => 'ug',
   });
   assert.throws(() => withTheme(() => {
     throw new Error('boom');
   }));
   assert.equal(theme, 'dark');
+});
+
+test("pictures and PDFs come in the analyzer's own look (REG-0052)", () => {
+  assert.equal(exportLook('retro', null), 'retro');
+  assert.equal(exportLook('custom', 'ug'), 'custom');
+  assert.equal(exportLook('dark', null), 'ug');
+  assert.equal(exportLook('retro', 'light'), 'light');
 });

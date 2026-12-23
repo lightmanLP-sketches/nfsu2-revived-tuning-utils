@@ -29,6 +29,7 @@ type CreateTuningDeps = {
   perfNames: () => [string, string][];
   perfCell: (result: PerfResult | null, best: number | null | undefined) => { t: string; dim?: boolean; best?: boolean };
   SETUP: string[];
+  tiles: (list: [string, string, string][]) => string;
   circuit: () => boolean;
   fit: CanvasFit;
   card: (title?: string, key?: string) => HTMLCanvasElement;
@@ -48,7 +49,7 @@ export function createTuning(deps: CreateTuningDeps) {
   const { sel, add, h, h3, esc, htmlTable, fmtT } = deps;
   const { tuneChanges, evidence, labelsOf, labelChanges, typedFacts, tuneName, setupHistory } = deps;
   const { perfList, perfBest, perfNames, perfCell } = deps;
-  const { SETUP, circuit, fit, card, text, getTheme, fold } = deps;
+  const { SETUP, tiles, circuit, fit, card, text, getTheme, fold } = deps;
   const { runHistory, metrics, dated } = deps.history;
   const pick = (id, q, list, val) =>
     '<label>' +
@@ -176,19 +177,11 @@ export function createTuning(deps: CreateTuningDeps) {
       );
       return;
     }
-    const tiles = names.map(([n]) => {
-      const b = perfBest(list, n);
-      return { name: n, value: b ? b.t.toFixed(2) + ' s' : '–', sub: b ? b.run.name + (b.kind === 'stop' ? ' · ' + Math.round(b.d) + ' m' : '') : 'not driven yet' };
-    });
     add(
-      '<div class="grid">' +
-        tiles
-          .map(
-            (t) =>
-              '<div class="card"><div class="dim">' + esc(t.name) + '</div><b style="font-size:20px">' + t.value + '</b><div class="dim">' + esc(t.sub) + '</div></div>',
-          )
-          .join('') +
-        '</div>',
+      tiles(names.map(([n]) => {
+        const b = perfBest(list, n);
+        return [n, b ? b.t.toFixed(2) + ' s' : '–', b ? b.run.name + (b.kind === 'stop' ? ' · ' + Math.round(b.d) + ' m' : '') : 'not driven yet'];
+      })),
     );
     const ok = new Map();
     for (const x of list) {
@@ -319,7 +312,7 @@ export function createTuning(deps: CreateTuningDeps) {
           '</details>' +
           '<details class="tunemore"><summary>Your own setup values' +
           (typedFacts(r).length ? ' (' + typedFacts(r).length + ')' : '') +
-          '</summary><p class="dim note">The values you see on the game\'s Dyno, if you want them on record: they count as part of the tune. Optional.</p><div class="setup">' +
+          '</summary><p class="dim">Copy the numbers from the game\'s Dyno screens: the Dyno card shows them, and they count as part of the tune. Optional.</p><div class="setup">' +
           SETUP.map(
             (k) =>
               '<label>' +

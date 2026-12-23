@@ -20,7 +20,6 @@ type CreateOverviewDeps = {
   summaryTiles: () => [string, string, string][];
   selected: SelectedSegments;
   card: (title?: string, key?: string) => HTMLCanvasElement;
-  barsChart: ChartKit['barsChart'];
   mapCard: MapCard;
   fit: CanvasFit;
   refState: () => string;
@@ -42,7 +41,7 @@ type CreateOverviewDeps = {
 export function createOverview(deps: CreateOverviewDeps) {
   const { sel } = deps;
   const { add, h, h3, esc, htmlTable, boardTable, lossRows, lossTable, libraryTable } = deps;
-  const { tiles, summaryTiles, selected, card, barsChart, mapCard, fit, refState } = deps;
+  const { tiles, summaryTiles, selected, mapCard, refState } = deps;
   const { curRoute, km, circuit, newest, fastest, label, cornerName, bestLine, who, fmtT } = deps;
   const { sectorReport, raceLines } = deps;
   const pick = (id, text, list, val) =>
@@ -222,13 +221,6 @@ export function createOverview(deps: CreateOverviewDeps) {
           htmlTable(lossTable(selected(), 5, true)),
       );
     bestCard();
-    if (sel.VALID.length > 1) {
-      const lv = sel.S.lapView,
-        ord = sel.S.lapOrder === 'time' ? ', fastest first' : ' in order',
-        sub = lv === 'gap' ? 'gap to the fastest, seconds' : lv === 'avg' ? 'average speed, higher is faster' : 'higher is faster';
-      const cv = card((circuit() ? 'Lap times' : 'Run times') + ord, sub);
-      barsChart(...fit(cv, 210), 210);
-    }
     mapCard(() => ({ mode: 'speed', hits: selected(), fixed: true }), 'Track');
     if (sel.library.length > 1)
       add(h3('Personal bests: every route and car', 'Click a row to open it.') + htmlTable(libraryTable()));

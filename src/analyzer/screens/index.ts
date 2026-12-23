@@ -101,7 +101,8 @@ type CreateScreensDeps = {
   refPoints: DrawApi['refPoints'];
   MODES: DrawApi['MODES'];
   MODE_NEEDS: DrawApi['MODE_NEEDS'];
-  MAPKEY: DrawApi['MAPKEY'];
+  /** the key moments among these laps, or none when their marks are switched off */
+  momentMarks: (list: Segment[]) => import('../model').ReplayMoment[] | null;
   SETUP: string[];
   sections: () => [number, number][];
   evidence: Evidence;
@@ -139,6 +140,9 @@ type CreateScreensDeps = {
   /** the current theme object */
   getTheme: () => ThemePalette;
   fold: FoldList;
+  autoFill: (by: string, quiet?: boolean) => boolean;
+  /** opened from the recorder, which can take over the theme */
+  isInRecorder: boolean;
   onZoom: () => void;
   themeEditor: ThemeEditor;
   road: () => RoadApi;
@@ -203,6 +207,7 @@ export function createScreens(deps: CreateScreensDeps) {
   const { chart, paint, repaint, barsChart, series, legend, diffChannel } = charts;
 
   const { mapCard } = createMaps({
+    momentMarks: deps.momentMarks,
     document: deps.document,
     add,
     sel,
@@ -217,7 +222,6 @@ export function createScreens(deps: CreateScreensDeps) {
     MODE_NEEDS: deps.MODE_NEEDS,
     hasGameRoad: () => deps.road().gameRoad() !== null,
     hasSectorLines: () => deps.sectorCuts() !== null,
-    MAPKEY: deps.MAPKEY,
     nosBursts: deps.nosBursts,
     nosTable: deps.nosTable,
     selected,
@@ -253,7 +257,6 @@ export function createScreens(deps: CreateScreensDeps) {
     summaryTiles,
     selected,
     card,
-    barsChart,
     mapCard,
     fit: deps.fit,
     refState: deps.refState,
@@ -272,6 +275,7 @@ export function createScreens(deps: CreateScreensDeps) {
   });
 
   const laps = createLaps({
+    fold: deps.fold,
     sel,
     viewState,
     add,
@@ -338,6 +342,8 @@ export function createScreens(deps: CreateScreensDeps) {
   });
 
   const tune = createTune({
+    fold: deps.fold,
+    autoFill: deps.autoFill,
     sel,
     viewState,
     add,
@@ -507,6 +513,7 @@ export function createScreens(deps: CreateScreensDeps) {
   });
 
   const tuning = createTuning({
+    tiles,
     sel,
     add,
     h,
@@ -565,6 +572,7 @@ export function createScreens(deps: CreateScreensDeps) {
     h3,
     esc: deps.esc,
     themeEditor: deps.themeEditor,
+    isInRecorder: deps.isInRecorder,
   });
 
   /* the tab registry, in the order the tab bar lists them */

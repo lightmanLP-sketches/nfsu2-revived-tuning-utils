@@ -73,7 +73,7 @@ export function createShare(deps: CreateShareDeps) {
     add(h('Export & share', 'Everything here is made in your browser from what is loaded now: nothing is uploaded.'));
     add(
       '<div class="row"><label>Image and PDF style <select id="pdfstyle">' +
-        options([['ug', 'Theme colours (dark)'], ['light', 'Light (for printing)']], sel.S.pdf === 'light' ? 'light' : 'ug') + '</select></label></div>',
+        options([['ug', "The analyzer's theme"], ['light', 'Light (for printing)']], sel.S.pdf === 'light' ? 'light' : 'ug') + '</select></label></div>',
     );
     add(
       h3('Quick share', 'The fastest ways to show a session: a few lines of text, or a picture of one ' + word + ' (further down).') +

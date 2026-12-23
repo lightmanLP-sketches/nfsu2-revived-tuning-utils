@@ -4,8 +4,8 @@ import { BLACKBOX_VERSION } from '../../blackbox/version';
 import type { Sel } from '../contracts';
 
 const NEWS =
-  "race sheets and the race story, the game's own sectors and road, a zoom on every map, tires and brakes for all four wheels, " +
-  'the Dyno card and setup advice on Tuning (experimental), more options in the Corners player and Declutter in Settings. Help & guide has the tour.';
+  'the ideal line works on every recording of a track whose road is known, S-bends and esses are found again, pictures and the share card follow your theme, ' +
+  'videos with their options, clickable pins on the maps, and a Dyno card that shows only what is certain plus the values you type. Help & guide has the tour.';
 const AFTER_THE_FIRST_VIEW_MS = 1200;
 
 export function tellWhatsNew(sel: Sel, keep: () => void, toast: (text: string) => void): void {
