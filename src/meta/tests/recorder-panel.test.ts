@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { migrateRecorderOptions, PRESETS } from '../../blackbox/ui/options';
+import { migrateRecorderOptions, PRESETS, recorderSaveFormat } from '../../blackbox/ui/options';
 import { buttonColumns, shouldUseBareLayout, visibleButtonCount } from '../../blackbox/ui/panel-layout';
 
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -330,4 +330,25 @@ test('recorder panel dims to the user alpha and undims on hover', () => {
   const alphaRule = css.indexOf('opacity: var(--bx-alpha, 0.85)');
   const fixedOpacity = css.search(/#nfsu2-blackbox\s*\{[^}]*opacity:\s*0\.\d+/);
   assert.ok(fixedOpacity === -1 || fixedOpacity > alphaRule, 'no later fixed opacity may override the alpha setting');
+});
+
+
+test('recorder saves compressed ZIP by default unless another format was chosen', () => {
+  const previousWindow = (globalThis as Record<string, unknown>).window;
+  const previousStorage = (globalThis as Record<string, unknown>).localStorage;
+  try {
+    (globalThis as Record<string, unknown>).window = {};
+    (globalThis as Record<string, unknown>).localStorage = { getItem: () => null };
+    assert.equal(recorderSaveFormat(), 'zip');
+    (globalThis as Record<string, unknown>).localStorage = { getItem: () => JSON.stringify({ saveFormat: 'csv' }) };
+    assert.equal(recorderSaveFormat(), 'csv');
+    (globalThis as Record<string, unknown>).window = { SLPTuningUtils_NFSU2Opts: { saveFormat: 'jsonl' } };
+    assert.equal(recorderSaveFormat(), 'jsonl');
+    const manifest = JSON.parse(read('src/blackbox/targets/widget/widget.json'));
+    const setting = manifest.settings.find((item: { key: string }) => item.key === 'save_format');
+    assert.equal(setting.default, 'zip');
+  } finally {
+    (globalThis as Record<string, unknown>).window = previousWindow;
+    (globalThis as Record<string, unknown>).localStorage = previousStorage;
+  }
 });

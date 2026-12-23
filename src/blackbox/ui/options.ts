@@ -21,7 +21,7 @@ export const PRESETS: Record<string, { bare: boolean; autoBare?: boolean; show: 
 };
 const DEFAULTS = {
   bare: false, autoBare: false, show: PRESETS.Standard.show, alpha: 0.85, scale: 1, locked: false,
-  shrink: false, borderless: false, v: 5, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'csv',
+  shrink: false, borderless: false, v: 5, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'zip',
 };
 
 
@@ -47,15 +47,15 @@ export function migrateRecorderOptions(kept: Record<string, unknown>): void {
   kept.v = 5;
 }
 
-/** The recorder's chosen save format (default CSV). */
+/** The recorder's chosen save format (default compressed ZIP). */
 export function recorderSaveFormat(): 'csv' | 'zip' | 'jsonl' {
   const host = window.SLPTuningUtils_NFSU2Opts && window.SLPTuningUtils_NFSU2Opts.saveFormat;
   if (host === 'zip' || host === 'jsonl' || host === 'csv') return host;
   try {
     const kept = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
-    return kept.saveFormat === 'zip' ? 'zip' : kept.saveFormat === 'jsonl' ? 'jsonl' : 'csv';
+    return kept.saveFormat === 'csv' ? 'csv' : kept.saveFormat === 'jsonl' ? 'jsonl' : 'zip';
   } catch (_) {
-    return 'csv';
+    return 'zip';
   }
 }
 
@@ -481,7 +481,7 @@ export class RecorderOptionsMenu {
       element.checked = key === 'bare' ? bare : Boolean(opts[key]);
     });
     this.menu.querySelectorAll<HTMLInputElement>('[data-r]').forEach((element) => { element.value = String(opts[element.dataset.r!]); });
-    this.menu.querySelectorAll<HTMLSelectElement>('[data-f]').forEach((element) => { element.value = String(opts[element.dataset.f!] || 'csv'); });
+    this.menu.querySelectorAll<HTMLSelectElement>('[data-f]').forEach((element) => { element.value = String(opts[element.dataset.f!] || 'zip'); });
     this.menu.querySelectorAll<HTMLInputElement>('[data-n]').forEach((element) => { element.value = String(opts[element.dataset.n!]); });
     this.menu.querySelectorAll<HTMLInputElement>('[data-auto]').forEach((element) => {
       element.checked = element.value === (opts.autoStart || 'off');

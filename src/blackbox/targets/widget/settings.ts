@@ -20,7 +20,7 @@ export function installWidgetSettings(ui: BlackboxUi): void {
     options.stopThrottle = Boolean(settings.stop_throttle);
     const seconds = Number(settings.stop_seconds);
     options.stopSeconds = Number.isFinite(seconds) ? Math.min(60, Math.max(1, Math.round(seconds))) : 5;
-    options.saveFormat = settings.save_format === 'zip' || settings.save_format === 'jsonl' ? settings.save_format : 'csv';
+    options.saveFormat = settings.save_format === 'csv' || settings.save_format === 'jsonl' ? settings.save_format : 'zip';
 
     const wantedTheme = typeof settings.theme === 'string' ? settings.theme : '';
     const theme = THEMES.includes(wantedTheme) ? wantedTheme : 'ug';
