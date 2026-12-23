@@ -1,6 +1,6 @@
 # Pending format changes
 
-Running list for the current integration onto `experimental/main`. Newest at the top.
+Table of every pending format change for the current integration onto `experimental/main`. Newest at the top; one row per change.
 
 ## Temporary version v4-blackbox (pending approval)
 

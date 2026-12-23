@@ -21,6 +21,8 @@ Rules:
   real code: cite an existing `src/...` file or symbol and describe what that code actually
   does; if no code consumes the field, say so plainly instead of inventing a consequence.
 - The running list of changes for the current integration is in
-  [`CHANGES.md`](CHANGES.md).
+  [`CHANGES.md`](CHANGES.md). It is a table of every pending format change (newest at the top), one
+  row per change with source commit, format change, fields and notes; keep it a table even when
+  only fields changed.
 
 Regression guard: `context/regressions/0042-format-fields-added-without-version.md`.
