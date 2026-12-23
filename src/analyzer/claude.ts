@@ -107,6 +107,8 @@ export interface ClaudeDeps {
   notebookTable: () => TableModel;
   lossRows: (list: Segment[]) => LossRow[];
   history: ClaudeHistory;
+  toast: (text: string, undo?: Action) => void;
+  render: Action;
 }
 
 /** Owns the Ask Claude panel, prompt construction and request lifecycle. */
@@ -133,6 +135,19 @@ export class ClaudeAsk {
 
   stopAsk(): void {
     this.asking?.abort();
+  }
+
+  /** Empties the conversation, with Undo; not while an answer is still coming in. */
+  clearAnswers(): void {
+    const { toast, render } = this.deps;
+    if (this.asking) return toast('Still answering: press Stop first.');
+    const was = this.answers;
+    this.answers = [];
+    render();
+    toast('Cleared the answers.', () => {
+      this.answers = was;
+      render();
+    });
   }
 
   getAnswers(): AnswerEntry[] {

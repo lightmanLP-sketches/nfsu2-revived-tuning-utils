@@ -26,7 +26,7 @@ export const HIDE_DEF: Record<string, string[]> = {
   laps: ['Time lost per section', 'Where the time goes'],
   corners: ['Average speed through each corner', 'Consistency', 'Pick your own stretch'],
   replay: ['Gap to the camera car'],
-  driving: ['Grip circle', 'Front travel', 'Rear travel', 'Events', 'Gearing'],
+  driving: ['Grip circle', 'Events', 'Gearing'],
   groups: [
     'Setup differences',
     'Corners, average against average',

@@ -24,6 +24,7 @@ import type {
   TableRow,
   TuneGroup,
 } from './model';
+import type { GameSectorTime } from './analysis/game-sectors';
 
 export type {
   AggregateResult,
@@ -108,6 +109,10 @@ export interface View {
   stretch: { a: number; b: number; title?: string; n?: string } | null;
   cornerAuto: boolean;
   suspKey: string | null;
+  /** the lap on the per-wheel brake and tire charts */
+  brakeKey: string | null;
+  /** which wheels the per-wheel charts draw: front left, front right, rear left, rear right */
+  wheelsShown: boolean[];
   lapsOpen: boolean;
   jobStop: (() => void) | null;
   clip: { a: number; b: number; title?: string; ref?: string } | null;
@@ -234,6 +239,8 @@ export interface MatrixData {
   rows: Segment[];
   vals: (number | null)[][];
   mins: number[];
+  /** the game's own time of a cell, where it has one */
+  game: (GameSectorTime | null)[][];
   fast: Segment | null;
 }
 /** One corner comparison row between two laps/runs. */
@@ -284,6 +291,7 @@ export interface TableDeps {
   segment: SegmentQuery;
   shared: (segments: Segment[]) => { a: number; b: number };
   sections: () => [number, number][];
+  gameTime: (segment: Segment, sector: number) => GameSectorTime | null;
   detail: DetailQuery;
   reasons: (me: SegmentDetail, best: SegmentDetail) => string;
   corners: () => Corner[];

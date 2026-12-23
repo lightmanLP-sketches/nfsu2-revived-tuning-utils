@@ -5,6 +5,7 @@ import { levelTabs } from '../settings/levels';
 export type TabSpec = [string, string, string?];
 export const TABS: TabSpec[] = [
     ['overview', 'Overview', 'Results'],
+    ['results', 'Race results'],
     ['laps', 'Laps & sections'],
     ['versus', 'Head to head'],
     ['groups', 'Tune vs tune'],
@@ -13,7 +14,7 @@ export const TABS: TabSpec[] = [
     ['replay', 'Replay'],
     ['driving', 'Driving & car'],
     ['tuning', 'Tuning'],
-    ['export', 'Export & backup', 'Share'],
+    ['export', 'Export & share', 'Share'],
     ['ask', 'Ask Claude'],
     ['settings', 'Settings & presets'],
     ['guide', 'Help & guide'],

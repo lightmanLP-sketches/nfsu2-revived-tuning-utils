@@ -1,7 +1,9 @@
 // The three documents the analyzer can export: the summary, the full analysis and
 // the corner-by-corner picture set. All of them paint through layout.ts.
+const capitalized = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
+
 export function createDocs(deps) {
-  const { document_, withTheme, PW, M, theme, section, circuit, len, ref, refState } = deps;
+  const { document_, withTheme, PW, M, theme, sectionWords, circuit, len, ref, refState } = deps;
   const { valid, segs, selected, corners, answers, library, fastest, at, detail, reasons } = deps;
   const { label, cornerName, unit, spd, num, km, series, diffChannel, startAffected, who, WHEELS } = deps;
   const { text, routeLine } = deps;
@@ -44,7 +46,7 @@ export function createDocs(deps) {
           top.length > 12 ? 'Fastest 12 of ' + top.length + '.' : '',
         );
         d.table(lapTimeTable(), circuit() ? 'Lap times' : 'Run times', '', 11);
-        d.table(sectionTable(top.slice(0, 8)), 'Section times', section() + ' m sections, seconds. Blue is fastest.', 11);
+        d.table(sectionTable(top.slice(0, 8)), 'Section times', capitalized(sectionWords()) + ', seconds. Blue is fastest.', 11);
         const pair = groupPair();
         if (pair) {
           d.heading(pair[0].g.name + ' against ' + pair[1].g.name, '', 160);
@@ -76,7 +78,7 @@ export function createDocs(deps) {
         d.table(lapTimeTable(), circuit() ? 'Lap times' : 'Run times', '', 11);
         if (library().length > 1) d.table(libraryTable(), 'Personal bests on every route');
         lapBars(d);
-        d.table(sectionTable(), 'Section by section', section() + ' m sections, seconds.', 11);
+        d.table(sectionTable(), 'Section by section', capitalized(sectionWords()) + ', seconds.', 11);
         d.heading('Track sections', '', 460);
         d.block(420, (g, x, y, w, h) => drawMap(g, x, y, w, h, { mode: 'sect' }));
         d.heading('Where time is lost', '', 160);
@@ -99,8 +101,8 @@ export function createDocs(deps) {
           ['Steering', (s) => s.c.steer, 120],
           ['RPM', (s) => s.c.rpm, 130],
           ['Gear', (s) => s.c.gear, 110],
-          ['Front tyre side slip', (s) => s.slipF, 130],
-          ['Rear tyre side slip', (s) => s.slipR, 130],
+          ['Front tire side slip', (s) => s.slipF, 130],
+          ['Rear tire side slip', (s) => s.slipR, 130],
           ['Slide angle (°)', (s) => s.c.slip_deg, 120],
           ['Nitrous left (bottles)', (s) => s.c.nitrous, 100],
         ])
@@ -185,7 +187,7 @@ export function createDocs(deps) {
             ['Throttle', (s) => s.c.throttle],
             ['Brake', (s) => s.c.brake],
             ['Steering', (s) => s.c.steer],
-            ['Rear tyre side slip', (s) => s.slipR],
+            ['Rear tire side slip', (s) => s.slipR],
           ])
             d.chart(t, series(l, get), 110);
           d.table(groupSectionTable(pair), 'Group sections', '', 11);

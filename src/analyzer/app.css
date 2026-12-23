@@ -451,3 +451,144 @@ details.fold>summary i{margin-left:auto;font-style:normal;font-weight:400;color:
 .stagecard #playbar{background:transparent;margin:4px 0 0;padding:6px 6px 2px;border-top:1px solid var(--line)}
 #racestage:fullscreen .stagecard{margin:0}
 #racestage:fullscreen .roadnote{display:none}
+
+p.small,div.small{font-size:12.5px}
+
+/* ---------- Race results ---------- */
+#sheetsonly{max-width:1000px;margin:24px auto 40px;padding:0 16px}#sheetsonly .sheetshead{margin:0 0 10px}
+.sheet{margin-bottom:12px}.sheethead{justify-content:space-between;align-items:baseline}
+.sheet .pill{font-size:12px;padding:2px 9px;border-radius:12px;border:1px solid var(--line);cursor:default}
+.sheettable td:nth-child(-n+3),.sheettable th:nth-child(-n+3){text-align:left}
+.sheettable tr.me td{background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:700}
+.sheettable b.acc{color:var(--acc);font-size:.85em;margin-left:4px}
+.sheetline{align-items:center;justify-content:space-between;margin-top:8px;flex-wrap:nowrap}.sheetline button{flex:none}
+@media (max-width:640px){.sheetline{flex-wrap:wrap}}
+.mx .notclean{font-size:.8em;color:var(--dim)}
+
+/* ---------- Clear… ---------- */
+#clearer{width:min(480px,calc(100% - 32px))}
+.clrrow{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.clrrow:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.clrrow input{margin-top:3px;flex:none}
+.clrrow span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.clrrow small{color:var(--dim);font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.clrrow.empty{opacity:.5;cursor:default}.clrrow:has(input:disabled):not(.empty){opacity:.6}
+.clrbuttons{justify-content:flex-end}
+#clearer button.danger{background:#c0392b;border-color:#c0392b;color:#fff}#clearer button.danger:disabled{opacity:.45}
+
+/* ---------- Declutter (Settings, off by default) ----------
+   Descriptions under the titles, notes, and the description column of the settings go; the (?)
+   marks are not added at all (help/tips.ts). Titles, numbers, charts and controls stay. */
+html[data-calm] #view p.sub:not(.data),html[data-calm] #view .note,html[data-calm] #view .settab td.wrap.dim{display:none}
+html[data-calm] #view h2{margin-bottom:12px}html[data-calm] #view h3{margin-bottom:10px}html[data-calm] #view .parthead h2.part{margin-bottom:10px}
+/* the controls column wraps, so the description beside it keeps room on a narrow window */
+#view .settab td:nth-child(2){white-space:normal;min-width:150px}
+#view .settab td:nth-child(2) label{display:inline-flex;align-items:flex-start;gap:6px}
+#view .settab td:nth-child(2) label input{margin-top:3px;flex:none}
+#view .settab td:nth-child(2) button{white-space:nowrap}
+
+/* ---------- Dyno card and Setup advice (Tuning) ---------- */
+.dyno{margin:8px 0 4px}
+.dspec{display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 10px}
+.dspec span{display:flex;align-items:baseline;gap:6px;font-weight:600}
+.dspec i{font-style:normal;color:var(--dim);font-weight:400;font-size:.9em}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:900px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* boxes side by side are the same height: their slider rows share the height out evenly instead of leaving a gap at the bottom */
+  .dgrid .dbox{display:flex;flex-direction:column}
+  .dgrid .drows{flex:1;display:flex;flex-direction:column;justify-content:space-around}}
+.dbox{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.dbox.wide{grid-column:1/-1}
+.dbox h4{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.dcap{margin:3px 0 6px;font-size:10.5px;color:var(--dim);line-height:1.35}
+/* a slider row: name, then a track with a knob and the game's end words; its value at the right */
+.drow{display:grid;grid-template-columns:84px minmax(0,1fr) 42px;min-width:0;align-items:start;gap:8px;font-size:12px;padding:4px 0 2px}
+.drow.pair{grid-template-columns:84px minmax(0,1fr) 42px minmax(0,1fr) 42px}
+.drow>span:first-child{color:var(--dim);padding-top:1px}
+.drow em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;line-height:16px}
+.drow.moved>span:first-child{color:var(--acc);font-weight:700}
+.dyk.moved+em{color:var(--acc);font-weight:700}
+.dfr{display:grid;grid-template-columns:84px minmax(0,1fr) 42px minmax(0,1fr) 42px;gap:8px;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.dfr span:nth-child(2),.dfr span:nth-child(4){text-align:center}
+.dyk{display:flex;flex-direction:column;min-width:0}
+.dyk .trk{position:relative;height:6px;margin:5px 5px 0;border-radius:3px;background:color-mix(in srgb,var(--line) 75%,transparent)}
+.dyk .trk::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--dim);opacity:.45}
+.dyk .trk i{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--card) 80%,transparent);z-index:1}
+.dyk .trk b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--fg);opacity:.7}
+.dyk.moved .trk i{box-shadow:0 0 0 2px var(--acc)}
+.dyk .ends{display:flex;justify-content:space-between;gap:4px;font-size:9.5px;line-height:12px;color:var(--dim);opacity:.85;margin-top:3px;white-space:nowrap;overflow:hidden}
+.dyk.empty{height:6px;margin:5px 5px 0;border-radius:3px;background:color-mix(in srgb,var(--line) 75%,transparent);opacity:.35}
+/* the engine: the readout, the curve, and the ECU / turbo notches under it on the same rpm axis */
+.dread{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;font-size:12px;margin:0 0 4px;font-variant-numeric:tabular-nums}
+.dread b{font-size:15px}
+.dread .dkey{margin:0 0 0 auto}
+.dplot{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:6px;row-gap:3px;align-items:stretch}
+.dplot .dlab{font-size:11px;color:var(--dim);align-self:center}
+.dgraph{position:relative;display:block;height:100px;border-bottom:1px solid color-mix(in srgb,var(--line) 90%,transparent)}
+.dcurve{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.dcurve path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.dcurve .t{stroke:var(--acc)}
+.dcurve .p{stroke:var(--fg);stroke-dasharray:5 3;opacity:.85}
+.dcurve rect.red{fill:#e5484d;opacity:.13}
+.dcurve .grid line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.7}
+.dgraph .dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%}
+.dgraph .dot.t{background:var(--acc)}
+.dgraph .dot.p{background:var(--fg)}
+.dbars,.daxis{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.dbars{height:34px}
+.dbars i{position:relative;background:color-mix(in srgb,var(--line) 60%,transparent);border-radius:2px;overflow:hidden}
+.dbars i::after{content:"";position:absolute;left:0;right:0;bottom:50%;height:1px;background:var(--dim);opacity:.55}
+.dbars b{position:absolute;left:0;right:0;bottom:0;background:var(--acc);opacity:.9}
+.dbars u{position:absolute;left:0;right:0;height:2px;margin-bottom:-1px;background:var(--fg);opacity:.8}
+.dbars i.m{outline:1px solid var(--acc);outline-offset:-1px}
+.daxis i{font-style:normal;font-size:9.5px;color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.dkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--dim);margin:2px 0 6px}
+.dkey span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.dkey .t::before{background:var(--acc)}
+.dkey .p::before{background:repeating-linear-gradient(90deg,var(--fg) 0 5px,transparent 5px 8px)}
+/* the transmission: a tile per gear (its top speed, its ratio) */
+.dgears{display:flex;gap:4px;margin-bottom:2px}
+.dgears span{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:7px 2px 6px;border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums;font-weight:600}
+.dgears span.m{border-color:var(--acc)}
+.dgears span.m b{color:var(--acc)}
+.dgears i{font-style:normal;font-size:10px;color:var(--dim)}
+.dgears b{font-size:16px;line-height:20px}
+.dgears em{font-style:normal;font-size:10px;color:var(--dim);font-weight:400}
+.dline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:12px;padding:3px 0}
+.dline .dim{font-size:11px}
+.dline i{font-style:normal;color:var(--dim);min-width:84px}
+.dline.moved{color:var(--acc);font-weight:700}
+.dparts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 22px}
+.dparts span{display:flex;align-items:center;gap:10px;font-size:12px}
+.dparts i{min-width:96px}
+.dparts i{font-style:normal;color:var(--dim)}
+.dparts span.moved i{color:var(--acc);font-weight:700}
+.dparts b{display:flex;gap:3px}
+.dparts u{display:inline-block;width:12px;height:6px;border-radius:2px;background:color-mix(in srgb,var(--line) 80%,transparent)}
+.dparts u.on{background:var(--acc)}
+.dlabels{margin-top:8px}
+@media (max-width:900px){.dparts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.advice p{margin:6px 0;line-height:1.5}
+/* Setup advice: one block per finding, a confidence chip, and the method under the list */
+.advice .adv{padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.advice .adv:first-child{padding-top:2px}
+.advice .advhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.advice .advhead b{color:var(--acc)}
+.advice .conf{margin-left:auto;font-size:11px;padding:1px 8px;border-radius:9px;border:1px solid var(--line);white-space:nowrap;cursor:help}
+.advice .conf.high{border-color:var(--acc);color:var(--acc)}
+.advice .conf.low{color:var(--dim)}
+.advice p.why,.advice p.try,.advice p.src{margin:4px 0}
+.advice p.src{font-size:12px}
+.advice details.advhow{margin-top:10px}
+.advice details.advhow summary{cursor:pointer;color:var(--acc);font-weight:600}
+.advice details.advhow p{font-size:13px}
+/* "Experimental" next to a heading (Setup advice) */
+.xbadge{display:inline-block;vertical-align:middle;margin-left:8px;padding:1px 8px;border-radius:9px;border:1px solid var(--acc);color:var(--acc);font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-style:normal;line-height:1.5;cursor:help}
+.tunecard .dynoexp{margin:8px 0 2px}
+
+.dtitle{display:flex;align-items:center;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:700;margin:2px 0 6px}
+/* ---------- per-wheel charts (Driving & car) ---------- */
+.wkey{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.wkey .wk{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;font-size:12px;opacity:.45}.wkey .wk.on{opacity:1}
+.wkey .wk i{width:12px;height:4px;border-radius:2px;display:inline-block}
+.chartkey{margin-top:4px;font-size:12px}

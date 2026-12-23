@@ -143,6 +143,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
         refs: s.refs,
         route: s.route,
         tab: s.tab,
+        raceSheets: s.raceSheets,
       };
       sel.S = { ...DEF, ...kept };
       keep();

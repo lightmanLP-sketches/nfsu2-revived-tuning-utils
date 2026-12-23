@@ -2,6 +2,7 @@
 // speed grid, section bars and the section map.
 import type { AtQuery, CanvasFit, CanvasText, Corner, EscapeHtml, HtmlBuilder, LabelText, MatrixData, Seg, SegmentQuery, Sel, SpeedText, TableBuilder, TableModel, TextBuilder, TimeText, UnitText, View, WatchButton } from '../contracts';
 import type { ThemePalette } from '../model';
+import type { ConsistencyReport, GameSectorTime } from '../analysis/game-sectors';
 
 type CreateLapsDeps = {
   sel: Sel;
@@ -17,6 +18,9 @@ type CreateLapsDeps = {
   fmtT: TimeText;
   circuit: () => boolean;
   sections: () => [number, number][];
+  gameSectorsKnown: () => boolean;
+  usesGameSectors: () => boolean;
+  sectorReport: () => ConsistencyReport | null;
   segment: SegmentQuery;
   at: AtQuery;
   startAffected: (segment: Seg, corner: Corner) => boolean;
@@ -38,6 +42,7 @@ export function createLaps(deps: CreateLapsDeps) {
   const { sel, viewState } = deps;
   const { add, h, h3, esc, htmlTable, lapTimeTable, mapCard } = deps;
   const { label, fmtT, circuit, sections, segment, at, startAffected, matrixData, refState } = deps;
+  const { gameSectorsKnown, usesGameSectors } = deps;
   const { tuneName, who, fit, card, text, getTheme, spd, watchBtn, unit } = deps;
   const pick = (id, q, list, val) =>
     '<label>' +
@@ -79,6 +84,59 @@ export function createLaps(deps: CreateLapsDeps) {
     return Math.abs(v) < 1e8 ? spd(v) : null;
   }
 
+  /** "0.0 to 1.2 km: 24.310 s, as the game timed it · …" */
+  function cellTip(place: string, time: number | null, game: GameSectorTime | null): string {
+    if (time == null) return esc(place);
+    if (!game) return esc(place) + ': ' + time.toFixed(2) + ' s';
+    return (
+      esc(place) + ': ' + time.toFixed(3) + ' s, as the game timed it' +
+      (game.isSessionBest ? ' · ★ a new best for this sector in that session' : '') +
+      (game.isClean ? '' : ' · not clean (a reset, a tow or autopilot)')
+    );
+  }
+
+  /** The game's sector times over all laps: best, typical, spread and what is there to gain. */
+  function sectorConsistency() {
+    const report = deps.sectorReport();
+    if (!report) return;
+    const rows = report.sectors.map((entry) => ({
+      cells: [
+        'S' + entry.sector,
+        { t: entry.best.toFixed(3), best: true },
+        entry.typical.toFixed(3),
+        entry.spread.toFixed(2),
+        { t: '+' + entry.toGain.toFixed(2) + ' s', color: entry === report.weakest ? '#e5a23d' : null },
+        String(entry.laps),
+      ],
+    }));
+    add(
+      h3(
+        'Sector consistency',
+        "The game's own sector times, lap by lap: your best in each sector, your typical time, how far your times spread, and what is there to gain. Laps the game called not clean are left out.",
+      ) +
+        htmlTable({
+          cols: ['Sector', 'Best', 'Typical', 'Spread ±s', 'To gain', 'Laps'],
+          rows: [
+            ...rows,
+            {
+              cells: [
+                { t: 'Best possible lap', best: true },
+                { t: fmtT(report.possible), best: true },
+                fmtT(report.typical),
+                '',
+                '+' + (report.typical - report.possible).toFixed(2) + ' s',
+                '',
+              ],
+            },
+          ],
+        }) +
+        (report.weakest
+          ? '<p class="dim">Most to gain in <b>S' + report.weakest.sector + '</b>: your typical time there is ' +
+            report.weakest.toGain.toFixed(2) + ' s off your best. Section by section above shows which laps lost it.</p>'
+          : ''),
+    );
+  }
+
   function sectionGrid() {
     const view = sel.S.secView;
     const speed = ['avg', 'top', 'min'].includes(view);
@@ -93,7 +151,15 @@ export function createLaps(deps: CreateLapsDeps) {
         pick('secView', 'Value', [['time', 'Time (s)'], ['gap', 'Behind the fastest (s)'], ['ref', 'Against reference (s)'], ['avg', 'Average speed'], ['top', 'Top speed'], ['min', 'Lowest speed']], view) +
         pick('matrixCols', 'Columns', [['sections', 'Sections'], ['corners', 'Corners']], sel.S.matrixCols) +
         (sel.S.matrixCols === 'sections'
-          ? pick('mxsec', 'Section length', [100, 200, 250, 500, 1000].map((v) => [v, v + ' m']), sel.S.section)
+          ? pick(
+              'mxsec',
+              'Section length',
+              [
+                ...(gameSectorsKnown() ? [['game', "The game's sectors"]] : []),
+                ...[100, 200, 250, 500, 1000].map((v) => [v, v + ' m']),
+              ],
+              usesGameSectors() ? 'game' : sel.S.section,
+            )
           : '') +
         pick('matrixRows', 'Rows', [['all', 'Every ' + W], ['best', 'Best per recording'], ['setup', 'Best per tune'], ['car', 'Best per car']], sel.S.matrixRows) +
         '<button data-act="png-sections">Save as image</button><button data-act="csv-matrix">Save as CSV</button></div>',
@@ -109,7 +175,7 @@ export function createLaps(deps: CreateLapsDeps) {
         ? d.vals
         : d.rows.map((s) => d.cols.map((c) => gridValue(s, c, view, ref)));
     const best = d.cols.map((_, j) => {
-      const v = vals.map((r) => r[j]).filter((v) => v != null);
+      const v = vals.map((r, i) => (d.game[i][j]?.isClean === false ? null : r[j])).filter((v) => v != null);
       return v.length ? (speed ? Math.max(...v) : Math.min(...v)) : null;
     });
     const shown = (v, j) => (view === 'gap' ? v - d.mins[j] : v);
@@ -150,17 +216,20 @@ export function createLaps(deps: CreateLapsDeps) {
                 .map((v, j) => {
                   if (v == null) return '<td class="dim">–</td>';
                   const l = speed ? (best[j] - v) / 20 : v - best[j];
+                  const game = d.game[i][j];
+                  const tip = cellTip(d.cols[j].tip, d.vals[i][j], game);
+                  if (game && !game.isClean)
+                    return '<td class="dim" title="' + tip + '">' + fmt(shown(v, j)) + ' <span class="notclean">not clean</span></td>';
                   return (
                     '<td title="' +
-                    esc(d.cols[j].tip) +
-                    ': ' +
-                    (d.vals[i][j] != null ? d.vals[i][j].toFixed(2) + ' s' : '') +
+                    tip +
                     '" style="background:' +
                     (Math.abs(l) < (speed ? 0.03 : 0.005)
                       ? 'rgba(111,140,240,.3)'
                       : 'rgba(229,72,77,' + Math.min(0.65, 0.04 + Math.max(0, l)).toFixed(2) + ')') +
                     '">' +
                     fmt(shown(v, j)) +
+                    (game?.isSessionBest ? ' <span class="best">★</span>' : '') +
                     '</td>'
                   );
                 })
@@ -178,7 +247,11 @@ export function createLaps(deps: CreateLapsDeps) {
           : '') +
         '</table></div>',
     );
-    add('<p class="dim">Click a heading to sort by it. Point at a cell for where it is and the time itself.</p>');
+    add('<p class="dim">Click a heading to sort by it. Point at a cell for where it is and the time itself.' +
+      (d.game.some((row) => row.some(Boolean))
+        ? " Sector times are the game's own, at its sector lines; ★ is a new best for that sector in the game's session, and a sector it called not clean is never the best of a column."
+        : '') +
+      '</p>');
     if (d.rows.length > 1) {
       add(
         h3('Where the time goes', 'The column where each row loses most against the fastest.') +
@@ -297,6 +370,7 @@ export function createLaps(deps: CreateLapsDeps) {
           '</b> button at the top.</p>',
       );
     sectionGrid();
+    sectorConsistency();
     if (sel.VALID.length && sel.S.level !== 'simple') sectionBars(sel.VALID.slice(0, 8));
     mapCard(() => ({ mode: 'sect', fixed: true }), 'Where each section is');
   };

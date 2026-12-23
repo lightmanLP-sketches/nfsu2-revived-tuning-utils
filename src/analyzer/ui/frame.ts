@@ -38,6 +38,8 @@ type CreateFrameDeps = {
   navHtml: (list: import('../screens/nav').TabSpec[], tab: string) => string;
   curRoute: CurrentRoute;
   afterRender: Action;
+  /** race sheets as HTML when no recording is loaded, else nothing */
+  looseSheets: () => string;
 };
 
 /** Drives refresh, tab switching and full renders over the application state. */
@@ -68,6 +70,7 @@ export class ScreenFrame {
   private readonly stop: Action;
   private readonly rebuild: Action;
   private readonly afterRender: Action;
+  private readonly looseSheets: () => string;
 
   constructor(deps: CreateFrameDeps) {
     this.sel = deps.sel;
@@ -95,6 +98,7 @@ export class ScreenFrame {
     this.stop = deps.stop;
     this.rebuild = deps.rebuild;
     this.afterRender = deps.afterRender;
+    this.looseSheets = deps.looseSheets;
   }
 
   /* ================= screen frame ================= */
@@ -118,6 +122,7 @@ export class ScreenFrame {
     this.sel.refKey = null;
     this.clockState.leader = null;
     this.viewState.suspKey = null;
+    this.viewState.brakeKey = null;
   }
   if (this.sel.ALL.length) this.rebuild();
   else {
@@ -163,7 +168,11 @@ export class ScreenFrame {
   this.$('loading').hidden = true;
   this.$('drop').hidden = have;
   this.$('layout').hidden = !have;
-  this.$('clearall').hidden = !this.sel.ALL.length;
+  this.$('clearall').hidden = !this.sel.ALL.length && !this.sel.S.raceSheets.length;
+  // race sheets with no recording loaded: shown under the drop zone
+  const loose = have ? '' : this.looseSheets();
+  this.$('sheetsonly').hidden = !loose;
+  this.$('sheetsonly').innerHTML = loose;
   this.$('add').hidden = !have;
   this.$('preset').hidden = !have;
   this.$('preset').innerHTML = Object.entries(this.presets())

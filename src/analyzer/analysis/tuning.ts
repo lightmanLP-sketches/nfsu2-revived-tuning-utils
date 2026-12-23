@@ -8,7 +8,8 @@
 // The game reports the numbers a tune really changes (engine and gearing);
 // suspension values typed by the driver count as part of the tune too.
 
-import { infoAt, type CarInfo, type DynoSliders, type Upgrades } from '../car-info';
+import { infoAt, type CarInfo, type Upgrades } from '../car-info';
+import { movedSliders, sliderSetName } from './tune-sliders';
 import { num } from '../format';
 import type { Run, Segment } from '../model';
 import { SETUP as DEFAULT_SETUP } from '../settings/defaults';
@@ -33,37 +34,15 @@ interface Fact {
   label?: boolean;
 }
 
+const SLIDERS = 'Dyno sliders';
+/** front and rear final drives this close are one ratio, rounded twice */
+const SAME_RATIO = 1e-3;
+
 /** The ten performance parts, in the order the game's shop lists them. */
 export const PART_NAMES: readonly [string, string][] = [
   ['engine', 'Engine'], ['ecu', 'ECU'], ['turbo', 'Turbo'], ['transmission', 'Transmission'], ['nitrous', 'Nitrous'],
   ['suspension', 'Suspension'], ['brakes', 'Brakes'], ['tires', 'Tires'], ['weight', 'Weight'], ['aero', 'Aero'],
 ];
-
-const SLIDER_NAMES: readonly [string, string][] = [
-  ['frontLowering', 'Front lowering slider'], ['rearLowering', 'Rear lowering slider'],
-  ['frontSprings', 'Front springs slider'], ['rearSprings', 'Rear springs slider'],
-  ['frontShocks', 'Front shocks slider'], ['rearShocks', 'Rear shocks slider'],
-  ['frontSwayBar', 'Front sway bar slider'], ['rearSwayBar', 'Rear sway bar slider'],
-  ['steeringRatio', 'Steering ratio slider'], ['frontTireGrip', 'Front tire grip slider'],
-  ['rearTireGrip', 'Rear tire grip slider'], ['brakeBias', 'Brake bias slider'],
-  ['frontDownforce', 'Front downforce slider'], ['rearDownforce', 'Rear downforce slider'],
-  ['nosDuration', 'Nitrous slider'], ['ecu', 'ECU notches'], ['turbo', 'Turbo notches'],
-];
-
-/** A slider value as the game reports it: "+0.51" (-1 to +1, 0 the middle). */
-export function sliderText(value: number): string {
-  return (value > 0 ? '+' : value < 0 ? '−' : '') + Math.abs(value).toFixed(2);
-}
-
-/** The Dyno sliders as facts. Gears and final drive have their real ratios instead. */
-function sliderFacts(sliders: DynoSliders): Fact[] {
-  return SLIDER_NAMES.flatMap(([slider, name]) => {
-    const value = sliders[slider];
-    if (value === undefined) return [];
-    const text = (Array.isArray(value) ? value : [value]).map(sliderText).join(' ');
-    return [{ name, text, exact: text, key: slider + ':' + value }];
-  });
-}
 
 /** "Engine 3, ECU 2★, …": the tier of every part, a star on a Unique one. */
 function partsFact(upgrades: Upgrades): Fact {
@@ -104,11 +83,11 @@ function factEntriesOfInfo(i: CarInfo | null): Fact[] {
   }
   if (i.final_drive.length) {
     const text =
-      i.final_drive[0] === i.final_drive[1] || i.final_drive.length < 2
+      i.final_drive.length < 2 || Math.abs(i.final_drive[0] - i.final_drive[1]) < SAME_RATIO
         ? num(i.final_drive[0], 2)
         : 'front ' + num(i.final_drive[0], 2) + ', rear ' + num(i.final_drive[1], 2);
     const exact =
-      i.final_drive[0] === i.final_drive[1] || i.final_drive.length < 2
+      i.final_drive.length < 2 || Math.abs(i.final_drive[0] - i.final_drive[1]) < SAME_RATIO
         ? num(i.final_drive[0], 3)
         : 'front ' + num(i.final_drive[0], 3) + ', rear ' + num(i.final_drive[1], 3);
     out.push({ name: 'Final drive', text, exact, key: 'final:' + i.final_drive.join(',') });
@@ -139,7 +118,8 @@ function factEntriesOfInfo(i: CarInfo | null): Fact[] {
         key: 'torque:' + i.curve_torque[k] + '@' + i.curve_rpm[k],
       });
   }
-  if (i.sliders) out.push(...sliderFacts(i.sliders));
+  const sliders = sliderSetName(i);
+  if (sliders) out.push({ name: SLIDERS, text: sliders, exact: sliders, key: sliders });
   if (i.upgrades) out.push(partsFact(i.upgrades));
   if (i.dyno_setup) {
     const text = i.dyno_setup + (i.dyno_custom ? ', custom' : '');
@@ -254,6 +234,10 @@ export function tuneChanges(a: TuneSubject, b: TuneSubject, setupKeys: string[] 
       const x = ca.get(k),
         y = cb.get(k);
       if ((x?.key ?? '') !== (y?.key ?? '')) {
+        if (k === SLIDERS && x && y) {
+          out.push(SLIDERS + ' changed: ' + movedSliders(infoOf(a) as CarInfo, infoOf(b) as CarInfo).join(', '));
+          continue;
+        }
         const from = x ? (y && x.text === y.text ? x.exact : x.text) : 'not set';
         const to = y ? (x && x.text === y.text ? y.exact : y.text) : 'not set';
         out.push(k + ' ' + from + ' → ' + to);

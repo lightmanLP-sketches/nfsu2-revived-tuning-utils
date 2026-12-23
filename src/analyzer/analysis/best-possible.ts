@@ -15,6 +15,8 @@ interface BestPossibleDeps {
   segment: SegmentQuery;
   corners: () => Corner[];
   section: () => number;
+  /** the game's sector limits, when those are the sections in use */
+  sectorCuts?: () => number[] | null;
 }
 
 export interface BestLine {
@@ -24,7 +26,7 @@ export interface BestLine {
 }
 
 export function createBestPossible(deps: BestPossibleDeps) {
-  const { ref, len, at, segment, corners, section } = deps;
+  const { ref, len, at, segment, corners, section, sectorCuts } = deps;
   const cache = new Map<string, BestLine | null>();
 
   /** Places where a lap left the reference's road or was reset. */
@@ -54,7 +56,9 @@ export function createBestPossible(deps: BestPossibleDeps) {
 
   function bestBounds(mode: string): number[] {
     let cuts: number[];
+    const sectors = mode === 'sections' ? sectorCuts?.() : null;
     if (mode === 'corners') cuts = [0, ...corners().flatMap((c) => [c.a, c.b]), len()];
+    else if (sectors) cuts = [0, ...sectors.slice(1, -1), len()];
     else {
       const step = mode === 'fine' ? 100 : section();
       cuts = [];
@@ -99,7 +103,7 @@ export function createBestPossible(deps: BestPossibleDeps) {
         ].join(':');
       })
       .join('|');
-    const key = [mode, join, section(), len(), A.key, cornerKey, stateKey, ...list.map((s) => s.key)].join('|');
+    const key = [mode, join, section(), sectorCuts?.()?.join(',') ?? '', len(), A.key, cornerKey, stateKey, ...list.map((s) => s.key)].join('|');
     if (cache.has(key)) return cache.get(key) ?? null;
     const cuts = bestBounds(mode),
       N = cuts.length - 1;

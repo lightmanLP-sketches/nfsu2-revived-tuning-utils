@@ -2,6 +2,8 @@
 // possible, lap-time bars, track map and personal bests.
 import type { CanvasFit, ChartKit, Corner, CurrentRoute, EscapeHtml, HtmlBuilder, KmText, LabelText, LossRow, MapCard, Seg, SegmentPick, Sel, SelectedSegments, TableBuilder, TableModel, TextBuilder, TimeText } from '../contracts';
 import type { BestLine } from '../analysis/best-possible';
+import type { ConsistencyReport } from '../analysis/game-sectors';
+import type { Run } from '../model';
 
 type CreateOverviewDeps = {
   sel: Sel;
@@ -29,17 +31,20 @@ type CreateOverviewDeps = {
   fastest: SegmentPick;
   label: LabelText;
   cornerName: (corner: Corner) => string;
-  cornerWatch: (row: LossRow, other: string | null | undefined, text?: string) => string;
   bestLine: (list: Seg[], mode: string, join: boolean) => BestLine | null;
   who: (segment: Seg) => { t: string; sw: string };
   fmtT: TimeText;
+  sectorReport: () => ConsistencyReport | null;
+  /** one line per race sheet of these recordings */
+  raceLines: (runs: Run[]) => void;
 };
 
 export function createOverview(deps: CreateOverviewDeps) {
   const { sel } = deps;
   const { add, h, h3, esc, htmlTable, boardTable, lossRows, lossTable, libraryTable } = deps;
   const { tiles, summaryTiles, selected, card, barsChart, mapCard, fit, refState } = deps;
-  const { curRoute, km, circuit, newest, fastest, label, cornerName, cornerWatch, bestLine, who, fmtT } = deps;
+  const { curRoute, km, circuit, newest, fastest, label, cornerName, bestLine, who, fmtT } = deps;
+  const { sectorReport, raceLines } = deps;
   const pick = (id, text, list, val) =>
     '<label>' +
     text +
@@ -69,10 +74,21 @@ export function createOverview(deps: CreateOverviewDeps) {
         esc(label(x.top)) +
         (x.why ? '. ' + esc(x.why.charAt(0).toUpperCase() + x.why.slice(1)) : '') +
         '.</p><div class="row">' +
-        cornerWatch(x, x.top.key, 'Watch both') +
         '<button data-corner="' +
         x.c.n +
         '">Open the corner</button></div></div>',
+    );
+  };
+
+  /** The one sector with the most to gain, in a line. */
+  const sectorTip = () => {
+    const report = sectorReport();
+    if (!report?.weakest) return;
+    add(
+      '<div class="card row sheetline"><span><b>Most to gain</b> · S' + report.weakest.sector +
+        " of the game's sectors: your typical time there is " + report.weakest.toGain.toFixed(2) +
+        ' s off your best. Best possible lap from your best sectors: ' + fmtT(report.possible) +
+        '.</span><button data-gotab="laps">Laps &amp; sections</button></div>',
     );
   };
 
@@ -153,18 +169,22 @@ export function createOverview(deps: CreateOverviewDeps) {
 
   const view = () => {
     add(
-      h(
-        'Overview',
+      h('Overview') +
+        // a fact line, not a description: it stays when the analyzer is decluttered
+        '<p class="sub data">' +
         esc(curRoute().name) +
-          ' · ' +
-          km(sel.LEN) +
-          ' km ' +
-          (circuit() ? 'per lap' : '') +
-          ' · ' +
-          sel.SEGS.length +
-          (circuit() ? ' laps' : ' runs'),
-      ) + tiles(summaryTiles()),
+        ' · ' +
+        km(sel.LEN) +
+        ' km ' +
+        (circuit() ? 'per lap' : '') +
+        ' · ' +
+        sel.SEGS.length +
+        (circuit() ? ' laps' : ' runs') +
+        '</p>' +
+        tiles(summaryTiles()),
     );
+    sectorTip();
+    raceLines(curRoute().runs);
     tipCard();
     const board = boardTable(sel.SEGS, undefined, true),
       st = refState();

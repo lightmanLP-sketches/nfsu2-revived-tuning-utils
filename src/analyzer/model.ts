@@ -4,6 +4,7 @@
 
 import type { CarInfo, CarInfoSnapshot } from './car-info';
 import type { TrackOutline } from './track-outline';
+import type { RaceSheet } from './features/race-sheets';
 
 /** One canonical column value after parsing: numbers, text flags/labels or blank. */
 export type CellValue = number | string | null;
@@ -447,6 +448,23 @@ export interface AggregateResult {
 export type StatColumn = [keyof SegmentStats, string, (value: number) => string, number];
 
 /** Every setting the analyzer owns; defaults live in settings/defaults.ts. */
+/** What the player on Corners shows (its Customize panel). */
+export interface CornerPlayerOptions {
+  carTags: boolean;
+  cornerPanels: boolean;
+  /** the second car's own small dash */
+  rivalDash: boolean;
+  /** 'whole' or 'driven': the line up to where the car is */
+  linesDrawn: string;
+  brakeMarks: boolean;
+  slowestPoint: boolean;
+  throttleMarks: boolean;
+  tightestPoints: boolean;
+  sectorLines: boolean;
+  directionArrow: boolean;
+  slowMotion: boolean;
+}
+
 export interface Settings {
   units: string;
   theme: string;
@@ -457,6 +475,8 @@ export interface Settings {
   level: string;
   tabs: string[] | null;
   section: number;
+  /** use the game's own sectors as the sections, where it reported them */
+  gameSectors: boolean;
   charted: number;
   crop: boolean;
   circuit: string;
@@ -501,6 +521,14 @@ export interface Settings {
   cspeed: number;
   cloop: boolean;
   clines: string;
+  /** the driven lines on the maps, in Corners and in Replay: 'thin', 'normal' or 'thick' */
+  lineWidth: string;
+  idealLine: boolean;
+  cornerPlayer: CornerPlayerOptions;
+  cornerPlayerOpen: boolean;
+  declutter: boolean;
+  raceSheets: RaceSheet[];
+  driverName: string;
   groups: TuneGroup[];
   ga: string | null;
   gb: string | null;

@@ -26,12 +26,19 @@ import { createCharts } from './charts';
 import { createMaps } from './map';
 import { createOverview } from './overview';
 import { createLaps } from './laps';
+import { ResultsScreen } from './results';
+import type { SessionLibrary } from '../app/library';
+import type { DynoCards } from '../features/dyno-cards';
+import type { TuneEffects } from '../features/tune-effects';
+import type { SetupAdvice } from '../features/setup-advice';
+import type { RaceSheetLibrary } from '../features/race-sheet-library';
 import { createVersus } from './versus';
 import { createTune } from './tune';
 import { createCorners } from './corners';
 import { createChartMap } from './chartmap';
 import { createDriving } from './driving';
 import { createCar } from './car';
+import { WheelCharts } from './wheels';
 import { createTuning } from './tuning';
 import { createShare } from './share';
 import { createSettings } from './settings';
@@ -75,6 +82,7 @@ type CreateScreensDeps = {
   techTable: TableBuilder;
   handlingTable: TableBuilder;
   suspensionTable: TableBuilder;
+  brakeTable: TableBuilder;
   setupHistory: TableBuilder;
   eventTable: TableBuilder;
   groupPair: () => TunePair | null;
@@ -139,6 +147,12 @@ type CreateScreensDeps = {
   PEDAL: () => ReplayApi['PEDAL'];
   getTorn: () => boolean;
   history: HistoryApi;
+  /** the routes, laps and sections of the moment */
+  laps: SessionLibrary;
+  sheets: RaceSheetLibrary;
+  dynoCards: DynoCards;
+  tuneEffects: TuneEffects;
+  setupAdvice: (car: string) => SetupAdvice | null;
 };
 
 export function createScreens(deps: CreateScreensDeps) {
@@ -200,6 +214,19 @@ export function createScreens(deps: CreateScreensDeps) {
     repaint,
   });
 
+  const results = new ResultsScreen({
+    sel,
+    sheets: deps.sheets,
+    add,
+    h,
+    h3,
+    esc: deps.esc,
+    card,
+    fit: deps.fit,
+    text: deps.text,
+    getTheme: deps.getTheme,
+  });
+
   const overview = createOverview({
     sel,
     add,
@@ -226,10 +253,11 @@ export function createScreens(deps: CreateScreensDeps) {
     fastest: deps.fastest,
     label: deps.label,
     cornerName: deps.cornerName,
-    cornerWatch: deps.cornerWatch,
     bestLine: deps.bestLine,
     who: deps.who,
     fmtT: deps.fmtT,
+    sectorReport: () => deps.laps.sectorConsistency(),
+    raceLines: (runs) => results.addOverviewLines(runs),
   });
 
   const laps = createLaps({
@@ -246,6 +274,9 @@ export function createScreens(deps: CreateScreensDeps) {
     fmtT: deps.fmtT,
     circuit: deps.circuit,
     sections: deps.sections,
+    gameSectorsKnown: () => deps.laps.gameSectors.known(),
+    usesGameSectors: () => deps.laps.usesGameSectors(),
+    sectorReport: () => deps.laps.sectorConsistency(),
     segment: deps.segment,
     at: deps.at,
     startAffected: deps.startAffected,
@@ -422,9 +453,27 @@ export function createScreens(deps: CreateScreensDeps) {
     curRoute: deps.curRoute,
   });
 
-  const carModule = createCar({
+  const wheels = new WheelCharts({
     sel,
     viewState,
+    add,
+    h3,
+    esc: deps.esc,
+    opts,
+    htmlTable: deps.htmlTable,
+    suspensionTable: deps.suspensionTable,
+    brakeTable: deps.brakeTable,
+    chart,
+    card,
+    view,
+    fit: deps.fit,
+    text: deps.text,
+    at: deps.at,
+    getTheme: deps.getTheme,
+    circuit: deps.circuit,
+  });
+
+  const carModule = createCar({
     selected,
     add,
     part,
@@ -432,17 +481,13 @@ export function createScreens(deps: CreateScreensDeps) {
     esc: deps.esc,
     label: deps.label,
     fit: deps.fit,
-    chart,
-    at: deps.at,
-    opts,
     htmlTable: deps.htmlTable,
     handlingTable: deps.handlingTable,
     phaseTable: deps.phaseTable,
-    suspensionTable: deps.suspensionTable,
     eventTable: deps.eventTable,
     text: deps.text,
     getTheme: deps.getTheme,
-    circuit: deps.circuit,
+    wheels,
   });
 
   const tuning = createTuning({
@@ -473,6 +518,10 @@ export function createScreens(deps: CreateScreensDeps) {
     getTheme: deps.getTheme,
     fold: deps.fold,
     history: deps.history,
+    dynoCardHtml: (run, before) => deps.dynoCards.html(run, before),
+    effectsTable: (car) => deps.tuneEffects.table(car),
+    sectionWords: () => deps.laps.sectionWords(),
+    setupAdvice: deps.setupAdvice,
   });
 
   const share = createShare({
@@ -486,6 +535,9 @@ export function createScreens(deps: CreateScreensDeps) {
     label: deps.label,
     circuit: deps.circuit,
     shareCard: deps.shareCard,
+    dynoCards: deps.dynoCards,
+    allCorners: deps.allCorners,
+    selected,
   });
 
   const guide = createGuide({ add, h, h3, esc: deps.esc, tabs: TABS });
@@ -502,6 +554,7 @@ export function createScreens(deps: CreateScreensDeps) {
   /* the tab registry, in the order the tab bar lists them */
   const V: Record<string, () => void> = {
     overview: overview.view,
+    results: results.view,
     laps: laps.view,
     versus: versus.view,
     groups: tune.view,
@@ -536,5 +589,6 @@ export function createScreens(deps: CreateScreensDeps) {
     clearTimer,
     getUndo,
     pause: cornersModule.pause,
+    results,
   };
 }

@@ -7,12 +7,12 @@ export const LEVELS: Record<string, Preset> = {
   simple: {
     name: 'Simple',
     desc: 'Only the most important things: your times, where you stand, the ghost race.',
-    tabs: ['overview', 'laps', 'versus', 'replay', 'export', 'settings', 'guide'],
+    tabs: ['overview', 'results', 'laps', 'versus', 'replay', 'export', 'settings', 'guide'],
   },
   detailed: {
     name: 'Detailed',
     desc: 'A sensible middle ground: adds corners, charts, comparing everything, setups and Ask Claude.',
-    tabs: ['overview', 'laps', 'versus', 'groups', 'corners', 'charts', 'replay', 'driving', 'tuning', 'export', 'ask', 'settings', 'guide'],
+    tabs: ['overview', 'results', 'laps', 'versus', 'groups', 'corners', 'charts', 'replay', 'driving', 'tuning', 'export', 'ask', 'settings', 'guide'],
   },
   full: { name: 'Full', desc: 'Every tool the analyzer has.', tabs: null },
   custom: { name: 'Custom', desc: 'You pick which screens are shown.', tabs: null },
@@ -34,7 +34,8 @@ export function levelTabs(S: Settings, allTabs: Array<[string, string, string?]>
   if (S.level === 'full') return ids;
   if (S.level === 'custom') {
     const chosen = (S.tabs || LEVELS.detailed.tabs || []).map((t: string) => OLD_TABS[t] || t);
-    return [...new Set([...chosen, 'settings', 'guide'])].filter((t: string) => ids.includes(t));
+    // Race results shows only while there are any, so it needs no tick of its own
+    return [...new Set([...chosen, 'results', 'settings', 'guide'])].filter((t: string) => ids.includes(t));
   }
   return (LEVELS[S.level] || LEVELS.detailed).tabs || ids;
 }

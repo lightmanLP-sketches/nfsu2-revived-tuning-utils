@@ -27,7 +27,7 @@ export class AnalyzerStorage implements RecordingStorage {
           if (!this.reported) {
             this.reported = true;
             this.onError(
-              'This browser would not save the recordings, so they will be gone after a reload. Use Save backup on the Export tab. (' +
+              'This browser would not save the recordings, so they will be gone after a reload. Use Save backup on Export & share. (' +
                 why +
                 ')',
             );

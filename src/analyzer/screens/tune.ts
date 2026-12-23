@@ -183,8 +183,8 @@ export function createTune(deps: CreateTuneDeps) {
       ['Steering', (s) => s.c.steer, 110],
       ['RPM', (s) => s.c.rpm, 120],
       ['Gear', (s) => s.c.gear, 90],
-      ['Front tyre side slip', (s) => s.slipF, 110],
-      ['Rear tyre side slip', (s) => s.slipR, 110],
+      ['Front tire side slip', (s) => s.slipF, 110],
+      ['Rear tire side slip', (s) => s.slipR, 110],
     ];
     for (const [title, get, ht] of charts) chart(title, series(l, get), ht);
     viewState.onCursor = mapCard(() => ({ mode: 'diff', lap: A.best, other: B.best, fixed: true }), 'Which group is faster where (bests)');

@@ -91,6 +91,11 @@ export function createSettings(deps: CreateSettingsDeps) {
         'Used everywhere.',
       ) +
       row(
+        'Your name in race sheets',
+        '<input type="text" data-set="driverName" value="' + esc(sel.S.driverName) + '" maxlength="40" placeholder="as in the game" style="width:180px">',
+        'Marks your row on Race results when no recording of that race is loaded. Kept in this browser only.',
+      ) +
+      row(
         'Theme',
         pick('theme', themeList(sel.S.custom)),
         'XYX is the original look, UG2 follows the 2004 menus, MINIMAL is see-through, RETRO is 80s synthwave, DIGITAL is a hypercar dash, CLAUDE is warm paper and clay.',
@@ -119,6 +124,11 @@ export function createSettings(deps: CreateSettingsDeps) {
         'Buttons, highlights and best times. Each theme has its own until you pick one.',
       ) +
       row(
+        'Declutter',
+        '<label><input type="checkbox" data-set="declutter"' + (sel.S.declutter ? ' checked' : '') + '> Hide the (?) marks, descriptions and notes</label>',
+        "For when you know the analyzer well: only titles, numbers, charts and controls stay. Help &amp; guide still explains everything. The recorder and live telemetry have their own, in the recorder's ⚙.",
+      ) +
+      row(
         'Something looks wrong?',
         '<button data-act="reloadall">Reload the analyzer</button>',
         'Loads the analyzer again and puts its look back in order. Your recordings and settings stay.',
@@ -143,8 +153,8 @@ export function createSettings(deps: CreateSettingsDeps) {
           inp('underDeg', 0.5, 1),
           "The front tires' slip angle is this many degrees above the rears' while you steer, and the fronts are past 5°.",
         );
-    const maker = themeEditor.active ? '</table></div>' + themeEditor.html() + '<div class="card tw"><table>' : '';
-    add(h3('Customise') + '<div class="card tw"><table>' + topRows + maker + bottomRows + '</table></div>');
+    const maker = themeEditor.active ? '</table></div>' + themeEditor.html() + '<div class="card tw"><table class="settab">' : '';
+    add(h3('Customise') + '<div class="card tw"><table class="settab">' + topRows + maker + bottomRows + '</table></div>');
     const seen = (k: string) => {
       const vals = sel
       .ALL.map((r) => (r.seen as Record<string, [number, number] | undefined> | undefined)?.[k])
@@ -164,7 +174,7 @@ export function createSettings(deps: CreateSettingsDeps) {
         'Controller, wheel and pedal calibration',
         'The defaults suit keyboards, pads and wheels. Change these only if a pedal or stick rests slightly off zero or never quite reaches the end. Recordings are re-read straight away; the files are not altered.',
       ) +
-        '<div class="card tw"><table>' +
+        '<div class="card tw"><table class="settab">' +
         row(
           'Throttle dead zone (%)',
           inp('thrDead', 0.1, 0),
@@ -214,7 +224,7 @@ export function createSettings(deps: CreateSettingsDeps) {
               )
               .join('')
           : '<span class="dim">None yet.</span>') +
-        '</div><div class="row"><button class="primary" data-act="savemine">Save current setup as a preset</button><button data-act="exportset">Export settings file</button><button data-act="importset">Import settings file</button></div><p class="dim" style="margin:0">A settings file carries every setting and preset to another browser or computer. Backups on the Export tab carry the recordings.</p></div>',
+        '</div><div class="row"><button class="primary" data-act="savemine">Save current setup as a preset</button><button data-act="exportset">Export settings file</button><button data-act="importset">Import settings file</button></div><p class="dim note" style="margin:0">A settings file carries every setting and preset to another browser or computer. Backups on Export &amp; share carry the recordings.</p></div>',
     );
     add('<div class="row"><button data-act="defaults">Reset settings</button></div>');
   };
