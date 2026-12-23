@@ -48,4 +48,5 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0042](0042-format-fields-added-without-version.md) | Telemetry format fields were added without a new version | fixed | telemetry format / recorder |
 | [REG-0058](0058-race-sheet-readers-bypassed-compat.md) | Race sheet JSON/CSV readers bypassed versioned compat formats | fixed | analyzer / external formats |
 | [REG-0059](0059-compat-renamed-site-fields.md) | Compat renamed site race sheet fields to analyzer names | fixed | analyzer / external formats |
+| [REG-0060](0060-shared-storage-split.md) | Settings and recordings were split across tools and origins | fixed | storage / settings / recordings |
 | [REG-0077](0077-blackbox-widget-still-self-pinned.md) | Blackbox widget stayed pinned top-right after removing its own corner CSS | fixed | blackbox / widget target placement |

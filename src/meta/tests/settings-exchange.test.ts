@@ -1,10 +1,13 @@
-// The recorder and the live overlay have a storage each, and one settings file carries both.
+// The live overlay uses the recorder's shared storage through the page bridge:
+// one store for both tools, with the overlay's own old values moved over once.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { publishService } from '../../common/page-api';
+import { SHARED_STORAGE_SERVICE } from '../../common/storage/RecorderBackend';
+import { LIVE_KEYS } from '../../common/storage/keys';
 import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { giveHeldLiveSettings, liveSettings, setLiveSetting } from '../../blackbox/settings/live-settings';
-import { installLiveSettings } from '../../live/settings-exchange';
+import { liveSettings, setLiveSetting } from '../../blackbox/settings/live-settings';
+import { openLiveStorage } from '../../live/settings-exchange';
 
 class FakeCustomEvent extends Event {
   readonly detail: unknown;
@@ -13,22 +16,47 @@ class FakeCustomEvent extends Event {
 (globalThis as any).document = new EventTarget();
 (globalThis as any).CustomEvent = FakeCustomEvent;
 
-test('the recorder holds the settings until the overlay is there, then the overlay has them', () => {
-  setLiveSetting('nfsu2-blackbox-live', '{"open":true}');
-  assert.deepEqual(liveSettings(), { 'nfsu2-blackbox-live': '{"open":true}' });
-  const held = giveHeldLiveSettings();
-  assert.deepEqual(held, { 'nfsu2-blackbox-live': '{"open":true}' });
-  assert.deepEqual(liveSettings(), {}, 'handed over once');
+test('the live overlay reads and writes the recorder storage instead of a second store', async () => {
+  const owner = new Map<string, string>();
+  publishService(SHARED_STORAGE_SERVICE, {
+    load: (payload: any) => {
+      const keys = Array.isArray(payload.keys) ? payload.keys : [];
+      return Object.fromEntries(keys.filter((key: string) => owner.has(key)).map((key: string) => [key, owner.get(key)!]));
+    },
+    loadAll: () => ({}),
+    write: (payload: any) => {
+      if (payload.value === null) owner.delete(payload.key);
+      else owner.set(payload.key, payload.value);
+      return true;
+    },
+  });
 
-  // the overlay starts; it already has a newer layout of its own
-  publishService('common', { giveLiveSettings: () => ({ 'nfsu2-blackbox-live': 'held', 'nfsu2-blackbox-braking': '{"lead":4}' }) });
-  settingsStorage.setItem('nfsu2-blackbox-live', 'its own');
-  installLiveSettings();
-  assert.deepEqual(liveSettings(), { 'nfsu2-blackbox-live': 'its own', 'nfsu2-blackbox-braking': '{"lead":4}' });
+  // What the overlay's own extension/userscript storage held before this change.
+  const old = { 'kv:nfsu2-blackbox-live': '{"open":true}', 'kv:nfsu2-blackbox-braking': '{"lead":4}' };
+  (globalThis as any).chrome = {
+    storage: {
+      local: {
+        get: (keys: string[] | null, done: (found: Record<string, unknown>) => void) => {
+          if (keys === null) return done({ ...old });
+          done(Object.fromEntries(keys.filter((key) => key in old).map((key) => [key, old[key as keyof typeof old]])));
+        },
+        set: (values: Record<string, unknown>, done?: () => void) => { Object.assign(old, values); done?.(); },
+        remove: (key: string, done?: () => void) => { delete old[key as keyof typeof old]; done?.(); },
+      },
+      onChanged: { addListener: () => {} },
+    },
+  };
 
-  // an imported settings file, and Reset all
+  await openLiveStorage();
+  assert.deepEqual(owner.size, 2, 'old local values were moved into the shared store');
+  assert.deepEqual(liveSettings(), { 'nfsu2-blackbox-live': '{"open":true}', 'nfsu2-blackbox-braking': '{"lead":4}' });
+
   setLiveSetting('nfsu2-blackbox-live', 'imported');
   setLiveSetting('nfsu2-blackbox-braking', null);
+  await settingsStorage.settled();
+  assert.equal(owner.get('nfsu2-blackbox-live'), 'imported');
+  assert.equal(owner.has('nfsu2-blackbox-braking'), false);
   assert.deepEqual(liveSettings(), { 'nfsu2-blackbox-live': 'imported' });
-  settingsStorage.keys().forEach((key) => settingsStorage.removeItem(key));
+  for (const key of LIVE_KEYS) owner.delete(key);
+  delete (globalThis as any).chrome;
 });

@@ -79,7 +79,8 @@ export class PageBridge {
   private readonly services = new Map<string, Record<string, ServiceHandler>>();
   private readonly routePoints = new Map<string, number[][]>();
 
-  private request<T = unknown>(service: string, method: string, payload: unknown): T {
+  /** Calls a service published by another script on the page. */
+  request<T = unknown>(service: string, method: string, payload: unknown = {}): T {
     if (!eventsAvailable()) throw new Error('page bridge unavailable');
     const id = `${this.clientId}:${++this.requestSequence}`;
     let response: BridgeResponse | null = null;
@@ -230,21 +231,6 @@ export class PageBridge {
       if (oldest !== undefined) this.routePoints.delete(oldest);
     }
     this.routePoints.set(route, points);
-  }
-
-  /** Settings of the live overlay that the recorder holds for it; they are handed over once. */
-  takeHeldLiveSettings(): Record<string, string> {
-    try { return this.request<Record<string, string>>('common', 'giveLiveSettings', {}) || {}; } catch { return {}; }
-  }
-
-  /** The live overlay's stored settings, or null while the overlay is not there. */
-  readLiveSettings(): Record<string, string> | null {
-    try { return this.request<Record<string, string>>('live-settings', 'read', {}); } catch { return null; }
-  }
-
-  /** Stores (null: removes) settings of the live overlay; false while the overlay is not there. */
-  writeLiveSettings(values: Record<string, string | null>): boolean {
-    try { return this.request<boolean>('live-settings', 'write', { values }); } catch { return false; }
   }
 
   menuEvent(selector: string): void {

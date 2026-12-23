@@ -28,18 +28,6 @@ export function deltaApi(): DeltaApi {
   return pageBridge.deltaApi();
 }
 
-export function takeHeldLiveSettings(): Record<string, string> {
-  return pageBridge.takeHeldLiveSettings();
-}
-
-export function readLiveSettings(): Record<string, string> | null {
-  return pageBridge.readLiveSettings();
-}
-
-export function writeLiveSettings(values: Record<string, string | null>): boolean {
-  return pageBridge.writeLiveSettings(values);
-}
-
 export function menuEvent(selector: string): void {
   pageBridge.menuEvent(selector);
 }

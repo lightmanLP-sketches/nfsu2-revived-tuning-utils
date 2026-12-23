@@ -27,3 +27,4 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [hydraulics-launch.md](hydraulics-launch.md) | 2026-12-20 | Hydraulic start/wheelie research and telemetry detection plan |
 | [specs/](specs/README.md) | — | Original BLACKBOX 2.0 and 4.2 feature documentation PDFs (plus 4.2 text extraction) |
 | [compat-architecture-plan.md](compat-architecture-plan.md) | 2026-12-23 | Compat split plan: container/format/pipeline, site telemetry vs lap recorder, versions, manifests |
+| [shared-storage-research.md](shared-storage-research.md) | 2026-12-23 | Shared storage research and design across extension/userscript/standalone builds (ISSUE-0001) |

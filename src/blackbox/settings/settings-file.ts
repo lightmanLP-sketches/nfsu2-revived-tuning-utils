@@ -11,7 +11,7 @@ import { lapOk } from '../recorder/LapRecordGuard';
 export const RESET_KEYS = [
   'nfsu2-blackbox-opts', 'nfsu2-blackbox-live', 'nfsu2-blackbox-panel',
   'nfsu2-blackbox-view', 'nfsu2-blackbox-autostop', 'nfsu2-blackbox-hello',
-  'nfsu2-blackbox-braking', STORE_KEY,
+  'nfsu2-blackbox-braking', 'bbx-settings', STORE_KEY,
 ];
 
 /** A setting goes to the tool it belongs to; null removes it. */
@@ -33,7 +33,7 @@ export class SettingsFileSection {
   async exportFile(): Promise<void> {
     const all: Record<string, string | null> = liveSettings();
     for (const key of settingsStorage.keys()) {
-      if (key.startsWith('nfsu2-blackbox') && !key.startsWith('nfsu2-blackbox-sizecheck')) all[key] = settingsStorage.getItem(key);
+      if ((key.startsWith('nfsu2-blackbox') || key === 'bbx-settings') && !key.startsWith('nfsu2-blackbox-sizecheck')) all[key] = settingsStorage.getItem(key);
     }
     const bests = await new Promise<any[]>((resolve) => {
       try {

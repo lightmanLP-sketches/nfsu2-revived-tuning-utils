@@ -1,4 +1,5 @@
 import type { Scope } from '../contracts';
+import type { SettingsStorage } from '../../common/storage/SettingsStorage';
 
 interface HostWindow extends Window {
   SLPTuningUtils_NFSU2_NO_STORE?: boolean;
@@ -17,6 +18,8 @@ export type AnalyzerScope = Partial<Omit<Scope, 'scroll' | 'addEventListener'>> 
   host?: AnalyzerHost;
   /** where the settings are kept; the page's own storage unless the host gives another */
   settings?: SettingsStore;
+  /** the host's shared store for the analyzer recordings, when there is one */
+  sharedStorage?: SettingsStorage;
 };
 
 export type SettingsStore = Pick<Storage, 'getItem' | 'setItem'>;
