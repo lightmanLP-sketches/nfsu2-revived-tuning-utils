@@ -1,0 +1,80 @@
+<section id="settings"><div class="chap"><div class="cn">09</div><div><div class="ck">Make it yours</div><h2>Settings, presets, themes and keys</h2></div></div>
+<ul>
+<li><b>Declutter in the game</b> (the recorder's ⚙, at the bottom, off by default): hides the notes and tips in the recorder's and the live telemetry's menus and the overlay's fit hint, so the menus keep only their settings and buttons. Warnings (saved delta times getting big) and update prompts stay. The analyzer has its own Declutter, below.</li>
+<li><b>Declutter</b> (off by default): for when you know the analyzer well. Every (?) mark, the descriptions under the titles, the notes and the disclaimers go, so each screen shows only its titles, numbers, charts, legends and controls; Help &amp; guide still explains everything, and unticking it brings it all back.</li>
+<li><b>Clear…</b> (top bar): tick what to delete: recordings (with their notes and Ask Claude answers), race sheets (both ticked at first), notes and typed setups only, groups and marks (tune groups, your own corners, chosen references), settings (never ticked at first). <b>Undo</b> puts it all back for a few seconds.</li>
+<li><b>How much to show</b> (Simple, Detailed, Full, Custom) and <b>Customise</b>: units (km/h or mph), section length, thresholds (pedal pressed and floored, hard hit, oversteer angle, understeer margin and more).</li>
+<li><b>Controller, wheel and pedal calibration</b>: dead zones and full-travel points for throttle, brake and steering.</li>
+<li><b>My presets</b>: save the whole analyzer set-up under a name; a settings file moves them between browsers. <b>Back to the default</b> keeps recordings, groups and presets.</li>
+</ul>
+<div class="three"><figure class=""><img src="images/a-clear.jpg" style="width:100%"><figcaption>Clear…: tick what to delete, with Undo</figcaption></figure>
+<figure class=""><img src="images/e-declutter.jpg" style="width:100%"><figcaption>Declutter in the recorder&#x27;s ⚙</figcaption></figure>
+<figure class=""><img src="images/a-calm.jpg" style="width:100%"><figcaption>The analyzer with Declutter on</figcaption></figure>
+</div>
+<h3>In the game: the recorder's menu</h3>
+<div class="two wide2"><figure class=""><img src="images/e-themes-common.jpg" style="width:100%"><figcaption>⚙ → Themes, with your own theme</figcaption></figure>
+<div>
+<p>Each tool's menu has only its own settings. Settings for more than one tool live in the recorder's menu.</p>
+<ul>
+<li><b>Themes</b>: a theme per tool (recorder, live telemetry, analyzer) or one for all, and your own themes.</li>
+<li><b>Keys</b>: the record key and the save key (section 3). Delta times are here and in the overlay's menu (section 5).</li>
+<li><b>Settings file</b>: <b>Export</b> saves everything BLACKBOX keeps in one file: the recorder's settings and position, the whole live telemetry setup (parts, looks, layout, free-layout positions and sizes), keys, themes (your own too), the braking point setting, delta time settings and your saved delta times. <b>Import</b> loads such a file, on this or another computer. <b>Reset all</b> puts every setting back as it came; saved delta times and your own themes are kept. Recordings and CSV files are never in it.</li>
+<li><b>Reload BLACKBOX</b> (at the bottom of the menu): redraws the recorder, the live telemetry and the analyzer and puts their looks back in order if something ever looks wrong. The game keeps running; nothing is lost. The analyzer's Settings has the same button (<b>Something looks wrong?</b>).</li>
+<li><b>Check for updates on launch</b> (under Reload BLACKBOX, on by default): once each time BLACKBOX starts, it looks at the official GitHub page. When there is a newer version, a row on the recorder says so: <b>Download</b> gets the zip, <b>What's new</b> opens the release, <b>Later</b> hides it until the next start, <b>Skip</b> never mentions that version again. A browser extension cannot replace its own files, so installing it is yours: unzip it over your <code>blackbox</code> folder, then press ⟳ on BLACKBOX in <code>chrome://extensions</code>. Your settings and delta times stay. Nothing about you is sent. (The userscript is kept up to date by Tampermonkey.)</li>
+</ul>
+</div></div>
+<h3>Themes</h3>
+<p>Six looks across all three tools, plus plain dark and light in the analyzer: <b>XYX</b> (the original green), <b>UG2</b> (the 2004 game's menus), <b>MINIMAL</b> (see-through), <b>RETRO</b> (80s synthwave), <b>DIGITAL</b> (hypercar dash) and <b>CLAUDE</b> (warm paper and clay with serif titles, designed by Claude).</p>
+<div class="grid3"><figure class=""><img src="images/theme-ug.jpg" style="width:100%"><figcaption>XYX</figcaption></figure>
+<figure class=""><img src="images/theme-menu.jpg" style="width:100%"><figcaption>UG2</figcaption></figure>
+<figure class=""><img src="images/theme-min.jpg" style="width:100%"><figcaption>MINIMAL</figcaption></figure>
+<figure class=""><img src="images/theme-retro.jpg" style="width:100%"><figcaption>RETRO</figcaption></figure>
+<figure class=""><img src="images/theme-digi.jpg" style="width:100%"><figcaption>DIGITAL</figcaption></figure>
+<figure class=""><img src="images/theme-claude.jpg" style="width:100%"><figcaption>CLAUDE</figcaption></figure>
+</div>
+<p>In the game, the recorder and the overlay wear the same six looks:</p>
+<div class="grid3"><figure class=""><img src="images/et-xyx.jpg" style="width:100%"><figcaption>XYX</figcaption></figure>
+<figure class=""><img src="images/et-ug2.jpg" style="width:100%"><figcaption>UG2</figcaption></figure>
+<figure class=""><img src="images/et-minimal.jpg" style="width:100%"><figcaption>MINIMAL</figcaption></figure>
+<figure class=""><img src="images/et-retro.jpg" style="width:100%"><figcaption>RETRO</figcaption></figure>
+<figure class=""><img src="images/et-digital.jpg" style="width:100%"><figcaption>DIGITAL</figcaption></figure>
+<figure class=""><img src="images/et-claude.jpg" style="width:100%"><figcaption>CLAUDE</figcaption></figure>
+</div>
+<h3>Your own theme</h3>
+<ul>
+<li><b>AI template</b> (the recorder's ⚙ → Themes; <b>Theme template for AI</b> in the analyzer's Settings) saves a theme file: every colour explained, the six themes as examples, and instructions for an AI.</li>
+<li>Give the file to an AI chat (Claude at claude.ai is recommended). It asks what you would like, offers choices and writes the theme. Save its answer as a <code>.json</code> file.</li>
+<li><b>Import theme</b> (<b>Import a theme</b> in the analyzer) loads it; it shows in every theme list with a ★ and can be used for any tool. A file that does not fit is refused with the reason: give that message to the AI to fix.</li>
+<li>AI can make mistakes: check the result, and keep the template to start again.</li>
+</ul>
+<div class="two"><figure class=""><img src="images/et-custom.jpg" style="width:96%"><figcaption>A theme made from the template: the overlay and the recorder</figcaption></figure>
+<figure class=""><img src="images/theme-custom.jpg" style="width:96%"><figcaption>The same theme in the analyzer</figcaption></figure>
+</div>
+<figure class=""><img src="images/a-owntheme.jpg" style="width:100%"><figcaption>Your own theme in the analyzer&#x27;s Settings</figcaption></figure>
+<h3>Making a theme by hand</h3>
+<div class="two"><figure class=""><img src="images/e-thememaker.jpg" style="width:78%"><figcaption>The theme maker in the recorder&#x27;s menu</figcaption></figure>
+<div><ul>
+<li><b>Make one by hand</b> (the recorder's ⚙ → Themes, or the analyzer's Settings) opens a theme maker: a name, the <b>shapes</b> to build on (the corners, fonts and frames of one of the six themes), and every colour with a swatch and a #hex field.</li>
+<li>Click a swatch for a colour picker, or type a hex code (<code>#ff8a1e</code> or <code>#f81</code>); a code that is not a colour is marked and not used. <b>Colours of</b> starts you from any theme's colours.</li>
+<li>Nothing changes on screen until you change something. Then every change shows at once: on the recorder and the overlay in the game (while the menu is open; closing it shows your current look again, and the draft waits for you), on the whole analyzer in the analyzer. <b>Save and use</b> keeps it as a ★ theme for every tool; <b>Cancel</b> puts your old look back.</li>
+<li>✎ next to a ★ theme opens it again to change it; <b>⤓</b> (or <b>Export ★</b> in the analyzer) saves it as a <code>.json</code> file to share or keep, and <b>Import a theme</b> loads it anywhere. A theme made in the analyzer inside the game shows in the recorder's list too.</li>
+</ul>
+</div></div>
+<figure class=""><img src="images/a-thememaker.jpg" style="width:96%"><figcaption>The same maker in the analyzer&#x27;s Settings</figcaption></figure>
+<div class="keep"><h3>Keys</h3>
+<table class="">
+<tr><th>Where</th><th>Key</th><th>What it does</th></tr>
+<tr><td>In the game</td><td>Y</td><td>Record or stop (changeable)</td></tr>
+<tr><td>In the game</td><td>Shift+Y</td><td>Lock or unlock the recorder and the overlay</td></tr>
+<tr><td>In the game</td><td>U</td><td>Save the newest best lap waiting on the recorder as a CSV (changeable)</td></tr>
+<tr><td>Analyzer</td><td>1 – 9</td><td>Jump to a screen</td></tr>
+<tr><td>Analyzer</td><td>[ and ]</td><td>Previous and next screen</td></tr>
+<tr><td>Analyzer</td><td>Space</td><td>Play or pause the replay</td></tr>
+<tr><td>Analyzer</td><td>← →</td><td>Step the replay 1 s; previous and next corner on Corners</td></tr>
+<tr><td>Analyzer</td><td>R</td><td>Replay back to the start</td></tr>
+<tr><td>Analyzer</td><td>Z</td><td>Zoom charts out</td></tr>
+<tr><td>Analyzer</td><td>?</td><td>Quick help</td></tr>
+<tr><td>Analyzer</td><td>Esc</td><td>Close a menu or dialog</td></tr>
+</table>
+</div>
+</section>

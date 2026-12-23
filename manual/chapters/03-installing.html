@@ -1,0 +1,34 @@
+<section id="install"><div class="chap"><div class="cn">02</div><div><div class="ck">Get it running in two minutes</div><h2>Installing and updating</h2></div></div>
+<h3>The extensions</h3>
+<p>BLACKBOX comes as two browser extensions: <b>NFSU2 Blackbox</b> (the recorder with the analyzer) and <b>NFSU2 Live Telemetry</b> (the overlay). The overlay sits on the recorder's <b>Live</b> button, so it needs Blackbox; Blackbox works without it, and then has no Live button.</p>
+<ol>
+<li>Download <code>nfsu2-blackbox-extension.zip</code> and <code>nfsu2-live-telemetry-extension.zip</code>, and unzip each into its own folder.</li>
+<li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and switch on <b>Developer mode</b>.</li>
+<li><b>Load unpacked</b> and pick the Blackbox folder, then again for the Live Telemetry folder. Already have BLACKBOX? Do not remove it (that deletes your delta times): see <i>Updating</i> below.</li>
+<li>Reload nfsu2.xyz. The BLACKBOX panel appears once the game is running.</li>
+</ol>
+<p>Both extensions ask for <b>storage</b>, where they keep their settings; Blackbox also asks for <b>unlimited storage</b>, for your saved delta times (see section 5). Nothing is kept in the site's own storage, and both run only on nfsu2.xyz.</p>
+<h3>Other ways to run it</h3>
+<table class="">
+<tr><th>Build</th><th>What it is</th></tr>
+<tr><td><b>Userscripts</b> <code>nfsu2-blackbox.user.js</code>, <code>nfsu2-live-telemetry.user.js</code></td><td>For Tampermonkey or Violentmonkey, any browser: the same two tools. The analyzer opens in a window over the game.</td></tr>
+<tr><td><b>Widgets</b> <code>lightmanlp.nfsu2-*.zip</code></td><td>For the game's own Widgets page: the recorder with the analyzer in its own window, the whole live overlay as one widget, or a pack with one small widget per live part. Experimental.</td></tr>
+</table>
+<h3>The standalone analyzer</h3>
+<p>The same analyzer also runs on its own, from the BLACKBOX site or as a single HTML file. Open it in any modern browser (Chrome, Edge, Firefox), drop your CSV files on it, and it keeps them in that browser between visits. If you keep it as a file, update it by replacing the old one; your recordings, groups and settings stay in the browser.</p>
+<div class="keep"><h3>Updating</h3>
+<table class="">
+<tr><th>Build</th><th>How it updates</th></tr>
+<tr><td><b>Extension</b></td><td>Once each time BLACKBOX starts, it looks at the official GitHub page. When there is a newer version, a row on the recorder says so: <b>Back up</b> first saves every setting, your themes and all your delta times to one file (in case something goes wrong; Import in the Settings file brings it all back), <b>Download</b> gets the zip, <b>What's new</b> opens the release, <b>Later</b> hides it until the next start, <b>Skip</b> never mentions that version again. Unzip the download over the same folder, then press ⟳ on it in <code>chrome://extensions</code>; your settings and delta times stay. Both extensions have a fixed identity, so a new version loaded from another folder is still the same extension with the same data. Never press <b>Remove</b> to update: removing an extension deletes its saved data (export the Settings file first if you must). Coming from a build without the fixed identity (before 4.2): save everything with ⚙ → Settings file → <b>Export</b> first, install, then <b>Import</b> that file; your delta times are in it. (A browser extension cannot replace its own files, so this last step is yours.) Turn the check off with <b>Check for updates on launch</b>, under Reload BLACKBOX in the recorder's ⚙.</td></tr>
+<tr><td><b>Userscripts</b></td><td>Tampermonkey or Violentmonkey keep it up to date by themselves.</td></tr>
+<tr><td><b>Widgets</b></td><td>Get the newest bundle from the GitHub page and add it to the dock again.</td></tr>
+<tr><td><b>Standalone analyzer</b></td><td>Replace the old file with the new one; your recordings, groups and settings stay in the browser.</td></tr>
+</table>
+</div>
+<h3>Older settings, delta times and recordings</h3>
+<ul>
+<li><b>Settings and delta times</b> carry over by themselves when you update over the old folder: settings that an older BLACKBOX kept with the site are moved into the extensions at the first start. Never press Remove to update.</li>
+<li><b>Older recordings</b> load and analyse as before, but they do not carry everything: the parts fitted, the game's outline of the track and its sector times came with BLACKBOX 5, and the oldest have no car data, Dyno sliders or brake temperatures either. Where a screen needs one of these, it says so and uses what the recording has: a grey road made from your laps instead of the game's road, your own sections instead of the game's sectors, Setup advice in words instead of slider values, and no ideal line (it needs the game's road).</li>
+<li><b>Analyzer data</b> (recordings, race sheets, notes, groups and settings) stays in the browser when you replace the analyzer file; the Export screen's backup moves it to another browser or computer.</li>
+</ul>
+</section>

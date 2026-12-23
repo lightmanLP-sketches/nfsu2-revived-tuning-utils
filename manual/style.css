@@ -1,0 +1,79 @@
+@font-face{font-family:Saira;src:url(../resources/blackbox/fonts/saira-semi-condensed-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:Saira;src:url(../resources/blackbox/fonts/saira-semi-condensed-latin-800-normal.woff2);font-weight:800}
+@page{size:A4;margin:17mm 16mm 19mm}
+@page :first{margin:0}
+:root{--acc:#8fc31c;--acc2:#b6f12a;--ink:#14181d;--soft:#5b6570;--line:#e2e6dc;--panel:#f5f8ef}
+*{box-sizing:border-box}
+body{font:400 10.4pt/1.55 "Fira Sans","DejaVu Sans",Arial,sans-serif;color:var(--ink);margin:0}
+b{font-weight:600}
+h1,h2,h3,h4{font-family:Saira,sans-serif;font-weight:800;letter-spacing:.02em}
+h3{font-size:12.5pt;margin:18px 0 5px;color:#203409;page-break-after:avoid;display:flex;align-items:center;gap:8px}
+h3:before{content:"";width:4px;height:15px;background:var(--acc);border-radius:2px;transform:skewX(-14deg)}
+h4{margin:0 0 6px;font-size:12pt;color:#0f1608}
+p{margin:6px 0}
+a{color:inherit}
+/* cover */
+section.cover{width:210mm;height:296.5mm;overflow:hidden;position:relative;background:radial-gradient(120% 70% at 80% 0%,#1d2a0e 0%,#0a0d0f 55%,#060708 100%);color:#eef3e9;padding:20mm 18mm 16mm;page-break-after:always}
+section.cover:before{content:"";position:absolute;left:0;top:0;bottom:0;width:7mm;background:linear-gradient(#b6f12a,#5d8a0c)}
+.cv-top{display:flex;align-items:center;gap:12px}
+.cv-kicker{font:800 9.5pt Saira;letter-spacing:.24em;text-transform:uppercase;color:#9fbf6a}
+.cover h1{font-size:64pt;line-height:1;margin:22px 0 6px;color:#fff;letter-spacing:.01em}
+.cover h1 span{color:var(--acc2)}
+.cover .sub{font:800 17pt Saira;margin:6px 0 4px;color:#e4f6c8}
+.cover .sub3{font-size:10.5pt;color:#a9b4a4;max-width:150mm;margin:0}
+.cv-hero{position:relative;margin:13mm 0 0 0;height:105mm}
+.cv-hero img{position:absolute;left:0;top:0;width:158mm;border-radius:10px;border:1px solid #3c4a2a;box-shadow:0 10px 40px #000a}
+.cv-hero img.cv-inset{left:auto;right:0;top:28mm;width:44mm;border:2px solid var(--acc2);box-shadow:0 8px 30px #000c}
+.cv-tools{display:flex;gap:6mm;margin-top:8mm}
+.cv-tools div{flex:1;border-top:2px solid var(--acc2);padding-top:6px}
+.cv-tools b{display:block;font:800 13pt Saira;color:#fff}.cv-tools span{font-size:9.5pt;color:#a9b4a4}
+.cv-foot{position:absolute;left:18mm;right:18mm;bottom:14mm;border-top:1px solid #2d3526;padding-top:8px}
+.cover .by{font-size:11pt;color:#d5dccf;margin:0}.cover .by b{color:#fff}
+.cover .by2{font-size:8.5pt;color:#7d8778;margin:3px 0 0}
+/* contents */
+h2.plain{font-size:22pt;margin:0 0 10px;color:#0f1608}
+.toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-bottom:12mm}
+.toc-grid a{display:flex;gap:10px;align-items:center;text-decoration:none;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tn{font:800 17pt Saira;color:var(--acc);width:30px}
+.tt{font:800 11pt Saira;color:var(--ink)}.tt i{display:block;font:400 8.5pt "Fira Sans";color:var(--soft)}
+.glance{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.card{background:var(--panel);border:1px solid #dbe5c8;border-top:4px solid var(--acc);border-radius:8px;padding:10px 12px;font-size:9.5pt}
+.card ul{padding-left:15px;margin:0}
+/* chapters */
+.chap{display:flex;gap:14px;align-items:flex-end;page-break-before:always;page-break-after:avoid;margin:0 0 12px;padding:0 0 10px;border-bottom:2px solid var(--ink)}
+.cn{font:800 46pt/0.85 Saira;color:var(--acc);letter-spacing:-.02em}
+.ck{font:800 8.5pt Saira;letter-spacing:.2em;text-transform:uppercase;color:var(--soft)}
+.chap h2{font-size:23pt;line-height:1.05;margin:2px 0 0;color:#0f1608}
+p.lead{font-size:10.8pt;color:#2e3540;background:var(--panel);border-radius:6px;padding:8px 11px;margin:4px 0 8px}
+p.lead i{color:var(--soft)}
+/* tables */
+table{border-collapse:separate;border-spacing:0;width:100%;margin:8px 0 14px;font-size:9.3pt;page-break-inside:auto;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+tr{page-break-inside:avoid}
+th{background:#15200b;color:#e9f7d1;text-align:left;padding:6px 9px;font:800 9pt Saira;letter-spacing:.06em;text-transform:uppercase}
+td{border-top:1px solid var(--line);padding:6px 9px;vertical-align:top}
+tr:nth-child(even) td{background:#fafcf6}
+td:first-child{font-weight:600}
+table.small{font-size:8.4pt}table.small td:first-child{width:24%}
+/* glossary */
+dl.gl{columns:2;column-gap:16px;font-size:8.6pt;margin:6px 0 12px}
+dl.gl div{break-inside:avoid;padding:4px 0 5px;border-bottom:1px solid var(--line)}
+dl.gl dt{font-weight:600;color:#203409}dl.gl dd{margin:0;color:#333}
+/* figures */
+figure{margin:10px 0 14px;page-break-inside:avoid;text-align:center}
+figure.shot img{max-height:118mm;width:auto!important;max-width:100%}
+figure img{border:1px solid #cfd6c4;border-radius:8px;box-shadow:0 3px 14px #0002;max-width:100%}
+figcaption{font-size:8.5pt;color:var(--soft);margin-top:5px;font-style:italic}
+.keep{break-inside:avoid;page-break-inside:avoid}
+.two.wide2>*:first-child{flex:0 0 30%}.two.wide2>*:last-child{flex:1}
+.three{display:flex;gap:12px;align-items:flex-start;break-inside:avoid;page-break-inside:avoid}.three>*{min-width:0}.three>*:nth-child(1){flex:1}.three>*:nth-child(2){flex:1}.three>*:nth-child(3){flex:2.2}
+.two{display:flex;gap:16px;align-items:flex-start;break-inside:avoid;page-break-inside:avoid}.two>*{flex:1;min-width:0}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.grid3 figure{margin:0}.grid3 figcaption{font:800 9pt Saira;font-style:normal;color:var(--ink);letter-spacing:.08em}
+code{font-family:"DejaVu Sans Mono",monospace;background:#eef2e8;padding:1px 5px;border-radius:4px;font-size:8.6pt}
+.note{background:#f3f8e8;border:1px solid #d6e6b4;border-left:5px solid var(--acc);border-radius:6px;padding:8px 12px;font-size:9.5pt;page-break-inside:avoid}
+ul,ol{margin:4px 0 10px;padding-left:18px}li{margin:3px 0}
+li::marker{color:var(--acc)}
+.endcard{background:radial-gradient(120% 90% at 85% 0%,#1d2a0e,#0a0d0f 60%);color:#eef3e9;border-radius:14px;padding:16mm 14mm;margin:6mm 0 8mm;text-align:center;border-left:6px solid var(--acc2)}
+.ec-title{font:800 34pt Saira;margin-top:8px}.ec-title span{color:var(--acc2)}
+.ec-sub{font:800 9pt Saira;letter-spacing:.22em;text-transform:uppercase;color:#9fbf6a;margin:6px 0 12mm}
+.ec-names{display:flex;gap:8mm;text-align:left}.ec-names div{flex:1;border-top:2px solid var(--acc2);padding-top:6px}
+.ec-names b{display:block;font:800 15pt Saira;color:#fff}.ec-names span{font-size:9pt;color:#aab5a5}
