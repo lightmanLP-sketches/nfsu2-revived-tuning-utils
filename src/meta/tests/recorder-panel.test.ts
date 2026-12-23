@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { migrateRecorderOptions, PRESETS, recorderSaveFormat } from '../../blackbox/ui/options';
 import { buttonColumns, shouldUseBareLayout, visibleButtonCount } from '../../blackbox/ui/panel-layout';
+import { settingsStorage } from '../../common/storage/SettingsStorage';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -335,12 +336,11 @@ test('recorder panel dims to the user alpha and undims on hover', () => {
 
 test('recorder saves compressed ZIP by default unless another format was chosen', () => {
   const previousWindow = (globalThis as Record<string, unknown>).window;
-  const previousStorage = (globalThis as Record<string, unknown>).localStorage;
   try {
     (globalThis as Record<string, unknown>).window = {};
-    (globalThis as Record<string, unknown>).localStorage = { getItem: () => null };
+    settingsStorage.removeItem('nfsu2-blackbox-opts');
     assert.equal(recorderSaveFormat(), 'zip');
-    (globalThis as Record<string, unknown>).localStorage = { getItem: () => JSON.stringify({ saveFormat: 'csv' }) };
+    settingsStorage.setItem('nfsu2-blackbox-opts', JSON.stringify({ saveFormat: 'csv' }));
     assert.equal(recorderSaveFormat(), 'csv');
     (globalThis as Record<string, unknown>).window = { SLPTuningUtils_NFSU2Opts: { saveFormat: 'jsonl' } };
     assert.equal(recorderSaveFormat(), 'jsonl');
@@ -348,7 +348,7 @@ test('recorder saves compressed ZIP by default unless another format was chosen'
     const setting = manifest.settings.find((item: { key: string }) => item.key === 'save_format');
     assert.equal(setting.default, 'zip');
   } finally {
+    settingsStorage.removeItem('nfsu2-blackbox-opts');
     (globalThis as Record<string, unknown>).window = previousWindow;
-    (globalThis as Record<string, unknown>).localStorage = previousStorage;
   }
 });
