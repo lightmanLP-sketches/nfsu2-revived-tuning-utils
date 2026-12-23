@@ -230,7 +230,7 @@ test('performance distance and trap use trapezoids and 0-target braking', () => 
 test('lap totals exclude incomplete and excluded laps', () => {
   const run: any = { id: 'r', name: 'Rec' };
   const mk = (lap: number, time: number, complete: boolean, excluded: boolean): any => ({
-    key: 'r:' + lap, run, lap, time, complete, excluded, n: 2, d: [0, 100], car: 'X', color: 'c', t: [0, time],
+    key: 'r:' + lap, run, lap, time, complete, excluded, n: 2, d: [0, 100], car: 'X', color: 'lap-' + lap, t: [0, time],
   });
   const laps = [mk(1, 60, true, false), mk(2, 60, true, false), mk(3, 20, false, false), mk(4, 50, true, true)];
   const deps: any = {
@@ -245,6 +245,8 @@ test('lap totals exclude incomplete and excluded laps', () => {
   };
   const table: any = lapTimeTableOf(deps, 'time');
   assert.equal(table.rows[0].cells[table.rows[0].cells.length - 1], '2:00.00');
+  // Each lap cell carries its segment colour so it matches the other screens.
+  assert.deepEqual(table.rows[0].cells.slice(2, 5).map((cell: any) => cell.sw), ['lap-1', 'lap-2', 'lap-3']);
 });
 
 test('stats duration totals follow the segment time', () => {

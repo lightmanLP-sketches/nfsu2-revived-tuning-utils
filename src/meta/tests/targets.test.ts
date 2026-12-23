@@ -156,6 +156,10 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   assert.match(host, /!state\.open/);
   const css = read('src/blackbox/targets/widget/page.css');
   assert.match(css, /\.bx-no-autos \.bx-auto \{ display: flex !important; \}/);
+  // The host positions overlay iframes by its Arrange overlays anchors; the widget
+  // must not pin itself to a corner of the full-stage iframe.
+  assert.doesNotMatch(css, /#nfsu2-blackbox\s*\{[^}]*position:\s*fixed/);
+  assert.doesNotMatch(css, /#nfsu2-blackbox\s*\{[^}]*(top|right):/);
   assert.match(index, /releaseFocus/);
   assert.match(index, /\.bx-auto input/);
   const settings = read('src/blackbox/targets/widget/settings.ts');
