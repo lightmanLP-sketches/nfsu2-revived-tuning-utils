@@ -519,8 +519,22 @@
    hint are hidden. Warnings and update prompts are other elements and stay. */
 /* (:is takes the weight of its strongest part, so this also beats the folded notes' own
    !important display) */
-:root[data-bx-calm="1"] :is(#nfsu2-blackbox-menu, #nfsu2-blackbox-live, .bxc) :is(.bxm-note, .bxl-note, .bxc-note, button.bxf-note-toggle[data-bxf-toggle]),
-:root[data-bx-calm="1"] #nfsu2-blackbox-live .bxl-hint { display: none !important; }
+:root[data-bx-calm="1"] :is(
+  #nfsu2-blackbox-menu .bxm-note,
+  #nfsu2-blackbox-menu .bxl-note,
+  #nfsu2-blackbox-menu .bxc-note,
+  #nfsu2-blackbox-menu button.bxf-note-toggle[data-bxf-toggle],
+  #nfsu2-blackbox-live .bxm-note,
+  #nfsu2-blackbox-live .bxl-note,
+  #nfsu2-blackbox-live .bxc-note,
+  #nfsu2-blackbox-live button.bxf-note-toggle[data-bxf-toggle],
+  .bxc .bxm-note,
+  .bxc .bxl-note,
+  .bxc .bxc-note,
+  .bxc button.bxf-note-toggle[data-bxf-toggle],
+  #nfsu2-blackbox-live .bxl-hint
+),
+:root[data-bx-calm="1"] .bxl-hint { display: none !important; }
 #nfsu2-blackbox-menu .bxc-calm .bxc-aside { display: block; opacity: 0.7; font-size: 0.92em; margin-top: 2px; }
 #nfsu2-blackbox-menu label.bxc-calm { align-items: flex-start; flex-wrap: nowrap; }
 #nfsu2-blackbox-menu label.bxc-calm > input { margin-top: 2px; flex: none; }
