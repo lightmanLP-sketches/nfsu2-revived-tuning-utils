@@ -377,7 +377,7 @@ export function createDraw(deps: {
       g.stroke();
     }
     if (!o.plain) {
-      if (circuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len(), road.halfWidth() + 4);
+      if (circuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len(), road.halfWidth() + 4, lineWidth + 6);
       road.directionArrow(g, P, Math.min(len() * 0.03, 60) + 12, 7);
     }
     const step = len() < 2500 ? 500 : 1000;

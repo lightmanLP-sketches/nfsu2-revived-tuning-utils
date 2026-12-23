@@ -337,7 +337,7 @@ table.glossary{width:100%;table-layout:auto}table.glossary td{vertical-align:top
 .pop,.tickmenu,.mpop{background:linear-gradient(var(--card),var(--card)),var(--bg)!important;backdrop-filter:blur(14px)}
 .countbox .countrun{display:grid;grid-template-columns:minmax(80px,130px) 1fr;gap:8px;align-items:start}.countbox .countrun>label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .countbox .pop{width:min(700px,calc(100vw - 32px))}
-@media (min-width:761px){nav{min-height:100vh}}
+@media (min-width:761px){nav{min-height:100vh}}@media (max-width:760px){.navfoot{display:none}}
 #ticks .tickmenu button{text-transform:none;letter-spacing:0}
 #jump{max-width:190px}
 /* sticky first column and header: always solid, so scrolled cells never show through (even rows keep their stripe) */

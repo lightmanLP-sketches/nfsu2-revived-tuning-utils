@@ -124,7 +124,6 @@ export function createChartMap(deps: CreateChartMapDeps) {
             lap: shown.find((s) => s === sel.REF) || shown[0],
             other: shown.find((s) => s !== sel.REF),
             hits: shown,
-            fixed: true,
           }),
           'Track map',
         );

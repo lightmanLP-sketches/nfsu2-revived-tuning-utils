@@ -3,6 +3,7 @@
 // snapshot on that row and blank cells on the rows between snapshots.
 import { cellText, cellsFrom, columnsOf, flatten, isKept, makeCsv, rowFrom } from '../../lib/csv';
 import { PlaceTracker, suggestedName, type Place } from './PlaceFormatter';
+import type { FeedMessage } from '../../common/bridge/FeedBridge';
 import { SectorLatch, outlineFacts } from './TrackData';
 import { ownNameIn } from './driver-name';
 import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS, recorderColumn, recorderScale } from './RecorderFields';
@@ -27,9 +28,9 @@ export interface RecorderState {
   lastCarInfo: any;
   carKey: any;
   /** The newest track outline the game sent. */
-  route: any;
+  route: FeedMessage | null;
   /** The newest outline of a track this take was on: it stays when the take ends elsewhere. */
-  routeDriven: any;
+  routeDriven: FeedMessage | null;
   /** your name in the game's standings, once they said it */
   driver: string;
   recordedAt: string;
@@ -356,15 +357,15 @@ export class Recorder {
     this.state.lastCarInfo = message;
   }
 
-  handleRoute(message: any): void {
+  handleRoute(message: FeedMessage): void {
     this.state.route = message;
   }
 
-  handleStandings(message: any): void {
-    this.state.driver = ownNameIn(message) || this.state.driver;
+  handleStandings(message: FeedMessage): void {
+    this.state.driver = ownNameIn({ rows: message.rows }) || this.state.driver;
   }
 
-  handleSector(message: any): void {
+  handleSector(message: FeedMessage): void {
     if (this.state.recording) this.sectors.update(message);
   }
 }

@@ -70,6 +70,11 @@ interface FinishDetail {
   standing?: boolean;
 }
 
+/** The game's facts about the race, on every car message. */
+interface RaceState {
+  race?: { routeKey?: unknown; lap?: number; standingStart?: unknown };
+}
+
 export class DeltaTracker {
   private run: DeltaRun | null = null;
   private previous: PreviousSample | null = null;
@@ -130,15 +135,15 @@ export class DeltaTracker {
       : '';
   }
 
-  private routeKey(message: any): string {
+  private routeKey(message: RaceState): string {
     const key = message.race?.routeKey;
     return typeof key === 'string' ? key.slice(0, MAX_ROUTE_KEY) : '';
   }
 
   /** The game's own start of a race's first lap (standing grid or rolling); our guess otherwise. */
-  private startsRolling(message: any, guess: boolean): boolean {
+  private startsRolling(message: RaceState, guess: boolean): boolean {
     const race = message.race;
-    const isFirstLap = !(race?.lap > 1);
+    const isFirstLap = !((race?.lap ?? 0) > 1);
     return isFirstLap && typeof race?.standingStart === 'boolean' ? !race.standingStart : guess;
   }
 

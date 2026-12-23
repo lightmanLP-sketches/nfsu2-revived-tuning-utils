@@ -15,3 +15,10 @@ test('every function of a screen is used by it', () => {
     }
   }
 });
+
+test('the map on Charts & map keeps its views and its lap picker', () => {
+  // a fixed map shows one thing and points to Charts & map for the rest
+  const mapRequest = readFileSync('src/analyzer/screens/chartmap.ts', 'utf8').split('mapCard(')[1].split("'Track map'")[0];
+  assert.match(mapRequest, /mode: viewState\.mapMode/);
+  assert.doesNotMatch(mapRequest, /fixed/);
+});

@@ -6,6 +6,8 @@
 // column is still written on every row (REG-0003) and a crossing is the row
 // where the counter rises.
 
+import type { FeedMessage } from '../../common/bridge/FeedBridge';
+
 const MAX_OUTLINE_POINTS = 512;
 const COORDINATE_DIGITS = 1;
 const SECTOR_SHARE_DIGITS = 4;
@@ -31,7 +33,7 @@ export class SectorLatch {
     this.cells = null;
   }
 
-  update(message: any): void {
+  update(message: FeedMessage): void {
     this.cells = {
       crossings: (this.cells?.crossings ?? 0) + 1,
       lap: finiteOrNull(message.lap),
@@ -50,13 +52,13 @@ export class SectorLatch {
 }
 
 /** The game's track outline as one-off facts: points are "x y x y …" in metres. */
-export function outlineFacts(route: any, track: unknown): Record<string, string> {
+export function outlineFacts(route: FeedMessage | null, track: unknown): Record<string, string> {
   if (!route || !Array.isArray(route.points)) return {};
   const isOtherTrack = route.track !== undefined && track !== undefined && String(route.track) !== String(track);
   if (isOtherTrack) return {};
-  const points: number[][] = route.points
+  const points = (route.points as unknown[])
     .slice(0, MAX_OUTLINE_POINTS)
-    .filter((point: unknown) => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]));
+    .filter((point): point is number[] => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]));
   if (points.length < 2) return {};
   const facts: Record<string, string> = {
     'route.track': String(route.track ?? ''),
@@ -67,8 +69,8 @@ export function outlineFacts(route: any, track: unknown): Record<string, string>
   };
   if (Array.isArray(route.sectorFracs)) {
     facts['route.sectors'] = route.sectorFracs
-      .filter((share: unknown) => Number.isFinite(share))
-      .map((share: number) => share.toFixed(SECTOR_SHARE_DIGITS))
+      .filter((share: unknown): share is number => Number.isFinite(share))
+      .map((share) => share.toFixed(SECTOR_SHARE_DIGITS))
       .join(' ');
   }
   return facts;

@@ -1,5 +1,7 @@
 // The tab bar: which tabs exist, which are hidden in the simple layout, and the
 // markup of the buttons. Pure data and string building, no app state.
+import { BLACKBOX_VERSION } from '../../blackbox/version';
+import { CREDITS } from '../credits';
 import type { Settings } from '../model';
 import { levelTabs } from '../settings/levels';
 export type TabSpec = [string, string, string?];
@@ -38,5 +40,5 @@ export function navHtml(list: TabSpec[], tab: string): string {
             t[1] +
             '</button>',
         )
-    .join('');
+    .join('') + `<div class="navfoot"><b>BLACKBOX ${BLACKBOX_VERSION}</b><br>by ${CREDITS.replace('&', '&amp;')}</div>`;
 }
