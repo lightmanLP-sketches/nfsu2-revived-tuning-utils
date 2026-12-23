@@ -202,6 +202,21 @@ test('corners get a descriptive turn name and hand-picked corners stay after the
   assert.equal(cornerName(manual), 'M1 My stretch · 0.01 km');
 });
 
+test('an S-bend with a straight piece between its halves stays a corner (REG-0053)', () => {
+  // 60 m left, 60 m straight, 60 m right, off the throttle all along: one S-bend
+  const n = 200,
+    d = Array.from({ length: n }, (_, i) => i * 2),
+    t = Array.from({ length: n }, (_, i) => i / 12);
+  const turning = (at: number): number => (at >= 100 && at < 160 ? 0.9 : at >= 220 && at < 280 ? -0.9 : 0);
+  const lap: any = {
+    n, t, d, x: d, kmh: new Array(n).fill(80),
+    c: { ang_vel_z: d.map(turning), throttle: new Array(n).fill(0) },
+  };
+  const found = corners(lap, 400);
+  assert.equal(found.length, 1);
+  assert.match(found[0].dir ?? '', /^S-bend L-R|^Chicane L-R/);
+});
+
 test('balance reports understeer when the front slips more than the rear', () => {
   const n = 150,
     dt = 1 / 60;

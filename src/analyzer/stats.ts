@@ -380,15 +380,17 @@ export function corners(A: Segment, len: number, pedalOn = 0.05): Corner[] {
   // from quantised yaw) drops in and out. Requiring the rate to stay above
   // threshold for 85% of the raw window removed the one false corner a derived
   // rate produced while every measured corner sat at 97-100%. The test runs on
-  // the raw extent, before the +-90 m display padding is added.
+  // the raw extent, before the +-90 m display padding is added, and only on the
+  // turning pieces: between the two halves of an S-bend the car goes straight, and
+  // counting that dropped S-bends, chicanes and esses altogether (REG-0053).
   const hold = (c: MergedCorner): boolean => {
     let on = 0,
       n = 0;
-    for (let i = 0; i < A.n; i++) {
-      if (A.d[i] < c.a || A.d[i] > c.b) continue;
-      n++;
-      if (Math.abs(w[i]) > 0.3) on++;
-    }
+    for (const part of c.parts)
+      for (let i = part.i; i <= part.j; i++) {
+        n++;
+        if (Math.abs(w[i]) > 0.3) on++;
+      }
     return n ? on / n >= 0.85 : false;
   };
   const dv = A.c['events_impact_dv'],
