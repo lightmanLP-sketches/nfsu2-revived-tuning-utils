@@ -232,6 +232,21 @@ export class PageBridge {
     this.routePoints.set(route, points);
   }
 
+  /** Settings of the live overlay that the recorder holds for it; they are handed over once. */
+  takeHeldLiveSettings(): Record<string, string> {
+    try { return this.request<Record<string, string>>('common', 'giveLiveSettings', {}) || {}; } catch { return {}; }
+  }
+
+  /** The live overlay's stored settings, or null while the overlay is not there. */
+  readLiveSettings(): Record<string, string> | null {
+    try { return this.request<Record<string, string>>('live-settings', 'read', {}); } catch { return null; }
+  }
+
+  /** Stores (null: removes) settings of the live overlay; false while the overlay is not there. */
+  writeLiveSettings(values: Record<string, string | null>): boolean {
+    try { return this.request<boolean>('live-settings', 'write', { values }); } catch { return false; }
+  }
+
   menuEvent(selector: string): void {
     if (!eventsAvailable()) return;
     document.dispatchEvent(new CustomEvent(MENU_EVENT, { detail: selector }));

@@ -1,6 +1,7 @@
 // Recorder options: the cog on the BLACKBOX window (what to show, its look,
 // recording), with the shared sections under them (keys, themes, the settings file:
 // src/blackbox/settings). Also the recorder's toast (window.SLPTuningUtils_NFSU2Say) and its keys.
+import { settingsStorage } from '../../common/storage/SettingsStorage';
 import { shouldUseBareLayout, visibleButtonCount } from './panel-layout';
 import { BLACKBOX_VERSION } from '../version';
 
@@ -53,7 +54,7 @@ export function recorderSaveFormat(): 'csv' | 'zip' | 'jsonl' {
   const host = window.SLPTuningUtils_NFSU2Opts && window.SLPTuningUtils_NFSU2Opts.saveFormat;
   if (host === 'zip' || host === 'jsonl' || host === 'csv') return host;
   try {
-    const kept = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+    const kept = JSON.parse(settingsStorage.getItem(STORAGE_KEY) || '{}') || {};
     return kept.saveFormat === 'csv' ? 'csv' : kept.saveFormat === 'jsonl' ? 'jsonl' : 'zip';
   } catch (_) {
     return 'zip';
@@ -108,7 +109,7 @@ export class RecorderOptionsMenu {
   private loadOptions(): RecorderOptionsState {
     const options: RecorderOptionsState = Object.assign({}, DEFAULTS, { show: Object.assign({}, DEFAULTS.show) }) as RecorderOptionsState;
     try {
-      const kept = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+      const kept = JSON.parse(settingsStorage.getItem(STORAGE_KEY) || '{}') || {};
       // Before version 2 the record key was T; it is Y now (Shift+Y locks and unlocks).
       // (the record key, the themes and the runs moved to the shared settings)
       delete kept.hotkey;
@@ -121,7 +122,7 @@ export class RecorderOptionsMenu {
   }
 
   private save(): void {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.opts)); } catch (_) { /* session only */ }
+    try { settingsStorage.setItem(STORAGE_KEY, JSON.stringify(this.opts)); } catch (_) { /* session only */ }
   }
 
   private livePresent(): boolean {
@@ -396,10 +397,10 @@ export class RecorderOptionsMenu {
 
     // Another tab/window saved settings (the lock above all): adopt them instead of
     // writing older values back over them.
-    window.addEventListener('storage', (event) => {
-      if (event.key !== STORAGE_KEY || !event.newValue) return;
+    settingsStorage.onChange((key, value) => {
+      if (key !== STORAGE_KEY || !value) return;
       try {
-        const kept = JSON.parse(event.newValue);
+        const kept = JSON.parse(value);
         if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return;
         delete kept.hotkey;
         delete kept.theme;
@@ -422,12 +423,12 @@ export class RecorderOptionsMenu {
       }, 1500);
     };
     try {
-      const seen = localStorage.getItem('nfsu2-blackbox-hello');
+      const seen = settingsStorage.getItem('nfsu2-blackbox-hello');
       if (!seen) {
-        localStorage.setItem('nfsu2-blackbox-hello', BLACKBOX_VERSION);
+        settingsStorage.setItem('nfsu2-blackbox-hello', BLACKBOX_VERSION);
         once(`PRESS ${this.opts.hotkey ? keyName(this.opts.hotkey).toUpperCase() : 'RECORD'} TO RECORD · ⚙ FOR OPTIONS · LIVE FOR TELEMETRY`);
       } else if (seen !== BLACKBOX_VERSION) {
-        localStorage.setItem('nfsu2-blackbox-hello', BLACKBOX_VERSION);
+        settingsStorage.setItem('nfsu2-blackbox-hello', BLACKBOX_VERSION);
         once(`BLACKBOX ${BLACKBOX_VERSION} · SECTOR TIMES ON THE DELTA · ONLY CLEAN LAPS COUNT · RACE SHEETS AND SETUP HELP IN THE ANALYZER`);
       }
     } catch (_) { /* storage blocked */ }

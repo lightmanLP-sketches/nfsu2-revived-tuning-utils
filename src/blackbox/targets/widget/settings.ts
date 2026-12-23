@@ -1,4 +1,4 @@
-// Host widget settings replace the recorder's localStorage options in the sandbox.
+// Host widget settings replace the recorder's own stored options in the sandbox.
 // `window.SLPTuningUtils_NFSU2Opts` is the existing seam the recorder already reads.
 import type { BlackboxUi } from '../../ui/control';
 import { widgetApi } from '../../../common/widget-api';

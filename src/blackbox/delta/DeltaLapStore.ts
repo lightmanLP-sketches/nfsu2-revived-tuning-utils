@@ -1,5 +1,6 @@
 // Owns saved delta references: in-memory hot laps, hydrated storage-only laps,
 // extension/page persistence, target selection and list maintenance.
+import { settingsStorage } from '../../common/storage/SettingsStorage';
 import { lapOk } from '../recorder/LapRecordGuard';
 import { distance } from './DeltaGeometry';
 import { lapLabel, routeLabel } from './DeltaGeometry';
@@ -49,9 +50,9 @@ export class DeltaLapStore {
     this.extension = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
       ? chrome.storage.local
       : null;
-    try { this.saving = localStorage.getItem(SAVE_KEY) !== '0'; } catch (_) { this.saving = true; }
+    try { this.saving = settingsStorage.getItem(SAVE_KEY) !== '0'; } catch (_) { this.saving = true; }
     try {
-      const stored = JSON.parse(localStorage.getItem(LEGACY_KEY)!);
+      const stored = JSON.parse(settingsStorage.getItem(LEGACY_KEY)!);
       this.legacy = Array.isArray(stored) ? stored.filter((record) => lapOk(record)) : [];
     } catch (_) {
       this.legacy = [];
@@ -148,7 +149,7 @@ export class DeltaLapStore {
 
   private keepLocal(): void {
     if (this.extension || !this.saving) return;
-    try { localStorage.setItem(LEGACY_KEY, JSON.stringify(this.refs)); } catch (_) { /* Session only. */ }
+    try { settingsStorage.setItem(LEGACY_KEY, JSON.stringify(this.refs)); } catch (_) { /* Session only. */ }
   }
 
   cool(record: LapRecord): void {
@@ -258,7 +259,7 @@ export class DeltaLapStore {
           this.coolOld();
           if (this.legacy.length) {
             this.legacy = [];
-            try { localStorage.removeItem(LEGACY_KEY); } catch (_) { /* Fine. */ }
+            try { settingsStorage.removeItem(LEGACY_KEY); } catch (_) { /* Fine. */ }
           }
           then?.();
         });
@@ -437,7 +438,7 @@ export class DeltaLapStore {
 
   setSave(on: boolean): void {
     on = Boolean(on);
-    try { localStorage.setItem(SAVE_KEY, on ? '1' : '0'); } catch (_) { /* Fine. */ }
+    try { settingsStorage.setItem(SAVE_KEY, on ? '1' : '0'); } catch (_) { /* Fine. */ }
     if (on === this.saving) return;
     this.saving = on;
     if (on) this.load(() => {

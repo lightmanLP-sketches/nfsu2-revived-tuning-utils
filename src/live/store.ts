@@ -1,12 +1,13 @@
 // @ts-nocheck
 // The overlay's own settings (what to show, looks, layout, where it sits), kept in
-// localStorage under STORE_KEY. The delta settings, keys and themes are in the shared
+// the settings storage under STORE_KEY. The delta settings, keys and themes are in the shared
 // settings (src/blackbox/settings).
+import { settingsStorage } from '../common/storage/SettingsStorage';
 
 export const STORE_KEY = 'nfsu2-blackbox-live';
 
-// Kept in the site's own page storage, which anything on the site can write (and a settings
-// file can come from anyone): each value is checked, and anything odd goes back to how it came.
+// Settings may come from a file someone else made, or from an older release that kept them on
+// the page: each value is checked, and anything odd goes back to how it came.
 const PART = /^[a-z0-9-]{1,32}$/;
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 function checkState(state, presets) {
@@ -40,7 +41,7 @@ export function loadState(presets) {
   const state = { open: false, locked: false, x: null, y: null, w: 260, alpha: 0.6, columns: 1, fps: 'game', noSpeedo: false, v: 3, sec: { parts: true }, show: presets.Racing.slice(),
     borderless: false, bare: false, outline: 'normal', plate: 0, free: false, reversed: false, pos: {}, wscale: {}, style: {}, fitHint: true };
   try {
-    const kept = JSON.parse(localStorage.getItem(STORE_KEY));
+    const kept = JSON.parse(settingsStorage.getItem(STORE_KEY));
     if (kept) {
       // Settings saved before the delta and the braking point existed: switch them on once.
       if (!kept.v && kept.show) kept.show = ['delta', 'cue', ...kept.show];
@@ -52,7 +53,7 @@ export function loadState(presets) {
   checkState(state, presets);
   // (Named "My presets" were removed in 3.0.1: the settings file in the recorder's menu
   // keeps the whole overlay setup. Presets saved before stay in nfsu2-blackbox-live-presets.)
-  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) { /* session only */ } };
+  const save = () => { try { settingsStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) { /* session only */ } };
   // Another tab or window of the game saved its settings: take them (all but whether the
   // overlay is open here), so this copy never writes older ones back over them, the lock
   // above all. Answers whether anything was taken.

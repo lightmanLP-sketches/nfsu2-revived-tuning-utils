@@ -1,6 +1,7 @@
 // Extension View: analyzer.html in an iframe, moved with the take over the
 // postMessage protocol. Only this target can do that (the userscript page CSP
 // forbids frames, and a widget has no iframes at all).
+import { settingsStorage } from '../../../common/storage/SettingsStorage';
 const ANALYZER_URL = 'analyzer.html';
 const VIEW_GEOMETRY_KEY = 'nfsu2-blackbox-view';
 const ANALYZER_MESSAGE = {
@@ -86,7 +87,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
 
   private loadSavedGeometry(): ViewerGeometry {
     if (!this.savedGeometry) {
-      try { this.savedGeometry = JSON.parse(localStorage.getItem(VIEW_GEOMETRY_KEY) || '{}') || {}; }
+      try { this.savedGeometry = JSON.parse(settingsStorage.getItem(VIEW_GEOMETRY_KEY) || '{}') || {}; }
       catch (_) { this.savedGeometry = {}; }
     }
     return this.savedGeometry!;
@@ -94,7 +95,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
 
   private persistGeometry(patch: Partial<ViewerGeometry>): void {
     Object.assign(this.loadSavedGeometry(), patch);
-    try { localStorage.setItem(VIEW_GEOMETRY_KEY, JSON.stringify(this.savedGeometry)); } catch (_) { /* session only */ }
+    try { settingsStorage.setItem(VIEW_GEOMETRY_KEY, JSON.stringify(this.savedGeometry)); } catch (_) { /* session only */ }
   }
 
   private persistCurrentGeometry(): void {

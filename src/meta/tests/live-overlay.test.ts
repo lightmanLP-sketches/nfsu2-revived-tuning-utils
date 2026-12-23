@@ -7,6 +7,7 @@ import { createCatalog, SPEEDO } from '../../live/catalog';
 import { loadState } from '../../live/store';
 import { commonApi, menuEvent, publishService } from '../../common/page-api';
 import { createLoop } from '../../live/loop';
+import { settingsStorage } from '../../common/storage/SettingsStorage';
 
 test('live overlay catalog lists parts, looks and presets', () => {
   const catalog = createCatalog({});
@@ -21,15 +22,9 @@ test('live overlay catalog lists parts, looks and presets', () => {
 });
 
 test('live overlay store validates values and keeps per-part layout', () => {
-  const memory = new Map<string, string>();
-  const previous = (globalThis as any).localStorage;
-  (globalThis as any).localStorage = {
-    getItem: (key: string) => memory.get(key) ?? null,
-    setItem: (key: string, value: string) => { memory.set(key, value); },
-  };
   try {
     const presets = { Minimal: ['dial'], Racing: ['delta', 'dial'], Everything: ['dial', 'delta'], 'No speedo': ['delta'] };
-    memory.set('nfsu2-blackbox-live', JSON.stringify({
+    settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({
       v: 3, open: 'yes', w: -4, alpha: 2, columns: 9, fps: 'bad step', outline: 'x!',
       show: ['dial', '../bad'], pos: { dial: { x: 10, y: 20 }, '../bad': { x: 1, y: 2 } },
       wscale: { dial: 1.5, '../bad': 5 }, style: { dial: 'clean' },
@@ -46,9 +41,9 @@ test('live overlay store validates values and keeps per-part layout', () => {
     assert.deepEqual(state.wscale, { dial: 1.5 });
     assert.deepEqual(state.style, { dial: 'clean' });
     save();
-    assert.match(memory.get('nfsu2-blackbox-live') || '', /"dial"/);
+    assert.match(settingsStorage.getItem('nfsu2-blackbox-live') || '', /"dial"/);
   } finally {
-    (globalThis as any).localStorage = previous;
+    settingsStorage.removeItem('nfsu2-blackbox-live');
   }
 });
 

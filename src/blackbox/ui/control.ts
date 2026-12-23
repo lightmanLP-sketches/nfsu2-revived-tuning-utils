@@ -1,6 +1,8 @@
 // Panel behaviour: buttons, the status line, automatic recording start and stop,
 // the stop prompt and file naming. Recording is owned by recorder/Recorder.ts;
 // the host decides where a take is delivered and how the analyzer opens.
+import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { pageMount } from '../../common/ui/page-mount';
 import { BlackboxPanel } from './panel';
 import { buttonColumns } from './panel-layout';
 import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
@@ -101,7 +103,7 @@ export class BlackboxUiController implements BlackboxUi {
     const hostOptions = window.SLPTuningUtils_NFSU2Opts;
     if (hostOptions && hostOptions.stopThrottle !== undefined) elements.stopCheckbox.checked = Boolean(hostOptions.stopThrottle);
     else {
-      try { elements.stopCheckbox.checked = localStorage.getItem(STOP_THROTTLE_KEY) === '1'; } catch (_) { /* default off */ }
+      try { elements.stopCheckbox.checked = settingsStorage.getItem(STOP_THROTTLE_KEY) === '1'; } catch (_) { /* default off */ }
     }
     if (hostOptions && Number.isFinite(Number(hostOptions.stopSeconds))) {
       elements.stopSeconds.value = String(Math.min(60, Math.max(1, Math.round(Number(hostOptions.stopSeconds)))));
@@ -110,7 +112,7 @@ export class BlackboxUiController implements BlackboxUi {
       state.idle = 0;
       const opts = window.SLPTuningUtils_NFSU2Opts;
       if (opts) opts.stopThrottle = elements.stopCheckbox.checked;
-      try { localStorage.setItem(STOP_THROTTLE_KEY, elements.stopCheckbox.checked ? '1' : '0'); } catch (_) { /* session only */ }
+      try { settingsStorage.setItem(STOP_THROTTLE_KEY, elements.stopCheckbox.checked ? '1' : '0'); } catch (_) { /* session only */ }
     });
     const onStopSeconds = (normalize: boolean): void => {
       const raw = Number(elements.stopSeconds.value);
@@ -366,7 +368,7 @@ export class BlackboxUiController implements BlackboxUi {
   }
 
   mount(): void {
-    (document.body || document.documentElement).appendChild(this.panel);
+    pageMount.container().appendChild(this.panel);
     setInterval(() => { if (!document.hidden) this.updatePanel(); }, 500);
     this.updatePanel();
   }

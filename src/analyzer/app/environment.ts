@@ -15,7 +15,11 @@ export type AnalyzerScope = Partial<Omit<Scope, 'scroll' | 'addEventListener'>> 
   scroll?: Scope['scroll'];
   addEventListener?: Scope['addEventListener'];
   host?: AnalyzerHost;
+  /** where the settings are kept; the page's own storage unless the host gives another */
+  settings?: SettingsStore;
 };
+
+export type SettingsStore = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Owns the host document bridge, embed messaging and settings persistence. */
 export class AnalyzerEnvironment {
@@ -33,9 +37,11 @@ export class AnalyzerEnvironment {
   } as const;
   readonly shell: string;
   private parentOrigin = '*';
+  private readonly givenSettings: SettingsStore | undefined;
 
   constructor(scope: AnalyzerScope) {
     this.document = scope.document || globalThis.document;
+    this.givenSettings = scope.settings;
     this.scroll = scope.scroll || {
       get y() {
         return globalThis.scrollY;
@@ -64,7 +70,7 @@ export class AnalyzerEnvironment {
   readSettings(): unknown {
     if (this.report || this.embed) return null;
     try {
-      return JSON.parse(localStorage.getItem('bbx-settings')) || null;
+      return JSON.parse((this.givenSettings ?? localStorage).getItem('bbx-settings')) || null;
     } catch (e) {
       return null;
     }
@@ -78,7 +84,7 @@ export class AnalyzerEnvironment {
   keepSettings(settings: unknown): void {
     if (this.report || this.embed) return;
     try {
-      localStorage.setItem('bbx-settings', JSON.stringify(settings));
+      (this.givenSettings ?? localStorage).setItem('bbx-settings', JSON.stringify(settings));
     } catch (e) {}
   }
 

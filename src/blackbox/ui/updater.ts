@@ -5,6 +5,7 @@
 // installing stays two steps: unzip over the blackbox folder, then the ⟳ on the
 // extension's card in chrome://extensions. Off with "Check for updates on launch"
 // (the recorder's ⚙, under Reload BLACKBOX). Nothing is sent: it only reads two public files.
+import { settingsStorage } from '../../common/storage/SettingsStorage';
 
 export const REPO = 'lightmanLP-sketches/nfsu2-revived-tuning-utils';
 const MANIFEST_URL = `https://raw.githubusercontent.com/${REPO}/master/src/blackbox/manifest.json`;
@@ -82,7 +83,7 @@ export class UpdateBanner {
     addButton("What's new", 'The release on GitHub', () => { window.open(PAGE_URL, '_blank', 'noopener'); });
     addButton('Later', 'Hide this until BLACKBOX starts again', () => this.hide());
     addButton('Skip', `Do not tell me about ${latest} again`, () => {
-      try { localStorage.setItem('nfsu2-blackbox-skip-version', latest); } catch (_) { /* this time only */ }
+      try { settingsStorage.setItem('nfsu2-blackbox-skip-version', latest); } catch (_) { /* this time only */ }
       this.hide();
     });
     row.append(text, buttons);
@@ -105,7 +106,7 @@ export class UpdateBanner {
       const latest = manifest && typeof manifest.version === 'string' && VERSION_RE.test(manifest.version) ? manifest.version : '';
       if (!latest || compareVersions(latest, this.currentVersion) <= 0) return;
       let skipped = '';
-      try { skipped = localStorage.getItem('nfsu2-blackbox-skip-version') || ''; } catch (_) { /* none */ }
+      try { skipped = settingsStorage.getItem('nfsu2-blackbox-skip-version') || ''; } catch (_) { /* none */ }
       if (skipped === latest) return;
       this.show(latest);
     } catch (_) { /* offline, or GitHub is away: next launch */ }
