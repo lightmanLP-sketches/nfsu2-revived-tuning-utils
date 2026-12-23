@@ -1,10 +1,10 @@
 // The game's own track data that arrives beside the car feed: its sector
 // crossings ('sector' messages) and its outline of the track ('route').
 //
-// A sector crossing is an event: its cells are written only on the row where
-// the crossing actually happened, leaving other rows blank so repeated
-// latched values do not bloat every recording. The analyzer already understands
-// one filled row per crossing.
+// A crossing is latched the way the game latches its events: `sector.crossings`
+// counts up at each line and the other cells keep that line's values, so every
+// column is still written on every row (REG-0003) and a crossing is the row
+// where the counter rises.
 
 const MAX_OUTLINE_POINTS = 512;
 const COORDINATE_DIGITS = 1;
@@ -26,11 +26,9 @@ const finiteOrNull = (value: unknown): number | null =>
 
 export class SectorLatch {
   private cells: SectorCells | null = null;
-  private pending = false;
 
   reset(): void {
     this.cells = null;
-    this.pending = false;
   }
 
   update(message: any): void {
@@ -43,14 +41,11 @@ export class SectorLatch {
       pb: message.pb === true,
       valid: message.valid !== false,
     };
-    this.pending = true;
   }
 
-  /** The car message with the newest crossing beside it once, or the message itself on other rows. */
+  /** The car message with the latched crossing beside it, or the message itself before the first line. */
   addTo<Message extends object>(message: Message): Message | (Message & { sector: SectorCells }) {
-    if (!this.cells || !this.pending) return message;
-    this.pending = false;
-    return { ...message, sector: this.cells };
+    return this.cells ? { ...message, sector: this.cells } : message;
   }
 }
 
