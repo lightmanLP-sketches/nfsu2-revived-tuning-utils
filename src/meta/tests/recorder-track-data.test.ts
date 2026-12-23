@@ -28,12 +28,12 @@ function recordedTake(): string {
   return recorder.state.csv;
 }
 
-test('a sector line is recorded only on the crossing row', () => {
+test('a sector line is latched: every row holds the newest crossing', () => {
   const lines = recordedTake().trim().split('\r\n');
   const head = lines[0].split(',');
   const column = (name: string) => lines.slice(1).map((line) => line.split(',')[head.indexOf(name)]);
-  assert.deepEqual(column('sector_crossings'), ['', '', '', '', '1', '', '', '', '', '']);
-  assert.equal(column('sector_ms')[4], '49900');
+  assert.deepEqual(column('sector_crossings'), ['', '', '', '', '1', '1', '1', '1', '1', '1']);
+  assert.equal(column('sector_ms')[9], '49900');
   lines.forEach((line) => assert.equal(line.split(',').length, head.length));
 });
 
