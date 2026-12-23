@@ -67,3 +67,5 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-90000](90000-delta-times-in-two-menus.md) | Delta times were in two settings menus | fixed | blackbox, live / settings menus |
 | [REG-90001](90001-live-parts-not-oop.md) | Live overlay parts are loose shared-context callbacks; delta lives across live/blackbox | open — refactor required | architecture / live parts, delta ownership |
 | [REG-90002](90002-s-bends-dropped.md) | S-bends, chicanes and esses were not found | fixed | analyzer / corners |
+| [REG-0052](0052-analyzer-features-lost-in-the-port.md) | The port to this tree kept simpler versions of 5.1 analyzer features | fixed | analyzer / export, maps, video, start and finish |
+| [REG-0054](0054-video-camera-lost-its-owner.md) | No video could be made | fixed | analyzer / video |

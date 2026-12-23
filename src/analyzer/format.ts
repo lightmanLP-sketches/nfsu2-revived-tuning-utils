@@ -40,6 +40,9 @@ export const unit = (units: string): string => (units === 'mph' ? 'mph' : 'km/h'
 
 export const km = (m: number): string => (m / 1000).toFixed(2);
 
+/** The smallest number in a list; Infinity without one. */
+export const amin = (a: readonly (number | string | null)[] | null | undefined): number => -amax(a?.map((v) => (typeof v === 'number' ? -v : null)));
+
 /** Largest / smallest number in a list, however long (Math.max(...list) overflows a long take). */
 export const amax = (a: readonly (number | string | null)[] | null | undefined, lo = -Infinity): number => {
   let m = lo;

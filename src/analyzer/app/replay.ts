@@ -25,6 +25,7 @@ type CreateReplayDeps = {
   refState: () => string;
   moments: (list: Segment[]) => ReplayMoment[];
   isTorn: () => boolean;
+  msg: (text: string) => void;
   view: View;
   sel: Sel;
   clock: Clock;
@@ -53,7 +54,8 @@ export class ReplayController {
     names: true,
     board: true,
     dash: true,
-    cards: true,
+    // the dashboard and the car tags on the picture already say this
+    cards: false,
   };
   private readonly camMem: ReplayEase = {};
   private hits: ReplayHit[] = [];
@@ -72,6 +74,7 @@ export class ReplayController {
   private readonly refState: () => string;
   private readonly moments: (list: Segment[]) => ReplayMoment[];
   private readonly isTorn: () => boolean;
+  private readonly msg: (text: string) => void;
   private readonly $: Scope['$'];
   private readonly add: Scope['add'];
   private readonly h: Scope['h'];
@@ -88,7 +91,6 @@ export class ReplayController {
   readonly duration: ReturnType<typeof createReplayGraphics>['duration'];
   readonly indexAt: ReturnType<typeof createReplayGraphics>['indexAt'];
   readonly drawRace: ReturnType<typeof createReplayGraphics>['drawRace'];
-  readonly drawHud: ReturnType<typeof createReplayGraphics>['drawHud'];
   readonly gearText: ReturnType<typeof createReplayGraphics>['gearText'];
   readonly clipOff: ReturnType<typeof createReplayGraphics>['clipOff'];
   readonly span: ReturnType<typeof createReplayGraphics>['span'];
@@ -124,6 +126,7 @@ export class ReplayController {
     this.refState = deps.refState;
     this.moments = deps.moments;
     this.isTorn = deps.isTorn;
+    this.msg = deps.msg;
     this.$ = deps.scope.$;
     this.add = deps.scope.add;
     this.h = deps.scope.h;
@@ -158,7 +161,6 @@ export class ReplayController {
     this.duration = this.graphics.duration;
     this.indexAt = this.graphics.indexAt;
     this.drawRace = this.graphics.drawRace;
-    this.drawHud = this.graphics.drawHud;
     this.gearText = this.graphics.gearText;
     this.clipOff = this.graphics.clipOff;
     this.span = this.graphics.span;
@@ -689,7 +691,7 @@ export class ReplayController {
         this.replayFrame();
       } else if (d.full != null) {
         if (this.document.fullscreenElement) this.document.exitFullscreen();
-        else (stage as HTMLElement).requestFullscreen?.().catch(() => {});
+        else (stage as HTMLElement).requestFullscreen?.().catch(() => this.msg('This browser will not go full screen here.'));
       }
     });
     bindRateSlider(this.document, 'rate', (rate) => (this.clock.rate = rate));

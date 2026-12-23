@@ -221,35 +221,10 @@ export function createReplayGraphics(deps: {
   const gearText = (s: Segment, i: number): string =>
     !s.c.gear ? '–' : s.c.gear[i] < 0 ? 'R' : s.c.gear[i] === 0 ? 'N' : String(s.c.gear[i]);
 
-  /* canvas HUD kept for the video export, beside the on-screen HTML cards */
-  function drawHud(g, X, Y, W, list, now) {
-    const rh = 58;
-    list.slice(0, 8).forEach((s, n) => {
-      const i = now[n],
-        y = Y + n * rh,
-        c = s.c;
-      g.fillStyle = s.color;
-      g.beginPath();
-      g.arc(X + 6, y + 10, 5, 0, 7);
-      g.fill();
-      text(g, label(s), X + 18, y + 14, 13, TH().fg, 600);
-      text(g, num(spd(s.kmh[i]), 0) + ' ' + unit() + ' · gear ' + gearText(s, i), X + 18, y + 32, 15, TH().fg);
-      const bar = (v, col, k) => {
-        g.fillStyle = TH().line;
-        g.fillRect(X + 18, y + 38 + k * 7, W - 28, 5);
-        g.fillStyle = col;
-        g.fillRect(X + 18, y + 38 + k * 7, (W - 28) * Math.max(0, Math.min(1, v || 0)), 5);
-      };
-      bar(c.throttle?.[i], '#2fb574', 0);
-      bar(c.brake?.[i], '#e5604d', 1);
-    });
-  }
-
   return {
     duration,
     indexAt,
     drawRace,
-    drawHud,
     gearText,
     clipOff,
     span,

@@ -641,5 +641,7 @@ export interface ReplayFrameOptions {
   focus?: ReplayFocus | null;
   hit?: ReplayHit[];
   off?: Record<string, number> | number | null;
+  /** slow down and zoom in at the key moments, whatever the replay's own setting is */
+  slowmo?: boolean;
   pts?: readonly (readonly number[])[];
 }

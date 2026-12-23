@@ -2,8 +2,8 @@
 // the image style picked on Export & share.
 import type { CanvasText } from '../contracts';
 import type { ThemePalette } from '../model';
-import type { DynoCard, NotchRow, SliderReading, SliderRow } from '../features/dyno-card';
-import { DYNO_NOTE, MAX_TIER, NOTCHES, horsepower, notchRange } from '../features/dyno-card';
+import type { DynoCard, SliderReading, SliderRow } from '../features/dyno-card';
+import { MAX_TIER, NOTCHES, horsepower, notchRange } from '../features/dyno-card';
 
 export interface DynoPictureTexts {
   route: string;
@@ -26,11 +26,15 @@ type PictureDeps = {
 
 const WIDTH = 1200;
 const MARGIN = 32;
+const TILE_HEIGHT = 58;
 const GAP = 22;
 const COLUMN = (WIDTH - 2 * MARGIN - GAP) / 2;
 const PAD = 16;
 const PANEL_HEAD = 40;
+const COLUMNS = [MARGIN, MARGIN + COLUMN + GAP];
 const FONT = 'px BBX,system-ui,sans-serif';
+const CURVE_HEIGHT = 170;
+const SLIDER_ROW = 42;
 const RED_ZONE = 'rgba(229,72,77,.14)';
 const revs = (rpm: number): string => Math.round(rpm).toLocaleString('en') + ' rpm';
 
@@ -94,11 +98,13 @@ export class DynoPicture {
   private paint(card: DynoCard, texts: DynoPictureTexts): number {
     const theme = this.deps.theme();
     const top = this.header(card, texts);
-    let left = this.engine(card, top);
-    left = this.transmission(card, left, texts.unit);
-    const right = this.sliders(card, top, left);
-    let y = this.parts(card, Math.max(left, right));
-    const notes = [card.labels, card.hasSliders ? DYNO_NOTE : '', card.isCompared ? 'Lit: different from the recording before (its value is the small tick).' : ''];
+    const row = Math.max(this.engineHeight(card), this.transmissionHeight(card));
+    const hasEngine = this.engineHeight(card) > 0;
+    if (hasEngine) this.engine(card, top, row);
+    if (this.transmissionHeight(card)) this.transmission(card, COLUMNS[hasEngine ? 1 : 0], top, row, texts.unit);
+    let y = this.sliders(card, row ? top + row + GAP : top);
+    y = this.parts(card, y);
+    const notes = [card.labels, card.isCompared ? 'Lit: different from the recording before.' : ''];
     for (const note of notes.filter(Boolean)) {
       this.write(note, MARGIN, y + 4, 11.5, theme.dim);
       y += 20;
@@ -133,186 +139,149 @@ export class DynoPicture {
     return y + 34;
   }
 
-  private engine(card: DynoCard, y: number): number {
-    const { curve, notches, revLimit } = card;
-    if (!revLimit || (!curve && !notches.length)) return y;
+  private engineHeight(card: DynoCard): number {
+    return card.revLimit && card.curve ? PANEL_HEAD + 24 + CURVE_HEIGHT + 8 + 40 : 0;
+  }
+
+  private engine(card: DynoCard, y: number, height: number): void {
+    const { curve, revLimit } = card;
+    if (!curve) return;
     const theme = this.deps.theme();
     const { g } = this;
-    const graph = { x: MARGIN + PAD + 52, w: COLUMN - 2 * PAD - 52, h: 150 };
-    const barHeight = 40;
-    const height = PANEL_HEAD + (curve ? 24 + graph.h + 8 : 0) + notches.length * (barHeight + 6) + 48;
+    const graph = { x: MARGIN + PAD, w: COLUMN - 2 * PAD, h: CURVE_HEIGHT };
     this.panel(MARGIN, y, COLUMN, height, 'Engine');
     let row = y + PANEL_HEAD;
-    if (curve) {
-      const readouts: [string, string][] = [
-        [String(horsepower(curve.peakPower.value)), 'hp @ ' + revs(curve.peakPower.rpm)],
-        [String(Math.round(curve.peakTorque.value)), 'N·m @ ' + revs(curve.peakTorque.rpm)],
-      ];
-      readouts.forEach(([value, unit], i) => {
-        const x = MARGIN + PAD + i * 194;
-        this.write(value, x, row + 14, 19, theme.fg, 800);
-        this.write(unit, x + this.widthOf(value, 19, 800) + 6, row + 14, 14);
-      });
-      const right = MARGIN + COLUMN - PAD;
-      this.write('power', right, row + 12, 12, theme.dim, 400, 'right');
-      this.write('torque', right - 62, row + 12, 12, theme.dim, 400, 'right');
-      g.setLineDash([5, 3]);
-      this.line(right - 54, row + 8, right - 40, row + 8, theme.fg, 2);
+    const readouts: [string, string][] = [
+      [String(horsepower(curve.peakPower.value)), 'hp @ ' + revs(curve.peakPower.rpm)],
+      [String(Math.round(curve.peakTorque.value)), 'N·m @ ' + revs(curve.peakTorque.rpm)],
+    ];
+    readouts.forEach(([value, unit], i) => {
+      const x = MARGIN + PAD + i * 194;
+      this.write(value, x, row + 14, 19, theme.fg, 800);
+      this.write(unit, x + this.widthOf(value, 19, 800) + 6, row + 14, 14);
+    });
+    const right = MARGIN + COLUMN - PAD;
+    this.write('power', right, row + 12, 12, theme.dim, 400, 'right');
+    this.write('torque', right - 62, row + 12, 12, theme.dim, 400, 'right');
+    g.setLineDash([5, 3]);
+    this.line(right - 54, row + 8, right - 40, row + 8, theme.fg, 2);
+    g.setLineDash([]);
+    this.line(right - 118, row + 8, right - 104, row + 8, theme.accent, 3);
+    row += 24;
+    const x = (rpm: number): number => graph.x + (graph.w * rpm) / revLimit;
+    const at = (share: number): number => row + graph.h - 6 - (graph.h - 14) * share;
+    if (card.redLine > 0 && card.redLine < revLimit) {
+      g.fillStyle = RED_ZONE;
+      g.fillRect(x(card.redLine), row, graph.x + graph.w - x(card.redLine), graph.h);
+    }
+    for (let notch = 1; notch < NOTCHES; notch++) this.line(graph.x + (graph.w * notch) / NOTCHES, row, graph.x + (graph.w * notch) / NOTCHES, row + graph.h, theme.line);
+    this.line(graph.x, row + graph.h + 0.5, graph.x + graph.w, row + graph.h + 0.5, theme.line);
+    const trace = (key: 'torque' | 'power', peak: { rpm: number; value: number }, colour: string, width: number, dash: number[]): void => {
+      g.lineJoin = 'round';
+      g.strokeStyle = colour;
+      g.lineWidth = width;
+      g.setLineDash(dash);
+      g.beginPath();
+      curve.points.forEach((point, i) => (i ? g.lineTo(x(point.rpm), at(point[key] / peak.value)) : g.moveTo(x(point.rpm), at(point[key] / peak.value))));
+      g.stroke();
       g.setLineDash([]);
-      this.line(right - 118, row + 8, right - 104, row + 8, theme.accent, 3);
-      row += 24;
-      const x = (rpm: number): number => graph.x + (graph.w * rpm) / revLimit;
-      const at = (share: number): number => row + graph.h - 6 - (graph.h - 14) * share;
-      if (card.redLine > 0 && card.redLine < revLimit) {
-        g.fillStyle = RED_ZONE;
-        g.fillRect(x(card.redLine), row, graph.x + graph.w - x(card.redLine), graph.h);
-      }
-      for (let notch = 1; notch < NOTCHES; notch++) this.line(graph.x + (graph.w * notch) / NOTCHES, row, graph.x + (graph.w * notch) / NOTCHES, row + graph.h, theme.line);
-      this.line(graph.x, row + graph.h + 0.5, graph.x + graph.w, row + graph.h + 0.5, theme.line);
-      const trace = (key: 'torque' | 'power', peak: { rpm: number; value: number }, colour: string, width: number, dash: number[]): void => {
-        g.lineJoin = 'round';
-        g.strokeStyle = colour;
-        g.lineWidth = width;
-        g.setLineDash(dash);
-        g.beginPath();
-        curve.points.forEach((point, i) => (i ? g.lineTo(x(point.rpm), at(point[key] / peak.value)) : g.moveTo(x(point.rpm), at(point[key] / peak.value))));
-        g.stroke();
-        g.setLineDash([]);
-        g.fillStyle = colour;
-        g.beginPath();
-        g.arc(x(peak.rpm), at(1), 4, 0, 7);
-        g.fill();
-      };
-      trace('torque', curve.peakTorque, theme.accent, 2.5, []);
-      trace('power', curve.peakPower, theme.fg, 2, [6, 4]);
-      row += graph.h + 8;
-    }
-    for (const notch of notches) {
-      this.notchBars(notch, graph.x, row, graph.w, barHeight);
-      row += barHeight + 6;
-    }
+      g.fillStyle = colour;
+      g.beginPath();
+      g.arc(x(peak.rpm), at(1), 4, 0, 7);
+      g.fill();
+    };
+    trace('torque', curve.peakTorque, theme.accent, 2.5, []);
+    trace('power', curve.peakPower, theme.fg, 2, [6, 4]);
+    row += graph.h + 8;
     for (let notch = 0; notch < NOTCHES; notch++)
       this.write(notchRange(notch, revLimit), graph.x + (graph.w * (notch + 0.5)) / NOTCHES, row + 12, 11, theme.dim, 400, 'center');
-    this.write('rpm ×1000' + (notches.length ? "  ·  bars: each notch's value as the game reports it (the line across is 0)" : ''), MARGIN + PAD, row + 30, 11, theme.dim);
-    return y + height + GAP;
+    this.write('rpm ×1000', MARGIN + PAD, row + 28, 11, theme.dim);
   }
 
-  private notchBars(row: NotchRow, left: number, y: number, width: number, height: number): void {
-    const theme = this.deps.theme();
-    const { g } = this;
-    const step = width / NOTCHES;
-    this.write(row.name, MARGIN + PAD, y + height / 2 + 5, 13, theme.dim);
-    row.levels.forEach((level, notch) => {
-      const x = left + notch * step + 2;
-      const w = step - 4;
-      const filled = height * Math.max(level, 0.015);
-      this.box(x, y, w, height, 3, theme.line);
-      g.fillStyle = theme.accent;
-      g.fillRect(x, y + height - filled, w, filled);
-      this.line(x, y + height / 2 + 0.5, x + w, y + height / 2 + 0.5, theme.bg);
-      const before = row.before[notch];
-      if (before === null) return;
-      this.line(x, y + height * (1 - before), x + w, y + height * (1 - before), theme.fg, 2);
-      g.strokeStyle = theme.accent;
-      g.lineWidth = 1.5;
-      g.strokeRect(x + 0.75, y + 0.75, w - 1.5, height - 1.5);
-    });
+  private transmissionHeight({ gears, finalDrive, revLimit }: DynoCard): number {
+    if (!gears.length && !finalDrive) return 0;
+    return PANEL_HEAD + (gears.length ? TILE_HEIGHT + 26 : 0) + [finalDrive, revLimit].filter(Boolean).length * 26 + 6;
   }
 
-  private transmission(card: DynoCard, y: number, unit: string): number {
+  private transmission(card: DynoCard, left: number, y: number, height: number, unit: string): void {
     const { gears, finalDrive, revLimit, redLine } = card;
-    if (!gears.length && !finalDrive) return y;
     const theme = this.deps.theme();
-    const tileHeight = 58;
     const facts: [string, string, boolean][] = [];
     if (finalDrive) facts.push(['Final drive', finalDrive, card.isFinalDriveMoved]);
     if (revLimit) facts.push(['Rev limit', revs(revLimit) + (redLine && redLine < revLimit ? '   ·   red line ' + revs(redLine) : ''), false]);
-    const height = PANEL_HEAD + (gears.length ? tileHeight + 26 : 0) + facts.length * 26 + 6;
-    this.panel(MARGIN, y, COLUMN, height, 'Transmission');
+    this.panel(left, y, COLUMN, height, 'Transmission');
     let row = y + PANEL_HEAD;
     if (gears.length) {
       const width = (COLUMN - 2 * PAD - (gears.length - 1) * 6) / gears.length;
       gears.forEach((gear, i) => {
-        const x = MARGIN + PAD + i * (width + 6);
+        const x = left + PAD + i * (width + 6);
         const middle = x + width / 2;
         const ratio = gear.ratio.toFixed(2);
-        this.box(x, row, width, tileHeight, 7, null, gear.isMoved ? theme.accent : theme.line);
+        this.box(x, row, width, TILE_HEIGHT, 7, null, gear.isMoved ? theme.accent : theme.line);
         this.write(String(i + 1), middle, row + 15, 11, theme.dim, 400, 'center');
         this.write(gear.topSpeed === null ? ratio : String(Math.round(this.deps.speed(gear.topSpeed))), middle, row + 36, 19, gear.isMoved ? theme.accent : theme.fg, 800, 'center');
         if (gear.topSpeed !== null) this.write(ratio, middle, row + 51, 11, theme.dim, 400, 'center');
       });
       const hasSpeeds = gears.some((gear) => gear.topSpeed !== null);
-      row += tileHeight + 8;
-      this.write(hasSpeeds ? 'top speed in each gear (' + unit + ' at the ' + revs(card.gearRevs) + ' red line) and its ratio' : 'gear ratios', MARGIN + PAD, row + 10, 11, theme.dim);
+      row += TILE_HEIGHT + 8;
+      this.write(hasSpeeds ? 'top speed in each gear (' + unit + ' at the ' + revs(card.gearRevs) + ' red line) and its ratio' : 'gear ratios', left + PAD, row + 10, 11, theme.dim);
       row += 18;
     }
     for (const [name, value, isMoved] of facts) {
-      this.write(name, MARGIN + PAD, row + 16, 14, theme.dim);
-      this.write(value, MARGIN + PAD + 114, row + 16, 14, isMoved ? theme.accent : theme.fg, 600);
+      this.write(name, left + PAD, row + 16, 14, theme.dim);
+      this.write(value, left + PAD + 114, row + 16, 14, isMoved ? theme.accent : theme.fg, 600);
       row += 26;
     }
+  }
+
+  /** The settings typed in, in panels side by side of one height. */
+  private sliders(card: DynoCard, y: number): number {
+    const panels: [string, SliderRow[]][] = [['Suspension', card.suspension], ['Tires, brakes, aero', card.tires]];
+    const shown = panels.filter(([, rows]) => rows.length);
+    if (!shown.length) return y;
+    const height = PANEL_HEAD + 24 + Math.max(...shown.map(([, rows]) => rows.length)) * SLIDER_ROW;
+    shown.forEach(([title, rows], i) => this.sliderPanel(title, rows, COLUMNS[i], y, height));
     return y + height + GAP;
   }
 
-  /** The two slider panels; their rows share out the room so the column ends level with the left one. */
-  private sliders(card: DynoCard, y: number, leftEnd: number): number {
-    const panels: [string, SliderRow[]][] = [
-      ['Suspension', card.suspension],
-      ['Tires, brakes, aero' + (card.hasNitrous ? ', nitrous' : ''), card.tires],
-    ];
-    const shown = panels.filter(([, rows]) => rows.length);
-    const knobRows = shown.reduce((sum, [, rows]) => sum + rows.filter((row) => !row.fact).length, 0);
-    const facts = shown.reduce((sum, [, rows]) => sum + rows.filter((row) => row.fact).length, 0);
-    if (!knobRows) return y;
-    const natural = shown.length * (PANEL_HEAD + 24 + GAP) + knobRows * 40 + facts * 28;
-    const rowHeight = 40 + Math.max(0, Math.min(12, (leftEnd - y - natural) / knobRows));
-    let top = y;
-    for (const [title, rows] of shown) top = this.sliderPanel(title, rows, top, rowHeight);
-    return top;
-  }
-
-  private sliderPanel(title: string, rows: SliderRow[], y: number, rowHeight: number): number {
+  private sliderPanel(title: string, rows: SliderRow[], left: number, y: number, height: number): void {
     const theme = this.deps.theme();
     const nameWidth = 112;
     const valueWidth = 46;
-    const left = MARGIN + COLUMN + GAP;
     const knobWidth = (COLUMN - 2 * PAD - nameWidth - 2 * valueWidth - 12) / 2;
     const columns = [left + PAD + nameWidth, left + PAD + nameWidth + knobWidth + valueWidth + 12];
-    const height = PANEL_HEAD + 24 + rows.reduce((sum, row) => sum + (row.fact ? 28 : rowHeight), 0);
     this.panel(left, y, COLUMN, height, title);
     let at = y + PANEL_HEAD;
     ['FRONT', 'REAR'].forEach((side, i) => this.write(side, columns[i] + knobWidth / 2, at + 10, 10, theme.dim, 700, 'center'));
     at += 20;
     for (const row of rows) {
-      const isMoved = row.readings.some((reading) => reading?.before != null);
+      const isMoved = row.readings.some((reading) => reading?.isMoved);
       this.write(row.name, left + PAD, at + 14, 14, isMoved ? theme.accent : theme.dim, isMoved ? 700 : 400);
-      if (row.fact) {
-        this.write(row.fact, columns[0], at + 14, 14, theme.fg, 600);
-        at += 28;
-        continue;
-      }
       // a single slider spans both columns
       const width = row.readings.length > 1 ? knobWidth : columns[1] + knobWidth - columns[0];
       row.readings.forEach((reading, i) => reading && this.knob(reading, columns[i], width, valueWidth, at));
-      at += rowHeight;
+      at += SLIDER_ROW;
     }
-    return y + height + GAP;
   }
 
   private knob(reading: SliderReading, x: number, width: number, valueWidth: number, y: number): void {
     const theme = this.deps.theme();
+    const { position, before, isMoved } = reading;
+    this.write(reading.text.slice(0, 7), x + width + valueWidth, y + 14, 15, isMoved ? theme.accent : theme.fg, 600, 'right');
+    if (position === null) return;
     const track = { x: x + 6, w: width - 12 };
-    const at = (position: number): number => track.x + track.w * position;
+    const at = (share: number): number => track.x + track.w * share;
     this.box(track.x, y + 6, track.w, 6, 3, theme.line);
-    this.line(at(0.5), y + 3, at(0.5), y + 15, theme.dim);
+    this.g.globalAlpha = 0.45;
+    this.box(track.x, y + 6, Math.max(1, track.w * position), 6, 3, theme.accent);
+    this.g.globalAlpha = 1;
     this.write(reading.ends[0], x, y + 29, 11, theme.dim);
     this.write(reading.ends[1], x + width, y + 29, 11, theme.dim, 400, 'right');
-    if (reading.before !== null) this.line(at(reading.before), y + 2, at(reading.before), y + 16, theme.fg, 2);
+    if (before !== null) this.line(at(before), y + 2, at(before), y + 16, theme.fg, 2);
     this.g.fillStyle = theme.accent;
     this.g.beginPath();
-    this.g.arc(at(reading.position), y + 9, 6.5, 0, 7);
+    this.g.arc(at(position), y + 9, 6.5, 0, 7);
     this.g.fill();
-    this.write(reading.text, x + width + valueWidth, y + 14, 15, reading.before === null ? theme.fg : theme.accent, 600, 'right');
   }
 
   private parts(card: DynoCard, y: number): number {

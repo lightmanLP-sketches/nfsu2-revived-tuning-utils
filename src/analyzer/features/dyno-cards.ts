@@ -8,9 +8,10 @@ import type { DynoPicture } from '../report/dyno-picture';
 import { type DynoCard, buildDynoCard, frontBrakeShare } from './dyno-card';
 import { dynoCardText } from './dyno-text';
 import { dynoCardHtml } from '../screens/dyno-card';
+import { esc } from '../format';
+import { CREDITS } from '../credits';
 
 const KMH_PER_MPS = 3.6;
-const CREDITS = 'LightmanLP, SCANDALOUZ & Claude';
 
 type DynoCardsDeps = {
   sel: Sel;
@@ -26,6 +27,9 @@ type DynoCardsDeps = {
 };
 
 export class DynoCards {
+  /** the cards on the screen, by the key on their element: what each one shows */
+  private readonly drawn = new Map<string, { run: Run; before: Run | null }>();
+
   constructor(private readonly deps: DynoCardsDeps) {}
 
   private lapsOf(run: Run): Segment[] {
@@ -63,8 +67,23 @@ export class DynoCards {
   }
 
   html(run: Run, before: Run | null): string {
+    // one recording can hold several tunes, each with a card of its own
+    const key = run.id + ':' + run.info_snapshots.findIndex((snapshot) => snapshot.info === run.info);
+    this.drawn.set(key, { run, before });
+    return '<div data-dynocard="' + esc(key) + '">' + this.inner(run, before) + '</div>';
+  }
+
+  private inner(run: Run, before: Run | null): string {
     const card = this.build(run, before);
     return card ? dynoCardHtml(card, this.speed, this.deps.unit()) : '';
+  }
+
+  /** A value was typed in: the cards that show it follow, without redrawing the screen under the fields. */
+  redraw(root: ParentNode, id: string): void {
+    root.querySelectorAll<HTMLElement>('[data-dynocard]').forEach((element) => {
+      const shown = this.drawn.get(element.dataset.dynocard ?? '');
+      if (shown && (shown.run.id === id || shown.before?.id === id)) element.innerHTML = this.inner(shown.run, shown.before);
+    });
   }
 
   private bestLap(run: Run): Segment | null {

@@ -39,6 +39,8 @@ type CreateLoadingDeps = {
 };
 
 /** Imports recordings/backups and turns them into runs in the session library. */
+const HINT_AFTER_MS = 1800;
+
 export class RecordingLoader {
   private pendingGroup: string | null = null;
 
@@ -175,6 +177,16 @@ export class RecordingLoader {
       sheetFiles && !sheetsNew ? 'That race sheet is already here' : '',
     ].filter(Boolean);
     if (news.length) msg(news.join('. ') + '.');
+    this.tellOfTracks();
+  }
+
+  /** Said once: recordings of several tracks are kept apart, and where to switch. */
+  private tellOfTracks(): void {
+    const { sel, keep, msg } = this.deps;
+    if (sel.ROUTES.length < 2 || sel.S.tracksHint) return;
+    sel.S.tracksHint = 1;
+    keep();
+    setTimeout(() => msg(sel.ROUTES.length + ' tracks loaded: each one is kept on its own. Switch between them with Route in the top bar.'), HINT_AFTER_MS);
   }
 
   /** Reads one race sheet file; answers how many sheets were new. */

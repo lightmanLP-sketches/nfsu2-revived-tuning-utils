@@ -35,6 +35,7 @@ there.
 | Driving & car | tires and brakes for all four wheels, brakes glowing, brake force split, surfaces |
 | Corners | player options, tightest point per bend, apex verdicts, generated ideal line |
 | Maps | the game's road, zoom, line width, Surface and Brake heat |
+| Pictures and video | exports in the analyzer's theme, share card, map key and pins, start and finish dialog, video options (REG-0052) |
 | Rest | text to paste, Clear… with choices, Declutter, Ask Claude data and questions, help, one "what's new" note after an update |
 | Site rules | settings in the extension's or userscript manager's storage (`src/common/storage/`), windows inside the site's extension overlay (`src/common/ui/page-mount.ts`): REG-0071 |
 
@@ -56,9 +57,7 @@ Recordings, settings and backups of 4.3 to 5.1.5 keep loading (`src/analyzer/fee
 1. **Head to head** compares the stretch both laps share, so a standing-start lap can show
    another difference than the two lap times (3.14 s against 2.64 s on one recording). It
    behaves the same in 4.3.0. The heading could say which stretch it means.
-2. **Corners** are found differently: 15 on Bellavista reverse here, 22 in 5.1.5. This
-   repository's detection stayed (REG-0007).
-3. **Dyno values**: see [dyno-slider-findings](dyno-slider-findings.md).
+2. **Dyno values**: see [dyno-slider-findings](dyno-slider-findings.md).
 
 ## Check against 4.3.0
 

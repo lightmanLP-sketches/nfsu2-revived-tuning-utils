@@ -76,7 +76,8 @@ export class DisplayOptions {
     this.secs = [];
     let cur: DisplaySection | null = null;
     const root = view();
-    root.querySelectorAll<HTMLElement>(':scope > .morebar').forEach((m) => m.remove());
+    // a kept screen is applied again: its old bar goes, with the element add() put around it
+    root.querySelectorAll<HTMLElement>('.morebar').forEach((bar) => (bar.parentElement === root ? bar : bar.parentElement ?? bar).remove());
     for (const el of [...root.children] as HTMLElement[]) {
       const cls = el.classList;
       if (cls?.contains('morebar') || cls?.contains('sortnote') || cls?.contains('tallbar')) continue;

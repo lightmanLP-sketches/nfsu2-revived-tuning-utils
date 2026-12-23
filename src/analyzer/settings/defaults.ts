@@ -20,7 +20,7 @@ export const PAL = [
   '#8b97ad',
 ];
 
-/** The suspension values the recorder does not report; typed by the driver. */
+/** The values on the game's Dyno that a recording cannot give as shown there; typed by the driver. */
 export const SETUP = [
   'Front lowering',
   'Rear lowering',
@@ -31,6 +31,11 @@ export const SETUP = [
   'Front sway',
   'Rear sway',
   'Steering ratio',
+  'Front tire grip',
+  'Rear tire grip',
+  'Brake bias',
+  'Front downforce',
+  'Rear downforce',
 ];
 
 /**

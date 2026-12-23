@@ -3,14 +3,10 @@
 import type { AtQuery, CanvasText, LabelText, SegmentPick, SpeedText } from '../contracts';
 import type { ReplayFrameOptions, Segment, Settings, ThemePalette } from '../model';
 import type { BandPoint, createRoad } from './road';
+import { clusterMarks, drawMarkPin } from '../display/pins';
 import type { IdealLine } from './ideal-line';
 import { lineScale } from '../display/line-width';
 
-interface Cluster<T> {
-  x: number;
-  y: number;
-  list: T[];
-}
 interface CarXY {
   s: Segment;
   i: number;
@@ -623,39 +619,6 @@ export function createRaceDraw(deps: RaceDrawDeps) {
       .join('') +
     '</div>';
 
-  function clusterMarks<T extends { x: number; y: number }>(items: T[], r: number): Cluster<T>[] {
-    const out: Cluster<T>[] = [];
-    for (const it of items) {
-      const c = out.find((q) => (q.x - it.x) ** 2 + (q.y - it.y) ** 2 < r * r);
-      if (c) {
-        c.list.push(it);
-        c.x = (c.x * (c.list.length - 1) + it.x) / c.list.length;
-        c.y = (c.y * (c.list.length - 1) + it.y) / c.list.length;
-      } else out.push({ x: it.x, y: it.y, list: [it] });
-    }
-    return out;
-  }
-
-  function drawMarkPin(g, x, y, ms) {
-    const many = ms.length > 1,
-      r = many ? 11 : 8;
-    g.fillStyle = '#ffb020';
-    g.strokeStyle = TH().bg;
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(x, y, r, 0, 7);
-    g.fill();
-    g.stroke();
-    if (many) {
-      g.strokeStyle = '#ffb020';
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.arc(x, y, r + 3.5, 0, 7);
-      g.stroke();
-    }
-    text(g, many ? ms.length + '×' : String(ms[0].n), x, y + 4, many ? 11 : 12, '#111', 800, 'center');
-  }
-
   function gearText(s, i) {
     return !s.c.gear ? '–' : s.c.gear[i] < 0 ? 'R' : s.c.gear[i] === 0 ? 'N' : s.c.gear[i];
   }
@@ -832,7 +795,7 @@ export function createRaceDraw(deps: RaceDrawDeps) {
       g.moveTo(c.x, c.y);
       g.lineTo(c.x, c.y - 14);
       g.stroke();
-      drawMarkPin(g, c.x, c.y - 23, c.list.map((q) => q.m));
+      drawMarkPin(g, text, TH().bg, c.x, c.y - 23, c.list.map((q) => q.m));
     }
     const taken = placed.map((q) => [q.u - 10, q.v - 10, 20, 20]);
     for (const c of pins) taken.push([c.x - 12, c.y - 36, 24, 24]);

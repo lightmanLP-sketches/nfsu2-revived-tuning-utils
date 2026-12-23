@@ -124,7 +124,9 @@ export function createShell(deps: CreateShellDeps) {
       [
         'Best possible',
         theory ? fmtT(theory) : '–',
-        theory && best ? (best.time - theory).toFixed(2) + ' s under your best' : 'from fastest sections',
+        theory && best
+          ? best.time - theory < 0.005 ? 'your best already matches it' : (best.time - theory).toFixed(2) + ' s under your best'
+          : sel.VALID.length < 2 ? 'needs two complete ' + word + 's' : 'from fastest sections',
       ],
     ];
   }

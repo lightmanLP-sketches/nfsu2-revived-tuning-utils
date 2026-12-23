@@ -5,6 +5,7 @@ import type { ThemePalette } from '../model';
 import type { ConsistencyReport, GameSectorTime } from '../analysis/game-sectors';
 
 type CreateLapsDeps = {
+  fold: import('../contracts').FoldList;
   sel: Sel;
   viewState: View;
   add: HtmlBuilder;
@@ -42,7 +43,7 @@ export function createLaps(deps: CreateLapsDeps) {
   const { sel, viewState } = deps;
   const { add, h, h3, esc, htmlTable, lapTimeTable, mapCard } = deps;
   const { label, fmtT, circuit, sections, segment, at, startAffected, matrixData, refState } = deps;
-  const { gameSectorsKnown, usesGameSectors } = deps;
+  const { gameSectorsKnown, usesGameSectors, fold } = deps;
   const { tuneName, who, fit, card, text, getTheme, spd, watchBtn, unit } = deps;
   const pick = (id, q, list, val) =>
     '<label>' +
@@ -52,8 +53,6 @@ export function createLaps(deps: CreateLapsDeps) {
     '">' +
     list.map(([v, t]) => '<option value="' + v + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + t + '</option>').join('') +
     '</select></label>';
-  const fold = (key, summary, items, hint) =>
-    '<details class="card fold" data-fold="' + key + '"><summary>' + esc(summary) + ' <span class="dim">' + esc(hint || '') + '</span></summary>' + items + '</details>';
 
   const sortOf = () => (viewState.mxSort ||= { c: -1, dir: 1 });
 
@@ -355,7 +354,7 @@ export function createLaps(deps: CreateLapsDeps) {
       add(
         h3('Recordings', 'Rename or delete the files behind these times.') +
           (recs.length > 4
-            ? fold('recs-' + sel.routeId, recs.length + ' recordings on this route', '<div class="recs-list">' + recs.map(item).join('') + '</div>', 'rename or delete')
+            ? fold('recs-' + sel.routeId, recs.length + ' recordings on this route', recs.map(item), { count: 'rename or delete', cls: 'reclist', find: 'Find a recording' })
             : '<div class="row">' + recs.map(item).join('') + '</div>'),
       );
     }

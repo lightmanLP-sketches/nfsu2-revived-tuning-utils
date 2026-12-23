@@ -222,7 +222,8 @@ export function createDriving(deps: CreateDrivingDeps) {
       return;
     }
     const rows = gears
-      .filter((g) => gears.includes(g + 1) || (d.info && d.info.gear_ratios[g - 1] != null))
+      // a change needs the gear after it: driven, or in the car's ratios (they count from first gear)
+      .filter((g) => gears.includes(g + 1) || d.info?.gear_ratios[g] != null)
       .map((g) => {
         const b = bestShift(d, g),
           mine = d.shifts[g] ? MED(d.shifts[g]) : null;

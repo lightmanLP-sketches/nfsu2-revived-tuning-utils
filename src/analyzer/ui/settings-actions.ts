@@ -16,7 +16,8 @@ type SettingsActionsDeps = {
   render: Action;
   refresh: (reset?: boolean) => void;
   applyLook: Action;
-  announceTheme: Action;
+  /** tells the recorder of the theme; `all` asks it to use it for all three tools */
+  announceTheme: (all?: boolean) => void;
   requestReload: Action;
   toast: (t: string) => void;
   msg: (t: string) => void;
@@ -62,6 +63,10 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
     thememake: () => {
       themeEditor.start();
       render();
+    },
+    'theme-all': () => {
+      announceTheme(true);
+      msg('Recorder and live telemetry switched to match.');
     },
     themesave: () => themeEditor.save(),
     themecancel: () => themeEditor.cancel(),
