@@ -1,4 +1,5 @@
-// REG-0070: the open settings menus are redrawn after a change.
+// REG-0070: the open settings menus are redrawn after a change. REG-0051: Delta times are
+// in one menu, never in two.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BlackboxSettingsContext } from '../../blackbox/settings/context';
@@ -13,4 +14,21 @@ test('a change redraws every open menu', () => {
   context.mounts.push({ el: open }, { el: { isConnected: false } as HTMLElement });
   context.refreshAll();
   assert.deepEqual(redrawn, [open]);
+});
+
+test('Delta times leave the recorder menu once the live overlay has them (REG-0051)', () => {
+  const context = new BlackboxSettingsContext({} as HTMLElement, { sec: {} } as never, () => {});
+  const section = { html: () => 'DELTA', refresh() {} };
+  const menu = new SettingsMenu(context, { deltaSection: section, file: { html: () => '' } } as never);
+  const before = globalThis.window;
+  globalThis.window = {} as never;
+  try {
+    assert.match(menu.html({} as never), /DELTA/, 'without the overlay they stay reachable');
+    let isRemoved = false;
+    context.mounts.push({ el: { querySelector: () => ({ remove() { isRemoved = true; } }) } as never });
+    try { menu.mount({} as never, { delta: true } as never); } catch { /* no DOM here: the section moves first */ }
+    assert.ok(isRemoved);
+    assert.doesNotMatch(menu.html({} as never), /DELTA/);
+    assert.match(menu.html({ delta: true } as never), /DELTA/);
+  } finally { globalThis.window = before; }
 });

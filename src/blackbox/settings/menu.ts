@@ -1,6 +1,7 @@
 // Mounts the settings sections into a menu and keeps every open copy in sync.
 // The recorder menu gets Keys, Themes, Settings file and Reload BLACKBOX; the
-// live overlay menu gets Delta times when that module is present.
+// live overlay menu gets Delta times. The recorder shows them only while the overlay, which
+// draws the delta, is not there: never the same section in two menus.
 import type { SettingsContext, MenuPart, MenuClassNames, SettingsLook } from './contracts';
 import type { KeysSection } from './keys';
 import type { ThemeSection } from './theme-section';
@@ -21,6 +22,8 @@ export interface MenuParts {
 }
 
 export class SettingsMenu {
+  /** the live overlay's menu is there, with the Delta times section in it */
+  private isDeltaInLive = false;
   private readonly noteResize = new WeakMap<HTMLElement, (() => void) | undefined>();
 
   constructor(
@@ -42,7 +45,7 @@ export class SettingsMenu {
       `<details class="${classes.sec} bx-common" data-csec="${id}"${this.store.sec[id] ? ' open' : ''}><summary class="${classes.sum}">${title}</summary>${body}</details>`;
     const noLive = Boolean(window.SLPTuningUtils_NFSU2_NO_LIVE);
     const hasExtension = typeof chrome !== 'undefined' && Boolean(chrome.runtime && chrome.runtime.getManifest);
-    const credit = `<div class="${classes.credit}">BLACKBOX ${BLACKBOX_VERSION} · by LightmanLP, SCANDALOUZ &amp; Claude</div>`;
+    const credit = `<div class="${classes.credit}">BLACKBOX ${BLACKBOX_VERSION} · by LightmanLP, SCANDALOUZ, Claude &amp; DeepSeek</div>`;
     if (classes.delta) return (this.parts.deltaSection ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '') + credit;
     const reload = `<div class="${classes.row} bxc-reload"><button type="button" data-ca="reload" title="Redraws the recorder, the live telemetry and the analyzer and puts their looks back in order. The game keeps running; nothing is lost.">Reload BLACKBOX</button></div>
         <div class="${classes.note}">Something looks wrong? This redraws the recorder, the live telemetry and the analyzer and puts their looks back in order. The game keeps running; nothing is lost.</div>${hasExtension ? `
@@ -52,7 +55,7 @@ export class SettingsMenu {
         <div class="${classes.note}">For when you know BLACKBOX well: the menus keep only their settings and buttons. Warnings (saved delta times getting big) and update prompts still show. Untick it to bring everything back.</div>`;
     return (classes.keys && this.parts.keys ? this.parts.keys.html(classes, noLive) : '')
       + (this.parts.themes ? this.parts.themes.html(classes, this.select.bind(this), section, noLive) : '')
-      + (this.parts.deltaSection ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '')
+      + (this.parts.deltaSection && !this.isDeltaInLive ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '')
       + this.parts.file.html(classes, section)
       + reload + credit;
   }
@@ -102,7 +105,14 @@ export class SettingsMenu {
     }
   }
 
+  /** The overlay starts after the recorder: its menu takes the section over. */
+  private moveDeltaToLive(): void {
+    this.isDeltaInLive = true;
+    for (const { el } of this.ctx.mounts) el.querySelector('.bxc-delta')?.remove();
+  }
+
   mount(container: Element, classes: MenuClassNames, onResize?: () => void): HTMLDivElement {
+    if (classes.delta && !this.isDeltaInLive) this.moveDeltaToLive();
     const element = document.createElement('div');
     element.className = 'bxc';
     element.innerHTML = this.html(classes);
