@@ -154,13 +154,8 @@ export class WidgetAnalyzerHost {
     this.hide();
   }
 
-  open(csv: string, name: string): void {
-    if (this.api && typeof this.api.openModal === 'function') {
-      if (!this.api.openModal({ title: 'Analyzer' })) return;
-      this.setVisible(true);
-    } else {
-      this.setVisible(true);
-    }
+  show(csv: string, name: string): void {
+    this.setVisible(true);
     const current = this.view;
     if (!current) return;
 
@@ -172,9 +167,15 @@ export class WidgetAnalyzerHost {
     // The take arrives with the overlay panel sized for the recorder; tell the analyzer.
     window.dispatchEvent(new Event('resize'));
   }
+
+  open(csv: string, name: string): void {
+    if (this.api && typeof this.api.openModal === 'function') {
+      if (!this.api.openModal({ title: 'Analyzer' })) return;
+    }
+    this.show(csv, name);
+  }
 }
 
-export function createAnalyzerHost(): (csv: string, name: string) => void {
-  const host = new WidgetAnalyzerHost();
-  return (csv, name) => host.open(csv, name);
+export function createWidgetAnalyzerHost(): WidgetAnalyzerHost {
+  return new WidgetAnalyzerHost();
 }

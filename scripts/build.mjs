@@ -76,6 +76,7 @@ const TOOLS = [
     namespace: 'nfsu2-blackbox',
     analyzer: true,
     shared: true,
+    splitWidget: true,
   },
   {
     dir: 'live',
@@ -132,7 +133,7 @@ const cssTextLfPlugin = {
   },
 };
 
-async function bundleText(options) {
+async function bundleOutputs(options) {
   const result = await esbuild.build({
     bundle: true,
     format: 'iife',
@@ -145,7 +146,12 @@ async function bundleText(options) {
     plugins: [...(options.plugins || []), cssTextLfPlugin],
     loader: { '.woff2': 'binary', ...(options.loader || {}) },
   });
-  return result.outputFiles[0].text;
+  return result.outputFiles;
+}
+
+async function bundleText(options) {
+  const outputs = await bundleOutputs(options);
+  return outputs[0].text;
 }
 
 // --- analyzer assets -------------------------------------------------------
@@ -509,11 +515,31 @@ async function buildWidget(tool, manifest, appBundle, spec = {}) {
   const plugins = tool.analyzer
     ? [analyzerAssetsPlugin(appBundle, analyzerCss)]
     : [];
-  const app = await bundleText({
-    entryPoints: [spec.entry || path.join(widgetDir, 'index.ts')],
-    plugins,
-    ...(spec.define ? { define: spec.define } : {}),
-  });
+  const entry = spec.entry || path.join(widgetDir, 'index.ts');
+  let appFiles;
+  if (tool.splitWidget) {
+    const outputs = await bundleOutputs({
+      entryPoints: [entry],
+      plugins,
+      ...(spec.define ? { define: spec.define } : {}),
+      format: 'esm',
+      splitting: true,
+      outdir: path.join(NEXT, tool.dir, 'widget'),
+      entryNames: 'app',
+      chunkNames: 'chunk-[hash]',
+    });
+    appFiles = outputs.map((file) => ({
+      name: path.basename(file.path),
+      data: Buffer.from(file.text),
+    }));
+  } else {
+    const app = await bundleText({
+      entryPoints: [entry],
+      plugins,
+      ...(spec.define ? { define: spec.define } : {}),
+    });
+    appFiles = [{ name: 'app.js', data: Buffer.from(app) }];
+  }
 
   const merged = widgetManifest(source, manifest);
   const page = readText(path.join(widgetDir, 'page.html')).replace(
@@ -528,7 +554,7 @@ async function buildWidget(tool, manifest, appBundle, spec = {}) {
   const files = [
     { name: 'widget.json', data: Buffer.from(JSON.stringify(merged, null, 2) + '\n') },
     { name: 'index.html', data: Buffer.from(page) },
-    { name: 'app.js', data: Buffer.from(app) },
+    ...appFiles,
     { name: 'app.css', data: Buffer.from(css) },
   ];
   if (!files.some((file) => file.name === merged.entry)) {

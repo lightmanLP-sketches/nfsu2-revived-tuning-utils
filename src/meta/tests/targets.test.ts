@@ -187,6 +187,23 @@ test('live widgets are independent overlay builds: one full and one per individu
   assert.match(build, /zipSync\(packed\)/);
 });
 
+test('blackbox widget lazy-loads the analyzer instead of bundling it into first paint', () => {
+  const index = read('src/blackbox/targets/widget/index.ts');
+  assert.doesNotMatch(index, /analyzer-host/);
+  assert.match(index, /LazyWidgetAnalyzerHost/);
+  const loader = read('src/blackbox/targets/widget/analyzer-loader.ts');
+  assert.match(loader, /import\('\.\/analyzer-host'\)/);
+  assert.doesNotMatch(loader, /createAnalyzer|ANALYZER_|shadow-document|ShadowDocument/);
+  const host = read('src/blackbox/targets/widget/analyzer-host.ts');
+  assert.doesNotMatch(host, /shadow-document|ShadowDocument/);
+  assert.match(host, /createWidgetAnalyzerHost/);
+  assert.match(read('src/blackbox/targets/widget/page.html'), /<script type="module" src="app\.js"><\/script>/);
+  const build = read('scripts/build.mjs');
+  assert.match(build, /splitWidget: true/);
+  assert.match(build, /splitting: true/);
+  assert.match(build, /chunkNames: 'chunk-\[hash\]'/);
+});
+
 test('landing anchors stop below the sticky top bar', () => {
   const css = read('src/landing/landing.css');
   assert.match(css, /html\{scroll-behavior:smooth;scroll-padding-top:5rem\}/);
