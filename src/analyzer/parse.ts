@@ -11,6 +11,7 @@ import {
   jsonlHeader,
   resolveColumns,
   REQUIRED_COLUMNS,
+  V4_TEMPORARY_COLUMNS,
   toColumns,
   type JsonField,
 } from '../common/telemetry/compat-in';
@@ -263,7 +264,7 @@ function openJsonlReader(text: string, name: string): Reader {
 
   const take: Columns = {};
   const handles: { field: JsonField; values: Cell[] }[] = [];
-  for (const column of CANONICAL_COLUMNS) {
+  for (const column of [...CANONICAL_COLUMNS, ...V4_TEMPORARY_COLUMNS]) {
     const field = first.get(column);
     if (!field) continue;
     take[column] = [];

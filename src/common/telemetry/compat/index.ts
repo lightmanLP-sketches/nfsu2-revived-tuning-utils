@@ -8,6 +8,7 @@ import { V2_BLACKBOX_SOURCE, EXTRA_SOURCE_V2 } from './format/blackbox/v2/Blackb
 import { V3_BLACKBOX_SOURCE, BLACKBOX_EXTRAS_V3 } from './format/blackbox/v3/BlackboxV3SourceTable';
 import { SITE_TELEMETRY_CSV_V1_SOURCE } from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
 import { SITE_JSONL_V7 } from './format/site/telemetry/jsonl/SiteTelemetryJsonlFields';
+import { V4_TEMPORARY_JSON_FIELDS } from './format/blackbox/v4/BlackboxV4SourceTable';
 import {
   compressedV3BlackboxZipPipeline,
   compressedV4BlackboxZipPipeline,
@@ -107,10 +108,18 @@ export const siteJsonlAdapter = new FormatAdapter({
   writeJsonFields: SITE_JSONL_V7,
   csvSignature: ['time', 'speed', 'pos'],
 });
+export const blackboxV4JsonlAdapter = new FormatAdapter({
+  id: 'v4-blackbox-jsonl-temporary', version: 4, label: 'Blackbox v4 temporary JSONL',
+  writeCsvSource: SITE_TELEMETRY_CSV_V1_SOURCE,
+  writeJsonFields: [...SITE_JSONL_V7, ...V4_TEMPORARY_JSON_FIELDS],
+  csvSignature: [],
+  temporary: true,
+  jsonlSyntax: 'v4-blackbox',
+});
 
 /** Adapters in preference order for format detection. */
 export const ADAPTERS: FormatAdapter[] = [
-  siteJsonlAdapter, siteCsvAdapter, v3BlackboxAdapter, v2BlackboxAdapter, v1BlackboxAdapter,
+  siteJsonlAdapter, blackboxV4JsonlAdapter, siteCsvAdapter, v3BlackboxAdapter, v2BlackboxAdapter, v1BlackboxAdapter,
 ];
 
 /** Find the adapter that recognizes the text. */

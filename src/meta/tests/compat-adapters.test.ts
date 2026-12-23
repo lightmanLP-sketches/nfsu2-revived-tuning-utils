@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  blackboxV4JsonlAdapter,
   detectAdapter,
   siteCsvAdapter,
   siteJsonlAdapter,
@@ -141,10 +142,33 @@ test('JSONL array forms and info.* columns read and round-trip', async () => {
   assert.deepEqual(take.columns.wheel_slip_long_3, [4, 4]);
   assert.deepEqual(take.columns.brake_temp_rr, [130, 130]);
   assert.deepEqual(take.columns['info.power'], [150000, '']);
-  const out = siteJsonlAdapter.write(take, 'jsonl');
+  const out = blackboxV4JsonlAdapter.write(take, 'jsonl');
+  const header = JSON.parse(out.split('\n')[0]);
+  assert.equal(header.version, 4);
+  assert.equal(header.temporary, true);
+  assert.equal(header.syntax, 'v4-blackbox');
   const back = siteJsonlAdapter.read(out, 'arrays-out.jsonl');
   assert.deepEqual(back.columns['info.power'], [150000, '']);
   assert.deepEqual(back.columns.wheel_slip_long_2, [3, 3]);
+});
+
+test('temporary v4 JSONL identifies itself, while site JSONL stays locked v7', () => {
+  const sample = take();
+  sample.columns.sector_crossings = [0, 1];
+  sample.columns.sector_ms = [0, 49900];
+  const site = siteJsonlAdapter.write(sample, 'jsonl');
+  const siteHeader = JSON.parse(site.split('\n')[0]);
+  assert.equal(siteHeader.version, 7);
+  assert.equal(siteHeader.temporary, undefined);
+  assert.equal(siteHeader.fields.includes('sector_crossings'), false);
+  const ours = blackboxV4JsonlAdapter.write(sample, 'jsonl');
+  const ourHeader = JSON.parse(ours.split('\n')[0]);
+  assert.equal(ourHeader.version, 4);
+  assert.equal(ourHeader.syntax, 'v4-blackbox');
+  assert.equal(ourHeader.temporary, true);
+  assert.equal(ourHeader.fields.includes('sector_crossings'), true);
+  assert.equal(siteJsonlAdapter.detect(ours), false);
+  assert.equal(blackboxV4JsonlAdapter.detect(ours), true);
 });
 
 test('analyzer reads JSONL carInfo header and newer array fields', async () => {
@@ -175,4 +199,16 @@ test('converter page offers every version and both encodings for output', async 
   for (const value of ['site-csv', 'site-jsonl', 'v1-csv', 'v1-jsonl', 'v2-csv', 'v2-jsonl', 'v3-csv', 'v3-jsonl', 'zip']) {
     assert.match(html, new RegExp('value="' + value + '"'), value);
   }
+});
+
+
+test('analyzer reads temporary v4 JSONL sector columns', async () => {
+  const { parse } = await import('../../analyzer/parse');
+  const sample = take();
+  sample.columns.sector_crossings = [0, 1];
+  sample.columns.sector_ms = [0, 49900];
+  const text = blackboxV4JsonlAdapter.write(sample, 'jsonl');
+  const c = parse(text, 'v4.jsonl');
+  assert.deepEqual(c.sector_crossings, [0, 1]);
+  assert.deepEqual(c.sector_ms, [0, 49900]);
 });
