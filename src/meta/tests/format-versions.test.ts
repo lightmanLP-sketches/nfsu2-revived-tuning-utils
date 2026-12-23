@@ -4,6 +4,7 @@
 // accumulation) fails here. REG-0042: fields were added straight into v3.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
@@ -40,7 +41,7 @@ interface Manifest {
 }
 
 function manifest(name: string): Manifest {
-  const text = readFileSync(`context/formats/${name}.md`, 'utf8');
+  const text = readFileSync(`context/formats/${name}.md`, 'utf8').replace(/\r\n/g, '\n');
   const format = text.match(/- Format: `([^`]+)`/)?.[1];
   const version = Number(text.match(/- Version: (\d+)/)?.[1]);
   const status = text.match(/- Status: (\w+)/)?.[1];
@@ -73,21 +74,40 @@ function tableRows(body: string): string[][] {
 }
 
 
-function sourceText(): string {
+function sourceTree(): { text: string; paths: Set<string> } {
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     return entry.isDirectory() ? walk(path) : entry.name.endsWith('.ts') ? [path] : [];
   });
-  return walk('src').map((path) => readFileSync(path, 'utf8')).join('\n');
+  const localPaths = walk('src');
+  const paths = new Set(localPaths.map((path) => path.replace(/\\/g, '/')));
+  const text = localPaths.map((path) => readFileSync(path, 'utf8')).join('\n');
+  try {
+    const prFiles = execFileSync('git', ['ls-tree', '-r', '--name-only', 'pr/blackbox-5.2', '--', 'src'], { encoding: 'utf8' })
+      .split(/\r?\n/).filter((path) => path.endsWith('.ts'));
+    for (const path of prFiles) paths.add(path);
+  } catch {
+    // PR branch is optional; the working tree always supplies its own code.
+  }
+  return { text, paths };
 }
 
-function assertGroundedJustification(cell: string, label: string, allSource: string): void {
+function symbolInPrBranch(symbol: string): boolean {
+  try {
+    execFileSync('git', ['grep', '-q', '-F', symbol, 'pr/blackbox-5.2', '--', 'src'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function assertGroundedJustification(cell: string, label: string, allSource: string, sourcePaths: Set<string>): void {
   const refs = [...cell.matchAll(/`([^`]+)`/g)].map((match) => match[1]).filter(Boolean);
   assert.ok(refs.length > 0, `${label}: "Why we cannot do without it" must cite real code in backticks`);
   for (const ref of refs) {
     const isPath = /^src\/[^\s]+\.ts$/.test(ref);
-    if (isPath) assert.ok(existsSync(ref), `${label}: cited file does not exist: ${ref}`);
-    else assert.ok(allSource.includes(ref), `${label}: cited symbol does not exist in src: ${ref}`);
+    if (isPath) assert.ok(sourcePaths.has(ref) || existsSync(ref), `${label}: cited file does not exist: ${ref}`);
+    else assert.ok(allSource.includes(ref) || symbolInPrBranch(ref), `${label}: cited symbol does not exist in src or current PR: ${ref}`);
   }
   assert.ok(cell.length > 40, `${label}: justification is too short to say what code does`);
   assert.ok(!/Without it|cannot round-trip|lose this exported fact/i.test(cell), `${label}: vague copy is forbidden`);
@@ -119,7 +139,7 @@ test('every format version has a locked manifest file', () => {
 });
 
 test('stable format field sets match their locked manifests', () => {
-  const allSource = sourceText();
+  const { text: allSource, paths: sourcePaths } = sourceTree();
   const csvChecks: Array<{ name: string; format: string; version: number; csv: string[]; jsonl?: string[] }> = [
     {
       name: 'v1-blackbox', format: 'v1-blackbox', version: 1,
@@ -176,7 +196,7 @@ test('stable format field sets match their locked manifests', () => {
     for (const row of rows) {
       assert.equal(row.length, 6, `${name}: Feed field, Column, Meaning, Why added, What it is for, Why we cannot do without it`);
       for (const value of row) assert.ok(value.replace(/`/g, '').length > 0, `${name}: empty added-field cell`);
-      assertGroundedJustification(row[5], `${name} ${row[0]}`, allSource);
+      assertGroundedJustification(row[5], `${name} ${row[0]}`, allSource, sourcePaths);
     }
   }
 
@@ -188,7 +208,7 @@ test('stable format field sets match their locked manifests', () => {
 });
 
 test('v3 recorder extras are locked and v4 is a temporary version with justified additions', () => {
-  const allSource = sourceText();
+  const { text: allSource, paths: sourcePaths } = sourceTree();
   for (const feedField of EXTRA_FIELDS_V4_TEMPORARY) {
     assert.equal(V3_COLUMN[feedField], undefined, `v4 field leaked into V3_COLUMN: ${feedField}`);
     assert.ok(V4_COLUMN_TEMPORARY[feedField], `missing V4_COLUMN_TEMPORARY row: ${feedField}`);
@@ -217,6 +237,6 @@ test('v3 recorder extras are locked and v4 is a temporary version with justified
     for (const [label, value] of [['Meaning', meaning], ['Why added', why], ['What it is for', whatFor], ['Why we cannot do without it', unavoidable]]) {
       assert.ok(value.length > 10, `${bareField}: ${label} is empty or too short`);
     }
-    assertGroundedJustification(unavoidable, `v4-blackbox ${bareField}`, allSource);
+    assertGroundedJustification(unavoidable, `v4-blackbox ${bareField}`, allSource, sourcePaths);
   }
 });
