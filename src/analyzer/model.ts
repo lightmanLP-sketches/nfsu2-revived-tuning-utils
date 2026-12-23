@@ -3,6 +3,7 @@
 // separate from the UI contracts in contracts.ts.
 
 import type { CarInfo, CarInfoSnapshot } from './car-info';
+import type { TrackOutline } from './track-outline';
 
 /** One canonical column value after parsing: numbers, text flags/labels or blank. */
 export type CellValue = number | string | null;
@@ -148,6 +149,8 @@ export interface Run {
   trim: TrimRange | null;
   info: CarInfo | null;
   info_snapshots: CarInfoSnapshot[];
+  /** the game's own outline of the track, when the take carries it */
+  outline: TrackOutline | null;
   recorded_at: string | null;
   best_lap: string | null;
   seen: InputRanges;

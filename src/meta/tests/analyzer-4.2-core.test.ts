@@ -133,7 +133,8 @@ test('unused feed columns are dropped; only future finish state stays', () => {
   const r = makeRun({ id: 'drop', name: 'drop.csv', text: csv(head, rows) });
   assert.equal(r.c.race_reverse[0], 1);
   assert.equal(r.c.state_finished[0], 1, 'state.finished is kept for the future recorder merge');
-  for (const k of ['race_length', 'race_position', 'state_race', 'state_countdown', 'state_paused', 'state_driving'])
+  assert.equal(r.c.race_position[0], 2, 'race.position is read by the race story');
+  for (const k of ['race_length', 'state_race', 'state_countdown', 'state_paused', 'state_driving'])
     assert.equal(r.c[k], undefined, k + ' is not kept by the analyzer');
   assert.equal(r.green, undefined);
 });

@@ -2,7 +2,11 @@
 // the live telemetry overlay to one JavaScript world. Same-world listeners use
 // the relay window event; the separate live module receives the same message
 // through the shared document bus.
-const FEED_KINDS = ['feed-ready', 'car', 'car-info', 'music'];
+// 'route' (the game's track outline) and 'sector' (its sector lines) come with
+// the standings feed, asked for beside the car feed; the standings themselves
+// are not passed on.
+const GAME_KINDS = ['car', 'car-info', 'music', 'route', 'sector'];
+const FEED_KINDS = ['feed-ready', ...GAME_KINDS];
 const RETRY_INTERVAL_MS = 2000;
 export const FEED_BUS_EVENT = 'SLPTuningUtils_NFSU2Feed';
 
@@ -40,7 +44,7 @@ export class FeedBridge {
     if (typeof window === 'undefined' || typeof document === 'undefined' || typeof CustomEvent !== 'function') return;
     const widget = window.nfsu2Widget as WidgetApi | undefined;
     if (widget && typeof widget.on === 'function') {
-      for (const kind of ['car', 'car-info', 'music']) {
+      for (const kind of GAME_KINDS) {
         widget.on(kind, (payload: unknown) => {
           const fields = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
           this.publish(relayEvent, { ...fields, nfsu2: kind });
@@ -53,6 +57,7 @@ export class FeedBridge {
     const requestCarFeed = (): void => {
       try {
         window.postMessage({ nfsu2: 'car-on' }, location.origin);
+        window.postMessage({ nfsu2: 'standings-on' }, location.origin);
       } catch (_) {
         // The page may be sandboxed; the retry timer tries again.
       }

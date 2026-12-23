@@ -31,6 +31,8 @@ export const EXTRA_FIELDS_V4_TEMPORARY = [
   'race.aborted',
   'race.gapAheadMs',
   'race.gapBehindMs',
+  // approved for 5.x (context/history/blackbox-5-port.md): the game's sector crossings
+  'sector',
 ] as const;
 
 export const EXTRA_FIELDS = [
@@ -68,6 +70,8 @@ export const CAR_INFO_FIELDS = [
   'drivetrain', 'rearShare', 'mass', 'power', 'topSpeed', 'gears',
   'gearRatios', 'reverseRatio', 'finalDrive', 'curve', 'nitrousMax',
   'boostMax', 'dyno',
+  // approved for 5.x (context/history/blackbox-5-port.md): the parts fitted, tier 0 to 3
+  'upgrades',
 ] as const;
 
 // Feed field -> v3-blackbox column name (snake_case), plus a value multiplier.
@@ -226,6 +230,13 @@ export const V4_COLUMN_TEMPORARY: Record<string, [string, number]> = {
   'race.aborted': ['race_aborted', 1],
   'race.gapAheadMs': ['race_gap_ahead_ms', 1],
   'race.gapBehindMs': ['race_gap_behind_ms', 1],
+  'sector.crossings': ['sector_crossings', 1],
+  'sector.lap': ['sector_lap', 1],
+  'sector.n': ['sector_n', 1],
+  'sector.count': ['sector_count', 1],
+  'sector.ms': ['sector_ms', 1],
+  'sector.pb': ['sector_pb', 1],
+  'sector.valid': ['sector_valid', 1],
 };
 
 export function v3Column(feedKey: string): string {

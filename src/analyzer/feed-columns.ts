@@ -29,7 +29,62 @@ export const EXTRA_SOURCE: Record<string, [string, number]> = {
   'wheels.ground.2': ['wheel_ground_2', 1],
   'wheels.ground.3': ['wheel_ground_3', 1],
   'events.impactDir.2': ['events_impact_dir_z', 1],
+  // race facts from BLACKBOX 4.3 to 5.1 takes, in their feed spelling
+  'race.routeKey': ['race_route_key', 1],
+  'race.standingStart': ['race_standing_start', 1],
+  'race.lapValid': ['race_lap_valid', 1],
+  'race.aborted': ['race_aborted', 1],
+  'race.position': ['race_position', 1],
+  'race.gapAheadMs': ['race_gap_ahead_ms', 1],
+  'race.gapBehindMs': ['race_gap_behind_ms', 1],
+  'race.raceTime': ['race_time_s', 1],
+  // the game's sector lines: latched (v3) or one row per crossing (4.3 to 5.1)
+  'sector.lap': ['sector_lap', 1],
+  'sector.n': ['sector_n', 1],
+  'sector.count': ['sector_count', 1],
+  'sector.ms': ['sector_ms', 1],
+  'sector.pb': ['sector_pb', 1],
+  'sector.valid': ['sector_valid', 1],
+  sector_crossings: ['sector_crossings', 1],
+  sector_lap: ['sector_lap', 1],
+  sector_n: ['sector_n', 1],
+  sector_count: ['sector_count', 1],
+  sector_ms: ['sector_ms', 1],
+  sector_pb: ['sector_pb', 1],
+  sector_valid: ['sector_valid', 1],
+  // per-wheel readings the game reports
+  ...wheelColumns('wheels.grip.', 'wheel_grip_', ['0', '1', '2', '3']),
+  ...wheelColumns('wheels.brakeTorque.', 'wheel_brake_torque_', ['0', '1', '2', '3']),
+  ...wheelColumns('wheels.brakeTemp.', 'brake_temp_', ['fl', 'fr', 'rl', 'rr']),
 };
+
+/** Four per-wheel columns: feed prefix + 0..3 (front left, front right, rear left, rear right). */
+function wheelColumns(feedPrefix: string, prefix: string, names: string[]): Record<string, [string, number]> {
+  return Object.fromEntries(names.map((name, wheel) => [feedPrefix + wheel, [prefix + name, 1] as [string, number]]));
+}
+
+/**
+ * BLACKBOX 4.3 to 5.1 wrote these race facts only on the row where they
+ * changed. Current takes repeat them on every row (REG-0003), so this only
+ * fills the gaps of those older files; a file without gaps is left as it is.
+ */
+const WRITTEN_ON_CHANGE = [
+  'race_route_key', 'race_standing_start', 'race_lap_valid', 'race_aborted',
+];
+const EMPTIED = '~';
+
+export function fillOlderTakes(c: RunColumns): void {
+  for (const name of WRITTEN_ON_CHANGE) {
+    const column = c[name];
+    if (!column) continue;
+    let last: Channel[number] = null;
+    for (let row = 0; row < column.length; row++) {
+      const cell = column[row];
+      if (cell === '' || cell === null) column[row] = last;
+      else last = column[row] = cell === EMPTIED ? null : cell;
+    }
+  }
+}
 
 export const EXTRA_COLUMNS = new Set(Object.values(EXTRA_SOURCE).map(([name]) => name));
 

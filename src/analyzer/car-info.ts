@@ -34,6 +34,8 @@
 //   info.boostMax         -> boost_max
 //   info.dyno.setup       -> dyno_setup (label, not a tune fact)
 //   info.dyno.custom      -> dyno_custom (label, not a tune fact)
+//   info.dyno.sliders.*   -> sliders (raw game values; they tell tunes apart)
+//   info.upgrades.*       -> upgrades (parts fitted, tier 0 to 3)
 //   info.recordedAt       -> recorded_at (take metadata, always possible)
 //   Car facts are optional: one full snapshot row at the start of the take and
 //   at each car/tune change (blank/`~` never count as a fact).
@@ -61,6 +63,18 @@ export interface CarInfo {
   boost_max: number | null;
   dyno_setup: string | null;
   dyno_custom: boolean | null;
+  /** Dyno sliders as the game reports them, -1 to 1; null when the take has none */
+  sliders: DynoSliders | null;
+  /** parts fitted, tier 0 to 3 per part; null when the take has none */
+  upgrades: Upgrades | null;
+}
+
+/** One slider, or one per gear / rpm notch. */
+export type DynoSliders = Record<string, number | number[]>;
+export interface Upgrades {
+  tiers: Record<string, number>;
+  /** parts with a Unique upgrade */
+  uniques: string[];
 }
 
 /** Take metadata: wall-clock start written by the recorder (ISO), never a game field. */
@@ -79,6 +93,47 @@ export function takeBestLap(c: RunColumns): string | null {
 export interface CarInfoSnapshot {
   at: number;
   info: CarInfo;
+}
+
+const SLIDERS = 'info.dyno.sliders.';
+const UPGRADES = 'info.upgrades.';
+const UNIQUE_PARTS = 'uniques.';
+
+/** The numeric cells under a column prefix at one row, as [name after the prefix, value]. */
+function numbersUnder(c: RunColumns, prefix: string, row: number): [string, number][] {
+  const cells: [string, number][] = [];
+  for (const column of Object.keys(c)) {
+    if (!column.startsWith(prefix)) continue;
+    const cell = c[column][row];
+    if (typeof cell === 'number') cells.push([column.slice(prefix.length), cell]);
+  }
+  return cells;
+}
+
+function slidersAtRow(c: RunColumns, row: number): DynoSliders | null {
+  const sliders: DynoSliders = {};
+  for (const [name, value] of numbersUnder(c, SLIDERS, row)) {
+    const [slider, index] = name.split('.');
+    if (index === undefined) sliders[slider] = value;
+    else {
+      const list = (sliders[slider] as number[] | undefined) ?? [];
+      list[Number(index)] = value;
+      sliders[slider] = list;
+    }
+  }
+  return Object.keys(sliders).length ? sliders : null;
+}
+
+function upgradesAtRow(c: RunColumns, row: number): Upgrades | null {
+  const tiers = Object.fromEntries(
+    numbersUnder(c, UPGRADES, row).filter(([name]) => !name.includes('.') && !name.startsWith('unique')),
+  );
+  if (!Object.keys(tiers).length) return null;
+  const uniques = Object.keys(c)
+    .filter((column) => column.startsWith(UPGRADES + UNIQUE_PARTS))
+    .map((column) => c[column][row])
+    .filter((part): part is string => typeof part === 'string' && part !== '');
+  return { tiers, uniques };
 }
 
 function infoAtRow(c: RunColumns, row: number): CarInfo {
@@ -141,6 +196,8 @@ function infoAtRow(c: RunColumns, row: number): CarInfo {
     boost_max: v('boost_max'),
     dyno_setup: raw('dyno.setup') == null ? null : String(raw('dyno.setup')),
     dyno_custom: bool('dyno.custom'),
+    sliders: slidersAtRow(c, row),
+    upgrades: upgradesAtRow(c, row),
   };
 }
 
