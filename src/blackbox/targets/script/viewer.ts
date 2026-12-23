@@ -145,7 +145,7 @@ export class ScriptAnalyzerViewer {
       target.addEventListener(type, fn, options);
       listeners.push([target, type, fn, options]);
     };
-    return createAnalyzer({ document: scopedDocument, scroll, addEventListener, host, settings: settingsStorage });
+    return createAnalyzer({ document: scopedDocument, scroll, addEventListener, host, settings: settingsStorage, sharedStorage: settingsStorage });
   }
 
   private readThemesBridge(): { theme?: string; custom?: any } | null {

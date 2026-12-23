@@ -1,7 +1,7 @@
 # ISSUE-0001 — Settings and recordings must share one storage across all builds
 
 - **Source:** developer
-- **Status:** open
+- **Status:** fixed
 - **Area:** storage / settings / recordings / analyzer
 
 ## Complaint
@@ -22,6 +22,17 @@ storage.
 - Analyzer recordings live in IndexedDB `blackbox-analyzer`, separate per origin.
 - Page `localStorage` settings of old releases are migrated away from the page, not shared
   with it, and the site contract REG-0049 forbids extension data in the page's `localStorage`.
+
+## Resolution
+
+Implemented as one shared storage layer with one owner per page (recorder owns it;
+live proxies through the page bridge), the extension analyzer shares the extension's
+`chrome.storage.local`, the userscript analyzer shares the recorder's `GM_*` storage,
+and the standalone analyzer uses one IndexedDB database with the same keys. Browser
+origin/extension isolation still prevents physically sharing one store between an
+extension, a userscript and a standalone page; they share the same schema, keys and
+record layout. See [shared-storage-research](../history/shared-storage-research.md)
+and [REG-0060](../regressions/0060-shared-storage-split.md).
 
 ## Desired outcome
 

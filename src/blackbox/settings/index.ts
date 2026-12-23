@@ -12,7 +12,9 @@ import { SizeCheckScheduler } from './size-check';
 import { SettingsFileSection } from './settings-file';
 import { SettingsMenu } from './menu';
 import { menuEvent, publishService } from '../../common/page-api';
-import { giveHeldLiveSettings } from './live-settings';
+import { SETTINGS_KEYS } from '../../common/storage/keys';
+import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { SHARED_STORAGE_CHANGED_EVENT, SHARED_STORAGE_SERVICE } from '../../common/storage/RecorderBackend';
 import type { ThemeDraft } from './contracts';
 
 export class BlackboxSettingsService {
@@ -84,9 +86,48 @@ export class BlackboxSettingsService {
     };
     (window as any).SLPTuningUtils_NFSU2Common = common;
 
+    const sharedKeys = new Set<string>(SETTINGS_KEYS);
+    publishService(SHARED_STORAGE_SERVICE, {
+      load: (payload: any) => {
+        const keys = Array.isArray(payload.keys) ? payload.keys.filter((key: unknown): key is string => typeof key === 'string' && sharedKeys.has(key)) : [];
+        const values: Record<string, string> = {};
+        for (const key of keys) {
+          const value = settingsStorage.getItem(key);
+          if (value !== null) values[key] = value;
+        }
+        return values;
+      },
+      loadAll: (payload: any) => {
+        const prefix = typeof payload.prefix === 'string' ? payload.prefix : '';
+        if (prefix.length > 128) return {};
+        const values: Record<string, string> = {};
+        for (const key of settingsStorage.keys()) {
+          if (!sharedKeys.has(key) || !key.startsWith(prefix)) continue;
+          const value = settingsStorage.getItem(key);
+          if (value !== null) values[key] = value;
+        }
+        return values;
+      },
+      write: (payload: any) => {
+        const key = payload.key;
+        const value = payload.value;
+        if (typeof key !== 'string' || !sharedKeys.has(key)) return false;
+        if (value !== null && (typeof value !== 'string' || value.length > 20e6)) return false;
+        if (value === null) settingsStorage.removeItem(key);
+        else settingsStorage.setItem(key, value);
+        return true;
+      },
+    });
+    settingsStorage.onChange((key, value) => {
+      if (!sharedKeys.has(key)) return;
+      try {
+        document.dispatchEvent(new CustomEvent(SHARED_STORAGE_CHANGED_EVENT, { detail: JSON.stringify({ key, value }) }));
+      } catch {
+        // The bridge is optional (tests, non-DOM hosts).
+      }
+    });
     publishService('common', {
       get: (payload: any) => store[payload.key],
-      giveLiveSettings: () => giveHeldLiveSettings(),
       base: (payload: any) => look.base(payload.part),
       liveLook: () => common.liveLook(),
       refresh: () => { context.refreshAll(); return true; },

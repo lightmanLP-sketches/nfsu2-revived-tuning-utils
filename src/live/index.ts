@@ -25,11 +25,12 @@ import { installBrakingPoint } from './addons/braking-point';
 import { listenCarFeed } from '../common/feed';
 import { commonApi, themeApi } from '../common/page-api';
 import { SectorSplits } from './sector-splits';
-import { installLiveSettings } from './settings-exchange';
+import { openLiveStorage } from './settings-exchange';
 
 export function installLive(): void {
   let observer: MutationObserver | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let starting = false;
   const stopWaiting = () => {
     observer?.disconnect();
     observer = null;
@@ -41,8 +42,12 @@ export function installLive(): void {
     const button = panel && panel.querySelector('.bx-livebtn');
     if (!button || !panel.hasAttribute('data-slp-common-ready')) return false;
     if (document.getElementById('nfsu2-blackbox-live')) { stopWaiting(); return true; }
-    attachLive(panel, button);
+    if (starting) return true;
+    starting = true;
     stopWaiting();
+    void openLiveStorage().then(() => {
+      if (!document.getElementById('nfsu2-blackbox-live')) attachLive(panel, button);
+    }).catch(() => { starting = false; });
     return true;
   };
   if (boot()) return;
@@ -58,7 +63,6 @@ export function attachLive(panel: HTMLElement, button: Element): any {
   panel.classList.remove('bx-no-live');
 
   const common = commonApi();
-  installLiveSettings();
   const ctx = {
     panel, button, common,
     SPEEDO,

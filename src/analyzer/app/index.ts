@@ -120,6 +120,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const storage = new AnalyzerStorage(
     () => env.storageBlocked,
     (message) => toast(message),
+    scope.sharedStorage ?? null,
   );
   const store = storage.store.bind(storage);
   const saveRun = storage.saveRun.bind(storage);

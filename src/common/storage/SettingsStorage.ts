@@ -1,10 +1,14 @@
-// The settings of one tool, kept in the extension's or the userscript manager's storage.
+// One storage for the settings and records of every tool. The host decides where
+// the values physically live (extension storage, userscript manager storage, or
+// the recorder's store behind the page bridge), but the names, values and rules
+// are the same everywhere.
 //
 // The game page allows nothing in its localStorage (nfsu2.xyz/feeds.html, "zero-mark
 // extension contract"). The host's storage answers later, but the modules read their
-// settings while they start: so everything is loaded once before the start, read from
-// memory after that, and written through. The interface is that of localStorage.
-import { hostBackend, type Changes, type SettingsBackend } from './backends';
+// settings while they start: so settings are loaded once before the start, read from
+// memory after that, and written through. The interface for settings stays that of
+// localStorage; records are read and written by name without preloading the library.
+import { hostBackend, type Changes, type SettingsBackend, type Values } from './backends';
 
 export type SettingsListener = (key: string, value: string | null) => void;
 export type PageStorage = Pick<Storage, 'getItem' | 'removeItem'>;
@@ -12,6 +16,7 @@ export type PageStorage = Pick<Storage, 'getItem' | 'removeItem'>;
 export class SettingsStorage {
   private readonly values = new Map<string, string>();
   private readonly listeners: SettingsListener[] = [];
+  private readonly pendingWrites = new Map<string, number>();
   private backend: SettingsBackend | null = null;
   private written: Promise<unknown> = Promise.resolve();
 
@@ -22,6 +27,7 @@ export class SettingsStorage {
     page: PageStorage | null = pageStorage(),
   ): Promise<void> {
     this.backend = backend;
+    this.values.clear();
     try {
       for (const [key, value] of Object.entries((await backend?.load(keys)) ?? {})) this.values.set(key, value);
     } catch {
@@ -39,11 +45,11 @@ export class SettingsStorage {
   setItem(key: string, value: string): void {
     if (this.values.get(key) === value) return;
     this.values.set(key, value);
-    this.write(key, value);
+    void this.enqueueWrite(key, value);
   }
 
   removeItem(key: string): void {
-    if (this.values.delete(key)) this.write(key, null);
+    if (this.values.delete(key)) void this.enqueueWrite(key, null);
   }
 
   keys(): string[] {
@@ -60,10 +66,57 @@ export class SettingsStorage {
     await this.written;
   }
 
-  private write(key: string, value: string | null): void {
+  /** Every record under a prefix, still as the text stored by its owner. */
+  async readRecords(prefix: string): Promise<Values> {
+    if (!this.backend) return {};
+    try {
+      return await this.backend.loadAll(prefix);
+    } catch {
+      return {};
+    }
+  }
+
+  async readRecord(key: string): Promise<string | null> {
+    if (!this.backend) return null;
+    try {
+      return (await this.backend.load([key]))[key] ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  writeRecord(key: string, value: string): Promise<void> {
+    return this.enqueueWrite(key, value);
+  }
+
+  removeRecord(key: string): Promise<void> {
+    return this.enqueueWrite(key, null);
+  }
+
+  async clearRecords(prefix: string): Promise<void> {
+    const stored = await this.readRecords(prefix);
+    await Promise.all(Object.keys(stored).map((key) => this.removeRecord(key)));
+  }
+
+  private enqueueWrite(key: string, value: string | null): Promise<void> {
     const { backend } = this;
-    if (!backend) return;
-    this.written = this.written.then(() => backend.write(key, value)).catch(() => undefined);
+    if (!backend) return Promise.resolve();
+    this.pendingWrites.set(key, (this.pendingWrites.get(key) ?? 0) + 1);
+    let finish!: () => void;
+    const done = new Promise<void>((resolve) => { finish = resolve; });
+    this.written = this.written.then(async () => {
+      try {
+        await backend.write(key, value);
+      } catch {
+        // A failed write stays a session-only value, like the failed load before it.
+      } finally {
+        const left = (this.pendingWrites.get(key) ?? 1) - 1;
+        if (left <= 0) this.pendingWrites.delete(key);
+        else this.pendingWrites.set(key, left);
+        finish();
+      }
+    });
+    return done;
   }
 
   /** Settings an older release kept in the page's localStorage: moved over, once. */
@@ -72,8 +125,9 @@ export class SettingsStorage {
       try {
         const value = page.getItem(key);
         if (value === null) continue;
-        // the page's is the newer one: only a release after the stored one wrote it
-        this.setItem(key, value);
+        // Host storage is written by the current release, the page by 4.3–5.1:
+        // when both exist the host value is newer, so the stale page copy only goes.
+        if (!this.values.has(key)) this.setItem(key, value);
         page.removeItem(key);
       } catch {
         return; // the page's storage is blocked: nothing is in it either
@@ -83,7 +137,8 @@ export class SettingsStorage {
 
   private takeChanges(changes: Changes): void {
     for (const [key, value] of Object.entries(changes)) {
-      if (this.getItem(key) === value) continue; // our own write coming back
+      if (this.pendingWrites.has(key)) continue; // our own queued write coming back
+      if (this.getItem(key) === value) continue; // our own completed write coming back
       if (value === null) this.values.delete(key);
       else this.values.set(key, value);
       for (const listener of this.listeners) listener(key, value);
@@ -99,5 +154,5 @@ function pageStorage(): PageStorage | null {
   }
 }
 
-/** The storage of the tool this bundle is: each target opens it before it starts. */
+/** The shared storage of the host this bundle runs in. */
 export const settingsStorage = new SettingsStorage();
