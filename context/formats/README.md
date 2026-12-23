@@ -1,0 +1,23 @@
+# Telemetry format versions
+
+Every telemetry format version has one file here, named by its format id
+(`v1-blackbox.md`, `v2-blackbox.md`, `v3-blackbox.md`, `v4-blackbox.md`,
+`site-csv.md`, `site-jsonl.md`, `nfsu2-telemetry.md`).
+
+Rules:
+
+- A stable version is locked. Its field set (CSV columns, JSONL keys, canonical fields and
+  recorder extras) is listed in its file and checked by
+  `src/meta/tests/format-versions.test.ts`. Adding, removing or renaming a field in a stable
+  version is a regression.
+- Any field addition requires a new format version and approval. Do not slip a field into a
+  stable version.
+- During development a temporary version may accumulate the additions for one approval. It is
+  marked `Status: temporary` in its file and in code (`RECORDER_FORMAT.status`), and must
+  identify itself as temporary rather than look normal.
+- Every added field gets its own row in the version file: meaning of the field, why it is
+  added, what it is for, and why we cannot do without it.
+- The running list of changes for the current integration is in
+  [`CHANGES.md`](CHANGES.md).
+
+Regression guard: `context/regressions/0042-format-fields-added-without-version.md`.
