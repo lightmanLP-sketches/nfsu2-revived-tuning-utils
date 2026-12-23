@@ -71,7 +71,7 @@ export class AnalyzerStorage implements RecordingStorage {
 
   private readonly sharedPrefix = 'record:run:';
 
-  private sharedStore<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+  private async sharedStore<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
     const shared = this.shared;
     if (!shared) return Promise.resolve(undefined);
     const operations: Array<() => Promise<void>> = [];
@@ -121,9 +121,15 @@ export class AnalyzerStorage implements RecordingStorage {
     } catch {
       return Promise.resolve(undefined);
     }
-    return Promise.all(operations.map((operation) => operation()))
-      .then(() => lastRequest?.result as T | undefined)
-      .catch(() => undefined);
+    // Keep the order of operations, like one IndexedDB transaction does.
+    for (const operation of operations) {
+      try {
+        await operation();
+      } catch {
+        return undefined;
+      }
+    }
+    return lastRequest?.result as T | undefined;
   }
 
   async store<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
