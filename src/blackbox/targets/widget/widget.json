@@ -2,7 +2,8 @@
   "id": "lightmanlp.nfsu2-blackbox",
   "layer": "overlay",
   "feeds": [
-    "car"
+    "car",
+    "standings"
   ],
   "rateHz": 60,
   "capabilities": [

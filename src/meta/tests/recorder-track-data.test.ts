@@ -19,6 +19,8 @@ function recordedTake(): string {
     dyno: { setup: 'circuit', custom: true, sliders: { frontSprings: -0.54, ecu: [-0.5, 0.25] } },
     upgrades: { engine: 3, tires: 2, uniqueMask: 1, uniques: ['weight'] },
   });
+  recorder.handleStandings({ rows: [{ name: 'Someone', self: false }, { name: 'Ann, "the fast"', self: true }] });
+  recorder.handleStandings({ rows: [] });
   recorder.handleRoute({ track: 4062, closed: true, points: [[0, 0], [100.04, 5]], sectorFracs: [0.3333, 0.6667, 1] });
   for (let row = 0; row < 10; row++) {
     if (row === 4) recorder.handleSector({ lap: 1, sector: 1, sectorCount: 3, sectorTimeMs: 49900, pb: true, valid: true });
@@ -60,4 +62,11 @@ test('race facts an older take wrote only on change are carried to every row', (
   const run = makeRun({ id: 'b', name: 'b.csv', text });
   assert.deepEqual(run.c.race_lap_valid, [1, 1, 0, 0]);
   assert.deepEqual(run.c.sector_n, [null, null, 1, null]);
+});
+
+test('your own name in the standings goes along, nobody else\'s', () => {
+  const text = recordedTake();
+  assert.ok(!text.includes('Someone'));
+  assert.equal(makeRun({ id: 'a', name: 'a.csv', text }).driver, 'Ann   the fast');
+  assert.equal(makeRun({ id: 'b', name: 'b.csv', text: 'time,speed,pos.0,pos.1\n0,1,0,0\n1,1,1,0' }).driver, '');
 });
