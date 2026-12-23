@@ -2,7 +2,7 @@
 // now: what a personal preset or a settings file carries, and the validation
 // applied to settings arriving from a file someone else made.
 import type { Settings } from '../model';
-import { underPresentNames } from './former-names';
+import { underPresentNames } from './compat/versions/v1/FormerSettingNamesV1';
 
 export const PERSONAL = [
   'units',

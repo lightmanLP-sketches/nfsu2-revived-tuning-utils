@@ -28,8 +28,8 @@ test('a chosen accent and custom theme survive a look migration', () => {
 test('settings already on the current look version are untouched', () => {
   const current = migrateSavedSettings({ theme: 'dark', accent: '#123456', skin: DEF.skin, units: 'kmh' });
   assert.deepEqual(current, {
-    settings: { theme: 'dark', accent: '#123456', skin: DEF.skin, units: 'kmh' },
-    changed: false,
+    settings: { theme: 'dark', accent: '#123456', skin: DEF.skin, units: 'kmh', settingsVersion: 1 },
+    changed: true,
   });
   assert.equal(migrateSavedSettings(null), null);
   assert.equal(migrateSavedSettings('broken'), null);
@@ -45,8 +45,9 @@ test('settings of the 4.3 to 5.1 test releases keep their meaning under the pres
   const { settings } = saved;
   assert.deepEqual([settings.lineWidth, settings.idealLine, settings.cornerPlayerOpen, settings.driverName, settings.gameSectors], ['thin', true, true, 'Rachel', false]);
   assert.deepEqual(settings.cornerPlayer, { ...DEF.cornerPlayer, carTags: true, cornerPanels: false, linesDrawn: 'driven', slowMotion: true });
-  assert.equal(settings.raceSheets?.[0].finishedAt, 1766000000000);
-  assert.deepEqual(settings.raceSheets?.[0].signature, { algorithm: 'Ed25519', keyId: 'k1' });
+  assert.equal(settings.raceSheets?.[0].sheetId, 'abc');
+  assert.equal(settings.raceSheets?.[0].timestampUtc, '2025-12-17T19:33:20.000Z');
+  assert.deepEqual(settings.raceSheets?.[0].sig, { alg: 'Ed25519', keyId: 'k1' });
   for (const former of ['lineW', 'ideal', 'cpOpen', 'myName', 'gameSec', 'cp', 'sheets']) assert.equal(former in settings, false, former);
 });
 

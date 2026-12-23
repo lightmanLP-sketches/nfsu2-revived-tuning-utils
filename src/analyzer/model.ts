@@ -472,6 +472,8 @@ export interface CornerPlayerOptions {
 }
 
 export interface Settings {
+  /** persisted settings-compat migration version */
+  settingsVersion: number;
   units: string;
   theme: string;
   accent: string;

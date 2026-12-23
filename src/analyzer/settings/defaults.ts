@@ -39,6 +39,7 @@ export const SETUP = [
  * with a sane value rather than appearing as undefined in older saved settings.
  */
 export const DEF: Settings = {
+  settingsVersion: 1,
   // display and view
   units: 'kmh',
   theme: 'ug',

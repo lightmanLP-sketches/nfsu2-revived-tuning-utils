@@ -13,7 +13,7 @@ import type { SetupAdvice } from './setup-advice';
 
 const RACES_IN_DATA = 4;
 
-/** What the data says about a tune. The slider values are left out on purpose: see dyno-slider-findings.md. */
+/** What the data says about a tune. The slider values are left out on purpose: see DYNO_NOTE in ./dyno-card. */
 export const tuneDataNote = (setupNames: string[]): string =>
   "Tune data: recordings from BLACKBOX 5 carry the game's own Dyno sliders, but how their numbers map onto the in-game Dyno is not known (a slider maxed in the game can read as the middle), so their values are not given here: a short set name tells tunes apart, and a change lists the sliders that moved. Ask the player for the values on the game's Dyno when they matter. Where recorded, the data also has the parts fitted (level 0 to 3 each, ★ a Unique part), brake temperature and brake force per wheel, the surface under each wheel and the game's own sector times. The recorder also saves what the game reports about the car: power, torque curve, weight, drivetrain, gear ratios, final drive, nitrous fitted and peak boost (these tell tunes apart). Car data may be absent in a recording. Setup values the player may have typed: " +
   setupNames.join(', ') + '.';
@@ -53,7 +53,7 @@ export function raceLines(runs: Run[], sheets: RaceSheetLibrary): string {
     .slice(0, RACES_IN_DATA)
     .map(({ run, story }) => {
       const found = sheets.sheetOf(run);
-      const own = found?.sheet.rows[found.pair.row];
+      const own = found?.sheet.results[found.pair.row];
       const total = own?.totalMs ? ' in ' + fmtT(own.totalMs / 1000) + ' (race sheet)' : '';
       const finish = story.finish === null ? 'finish not recorded' : 'finished ' + ordinal(story.finish) + ' of at least ' + story.lastPlace + total;
       const start = story.points[0]?.time ?? 0;
