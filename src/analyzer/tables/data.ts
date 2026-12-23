@@ -236,7 +236,7 @@ export function lapTimeTableOf(deps: TableDeps, view = deps.S.lapView || 'time')
           l[0].car,
           ...Array.from({ length: max }, (_, i) => {
             const s = l.find((q) => q.lap === i + 1);
-            return !s ? '' : !s.complete ? { t: 'part', dim: true } : { t: show(s), best: s === fast, dim: s.excluded };
+            return !s ? '' : !s.complete ? { t: 'part', dim: true, sw: s.color } : { t: show(s), best: s === fast, dim: s.excluded, sw: s.color };
           }),
           fmtT(ok.length ? bestT(r) : null),
           fmtT(mean(ok.map((s) => s.time))),
