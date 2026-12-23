@@ -1,7 +1,7 @@
 // Widget target: a small interactive overlay panel, host widget settings, and the
 // analyzer in the widget's host-framed modal for the take recorded in this session.
+import { LazyWidgetAnalyzerHost } from './analyzer-loader';
 import { installWidgetHost } from './host';
-import { createAnalyzerHost } from './analyzer-host';
 import { installWidgetSettings } from './settings';
 import { loadInlineFonts } from '../../../common/ui/fonts-inline';
 import { widgetApi } from '../../../common/widget-api';
@@ -11,7 +11,7 @@ installWidgetHost();
 loadInlineFonts();
 
 const api = widgetApi();
-const analyzerHost = createAnalyzerHost();
+const analyzerHost = new LazyWidgetAnalyzerHost();
 
 const ui = startBlackbox({
   downloadCsv: (text, fileName) => {
@@ -24,7 +24,7 @@ const ui = startBlackbox({
     window.SLPTuningUtils_NFSU2DeliverJsonl?.(text, fileName);
   },
   askFileName: (suggested) => suggested,
-  openAnalyzer: (csv, name) => analyzerHost(csv, name),
+  openAnalyzer: (csv, name) => analyzerHost.open(csv, name),
 }, { live: false, drag: false });
 
 if (ui) {
