@@ -1,9 +1,10 @@
 // Analyzer-only column handling: compat owns every recording/feed column name
 // and converts it to the canonical snake_case schema; this module only adds the
-// dynamic `info.*` car-fact columns and applies analyzer-side transforms
+// dynamic `info_*` car-fact columns and applies analyzer-side transforms
 // (input detection, calibration, older-take gap filling).
 
 import type { Column } from '../common/telemetry/compat-in';
+import { canonicalInfoColumn, isInfoColumn as isCanonicalInfoColumn } from '../common/telemetry/compat/format/blackbox/InfoColumns';
 import type { Channel, RunColumns } from './model';
 
 /**
@@ -29,20 +30,20 @@ export function fillOlderTakes(c: RunColumns): void {
   }
 }
 
-/** Car-fact columns are `info.<field>` on the first row only; kept by prefix. */
+/** Car-fact columns are canonical snake_case `info_*` on the first row only. */
 export function isInfoColumn(name: string): boolean {
-  return name.startsWith('info.');
+  return isCanonicalInfoColumn(name);
 }
 
 /**
- * The dynamic `info.*` car-fact columns of a header. Every other column is
- * resolved to canonical names by compat, never by the analyzer.
+ * The dynamic `info_*` car-fact columns of a header. Legacy dotted names are
+ * normalized here too, so old takes reach the analyzer in canonical form.
  */
 export function resolveInfoColumns(head: string[]): Column[] {
   const out: Column[] = [];
   head.forEach((raw, index) => {
-    const name = String(raw).trim();
-    if (isInfoColumn(name)) out.push({ name, index, scale: 1 });
+    const canonical = canonicalInfoColumn(String(raw).trim());
+    if (canonical) out.push({ name: canonical, index, scale: 1 });
   });
   return out;
 }

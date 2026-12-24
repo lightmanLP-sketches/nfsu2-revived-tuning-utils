@@ -45,7 +45,7 @@ test('rear lock-up asks for front brake bias, and keeps it when understeer wants
   const feel = items.find((item) => item.area === 'Balance');
   assert.equal(brakes?.title, 'The rear wheels lock more than the fronts');
   assert.match(brakes?.moves[0].text ?? '', /toward the front/);
-  assert.ok(!feel?.moves.some((move) => move.slider === 'brakeBias'));
+  assert.ok(!feel?.moves.some((move) => move.slider === 'brake_bias'));
   assert.match(feel?.dropped.join() ?? '', /points the other way/);
 });
 
@@ -57,7 +57,7 @@ test('a setting whose part is stock says which upgrade it needs', () => {
 
 test('wheelspin advice fits the driven axle', () => {
   const [rear] = adviceFor([entry(lapWith({}))], { spin: 2 });
-  assert.ok(rear.moves.some((move) => move.slider === 'rearSprings'));
+  assert.ok(rear.moves.some((move) => move.slider === 'rear_springs'));
   const [front] = adviceFor([entry(lapWith({}), run({ drivetrain: 'FWD' }))], { spin: 2 });
   assert.ok(front.moves.every((move) => !move.slider?.startsWith('rear')));
 });

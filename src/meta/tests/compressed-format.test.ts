@@ -21,8 +21,8 @@ function sampleTake(): CanonicalTake {
       wheel_surface_0: ['ASPHALT', 'ASPHALT', 'DIRT'],
       recorded_at: ['2026-12-21T10:00:00Z', '', ''],
       best_lap: ['30.123', '', ''],
-      'info.power': [150000, '', 160000],
-      'info.dyno.setup': ['circuit', '', 'drag'],
+      'info_power': [150000, '', 160000],
+      'info_dyno_setup': ['circuit', '', 'drag'],
     },
   };
 }
@@ -38,7 +38,7 @@ test('a compressed take is a standard ZIP with meta.json and telemetry.parquet',
   assert.equal(meta.version, 3);
   assert.equal(meta.syntax, 'v3-blackbox');
   assert.deepEqual(meta.meta_columns['recorded_at'], take.columns.recorded_at);
-  assert.deepEqual(meta.meta_columns['info.power'], take.columns['info.power']);
+  assert.deepEqual(meta.meta_columns['info_power'], take.columns['info_power']);
 
   // the frame table is a real Parquet file readable by a standard parser
   const parquet = files['telemetry.parquet'];
@@ -46,7 +46,7 @@ test('a compressed take is a standard ZIP with meta.json and telemetry.parquet',
   const rows = await parquetReadObjects({ file: ab }) as Record<string, unknown>[];
   assert.equal(rows.length, 3);
   assert.equal('recorded_at' in rows[0], false, 'metadata lives in meta.json, not the frame table');
-  assert.equal('info.power' in rows[0], false, 'info block lives in meta.json, not the frame table');
+  assert.equal('info_power' in rows[0], false, 'info block lives in meta.json, not the frame table');
   assert.equal(rows[0].speed_mps, 10);
   assert.equal(rows[0].car_model, '240SX');
 });
@@ -66,7 +66,7 @@ test('analyzer-style probe detects compressed telemetry ZIP and ignores other ZI
   const back = await readZipIfCompressed(writeZip(take));
   assert.ok(back);
   assert.equal(back.n, 3);
-  assert.deepEqual(back.columns['info.power'], take.columns['info.power']);
+  assert.deepEqual(back.columns['info_power'], take.columns['info_power']);
   const { zipSync } = await import('fflate');
   const other = zipSync({ 'backup.json': new TextEncoder().encode('{}') });
   assert.equal(await readZipIfCompressed(other), null);

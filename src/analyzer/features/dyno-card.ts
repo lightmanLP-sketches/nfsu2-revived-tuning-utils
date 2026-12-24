@@ -88,12 +88,12 @@ const WATTS_PER_HP = 745.7;
 const SAME_RATIO = 1e-3;
 const RPM_TO_RAD_S = (2 * Math.PI) / 60;
 const ENDS: Record<string, [string, string]> = {
-  Springs: ['soft', 'hard'], Shocks: ['soft', 'hard'], SwayBar: ['soft', 'hard'], Lowering: ['low', 'high'],
-  TireGrip: ['weak', 'strong'], Downforce: ['weak', 'strong'], steeringRatio: ['less', 'more'],
-  brakeBias: ['rear', 'front'], nosDuration: ['power', 'duration'],
+  springs: ['soft', 'hard'], shocks: ['soft', 'hard'], sway_bar: ['soft', 'hard'], lowering: ['low', 'high'],
+  tire_grip: ['weak', 'strong'], downforce: ['weak', 'strong'], steering_ratio: ['less', 'more'],
+  brake_bias: ['rear', 'front'], nos_duration: ['power', 'duration'],
 };
 const PAIRED_ROWS: [string, string][] = [
-  ['Lowering', 'Lowering'], ['Springs', 'Springs'], ['Shocks', 'Shocks'], ['Sway bar', 'SwayBar'],
+  ['Lowering', 'lowering'], ['Springs', 'springs'], ['Shocks', 'shocks'], ['Sway bar', 'sway_bar'],
 ];
 
 export const horsepower = (kilowatts: number): number => Math.round(kilowatts * HP_PER_KW);
@@ -184,18 +184,18 @@ class SliderReader {
     const value = SliderReader.single(this.now[slider]);
     if (value === null) return null;
     // The game draws brake bias rear (left) to front (right); its number grows toward the rear.
-    const direction = slider === 'brakeBias' ? -1 : 1;
+    const direction = slider === 'brake_bias' ? -1 : 1;
     const position = (number: number): number => 0.5 + (direction * number) / 2;
     return {
       text: sliderText(value),
       position: position(value),
       before: this.isMoved(slider) ? position(SliderReader.single(this.was[slider]) as number) : null,
-      ends: ENDS[slider] ?? ENDS[slider.replace(/^(front|rear)/, '')] ?? ['left', 'right'],
+      ends: ENDS[slider] ?? ENDS[slider.replace(/^(front|rear)_/, '')] ?? ['left', 'right'],
     };
   }
 
   pair(name: string, slider: string): SliderRow[] {
-    const readings = [this.read('front' + slider), this.read('rear' + slider)];
+    const readings = [this.read('front_' + slider), this.read('rear_' + slider)];
     return readings.some(Boolean) ? [{ name, readings }] : [];
   }
 
@@ -284,16 +284,16 @@ export function buildDynoCard(run: Run, before: Run | null, context: DynoCardCon
     })),
     gearRevs,
     finalDrive: finalDriveText(info.final_drive),
-    isFinalDriveMoved: sliders.isMoved('finalDrive'),
-    suspension: [...PAIRED_ROWS.flatMap(([name, slider]) => sliders.pair(name, slider)), ...sliders.one('Steering ratio', 'steeringRatio')],
+    isFinalDriveMoved: sliders.isMoved('final_drive'),
+    suspension: [...PAIRED_ROWS.flatMap(([name, slider]) => sliders.pair(name, slider)), ...sliders.one('Steering ratio', 'steering_ratio')],
     tires: [
-      ...sliders.pair('Tire grip', 'TireGrip'),
-      ...sliders.pair('Downforce', 'Downforce'),
-      ...sliders.one('Brake bias', 'brakeBias'),
+      ...sliders.pair('Tire grip', 'tire_grip'),
+      ...sliders.pair('Downforce', 'downforce'),
+      ...sliders.one('Brake bias', 'brake_bias'),
       ...(front === null
         ? []
         : [{ name: 'Brake force', readings: [], fact: Math.round(100 * front) + '% front · ' + Math.round(100 * (1 - front)) + '% rear, measured' }]),
-      ...(hasNitrous ? sliders.one('Nitrous', 'nosDuration') : []),
+      ...(hasNitrous ? sliders.one('Nitrous', 'nos_duration') : []),
     ],
     hasNitrous,
     parts,

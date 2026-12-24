@@ -1,6 +1,6 @@
 // Keeps the rows of the race lap being driven (a second, silent recorder) so
 // that when delta reports a new best, the lap can be offered as a CSV for the
-// analyzer. Races only; the CSV carries info.bestLap with the lap time.
+// analyzer. Races only; the CSV carries best_lap with the lap time.
 import { createRecorder, type Recorder } from './Recorder';
 import { suggestedName } from './PlaceFormatter';
 export interface BestLapOffer {

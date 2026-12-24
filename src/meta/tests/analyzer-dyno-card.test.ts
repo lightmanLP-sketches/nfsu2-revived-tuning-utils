@@ -17,10 +17,10 @@ const KMH = (metresPerSecond: number): number => metresPerSecond * 3.6;
 /** A take of a car in second gear, its revs following its speed. */
 function take(facts: Record<string, string | number>): Run {
   const car: Record<string, string | number> = {
-    'info.mass': 1200, 'info.drivetrain': 'RWD', 'info.gears': 3, 'info.nitrousMax': 1, 'info.boostMax': 0,
-    'info.finalDrive.0': FINAL_DRIVE, 'info.finalDrive.1': FINAL_DRIVE + 0.0001,
-    ...Object.fromEntries(RATIOS.map((ratio, i) => ['info.gearRatios.' + i, ratio])),
-    ...Object.fromEntries([1000, 4000, 8000].flatMap((rpm, i) => [['info.curve.rpm.' + i, rpm], ['info.curve.torque.' + i, [200, 400, 300][i]]])),
+    'info_mass': 1200, 'info_drivetrain': 'RWD', 'info_gears': 3, 'info_nitrous_max': 1, 'info_boost_max': 0,
+    'info_final_drive_0': FINAL_DRIVE, 'info_final_drive_1': FINAL_DRIVE + 0.0001,
+    ...Object.fromEntries(RATIOS.map((ratio, i) => ['info_gear_ratios_' + i, ratio])),
+    ...Object.fromEntries([1000, 4000, 8000].flatMap((rpm, i) => [['info_curve_rpm_' + i, rpm], ['info_curve_torque_' + i, [200, 400, 300][i]]])),
     ...facts,
   };
   const names = Object.keys(car);
@@ -34,11 +34,11 @@ function take(facts: Record<string, string | number>): Run {
 }
 
 const SLIDERS = {
-  'info.dyno.sliders.frontSprings': -0.54, 'info.dyno.sliders.rearSprings': 0.19, 'info.dyno.sliders.brakeBias': 0.4,
-  'info.dyno.sliders.steeringRatio': 0, 'info.dyno.sliders.nosDuration': 1, 'info.dyno.sliders.turbo.0': 0.5,
-  ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['info.dyno.sliders.ecu.' + i, i === 0 ? -1 : 0])),
+  'info_dyno_sliders_front_springs': -0.54, 'info_dyno_sliders_rear_springs': 0.19, 'info_dyno_sliders_brake_bias': 0.4,
+  'info_dyno_sliders_steering_ratio': 0, 'info_dyno_sliders_nos_duration': 1, 'info_dyno_sliders_turbo_0': 0.5,
+  ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['info_dyno_sliders_ecu_' + i, i === 0 ? -1 : 0])),
 };
-const PARTS = { 'info.upgrades.engine': 3, 'info.upgrades.tires': 0, 'info.upgrades.uniqueMask': 1, 'info.upgrades.uniques.0': 'engine' };
+const PARTS = { 'info_upgrades_engine': 3, 'info_upgrades_tires': 0, 'info_upgrades_unique_mask': 1, 'info_upgrades_uniques_0': 'engine' };
 
 const cardOf = (run: Run, before: Run | null = null): DynoCard => {
   const card = buildDynoCard(run, before, { gearData: (runs) => gearData(runs), speedText: (speed) => Math.round(KMH(speed)) + ' km/h', lapsOf: (of) => [of] });
@@ -69,7 +69,7 @@ test('every slider the game reports is on the card, with its value and its end w
 
 test('what moved since the recording before is marked', () => {
   const before = take({ ...SLIDERS, ...PARTS });
-  const after = take({ ...SLIDERS, ...PARTS, 'info.dyno.sliders.rearSprings': 0.5, 'info.upgrades.tires': 2 });
+  const after = take({ ...SLIDERS, ...PARTS, 'info_dyno_sliders_rear_springs': 0.5, 'info_upgrades_tires': 2 });
   const card = cardOf(after, before);
   const springs = card.suspension.find((row) => row.name === 'Springs');
   assert.equal(springs?.readings[0]?.before, null);
@@ -106,7 +106,7 @@ test('the brake share ignores the handbrake and takes without the data', () => {
 });
 
 test('removed rating/stance fields are not shown as analysis (REG-0061)', () => {
-  const card = cardOf(take({ ...SLIDERS, 'info.rating': 712.4, 'info.stance.on': 'true', 'info.stance.frontCamber': -2.5 }));
+  const card = cardOf(take({ ...SLIDERS, 'info_rating': 712.4, 'info_stance_on': 'true', 'info_stance_front_camber': -2.5 }));
   assert.equal(card.specs.some(([name]) => name === 'Rating'), false);
   assert.doesNotMatch(card.labels, /Stance/);
 });

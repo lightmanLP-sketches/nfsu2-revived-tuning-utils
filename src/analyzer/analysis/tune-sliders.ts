@@ -7,14 +7,14 @@
 import type { CarInfo } from '../car-info';
 
 const SLIDER_NAMES: readonly [slider: string, name: string][] = [
-  ['frontLowering', 'ride height (front)'], ['rearLowering', 'ride height (rear)'],
-  ['frontSprings', 'springs (front)'], ['rearSprings', 'springs (rear)'],
-  ['frontShocks', 'shocks (front)'], ['rearShocks', 'shocks (rear)'],
-  ['frontSwayBar', 'sway bar (front)'], ['rearSwayBar', 'sway bar (rear)'],
-  ['steeringRatio', 'steering ratio'], ['finalDrive', 'final drive'], ['gears', 'gear ratios'],
-  ['frontTireGrip', 'tire grip (front)'], ['rearTireGrip', 'tire grip (rear)'], ['brakeBias', 'brake bias'],
-  ['frontDownforce', 'downforce (front)'], ['rearDownforce', 'downforce (rear)'],
-  ['ecu', 'ECU'], ['turbo', 'turbo'], ['nosDuration', 'nitrous'], ['nosTorque', 'nitrous torque'],
+  ['front_lowering', 'ride height (front)'], ['rear_lowering', 'ride height (rear)'],
+  ['front_springs', 'springs (front)'], ['rear_springs', 'springs (rear)'],
+  ['front_shocks', 'shocks (front)'], ['rear_shocks', 'shocks (rear)'],
+  ['front_sway_bar', 'sway bar (front)'], ['rear_sway_bar', 'sway bar (rear)'],
+  ['steering_ratio', 'steering ratio'], ['final_drive', 'final drive'], ['gears', 'gear ratios'],
+  ['front_tire_grip', 'tire grip (front)'], ['rear_tire_grip', 'tire grip (rear)'], ['brake_bias', 'brake bias'],
+  ['front_downforce', 'downforce (front)'], ['rear_downforce', 'downforce (rear)'],
+  ['ecu', 'ECU'], ['turbo', 'turbo'], ['nos_duration', 'nitrous'], ['nos_torque', 'nitrous torque'],
 ];
 const NOTCHES = 9;
 const FNV_OFFSET = 2166136261;
@@ -30,7 +30,7 @@ function sliderValues(info: CarInfo): [string, string][] {
   const sliders = info.sliders ?? {};
   const gears = info.gears ?? info.gear_ratios.length;
   const isFitted = (slider: string): boolean =>
-    (slider !== 'turbo' || (info.boost_max ?? 0) > 0) && (!slider.startsWith('nos') || (info.nitrous_max ?? 0) > 0);
+    (slider !== 'turbo' || (info.boost_max ?? 0) > 0) && (!slider.startsWith('nos_') || (info.nitrous_max ?? 0) > 0);
   return SLIDER_NAMES.flatMap(([slider, name]): [string, string][] => {
     const value = sliders[slider];
     if (value === undefined || !isFitted(slider)) return [];

@@ -1,4 +1,4 @@
-// Best-lap offer: a race best is captured as a CSV with info.bestLap, kept for
+// Best-lap offer: a race best is captured as a CSV with best_lap, kept for
 // the recorder row, and can be taken out of delta times as a glitch.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ function withWindow<T>(win: any, fn: () => T): T {
   try { return fn(); } finally { (globalThis as any).window = previous; }
 }
 
-test('a new best lap is captured with info.bestLap and its offer metadata', () => {
+test('a new best lap is captured with best_lap and its offer metadata', () => {
   const listeners: Record<string, Array<(event: any) => void>> = {};
   const win: any = {
     addEventListener(type: string, fn: (event: any) => void) { (listeners[type] ||= []).push(fn); },

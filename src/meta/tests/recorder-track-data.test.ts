@@ -16,7 +16,7 @@ function recordedTake(): string {
   recorder.start();
   recorder.handleCarInfo({
     nfsu2: 'car-info', carKey: 7, power: 300000,
-    dyno: { setup: 'circuit', custom: true, sliders: { frontSprings: -0.54, ecu: [-0.5, 0.25] } },
+    dyno: { setup: 'circuit', custom: true, sliders: { front_springs: -0.54, ecu: [-0.5, 0.25] } },
     upgrades: { engine: 3, tires: 2, uniqueMask: 1, uniques: ['weight'] },
   });
   recorder.handleStandings({ rows: [{ name: 'Someone', self: false }, { name: 'Ann, "the fast"', self: true }] });
@@ -41,11 +41,32 @@ test('a sector line is latched: every row holds the newest crossing', () => {
 
 test('the analyzer reads the sliders, the parts and the outline of a take', () => {
   const run = makeRun({ id: 'a', name: 'a.csv', text: recordedTake() });
-  assert.deepEqual(run.info?.sliders, { frontSprings: -0.54, ecu: [-0.5, 0.25] });
+  assert.deepEqual(run.info?.sliders, { front_springs: -0.54, ecu: [-0.5, 0.25] });
   assert.deepEqual(run.info?.upgrades, { tiers: { engine: 3, tires: 2 }, uniques: ['weight'] });
   assert.deepEqual(run.outline, { track: '4062', closed: true, points: [[0, 0], [100, 5]], sectorShares: [0.3333, 0.6667] });
   assert.equal(run.c.race_route_key?.[9], 'bayview:4062:r');
   assert.deepEqual(run.c.race_lap_valid?.slice(4, 8), [1, 1, 0, 0]);
+});
+
+test('car-info columns are snake_case, never dotted (REG-0063)', () => {
+  const head = recordedTake().split('\r\n')[0].split(',');
+  assert.equal(head.some((name) => name.startsWith('info.')), false);
+  for (const name of ['info_power', 'info_dyno_setup', 'info_dyno_sliders_front_springs', 'info_upgrades_engine', 'info_route_track', 'info_driver']) {
+    assert.ok(head.includes(name), name);
+  }
+});
+
+test('legacy dotted car-info columns still read as canonical snake_case', () => {
+  const text = [
+    'time,speed,pos.0,pos.1,info.power,info.gearRatios.0,info.dyno.setup,info.dyno.sliders.frontSprings',
+    '0,10,0,0,150000,3.2,circuit,-0.54',
+    '1,11,1,0,,,,',
+  ].join('\n');
+  const run = makeRun({ id: 'legacy', name: 'legacy.csv', text });
+  assert.equal(run.info?.power, 150000);
+  assert.deepEqual(run.info?.gear_ratios, [3.2]);
+  assert.equal(run.info?.dyno_setup, 'circuit');
+  assert.equal(run.info?.sliders?.front_springs, -0.54);
 });
 
 test('an outline of another track is not recorded with the take', () => {
@@ -54,7 +75,7 @@ test('an outline of another track is not recorded with the take', () => {
   recorder.handleRoute({ track: 4001, closed: true, points: [[0, 0], [1, 1]] });
   recorder.handleCarMessage(carMessage(0));
   recorder.stop();
-  assert.ok(!recorder.state.csv.includes('info.route'));
+  assert.ok(!recorder.state.csv.includes('info_route'));
 });
 
 test('race facts an older take wrote only on change are carried to every row', () => {
