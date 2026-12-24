@@ -10,6 +10,7 @@ import {
   type CompressedMeta,
 } from '../../container/zip/ContainerMetadata';
 import { ParquetFrameTable } from '../../container/zip/ParquetFrameTable';
+import { canonicalInfoColumn } from '../../format/blackbox/InfoColumns';
 import {
   REQUIRED_COLUMNS,
   TELEMETRY_COLUMNS,
@@ -80,7 +81,10 @@ export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
     for (const name of Object.keys(frames)) {
       if (!columns[name] && !isMetaColumn(name)) columns[name] = frames[name];
     }
-    for (const [name, values] of Object.entries(meta.meta_columns ?? {})) columns[name] = values;
+    for (const [name, values] of Object.entries(meta.meta_columns ?? {})) {
+      const canonical = canonicalInfoColumn(name) ?? name;
+      if (!columns[canonical]) columns[canonical] = values;
+    }
     const missing = REQUIRED_COLUMNS.filter((name) => !columns[name]);
     if (missing.length) throw new Error('compressed telemetry is missing ' + missing.join(', '));
     const rowCount = typeof meta.rows === 'number' ? meta.rows : columns.time_s.length;

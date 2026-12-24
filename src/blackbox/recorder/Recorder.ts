@@ -1,11 +1,12 @@
 // Captures raw car-feed rows as CSV. Every approved field is written on every
-// row. Optional car.info facts are written only when they change, as a full
+// row. Optional car-info facts are written only when they change, as a full
 // snapshot on that row and blank cells on the rows between snapshots.
 import { cellText, cellsFrom, columnsOf, flatten, isKept, makeCsv, rowFrom } from '../../lib/csv';
 import { PlaceTracker, suggestedName, type Place } from './PlaceFormatter';
 import { SectorLatch, outlineFacts } from './TrackData';
 import { ownNameIn } from './driver-name';
-import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS, recorderColumn, recorderScale, v3InfoColumn } from './RecorderFields';
+import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS, recorderColumn, recorderScale } from './RecorderFields';
+import { infoColumnName } from '../../common/telemetry/compat/format/blackbox/InfoColumns';
 
 export { FEED_EVENT, MAX_ROWS, CAR_FIELDS, CAR_INFO_FIELDS };
 export type { Place };
@@ -51,7 +52,7 @@ export interface RecorderHooks {
   holdIdleStop?: () => boolean;
   /** Called after the idle stop ended a take. */
   onIdleStop?: () => void;
-  /** Extra one-off facts for the first row, written as info.<name>. */
+  /** Extra one-off facts for the first row, written as info_<name> columns. */
   extraInfo?: () => Record<string, string>;
   /** Auto-start mode changed by itself (for example 'once' fired). */
   onAutoChange?: (mode: 'off' | 'once' | 'always') => void;
@@ -167,7 +168,7 @@ export class Recorder {
     const names = columnsOf(info, CAR_INFO_FIELDS);
     const values = rowFrom(info, names);
     const facts: Record<string, string> = {};
-    names.forEach((name, index) => { facts[v3InfoColumn(name)] = values[index]; });
+    names.forEach((name, index) => { facts[infoColumnName(name)] = values[index]; });
     return facts;
   }
 
@@ -186,7 +187,7 @@ export class Recorder {
       ...(state.driver ? { driver: state.driver } : {}),
       ...(this.hooks.extraInfo ? this.hooks.extraInfo() || {} : {}),
     };
-    const extraEntries = Object.keys(extra).map((source) => ({ name: v3InfoColumn(source), source }));
+    const extraEntries = Object.keys(extra).map((source) => ({ name: infoColumnName(source), source }));
     const snapshotColumns: string[] = [];
     state.infoSnapshots.forEach((snapshot) => {
       if (!snapshot) return;

@@ -80,31 +80,32 @@ there is no `~` sentinel.
 Car facts from the game's `car-info` message are **not** feed columns and are
 **optional**: a take has them only when the recorder got a `car-info` message
 for the car being driven. When they exist, the recorder writes a complete
-snapshot as `info.*` columns on the first row, and again on **every row where
+snapshot as snake_case `info_*` columns on the first row, and again on **every row where
 any recorded car fact differs from the last snapshot**; rows in between leave
-`info.*` blank. A take can therefore hold several tunes or cars, and each diff gets
+`info_*` blank. A take can therefore hold several tunes or cars, and each diff gets
 a fresh full snapshot. This is the only accepted one-row-per-change
 exception; all other columns stay plain full CSV with no blanking or `~`.
 A take without matching car-info writes no car-fact columns at all - the
-analyzer then reports that the optional car data is absent.
+analyzer then reports that the optional car data is absent. Legacy recordings with
+dotted `info.*` columns remain readable through compat; new recordings never write dots.
 
-- **Take metadata (separate from car data):** `info.recordedAt` is the
-  recorder's wall-clock start, written once on the first row whenever a take
-  exists; `info.bestLap` is an optional extra fact on that row. Neither is game
-  telemetry.
-- **Car facts kept:** `info.drivetrain`, `info.rearShare`, `info.mass`,
-  `info.power`, `info.topSpeed`, `info.gears`, `info.gearRatios.*`,
-  `info.reverseRatio`, `info.finalDrive.*`, `info.curve.rpm.*`, `info.curve.torque.*`,
-  `info.nitrousMax`, `info.boostMax`, `info.dyno.setup`, `info.dyno.custom`.
-- **Not kept:** `info.name` (the car name comes from the feed's `carModel`),
-  and cosmetic labels `info.rating` and `info.stance.*` (`stance` may only
-  change looks). `info.dyno.setup`/`info.dyno.custom` are recorded as a tune
+- **Take metadata (separate from car data):** `recorded_at` is the recorder's
+  wall-clock start, written once on the first row whenever a take exists;
+  `best_lap` is an optional extra fact on that row. Neither is game telemetry.
+- **Car facts kept:** `info_drivetrain`, `info_rear_share`, `info_mass`,
+  `info_power`, `info_top_speed`, `info_gears`, `info_gear_ratios_*`,
+  `info_reverse_ratio`, `info_final_drive_*`, `info_curve_rpm_*`, `info_curve_torque_*`,
+  `info_nitrous_max`, `info_boost_max`, `info_dyno_setup`, `info_dyno_custom`,
+  `info_dyno_sliders_*`, `info_upgrades_*`, `info_route_*`, `info_driver`.
+- **Not kept:** `info_name` (the car name comes from the feed's `carModel`),
+  and cosmetic labels `info_rating` and `info_stance_*` (`stance` may only
+  change looks). `info_dyno_setup`/`info_dyno_custom` are recorded as a tune
   label (shown, not counted as a tune change).
 - The analyzer reads the optional block in `src/analyzer/car-info.ts` using
   snake_case canonical names (`drivetrain`, `rear_share`, `mass`, `power`,
   `top_speed`, `gears`, `gear_ratios`, `reverse_ratio`, `final_drive`, `curve_rpm`,
-  `curve_torque`, `nitrous_max`, `boost_max`, `dyno_setup`, `dyno_custom`),
-  with `recorded_at`/`best_lap` as separate metadata.
+  `curve_torque`, `nitrous_max`, `boost_max`, `dyno_setup`, `dyno_custom`,
+  `sliders`, `upgrades`), with `recorded_at`/`best_lap` as separate metadata.
 
 ## Compatible CSVs
 
@@ -173,7 +174,7 @@ Each piece is its own module; the folders say what a module is about.
 | `manifest.json` | name, version, author, matches; permissions and icons for the extension |
 | `targets/` | extension, userscript and widget entry points, analyzer viewer/host, analyzer page handoff |
 | **recorder/** | the data, no screen |
-| `recorder/Recorder.ts` | recording, CSV export, dynamic columns, auto start, idle stop and optional sparse `info.*` snapshots |
+| `recorder/Recorder.ts` | recording, CSV export, dynamic columns, auto start, idle stop and optional sparse `info_*` snapshots |
 | `recorder/RecorderFeed.ts`, `recorder/RecorderFields.ts` | feed subscription and the field whitelist / approved extra fields |
 | `recorder/LapRecordGuard.ts`, `recorder/PlaceFormatter.ts` | stored lap validation and descriptive file-name formatting |
 | `recorder/BestLapRecorder.ts` | best-lap capture to CSV (`SLPTuningUtils_NFSU2BestLap`) |

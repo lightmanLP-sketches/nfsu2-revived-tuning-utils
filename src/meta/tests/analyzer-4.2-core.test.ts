@@ -27,7 +27,7 @@ test('4.2 recorder columns: extras, full rows and optional car facts', () => {
   const head = [
     'time', 'speed', 'pos.0', 'pos.1',
     'race.name', 'race.reverse', 'track', 'map', 'district',
-    'info.name', 'info.power', 'info.gearRatios.0', 'info.gearRatios.1', 'info.reverseRatio', 'info.dyno.setup', 'info.dyno.custom', 'info.recordedAt',
+    'info_name', 'info_power', 'info_gear_ratios_0', 'info_gear_ratios_1', 'info_reverse_ratio', 'info_dyno_setup', 'info_dyno_custom', 'recorded_at',
   ];
   const rows = [
     ['0', '2', '0', '0', 'Test Race', 'true', '4014', 'bayview', 'City Core', '240SX', '150000', '3.2', '1.9', '3.2', 'circuit', 'true', '2026-12-14T23:30:05Z'],
@@ -46,21 +46,21 @@ test('4.2 recorder columns: extras, full rows and optional car facts', () => {
   assert.equal(r.info.power, 150000);
   assert.deepEqual(r.info.gear_ratios, [3.2, 1.9]);
   assert.equal(r.info.reverse_ratio, 3.2);
-  assert.equal(r.info.name, undefined, 'info.name is not part of car info');
+  assert.equal(r.info.name, undefined, 'info_name is not part of car info');
   assert.equal(r.info.dyno_setup, 'circuit');
   assert.equal(r.info.dyno_custom, true);
   assert.deepEqual(labelsOf(r), [['Dyno slot', 'circuit, custom']]);
   assert.equal(evidence(r).some(([k]) => k === 'Dyno slot'), false, 'Dyno slot is a label, not tune evidence');
   assert.equal(r.recorded_at, '2026-12-14T23:30:05Z');
   assert.equal(r.best_lap, null);
-  assert.equal(Object.keys(r.c).some((k) => k.startsWith('info.')), false);
+  assert.equal(Object.keys(r.c).some((k) => k.startsWith('info_')), false);
   assert.equal(r.when, Date.parse('2026-12-14T23:30:05Z'));
   assert.equal(typeof r.input.pedals, 'boolean');
   assert.ok(r.seen);
   // a take without car facts still has metadata, but info is null
   const bare = makeRun({
     id: 'bare', name: 'bare.csv',
-    text: csv(['time', 'speed', 'pos.0', 'pos.1', 'info.recordedAt', 'info.name', 'info.stance.on'], [
+    text: csv(['time', 'speed', 'pos.0', 'pos.1', 'recorded_at', 'info_name', 'info_stance_on'], [
       ['0', '2', '0', '0', '2026-12-14T23:30:05Z', '240SX', 'true'],
       ['0.1', '4', '1', '0', '', '', ''],
     ]),
@@ -98,7 +98,7 @@ test('4.2 recorder columns: extras, full rows and optional car facts', () => {
 });
 
 test('multiple car-info snapshots: row-scoped active tune in one take', () => {
-  const head = ['time', 'speed', 'pos.0', 'pos.1', 'info.recordedAt', 'info.power', 'info.reverseRatio', 'info.gearRatios.0'];
+  const head = ['time', 'speed', 'pos.0', 'pos.1', 'recorded_at', 'info_power', 'info_reverse_ratio', 'info_gear_ratios_0'];
   const text = csv(head, [
     ['0', '2', '0', '0', '2026-12-14T23:30:05Z', '150000', '3.2', '2.4'],
     ['0.1', '4', '1', '0', '', '', '', ''],

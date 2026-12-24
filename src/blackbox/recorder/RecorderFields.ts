@@ -269,21 +269,3 @@ export function recorderColumn(feedKey: string): string {
 export function recorderScale(feedKey: string): number {
   return RECORDER_FORMAT.version >= 4 ? v4Scale(feedKey) : v3Scale(feedKey);
 }
-
-/** car-info fact name -> v3 snake_case name under the `info.` prefix. */
-export function v3InfoColumn(infoKey: string): string {
-  if (infoKey === 'recordedAt') return 'recorded_at';
-  if (infoKey === 'bestLap') return 'best_lap';
-  const map: Record<string, string> = {
-    rearShare: 'rear_share',
-    topSpeed: 'top_speed',
-    gearRatios: 'gear_ratios',
-    reverseRatio: 'reverse_ratio',
-    finalDrive: 'final_drive',
-    nitrousMax: 'nitrous_max',
-    boostMax: 'boost_max',
-  };
-  const parts = infoKey.split('.');
-  parts[0] = map[parts[0]] ?? parts[0];
-  return 'info.' + parts.join('.');
-}

@@ -14,6 +14,16 @@ field may be added to a stable version.
 Fields inherit the v3-blackbox naming style. Every field added in v4 needs the rows below:
 its meaning, why it was added, what it is for, and why we cannot do without it.
 
+## Car-info columns (temporary v4)
+
+The optional car-info snapshot block uses the same site snake_case naming as the rest of
+the format: `info_<snake_case>`, with nested keys and array indexes joined by `_` (for
+example `info_power`, `info_gear_ratios_0`, `info_dyno_setup`,
+`info_dyno_sliders_front_springs`, `info_upgrades_engine`, `info_route_track`,
+`info_driver`). `recorded_at` and `best_lap` remain unprefixed take metadata. Older
+recordings that wrote dotted `info.*` names are still read through the compat layer and
+normalized to these canonical names; new recordings must not write dots.
+
 ## Added fields
 
 | Feed field | Column | Meaning | Why added | What it is for | Why we cannot do without it |
@@ -39,10 +49,10 @@ its meaning, why it was added, what it is for, and why we cannot do without it.
 
 | Feed field | Column | Meaning | Why added | What it is for | Why we cannot do without it |
 |---|---|---|---|---|---|
-| `upgrades` | `info.upgrades.*` | Parts fitted: tier per part and unique-part list from the game's car-info message. | The game sends the car's fitted parts with car-info. | Tells tunes apart and feeds the Dyno card and setup advice. | `src/analyzer/car-info.ts` `upgradesAtRow` reads `info.upgrades.*`; `src/analyzer/analysis/tuning.ts` `partsFact` and `src/analyzer/features/dyno-card.ts` use `upgrades` to show parts and tune differences. |
+| `upgrades` | `info_upgrades_*` | Parts fitted: tier per part and unique-part list from the game's car-info message. | The game sends the car's fitted parts with car-info. | Tells tunes apart and feeds the Dyno card and setup advice. | `src/analyzer/car-info.ts` `upgradesAtRow` reads `info_upgrades_*`; `src/analyzer/analysis/tuning.ts` `partsFact` and `src/analyzer/features/dyno-card.ts` use `upgrades` to show parts and tune differences. |
 
 ## Added route facts (temporary v4)
 
 | Feed field | Column | Meaning | Why added | What it is for | Why we cannot do without it |
 |---|---|---|---|---|---|
-| `route` | `info.route.*` | The game's track outline: track id, closed flag, rounded points and sector shares as one-off facts. | The game sends a route message with the track outline beside the car feed. | Draws the game's own road and sector lines in the analyzer. | `src/blackbox/recorder/Recorder.ts` `handleRoute`/`outlineFacts` records `info.route.*`; `src/analyzer/track-outline.ts` `takeTrackOutline` reads it into `Run.outline` for analyzer maps and corners. |
+| `route` | `info_route_*` | The game's track outline: track id, closed flag, rounded points and sector shares as one-off facts. | The game sends a route message with the track outline beside the car feed. | Draws the game's own road and sector lines in the analyzer. | `src/blackbox/recorder/Recorder.ts` `handleRoute`/`outlineFacts` records `info_route_*`; `src/analyzer/track-outline.ts` `takeTrackOutline` reads it into `Run.outline` for analyzer maps and corners. |

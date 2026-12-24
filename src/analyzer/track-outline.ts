@@ -1,5 +1,5 @@
 // The game's own outline of the track (its 'route' message), an optional
-// one-off block on the take's first row: `info.route.*`. Points are metres in
+// one-off block on the take's first row: `info_route_*`. Points are metres in
 // the same frame as pos_x / pos_y.
 import type { RunColumns } from './model';
 
@@ -11,7 +11,7 @@ export interface TrackOutline {
   sectorShares: number[];
 }
 
-const PREFIX = 'info.route.';
+const PREFIX = 'info_route_';
 
 const numbersIn = (text: string): number[] => text.trim().split(/\s+/).map(Number).filter(Number.isFinite);
 

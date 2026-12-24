@@ -11,6 +11,7 @@ import {
   type TelemetryTake,
 } from '../../format/schema/TelemetrySchema';
 import { resolveJsonFields, type JsonlHeader } from '../../format/FieldMapping';
+import { canonicalInfoColumn, isInfoColumn } from '../../format/blackbox/InfoColumns';
 
 export interface JsonlFormatSpec {
   id: string;
@@ -98,8 +99,9 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
       declared.length ? declared.includes(key) : sampleKeys.includes(key);
     const fields = resolveJsonFields(carries, READ_JSON_FIELDS);
     for (const key of sampleKeys) {
-      if (!key.startsWith('info.') || fields.some((field) => field.name === key)) continue;
-      fields.push({ key, name: key, scale: 1 });
+      const name = canonicalInfoColumn(key);
+      if (!name || fields.some((field) => field.name === name)) continue;
+      fields.push({ key, name, scale: 1 });
     }
     const missing = REQUIRED_COLUMNS.filter((name) => !fields.some((field) => field.name === name));
     if (missing.length) {
@@ -159,7 +161,7 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
     const names: string[] = TELEMETRY_COLUMNS.filter((name) => take.columns[name] && declared.has(name));
     for (const name of Object.keys(take.columns)) {
       if (names.includes(name)) continue;
-      if (declared.has(name) || (this.format.temporary && name.startsWith('info.'))) names.push(name);
+      if (declared.has(name) || (this.format.temporary && isInfoColumn(name))) names.push(name);
     }
     return names;
   }

@@ -119,12 +119,12 @@ test('v3-blackbox uses site snake names plus our extras in the same style', asyn
   assert.deepEqual(round.columns.wheel_grip_0, [1.1, 1.2]);
 });
 
-test('JSONL array forms and info.* columns read and round-trip', async () => {
+test('JSONL array forms and info_* columns read and round-trip', async () => {
   const { siteJsonlAdapter } = await import('../../common/telemetry/compat');
   const head = JSON.stringify({
     trace: 'rig-telemetry',
     version: 9,
-    fields: ['time', 'speed', 'pos', 'ang_vel', 'wheel_slip_long', 'brake_temp', 'info.power'],
+    fields: ['time', 'speed', 'pos', 'ang_vel', 'wheel_slip_long', 'brake_temp', 'info_power'],
   });
   const sample = (i: number) =>
     JSON.stringify({
@@ -134,22 +134,42 @@ test('JSONL array forms and info.* columns read and round-trip', async () => {
       ang_vel: [0.1, 0.2, 0.3],
       wheel_slip_long: [1, 2, 3, 4],
       brake_temp: [100, 110, 120, 130],
-      'info.power': i === 0 ? 150000 : '',
+      'info_power': i === 0 ? 150000 : '',
     });
   const text = [head, sample(0), sample(1)].join('\n') + '\n';
   const take = siteJsonlAdapter.read(text, 'arrays.jsonl');
   assert.deepEqual(take.columns.ang_vel_x, [0.1, 0.1]);
   assert.deepEqual(take.columns.wheel_slip_long_3, [4, 4]);
   assert.deepEqual(take.columns.brake_temp_rr, [130, 130]);
-  assert.deepEqual(take.columns['info.power'], [150000, '']);
+  assert.deepEqual(take.columns['info_power'], [150000, '']);
   const out = blackboxV4JsonlAdapter.write(take, 'jsonl');
   const header = JSON.parse(out.split('\n')[0]);
   assert.equal(header.version, 4);
   assert.equal(header.temporary, true);
   assert.equal(header.syntax, 'v4-blackbox');
   const back = siteJsonlAdapter.read(out, 'arrays-out.jsonl');
-  assert.deepEqual(back.columns['info.power'], [150000, '']);
+  assert.deepEqual(back.columns['info_power'], [150000, '']);
   assert.deepEqual(back.columns.wheel_slip_long_2, [3, 3]);
+});
+
+test('legacy dotted info columns normalize to snake_case in both containers (REG-0063)', () => {
+  const csv = [
+    'time_s,speed_mps,pos_x,pos_y,pos_z,info.power,info.gearRatios.0,info.dyno.sliders.frontSprings',
+    '0,10,0,0,0,150000,3.2,-0.54',
+    '0.1,11,1,0,0,,,,',
+  ].join('\n');
+  const fromCsv = siteCsvAdapter.read(csv, 'legacy.csv');
+  assert.deepEqual(fromCsv.columns.info_power, [150000, '']);
+  assert.deepEqual(fromCsv.columns.info_gear_ratios_0, [3.2, '']);
+  assert.deepEqual(fromCsv.columns.info_dyno_sliders_front_springs, [-0.54, '']);
+  const jsonl = [
+    JSON.stringify({ trace: 'rig-telemetry', version: 8, fields: ['time_s', 'speed_mps', 'pos_x', 'pos_y', 'pos_z', 'info.power', 'info.dyno.setup'] }),
+    JSON.stringify({ time_s: 0, speed_mps: 10, pos_x: 0, pos_y: 0, pos_z: 0, 'info.power': 150000, 'info.dyno.setup': 'circuit' }),
+    JSON.stringify({ time_s: 0.1, speed_mps: 11, pos_x: 1, pos_y: 0, pos_z: 0 }),
+  ].join('\n');
+  const fromJsonl = siteJsonlAdapter.read(jsonl, 'legacy.jsonl');
+  assert.deepEqual(fromJsonl.columns.info_power, [150000, '']);
+  assert.deepEqual(fromJsonl.columns.info_dyno_setup, ['circuit', '']);
 });
 
 test('temporary v4 JSONL identifies itself, while site JSONL stays locked v7', () => {
@@ -184,13 +204,13 @@ test('analyzer reads JSONL carInfo header and newer array fields', async () => {
     JSON.stringify({ time: 0, speed: 10, pos: [0, 0, 0] }),
     JSON.stringify({ time: 0.1, speed: 11, pos: [1, 0, 0] }),
   ].join('\n') + '\n';
-  const c = parse(text, 'carinfo.jsonl');
-  assert.equal(c['info.power'][0], 150000);
-  assert.equal(c['info.power'][1], '');
-  assert.equal(c['info.drivetrain'][0], 'FWD');
-  assert.equal(c['info.gear_ratios.0'][0], 3);
-  assert.equal(c['info.dyno.setup'][0], 'circuit');
-  assert.equal(c['info.dyno.custom'][0], 'true');
+  const c = parse(text, 'carinfo_jsonl');
+  assert.equal(c['info_power'][0], 150000);
+  assert.equal(c['info_power'][1], '');
+  assert.equal(c['info_drivetrain'][0], 'FWD');
+  assert.equal(c['info_gear_ratios_0'][0], 3);
+  assert.equal(c['info_dyno_setup'][0], 'circuit');
+  assert.equal(c['info_dyno_custom'][0], 'true');
 });
 
 

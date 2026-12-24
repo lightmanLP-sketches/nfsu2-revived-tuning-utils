@@ -24,7 +24,7 @@ or concatenated source files).
 
 - `parse.ts`, `feed-columns.ts` — CSV/JSONL readers; compat resolves all
   recording/feed columns to canonical names, while `feed-columns.ts` handles
-  dynamic `info.*` columns, input detection, pedal/steering calibration and persistence of recordings.
+  dynamic `info_*` car-fact columns, input detection, pedal/steering calibration and persistence of recordings.
   Feed CSV rows are plain and full: every column is written on every row; the
   analyzer has no blank/`~` carry-forward (CSV is not a compressed format,
   REG-0003). `blankNumericToNull` only turns sparse empty numeric cells into
@@ -40,7 +40,7 @@ or concatenated source files).
   not car data and not stored on `CarInfo`. Canonical field names are
   snake_case like the site's `suggested` columns (`rear_share`, `gear_ratios`,
   `reverse_ratio`, `final_drive`, `curve_rpm`, `curve_torque`, `nitrous_max`,
-  `boost_max`, `dyno_setup`, `dyno_custom`); `info.name` and cosmetic
+  `boost_max`, `dyno_setup`, `dyno_custom`); legacy dotted `info.*` names are normalized to `info_*` by compat; `info_name` and cosmetic
   stance/rating fields are not kept. `Dyno slot` is shown as a label, not
   counted as tune evidence (`analysis/tuning.ts` `labelsOf`/`labelChanges`).
   Car facts are the sole optional one-row block: one complete snapshot row at

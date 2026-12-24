@@ -25,7 +25,7 @@ test('only the approved table fields are added, and every row carries them', () 
   for (const name of ['race_reverse', 'race_laps', 'race_position'])
     assert.ok(has(name), 'missing v3 race column ' + name);
   // fields the field decisions leave out
-  for (const name of ['race_length_m', 'units', 'input_device', 'input_family', 'state_race', 'state_countdown', 'state_paused', 'state_driving', 'state_replay', 'race.racers', 'race.bestLap', 'race.driftPending', 'race.driftMultiplier', 'info.power'])
+  for (const name of ['race_length_m', 'units', 'input_device', 'input_family', 'state_race', 'state_countdown', 'state_paused', 'state_driving', 'state_replay', 'race.racers', 'race.bestLap', 'race.driftPending', 'race.driftMultiplier', 'info_power'])
     assert.ok(!has(name), 'unapproved column written: ' + name);
   const infoAt = head.indexOf('recorded_at');
   assert.ok(infoAt >= 0, 'take metadata column written');

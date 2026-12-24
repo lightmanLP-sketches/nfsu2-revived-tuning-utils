@@ -16,6 +16,7 @@ import {
   type TelemetryTake,
 } from '../../format/schema/TelemetrySchema';
 import { resolveCsvColumns } from '../../format/FieldMapping';
+import { canonicalInfoColumn } from '../../format/blackbox/InfoColumns';
 
 export interface CsvFormatSpec {
   id: string;
@@ -73,10 +74,10 @@ export class CsvTelemetryPipeline extends TelemetryPipeline {
     const resolved = resolveCsvColumns(table.header, READ_CSV_SOURCE, this.format.prefer ?? READ_PREFER);
     const columns = [...resolved.columns];
     for (let index = 0; index < table.header.length; index++) {
-      const name = table.header[index];
-      if (!name.startsWith('info.') || columns.some((column) => column.name === name)) continue;
-      columns.push({ name, index, scale: 1 });
-      resolved.source[name] = name;
+      const canonical = canonicalInfoColumn(table.header[index]);
+      if (!canonical || columns.some((column) => column.name === canonical)) continue;
+      columns.push({ name: canonical, index, scale: 1 });
+      resolved.source[canonical] = table.header[index];
     }
     const missing = REQUIRED_COLUMNS.filter((name) => !resolved.source[name]);
     if (missing.length) {

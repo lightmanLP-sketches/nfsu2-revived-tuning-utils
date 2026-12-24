@@ -1,6 +1,7 @@
 // Metadata (meta.json) of the compressed telemetry ZIP: format identity,
 // version, syntax and the metadata columns kept outside the frame table.
 import type { TelemetryCell } from '../../format/schema/TelemetrySchema';
+import { isInfoColumn } from '../../format/blackbox/InfoColumns';
 
 export const COMPRESSED_FORMAT = 'nfsu2-telemetry';
 export const COMPRESSED_V3_VERSION = 3;
@@ -23,7 +24,7 @@ export interface CompressedMeta {
 
 /** Columns stored in meta.json rather than the Parquet frame table. */
 export function isMetaColumn(name: string): boolean {
-  return name === 'recorded_at' || name === 'best_lap' || name.startsWith('info.');
+  return name === 'recorded_at' || name === 'best_lap' || isInfoColumn(name);
 }
 
 export function parseContainerMetadata(text: string): CompressedMeta {

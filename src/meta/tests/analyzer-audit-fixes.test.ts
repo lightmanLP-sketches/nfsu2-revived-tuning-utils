@@ -104,7 +104,7 @@ test('YAW_G is normalized identically for g, corners and balance', () => {
 });
 
 test('malformed CSV rows roll back extra columns too', () => {
-  const text = csv(['info.mass', 'time', 'speed', 'pos.0', 'pos.1'], [
+  const text = csv(['info_mass', 'time', 'speed', 'pos.0', 'pos.1'], [
     ['1200', '0', '2', '0', '0'],
     ['1200', '0.1', '4', '1', '0'],
     ['1200', '0.2', '6'],
@@ -113,7 +113,7 @@ test('malformed CSV rows roll back extra columns too', () => {
   const c = parse(text, 'malformed.csv');
   for (const [name, values] of Object.entries(c)) assert.equal(values.length, 3, name + ' length');
   assert.deepEqual(c.pos_x, [0, 1, 3]);
-  assert.deepEqual(c.info_mass ?? c['info.mass'], [1200, 1200, 1200]);
+  assert.deepEqual(c.info_mass ?? c['info_mass'], [1200, 1200, 1200]);
 });
 
 test('all-blank optional numeric columns are absent, text columns survive', () => {

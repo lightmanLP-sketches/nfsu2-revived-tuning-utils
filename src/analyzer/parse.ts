@@ -27,6 +27,7 @@ import {
 } from './feed-columns';
 import { takeBestLap, takeCarInfos, takeDriver, takeRecordedAt } from './car-info';
 import { takeTrackOutline } from './track-outline';
+import { canonicalInfoColumn, infoColumnName } from '../common/telemetry/compat/format/blackbox/InfoColumns';
 import { DEF } from './settings/defaults';
 import type { CellValue, Run, RunColumns, StoredRun } from './model';
 
@@ -158,7 +159,7 @@ export function openReader(text: string, name: string): Reader {
   const take: Columns = {};
   const sinks: (Sink | null)[] = new Array(width).fill(null);
   // Compat resolves every recording/feed column to canonical snake_case names.
-  // Only dynamic car-fact `info.*` columns are added beside them.
+  // Only dynamic car-fact `info_*` columns are added beside them.
   const seenName = new Set<string>();
   for (const column of [...columns, ...resolveInfoColumns(head)]) {
     if (seenName.has(column.name)) continue;
@@ -270,7 +271,7 @@ function openJsonlReader(text: string, name: string): Reader {
     handles.push({ field, values: take[column] });
   }
 
-  // Dynamic `info.*` columns and the official header `carInfo` block.
+  // Dynamic `info_*` columns and the official header `carInfo` block.
   const headerFacts: Record<string, Cell> = {};
   if (head.carInfo && typeof head.carInfo === 'object' && !Array.isArray(head.carInfo)) {
     const camelToSnake: Record<string, string> = {
@@ -294,23 +295,27 @@ function openJsonlReader(text: string, name: string): Reader {
       const name = mapped[0];
       if (!allowed.has(name)) return;
       if (name === 'dyno' && mapped.length === 2) {
-        const key = 'info.dyno.' + mapped[1];
+        const key = infoColumnName('dyno.' + mapped[1]);
         headerFacts[key] = typeof value === 'boolean' ? (value ? 'true' : 'false') : String(value);
         return;
       }
       if (name === 'dyno') return;
-      const key = 'info.' + mapped.join('.');
+      const key = infoColumnName(mapped.join('.'));
       headerFacts[key] = typeof value === 'number' ? value : String(value);
     };
     walk(head.carInfo, []);
   }
   const sampleKeys = declared.length ? declared : probe && typeof probe === 'object' ? Object.keys(probe) : [];
-  const dynamicInfo = new Set<string>(Object.keys(headerFacts));
-  for (const key of sampleKeys) if (key.startsWith('info.')) dynamicInfo.add(key);
-  for (const key of dynamicInfo) {
-    if (take[key]) continue;
-    take[key] = [];
-    handles.push({ field: { key, name: key, scale: 1 }, values: take[key] });
+  const infoKeys = new Map<string, string>();
+  for (const key of sampleKeys) {
+    const canonical = canonicalInfoColumn(key);
+    if (canonical && !infoKeys.has(canonical)) infoKeys.set(canonical, key);
+  }
+  for (const key of Object.keys(headerFacts)) if (!infoKeys.has(key)) infoKeys.set(key, key);
+  for (const [name, sourceKey] of infoKeys) {
+    if (take[name]) continue;
+    take[name] = [];
+    handles.push({ field: { key: sourceKey, name, scale: 1 }, values: take[name] });
   }
 
   const times = take.time_s;
@@ -454,7 +459,7 @@ function buildRun(rec: StoredRun, columns: Columns, seen: { text?: string }, fal
   blankNumericToNull(c);
   fillOlderTakes(c);
   // Optional car data (see car-info.ts): metadata first, then every car-fact
-  // snapshot; `takeCarInfos` removes all info.* columns from c.
+  // snapshot; `takeCarInfos` removes all info_* columns from c.
   const recorded_at = takeRecordedAt(c);
   const best_lap = takeBestLap(c);
   const driver = takeDriver(c);
