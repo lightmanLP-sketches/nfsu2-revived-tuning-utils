@@ -48,11 +48,11 @@ export class DeltaReferenceResolver {
       }
     } else if (target.mode === 'pick' && target.pick) {
       const picked = store.refs.find((record) => record.id === target.pick);
-      if (picked && !store.hot(picked) && store.sameRoute(picked, run)) {
+      if (picked?.inv) {
+        run.tag = 'best (picked lap was not clean)';
+      } else if (picked && !store.hot(picked) && store.sameRoute(picked, run)) {
         loadLater(picked);
         run.tag = 'best (loading the picked lap)';
-      } else if (picked?.inv) {
-        run.tag = 'best (picked lap was not clean)';
       } else if (picked && fits(picked)) {
         run.tag = 'picked';
         return picked;

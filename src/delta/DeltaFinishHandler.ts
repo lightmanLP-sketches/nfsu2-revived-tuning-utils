@@ -35,7 +35,7 @@ export class DeltaFinishHandler {
       return;
     }
     if (run.invalid) {
-      this.finishUnclean(run, time, flash.best ?? null);
+      this.finishUnclean(run, time);
       return;
     }
     const saved = this.host.store.keepBest(run, time);
@@ -58,10 +58,10 @@ export class DeltaFinishHandler {
   }
 
   /** A lap the game called not clean goes in the list, marked, and is never a best. */
-  finishUnclean(run: DeltaRun, time: number, best: number | null): void {
+  finishUnclean(run: DeltaRun, time: number): void {
     this.host.setFlash({
       time,
-      best,
+      best: null,
       at: performance.now(),
       note: 'lap not clean: kept in the list, never a best',
     });
