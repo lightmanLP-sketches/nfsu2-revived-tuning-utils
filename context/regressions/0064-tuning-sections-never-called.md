@@ -1,4 +1,4 @@
-# REG-0042 — Setup advice and What each change did were missing from Tuning
+# REG-0064 — Setup advice and What each change did were missing from Tuning
 
 - **Status:** fixed
 - **Area:** analyzer / Tuning screen
