@@ -1,5 +1,5 @@
 // What the recordings measure that a setup change could answer: which axle locks,
-// brake fade, suspension at its maximum recorded compression, time off the road, the
+// suspension at its maximum recorded compression, time off the road, the
 // limiter in top gear, where the engine works, and the nitrous left. Plain measurements;
 // what to do about them is features/setup-advice.ts.
 import type { Run, RunColumns, Segment } from '../model';
@@ -10,7 +10,6 @@ import { offRoadSurfaces } from '../replay/road-surface';
 /** a pause in the recording does not count as driving */
 const LONGEST_SAMPLE_S = 0.25;
 const LOCKED_SLIP_MPS = -1.5;
-const FULL_BRAKE = 0.9;
 const FAST_KMH = 200;
 const LIMITER_SHARE = 0.985;
 
@@ -35,39 +34,6 @@ export function axleLockSeconds(laps: Segment[]): { front: number; rear: number 
     secondsOf(measured, (lap, i) => isBraking(lap, i)
       && Math.min(valueAt(lap.c, 'wheel_slip_long_' + left, i), valueAt(lap.c, 'wheel_slip_long_' + right, i)) < LOCKED_SLIP_MPS);
   return { front: locked(0, 1), rear: locked(2, 3) };
-}
-
-export interface BrakeFade {
-  /** deceleration on full brakes, m/s² */
-  cool: number;
-  hot: number;
-  /** the share of it lost when hot */
-  drop: number;
-  /** the front brake temperature that counts as hot, °C */
-  hotFrom: number;
-}
-
-/** How hard the car slows on full brakes with cool and with hot front brakes.
- * Heuristic from recorded deceleration and brake temperature; not a game formula.
- * The game zeroes brake temperature when Hot Glowing Brakes is off, so that yields null. */
-export function brakeFade(laps: Segment[]): BrakeFade | null {
-  const measured = laps.filter((lap) => lap.c.brake_temp_fl && lap.c.accel_x && lap.c.brake);
-  const hottest = Math.max(0, ...measured.map((lap) => lap.kmh.reduce((top, _, i) => Math.max(top, valueAt(lap.c, 'brake_temp_fl', i)), 0)));
-  if (hottest < 250) return null;
-  const cool: number[] = [];
-  const hot: number[] = [];
-  for (const lap of measured) {
-    for (let i = 0; i < lap.n; i++) {
-      const slowing = -valueAt(lap.c, 'accel_x', i);
-      if (valueAt(lap.c, 'brake', i) < FULL_BRAKE || lap.kmh[i] < 60 || valueAt(lap.c, 'handbrake', i) > 0.1 || slowing <= 0) continue;
-      const temperature = valueAt(lap.c, 'brake_temp_fl', i);
-      if (temperature < hottest * 0.55) cool.push(slowing);
-      else if (temperature > hottest * 0.8) hot.push(slowing);
-    }
-  }
-  if (cool.length < 30 || hot.length < 30) return null;
-  const [typicalCool, typicalHot] = [med(cool) as number, med(hot) as number];
-  return { cool: typicalCool, hot: typicalHot, drop: (typicalCool - typicalHot) / typicalCool, hotFrom: Math.round(hottest * 0.8) };
 }
 
 export interface TravelEnd {

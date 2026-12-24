@@ -1,5 +1,5 @@
-// The per-wheel charts of Driving & car: suspension travel, brake temperature, the
-// game's grip multiplier, and the surface under each axle. Every wheel has its own
+// The per-wheel charts of Driving & car: suspension travel, reported brake torque,
+// the game's grip multiplier, and the surface under each axle. Every wheel has its own
 // line; the right wheels are dashed, so a pair that overlaps still shows both colours.
 import type { AtQuery, CanvasFit, CanvasText, ChartSeries, EscapeHtml, HtmlBuilder, Sel, TableBuilder, TableModel, TextBuilder, View } from '../contracts';
 import type { Segment, ThemePalette } from '../model';
@@ -11,7 +11,7 @@ export const WHEELS: [name: string, colour: string][] = [
   ['rear left', '#ff9f1a'],
   ['rear right', '#ff4fa0'],
 ];
-const BRAKE_TEMPERATURE = ['brake_temp_fl', 'brake_temp_fr', 'brake_temp_rl', 'brake_temp_rr'];
+const BRAKE_TORQUE = [0, 1, 2, 3].map((wheel) => 'wheel_brake_torque_' + wheel);
 const GRIP = [0, 1, 2, 3].map((wheel) => 'wheel_grip_' + wheel);
 const TRAVEL = [0, 1, 2, 3].map((wheel) => 'wheel_susp_' + wheel);
 const NITROUS_COLOUR = '#ff4fd8';
@@ -63,15 +63,15 @@ export class WheelCharts {
 
   tiresAndBrakes(shown: Segment[]): void {
     const { sel, viewState, add, h3, htmlTable, brakeTable, at } = this.deps;
-    if (!shown.some((lap) => lap.c.brake_temp_fl || lap.c.wheel_grip_0)) return;
+    if (!shown.some((lap) => lap.c.wheel_brake_torque_0 || lap.c.wheel_grip_0 || lap.c.wheel_surface_0)) return;
     const lap = this.lapFor(viewState.brakeKey, shown[0]);
     add(
       h3(
         'Tires and brakes',
-        "What the game reports per wheel. Brake temperature is zeroed when the game's Hot Glowing Brakes option is off; Setup advice estimates fade from these readings as a race heuristic. Traction: the game's grip multiplier (1 is normal; it rises while nitrous burns: the pink dashes along the bottom). The surface strip shows where each axle left the road.",
+        "What the game reports per wheel. Brake torque is the game's reported service + handbrake torque. Traction: the game's grip multiplier (1 is normal; it rises while nitrous burns: the pink dashes along the bottom). The surface strip shows where each axle left the road.",
       ) + this.controls('brk', lap) + PAIR_NOTE,
     );
-    this.chart('Brake temperature (°C)', lap, BRAKE_TEMPERATURE, [0, 1, 2, 3], 170);
+    this.chart('Reported brake torque', lap, BRAKE_TORQUE, [0, 1, 2, 3], 170);
     const nitrous = lap.c.nitrous_on;
     this.chart(
       "Traction (the game's grip multiplier, 1 is normal)", lap, GRIP, [0, 1, 2, 3], 150, undefined,

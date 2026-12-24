@@ -151,7 +151,7 @@ def maps_and_replay(pictures: Pictures) -> None:
     pictures.screen("charts")
     pictures.window("a-charts")
     card = page.locator(".mapcard")
-    for mode, name in [("surface", "a-map-surf"), ("heat", "a-map-heat")]:
+    for mode, name in [("surface", "a-map-surf")]:
         button = card.first.locator(f"[data-mm={mode}]")
         if button.count():
             button.click()

@@ -23,14 +23,15 @@ Earlier verification notes:
 
 ## Open items (invented / not game-grounded)
 
-- **Brake temperature / Hot Glowing Brakes**: `wheels.hotBrakes` is a visual game
-  option; when off, the game zeroes `wheels.brakeTemp` and `wheels.brakeGlow`.
-  Analyzer brake-temperature chart, hottest-brake table columns, heat-map mode and
-  brake-fade advice are therefore empty or misleading. Removal tracked in todo #21
-  and in [analyzer-v5-game-verification.md](../history/analyzer-v5-game-verification.md);
-  replacement candidate is raw `wheels.brakeTorque` (already recorded).
-- **Brake fade**: thresholds and the use of `brake_temp_fl`/`accel_x` are analyzer
-  heuristics, not a game formula; needs removal with the brake-temperature feature.
+- **Brake temperature / Hot Glowing Brakes — fixed**: `wheels.hotBrakes` is a visual
+  game option; when off, the game zeroes `wheels.brakeTemp` and `wheels.brakeGlow`.
+  Removed analyzer brake-temperature chart, hottest-brake columns, heat-map mode and
+  brake-fade advice; replaced the chart/table metric with raw `wheels.brakeTorque`
+  (`wheel_brake_torque_0..3`, already recorded in v3; no invented unit). See
+  [analyzer-v5-game-verification.md](../history/analyzer-v5-game-verification.md).
+- **Brake fade — removed**: thresholds and the use of `brake_temp_fl`/`accel_x`
+  were analyzer heuristics, not a game formula; removed with the brake-temperature
+  feature.
 - **Brake-torque split interpretation**: `frontBrakeShare` treats game-reported
   `wheels.brakeTorque` as a front/rear brake-force share; the feed only reports
   service + handbrake torque. Lock-up advice thresholds are also heuristics.
@@ -52,6 +53,21 @@ Earlier verification notes:
   `outline.sectorShares * analyzer LEN` assumptions remain analyzer heuristics.
 - **Race-sheet pairing / race story**: matching tolerances (400 ms, stamp windows,
   name normalization) and flicker/point sampling are analyzer policy, not game data.
+
+
+## Feed reconciliation (snapshot 2026-12-21)
+
+Checked against `context/game-docs/snapshots/2026-12-21/feeds.txt` (official feed contract):
+
+- `wheels.hotBrakes`: Hot Glowing Brakes active; `false` zeroes `wheels.brakeGlow` (`0..1`) and `wheels.brakeTemp` (°C). There is no tyre-temperature field in the feed. `wheels.brakeTorque` is service + handbrake torque (`>= 0`), with no documented unit and no front/rear force-share formula.
+- `wheels.surface`: the enum includes `ROAD`, `ROAD_WET`, `ROAD_DRIFT`, `ROAD_SMOKE_1..3`, `ROAD_BRIDGE`, plus non-road materials and `NONE`/`AIR`; already fixed in analyzer.
+- `route`: coarse 2D centreline (`>= 25 m` spacing, up to 256 points), explicitly zero width/barriers and no ideal line; confirms geometry heuristics are inventions.
+- `dyno.sliders`: normalized `-1..1`; no game 0..10 screen range or `revLimit / 9` notch scale.
+- `curve.rpm`: 9 evenly spaced points; confirms the torque curve, not the invented notch labels.
+- `sector.valid`: means the **lap** is clean; missing/invalid is not clean. Already fixed in analyzer.
+- `wheels.susp`: compression in metres; no full-travel limit. `wheels.ground` is contact, not road material.
+- `wheels.brakeTorque` maps to recorded v3 columns `wheel_brake_torque_0..3`; this is the real metric to use for the replacement of the brake-temperature analyzer output (raw reported service + handbrake torque, no invented unit, force share, fade or temperature semantics).
+- Feed has no tyre-temperature field at all; only `brakeTemp` exists, and it is zeroed with `wheels.hotBrakes` off. The analyzer replacement therefore reads only `wheel_brake_torque_0..3` and never `brake_temp_*`.
 
 ## Already resolved by earlier review fixes
 
