@@ -69,7 +69,7 @@ export function outlineFacts(route: FeedMessage | null, track: unknown): Record<
   };
   if (Array.isArray(route.sectorFracs)) {
     facts['route.sectors'] = route.sectorFracs
-      .filter((share: unknown): share is number => Number.isFinite(share))
+      .filter((share: unknown): share is number => typeof share === 'number' && Number.isFinite(share) && share >= 0 && share < 1)
       .map((share) => share.toFixed(SECTOR_SHARE_DIGITS))
       .join(' ');
   }

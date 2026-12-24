@@ -136,7 +136,7 @@ export class RaceTracker {
   }
 
   private finishUnclean(run: DeltaRun, time: number): void {
-    this.finishHandler.finishUnclean(run, time, this.flash?.best ?? null);
+    this.finishHandler.finishUnclean(run, time);
   }
 
   private abandon(): void {
@@ -296,6 +296,7 @@ export class RaceTracker {
       : time);
     const lapsUp = laps !== null && before.laps !== null && before.laps !== undefined && laps > before.laps;
     if (lapsUp || (counted && typeof before.lap === 'number' && typeof race?.lap === 'number' && race.lap > before.lap)) {
+      if (race?.lapValid === false) run.invalid = true;
       this.finish(officialTime(elapsed));
       if (state.finished) {
         this.run = null;
@@ -304,6 +305,7 @@ export class RaceTracker {
       }
       this.begin(message, x, y, true);
     } else if (state.finished && !before.finished) {
+      if (race?.lapValid === false) run.invalid = true;
       this.finish(elapsed);
       this.run = null;
       this.output = { status: 'idle' };

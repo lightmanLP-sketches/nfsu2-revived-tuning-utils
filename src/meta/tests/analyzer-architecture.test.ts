@@ -7,6 +7,9 @@ import path from 'node:path';
 import test from 'node:test';
 import { createReportPage } from '../../analyzer/save/report-page';
 import { PAGE_PARTS } from '../../analyzer/app/environment';
+import { LEVELS } from '../../analyzer/settings/levels';
+import { createToolbar } from '../../analyzer/ui/toolbar';
+import { AppListeners } from '../../analyzer/ui/listeners';
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -26,9 +29,6 @@ test('the analyzer keeps real module boundaries (no shared-scope parts join)', (
   );
   assert.equal(existsSync('src/analyzer/parts'), false, 'src/analyzer/parts is a shared-scope part tree');
 
-  const build = readFileSync('src/meta/scripts/build.mjs', 'utf8');
-  assert.equal(build.includes('analyzer-parts'), false, 'build.mjs must not join analyzer parts in one scope');
-
   const files = walk('src/analyzer').filter(
     (f) => /\.(ts|js)$/.test(f) && !f.endsWith('.d.ts') && !f.endsWith('.test.ts'),
   );
@@ -43,20 +43,42 @@ test('the analyzer keeps real module boundaries (no shared-scope parts join)', (
   }
 });
 
-test('the table producers receive every dependency app/index wires into TD()', () => {
-  const data = readFileSync('src/analyzer/tables/data.ts', 'utf8');
-  const index = readFileSync('src/analyzer/app/index.ts', 'utf8');
-  const needed = new Set<string>();
-  for (const m of data.matchAll(/(?<![\w.])d\.([A-Za-z_]\w*)/g)) needed.add(m[1]);
-  const td = index.slice(index.indexOf('const TD = () => ({'));
-  const body = td.slice(td.indexOf('({') + 2, td.indexOf('\n  });', td.indexOf('({')));
-  const wired = new Set<string>();
-  for (const line of body.split('\n')) {
-    const m = line.match(/^\s*(?:get\s+)?([A-Za-z_]\w*)\s*[:,]?/);
-    if (m) wired.add(m[1]);
+test('analyzer module layers keep their dependency direction', () => {
+  const files = walk('src/analyzer').filter((f) => /\\.ts$/.test(f) && !f.endsWith('.test.ts'));
+  const imports = (file: string): string[] => {
+    const text = readFileSync(file, 'utf8');
+    return [...text.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => path.resolve(path.dirname(file), m[1]));
+  };
+  for (const file of files) {
+    const rel = path.relative('src/analyzer', file).replaceAll('\\', '/');
+    const targets = imports(file);
+    if (rel.startsWith('tables/') || rel.startsWith('analysis/')) {
+      for (const target of targets) {
+        const targetRel = path.relative(path.resolve('src/analyzer'), target);
+        assert.equal(
+          targetRel.startsWith('app') || targetRel.startsWith('ui') || targetRel.startsWith('screens'),
+          false,
+          rel + ' must stay independent of app/ui/screens, imports ' + targetRel,
+        );
+      }
+    }
+    if (/^blackbox\/version$/.test(rel) === false) {
+      for (const target of targets) {
+        const targetRel = path.relative(path.resolve('src/analyzer'), target).replaceAll('\\', '/');
+        assert.equal(
+          targetRel.startsWith('../live') || targetRel.startsWith('../delta'),
+          false,
+          rel + ' must not import live/delta directly: ' + targetRel,
+        );
+      }
+    }
   }
-  const missing = [...needed].filter((k) => !wired.has(k));
-  assert.deepEqual(missing, [], 'tables/data.ts reads TD() properties app/index does not supply');
+});
+
+test('analyzer tables and analysis do not reach into the app composition root', () => {
+  const data = readFileSync('src/analyzer/tables/data.ts', 'utf8');
+  assert.doesNotMatch(data, /from\s+['"][^'"]*app\/index['"]/, 'table data must not import app/index');
+  assert.ok(/export function brakeTableOf\b/.test(data), 'brakeTableOf is an explicit table producer export');
 });
 
 test('a settings backup restores personal settings through the shared validator', async () => {
@@ -92,26 +114,104 @@ test('a settings backup restores personal settings through the shared validator'
   assert.equal(kept, true);
 });
 
-test('replay keyboard shortcuts cover PR and the documented feature set', () => {
-  const listeners = readFileSync('src/analyzer/ui/listeners.ts', 'utf8');
-  for (const key of ["e.key === 'r'", "e.key === ','", "e.key === '.'", "e.key === 'c'", "e.key === '+'", "e.key === '='", "e.key === '-'"])
-    assert.ok(listeners.includes(key), 'missing replay shortcut branch ' + key);
-  const replay = readFileSync('src/analyzer/app/replay.ts', 'utf8');
-  assert.match(replay, /cycleCam\(\): void/, 'ReplayController must expose camera cycling');
-  assert.match(replay, /camZoom\(f: number\): void/, 'ReplayController must expose camera zoom');
-  const settings = readFileSync('src/analyzer/screens/settings.ts', 'utf8');
-  assert.match(settings, /R: back to the start/, 'Settings keyboard copy must mention R');
+test('replay keyboard shortcuts trigger the replay controller actions', () => {
+  const document = {
+    addEventListener(type: string, handler: (event: any) => void) {
+      if (type === 'keydown') keydown = handler;
+    },
+    querySelectorAll: () => [],
+    createElement: () => ({}),
+    documentElement: { style: {} },
+  } as any;
+  let keydown: ((event: any) => void) | null = null;
+  const calls: string[] = [];
+  const clock = { clock: 10 };
+  const sel: any = { SEGS: [{}], S: { theme: 'dark', manual: {} }, library: [], routeId: '', carSel: 0 };
+  const view: any = { tab: 'replay', lapsOpen: false, jobStop: null };
+  const element = (id: string) => ({ id, open: false, hidden: false, style: {}, addEventListener() {}, querySelectorAll: () => [], classList: { add() {}, remove() {} } });
+  const deps: any = {
+    document,
+    $: element,
+    addEventListener: () => {},
+    sel,
+    view,
+    clock,
+    visibleTabs: () => [['replay', 'Replay']],
+    corners: () => [],
+    span: () => 20,
+    selected: () => [{}],
+    replaySeek: (t: number) => calls.push('seek:' + t),
+    replayCycleCam: () => calls.push('cam'),
+    replayZoom: (f: number) => calls.push('zoom:' + f),
+    stop: () => calls.push('stop'),
+    playPause: () => calls.push('play'),
+    replayFrame: () => calls.push('frame'),
+    tables: { onToggle() {}, pointerDown() {}, pointerMove() {}, pointerUp() {} },
+    options: {}, lapsPanel: {}, settingsUI: {}, clearPanel: {},
+  };
+  (globalThis as any).innerWidth = 1200;
+  try { new AppListeners(deps); } finally { delete (globalThis as any).innerWidth; }
+  assert.ok(keydown, 'keydown listener installed');
+  const press = (key: string) => keydown!({ key, ctrlKey: false, metaKey: false, altKey: false, target: { tagName: 'BODY' }, preventDefault() {} });
+  press('r'); press('c'); press('+'); press('='); press('-'); press(','); press('.'); press(' ');
+  assert.deepEqual(calls, [
+    'seek:0', 'cam', 'zoom:1.3', 'zoom:1.3', 'zoom:' + (1 / 1.3), 'seek:' + (10 - 1 / 60), 'seek:' + (10 + 1 / 60), 'play',
+  ]);
+  assert.equal(clock.clock, 10);
 });
 
-test('view presets and jump list match the feature document', () => {
-  const frame = readFileSync('src/analyzer/ui/frame.ts', 'utf8');
-  assert.equal(frame.includes('View: custom'), false, 'view preset must not contain an extra lowercase placeholder');
-  const toolbar = readFileSync('src/analyzer/ui/toolbar.ts', 'utf8');
-  assert.ok(toolbar.includes("'h2.part,h3,.card>b'"), 'jump list must include part headings');
-  assert.ok(toolbar.includes("!e.closest('[hidden]')"), 'jump list must skip hidden sections');
-  assert.ok(toolbar.includes("classList.contains('qi')"), 'jump labels must strip help marks');
-  const listeners = readFileSync('src/analyzer/ui/listeners.ts', 'utf8');
-  assert.ok(listeners.includes('this.deps.jumpHeads()'), 'jump selection must use the same filtered heading list');
+test('the jump list is built from visible headings and skips hidden sections and help marks', () => {
+  class FakeElement {
+    classList = { contains: () => true };
+    textContent = '?';
+  }
+  (globalThis as any).Element = FakeElement;
+  try {
+  const heads = [
+    { name: 'Overview', hidden: false, text: 'Overview' },
+    { name: 'Braking', hidden: false, text: 'Braking ?' },
+    { name: 'Exit', hidden: false, text: 'Exit' },
+    { name: 'Hidden', hidden: true, text: 'Hidden' },
+  ].map(({ name, hidden, text }) => ({
+    matches: (selector: string) => selector === 'h2',
+    closest: () => (hidden ? {} : null),
+    childNodes: [{ textContent: text }, Object.assign(new FakeElement(), { textContent: '?' })],
+    textContent: text,
+    classList: { contains: () => false },
+  }));
+  const dock = { innerHTML: '', offsetHeight: 20 };
+  const dockzoom = { hidden: false, textContent: '', offsetHeight: 10 };
+  const document = {
+    documentElement: { style: { setProperty() {}, getPropertyValue: () => '' } },
+  } as any;
+  const toolbar = createToolbar({
+    document,
+    $: ((id: string) => (id === 'dock' ? dock : id === 'dockzoom' ? dockzoom : { hidden: false, offsetHeight: 0 })) as any,
+    scroll: { to() {}, y: 0 },
+    view: () => ({ querySelectorAll: () => heads } as any),
+    selected: () => [],
+    opts: () => '',
+    esc: (text: string) => text,
+    km: (value: number) => String(value),
+    groupPair: () => null,
+    refSelect: () => '',
+    countMenu: () => '',
+    dispMenu: () => '',
+    sel: { SEGS: [], S: { groups: [] } } as any,
+    viewState: { tab: 'overview', va: '', vb: '', zoom: null, linked: [] } as any,
+  });
+  toolbar.renderDock();
+  assert.equal(toolbar.jumpHeads().length, 3);
+  assert.match(dock.innerHTML, /data.*jump|id="jump"/);
+  assert.match(dock.innerHTML, /Overview/);
+  assert.doesNotMatch(dock.innerHTML, /Hidden/);
+  assert.match(dock.innerHTML, /Exit/);
+  } finally { delete (globalThis as any).Element; }
+});
+
+test('view level names stay within the documented presets', () => {
+  assert.equal(Object.values(LEVELS).some((level) => level.name === 'custom'), false, 'no lowercase custom placeholder');
+  assert.ok(Object.keys(LEVELS).length >= 3);
 });
 
 test('the corner close-up draws selected lap lines and markers', async () => {

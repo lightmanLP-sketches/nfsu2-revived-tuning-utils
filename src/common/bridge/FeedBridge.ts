@@ -3,8 +3,8 @@
 // the relay window event; the separate live module receives the same message
 // through the shared document bus.
 // 'route' (the game's track outline) and 'sector' (its sector lines) come with
-// the standings feed, asked for beside the car feed. The standings themselves go to the
-// recorder only (it takes your own name from them), not to the document bus.
+// the standings feed, asked for beside the car feed. Standings are kept off the
+// shared document bus (same-world listeners, including the recorder, still see the relay).
 const GAME_KINDS = ['car', 'car-info', 'music', 'standings', 'route', 'sector'];
 const RECORDER_ONLY = 'standings';
 const FEED_KINDS = ['feed-ready', ...GAME_KINDS];
