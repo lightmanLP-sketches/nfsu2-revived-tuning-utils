@@ -8,7 +8,7 @@ import { V2_BLACKBOX_SOURCE, EXTRA_SOURCE_V2 } from './format/blackbox/v2/Blackb
 import { V3_BLACKBOX_SOURCE, BLACKBOX_EXTRAS_V3 } from './format/blackbox/v3/BlackboxV3SourceTable';
 import { SITE_TELEMETRY_CSV_V1_SOURCE } from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
 import { SITE_JSONL_V7 } from './format/site/telemetry/jsonl/SiteTelemetryJsonlFields';
-import { V4_TEMPORARY_JSON_FIELDS } from './format/blackbox/v4/BlackboxV4SourceTable';
+import { V4_JSONL_WRITE_FIELDS } from './format/blackbox/v4/BlackboxV4JsonlFormat';
 import {
   compressedV3BlackboxZipPipeline,
   compressedV4BlackboxZipPipeline,
@@ -36,6 +36,7 @@ export * from './format/blackbox/v2/BlackboxV2Format';
 export * from './format/blackbox/v3/BlackboxV3SourceTable';
 export * from './format/blackbox/v3/BlackboxV3Format';
 export * from './format/blackbox/v4/BlackboxV4SourceTable';
+export * from './format/blackbox/v4/BlackboxV4JsonlFormat';
 export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
 export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1Format';
 export * from './format/site/telemetry/jsonl/SiteTelemetryJsonlFields';
@@ -120,7 +121,7 @@ export const siteJsonlAdapter = new FormatAdapter({
 export const blackboxV4JsonlAdapter = new FormatAdapter({
   id: 'v4-blackbox-jsonl-temporary', version: 4, label: 'Blackbox v4 temporary JSONL',
   writeCsvSource: SITE_TELEMETRY_CSV_V1_SOURCE,
-  writeJsonFields: [...SITE_JSONL_V7, ...V4_TEMPORARY_JSON_FIELDS],
+  writeJsonFields: V4_JSONL_WRITE_FIELDS,
   csvSignature: [],
   temporary: true,
   jsonlSyntax: 'v4-blackbox',

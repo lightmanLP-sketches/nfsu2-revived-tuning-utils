@@ -8,6 +8,7 @@ import {
   blackboxV3CsvPipeline,
   blackboxV3JsonlPipeline,
   compressedV3BlackboxZipPipeline,
+  compressedV4BlackboxZipPipeline,
   isZip,
   siteTelemetryCsvV1Pipeline,
   siteTelemetryJsonlV7Pipeline,
@@ -82,8 +83,9 @@ class TelemetryConverterPage {
 
   private async readAny(name: string, buffer: ArrayBuffer): Promise<{ take: TelemetryTake; sourceId: string }> {
     if (isZip(buffer)) {
-      const pipeline = compressedV3BlackboxZipPipeline;
-      return { take: await pipeline.read(buffer, name), sourceId: 'compressed v3 ZIP + Parquet' };
+      const v4 = compressedV4BlackboxZipPipeline.detect(buffer);
+      const pipeline = v4 ? compressedV4BlackboxZipPipeline : compressedV3BlackboxZipPipeline;
+      return { take: await pipeline.read(buffer, name), sourceId: v4 ? 'compressed v4 ZIP + Parquet' : 'compressed v3 ZIP + Parquet' };
     }
     const text = new TextDecoder().decode(buffer);
     const pipeline = telemetryPipelines.detect(text) ?? siteTelemetryCsvV1Pipeline;

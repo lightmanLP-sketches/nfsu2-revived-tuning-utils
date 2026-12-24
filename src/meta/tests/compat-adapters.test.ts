@@ -214,6 +214,57 @@ test('analyzer reads JSONL carInfo header and newer array fields', async () => {
 });
 
 
+test('v4 JSONL pipeline preserves v4 race facts, sectors and metadata', async () => {
+  const { blackboxV4JsonlAdapter, telemetryPipelines } = await import('../../common/telemetry/compat');
+  const sample = take();
+  Object.assign(sample.columns, {
+    race_laps: [3, 3],
+    race_position: [2, 1],
+    race_route_key: ['city:track:f', 'city:track:f'],
+    race_standing_start: [1, 1],
+    race_lap_valid: [1, 0],
+    race_aborted: [0, 0],
+    race_gap_ahead_ms: [120, 90],
+    race_gap_behind_ms: [300, 310],
+    sector_crossings: [0, 1],
+    sector_lap: [0, 1],
+    sector_n: [0, 1],
+    sector_count: [3, 3],
+    sector_ms: [0, 49900],
+    sector_pb: [0, 1],
+    sector_valid: [1, 1],
+    recorded_at: ['2026-01-01T00:00:00Z', ''],
+    best_lap: [42.5, 42.5],
+  });
+  const text = blackboxV4JsonlAdapter.write(sample, 'jsonl');
+  const header = JSON.parse(text.split('\n')[0]);
+  for (const field of ['race_laps', 'race_position', 'race_route_key', 'race_standing_start', 'race_lap_valid', 'race_aborted', 'race_gap_ahead_ms', 'race_gap_behind_ms', 'recorded_at', 'best_lap', 'sector_crossings']) {
+    assert.ok(header.fields.includes(field), field);
+  }
+  const pipeline = telemetryPipelines.detect(text);
+  assert.ok(pipeline);
+  assert.equal(pipeline.descriptor.id, 'v4-blackbox-jsonl');
+  const back = await pipeline.read(text, 'v4.jsonl');
+  assert.deepEqual(back.columns.race_laps, [3, 3]);
+  assert.deepEqual(back.columns.race_position, [2, 1]);
+  assert.deepEqual(back.columns.race_route_key, ['city:track:f', 'city:track:f']);
+  assert.deepEqual(back.columns.race_standing_start, [1, 1]);
+  assert.deepEqual(back.columns.race_lap_valid, [1, 0]);
+  assert.deepEqual(back.columns.race_aborted, [0, 0]);
+  assert.deepEqual(back.columns.race_gap_ahead_ms, [120, 90]);
+  assert.deepEqual(back.columns.race_gap_behind_ms, [300, 310]);
+  assert.deepEqual(back.columns.sector_crossings, [0, 1]);
+  assert.deepEqual(back.columns.recorded_at, ['2026-01-01T00:00:00Z', '']);
+  assert.deepEqual(back.columns.best_lap, [42.5, 42.5]);
+});
+
+test('converter detects both v4 ZIP and v4 JSONL inputs', async () => {
+  const converter = (await import('node:fs')).readFileSync('src/converter/converter.ts', 'utf8');
+  assert.match(converter, /compressedV4BlackboxZipPipeline/);
+  assert.match(converter, /compressedV4BlackboxZipPipeline\.detect\(buffer\)/);
+  assert.doesNotMatch(converter, /const pipeline = compressedV3BlackboxZipPipeline;/);
+});
+
 test('converter page offers every version and both encodings for output', async () => {
   const html = (await import('node:fs')).readFileSync('src/converter/index.html', 'utf8');
   for (const value of ['site-csv', 'site-jsonl', 'v1-csv', 'v1-jsonl', 'v2-csv', 'v2-jsonl', 'v3-csv', 'v3-jsonl', 'zip']) {

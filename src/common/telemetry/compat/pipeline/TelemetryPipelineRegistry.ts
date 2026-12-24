@@ -8,6 +8,7 @@ import { blackboxV2CsvPipeline } from './blackbox/v2/BlackboxV2CsvPipeline';
 import { blackboxV2JsonlPipeline } from './blackbox/v2/BlackboxV2JsonlPipeline';
 import { blackboxV3CsvPipeline } from './blackbox/v3/BlackboxV3CsvPipeline';
 import { blackboxV3JsonlPipeline } from './blackbox/v3/BlackboxV3JsonlPipeline';
+import { blackboxV4JsonlPipeline } from './blackbox/v4/BlackboxV4JsonlPipeline';
 import { siteTelemetryCsvV1Pipeline } from './site/telemetry/csv/v1/SiteTelemetryCsvV1Pipeline';
 import { siteTelemetryJsonlV7Pipeline } from './site/telemetry/jsonl/v7/SiteTelemetryJsonlV7Pipeline';
 import { siteTelemetryJsonlV8Pipeline } from './site/telemetry/jsonl/v8/SiteTelemetryJsonlV8Pipeline';
@@ -62,6 +63,7 @@ export const telemetryPipelines = new TelemetryPipelineRegistry([
   siteTelemetryJsonlV7Pipeline,
   siteTelemetryCsvV1Pipeline,
   siteLapRecorderCsvV1Pipeline,
+  blackboxV4JsonlPipeline,
   blackboxV3JsonlPipeline,
   blackboxV2JsonlPipeline,
   blackboxV1JsonlPipeline,
@@ -75,7 +77,7 @@ export const telemetryPipelines = new TelemetryPipelineRegistry([
 export {
   blackboxV1CsvPipeline, blackboxV1JsonlPipeline,
   blackboxV2CsvPipeline, blackboxV2JsonlPipeline,
-  blackboxV3CsvPipeline, blackboxV3JsonlPipeline,
+  blackboxV3CsvPipeline, blackboxV3JsonlPipeline, blackboxV4JsonlPipeline,
   siteTelemetryCsvV1Pipeline, siteLapRecorderCsvV1Pipeline,
   siteTelemetryJsonlV7Pipeline, siteTelemetryJsonlV8Pipeline, siteTelemetryJsonlV9Pipeline,
   siteTelemetryJsonlV10Pipeline, siteTelemetryJsonlV11Pipeline,
