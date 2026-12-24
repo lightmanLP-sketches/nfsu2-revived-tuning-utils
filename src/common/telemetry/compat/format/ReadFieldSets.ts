@@ -12,7 +12,7 @@ import { SITE_LAP_RECORDER_CSV_V1_SOURCE } from './site/lap-recorder/csv/v1/Site
 import { BLACKBOX_SOURCE } from './blackbox/v1/BlackboxV1SourceTable';
 import { EXTRA_SOURCE_V2 } from './blackbox/v2/BlackboxV2SourceTable';
 import { BLACKBOX_EXTRAS_V3 } from './blackbox/v3/BlackboxV3SourceTable';
-import { BLACKBOX_EXTRAS_V4_TEMPORARY } from './blackbox/v4/BlackboxV4SourceTable';
+import { BLACKBOX_EXTRAS_V4 } from './blackbox/v4/BlackboxV4SourceTable';
 import {
   SITE_JSONL_V7,
   SITE_JSONL_V8_ADDITIONS,
@@ -29,7 +29,7 @@ export const READ_JSON_FIELDS: JsonField[] = [
   ...sourceTableToJsonFields(BLACKBOX_SOURCE),
   ...sourceTableToJsonFields(EXTRA_SOURCE_V2),
   ...sourceTableToJsonFields(BLACKBOX_EXTRAS_V3),
-  ...sourceTableToJsonFields(BLACKBOX_EXTRAS_V4_TEMPORARY),
+  ...sourceTableToJsonFields(BLACKBOX_EXTRAS_V4),
 ];
 
 export const READ_CSV_SOURCE: SourceTable = {
@@ -38,7 +38,7 @@ export const READ_CSV_SOURCE: SourceTable = {
   ...BLACKBOX_SOURCE,
   ...EXTRA_SOURCE_V2,
   ...BLACKBOX_EXTRAS_V3,
-  ...BLACKBOX_EXTRAS_V4_TEMPORARY,
+  ...BLACKBOX_EXTRAS_V4,
   ...Object.fromEntries(
     READ_JSON_FIELDS.filter((field) => field.axis === undefined).map((field) => [field.key, [field.name, field.scale]]),
   ),

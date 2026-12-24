@@ -18,10 +18,10 @@ import { jsonlHeader, isJsonl } from './compat/container/jsonl/JsonlContainer';
 import { siteTelemetryCsvV1Pipeline } from './compat/pipeline/site/telemetry/csv/v1/SiteTelemetryCsvV1Pipeline';
 import { telemetryPipelines } from './compat/pipeline/TelemetryPipelineRegistry';
 import type { TelemetryTake } from './compat/format/schema/TelemetrySchema';
-import { V4_TEMPORARY_COLUMNS } from './compat/format/blackbox/v4/BlackboxV4SourceTable';
+import { V4_COLUMNS } from './compat/format/blackbox/v4/BlackboxV4SourceTable';
 
 export type { Column, JsonField, ResolvedColumns };
-export { CANONICAL_COLUMNS, REQUIRED_COLUMNS, V4_TEMPORARY_COLUMNS, jsonlHeader, isJsonl };
+export { CANONICAL_COLUMNS, REQUIRED_COLUMNS, V4_COLUMNS, jsonlHeader, isJsonl };
 
 /** Back-compat name for the union of accepted CSV naming sets. */
 const SOURCE = READ_CSV_SOURCE;

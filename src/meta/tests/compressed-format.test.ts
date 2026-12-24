@@ -76,7 +76,7 @@ test('analyzer-style probe detects compressed telemetry ZIP and ignores other ZI
 });
 
 
-test('writeZip writes the requested format version and keeps temporary v4 sector fields', async () => {
+test('writeZip writes the requested format version and keeps stable v4 sector fields', async () => {
   const take = sampleTake();
   take.columns.sector_crossings = [0, 1, 1];
   take.columns.sector_ms = [0, 49900, 49900];

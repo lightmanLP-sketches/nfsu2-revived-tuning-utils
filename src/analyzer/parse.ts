@@ -11,7 +11,7 @@ import {
   jsonlHeader,
   resolveColumns,
   REQUIRED_COLUMNS,
-  V4_TEMPORARY_COLUMNS,
+  V4_COLUMNS,
   toColumns,
   type JsonField,
 } from '../common/telemetry/compat-in';
@@ -34,8 +34,8 @@ import type { CellValue, Run, RunColumns, StoredRun } from './model';
 export const NEED = REQUIRED_COLUMNS;
 const DEFAULT_CALIBRATION = DEF as Calibration;
 
-/** The columns the analyzer keeps: the canonical schema plus temporary v4 additions. */
-const KEEP = new Set([...CANONICAL_COLUMNS, ...V4_TEMPORARY_COLUMNS]);
+/** The columns the analyzer keeps: the canonical schema plus v4 additions. */
+const KEEP = new Set([...CANONICAL_COLUMNS, ...V4_COLUMNS]);
 
 /** One value in a column: a number, a flag as 1/0, or the cell's text. */
 export type Cell = CellValue;
@@ -264,7 +264,7 @@ function openJsonlReader(text: string, name: string): Reader {
 
   const take: Columns = {};
   const handles: { field: JsonField; values: Cell[] }[] = [];
-  for (const column of [...CANONICAL_COLUMNS, ...V4_TEMPORARY_COLUMNS]) {
+  for (const column of [...CANONICAL_COLUMNS, ...V4_COLUMNS]) {
     const field = first.get(column);
     if (!field) continue;
     take[column] = [];

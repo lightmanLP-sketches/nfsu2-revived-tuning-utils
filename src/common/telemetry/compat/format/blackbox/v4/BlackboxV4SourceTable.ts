@@ -1,10 +1,9 @@
-// Temporary v4 blackbox additions while pending approval: race facts and the
-// game's sector crossings. Stable v3 stays locked; v4 accumulates these fields
-// in one place, including their feed-spelling aliases.
+// v4 blackbox additions: race facts and the game's sector crossings. Stable v3
+// stays locked; v4 keeps these fields in one place, including feed-spelling aliases.
 import type { JsonField, SourceTable } from '../../schema/TelemetrySchema';
 import { V3_BLACKBOX_SOURCE } from '../v3/BlackboxV3SourceTable';
 
-export const BLACKBOX_EXTRAS_V4_TEMPORARY: SourceTable = {
+export const BLACKBOX_EXTRAS_V4: SourceTable = {
   // race facts in the feed's own spelling (the recorder writes snake_case)
   'race.reverse': ['race_reverse', 1],
   'race.laps': ['race_laps', 1],
@@ -34,15 +33,15 @@ export const BLACKBOX_EXTRAS_V4_TEMPORARY: SourceTable = {
 
 export const V4_BLACKBOX_SOURCE: SourceTable = {
   ...V3_BLACKBOX_SOURCE,
-  ...BLACKBOX_EXTRAS_V4_TEMPORARY,
+  ...BLACKBOX_EXTRAS_V4,
 };
 
-export const V4_TEMPORARY_COLUMNS = [
+export const V4_COLUMNS = [
   'sector_crossings', 'sector_lap', 'sector_n', 'sector_count', 'sector_ms',
   'sector_pb', 'sector_valid',
 ] as const;
 
-export const V4_TEMPORARY_JSON_FIELDS: JsonField[] = V4_TEMPORARY_COLUMNS.map((name) => ({
+export const V4_JSON_FIELDS: JsonField[] = V4_COLUMNS.map((name) => ({
   key: name,
   name,
   scale: 1,

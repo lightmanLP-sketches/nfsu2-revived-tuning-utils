@@ -145,7 +145,7 @@ test('JSONL array forms and info_* columns read and round-trip', async () => {
   const out = blackboxV4JsonlAdapter.write(take, 'jsonl');
   const header = JSON.parse(out.split('\n')[0]);
   assert.equal(header.version, 4);
-  assert.equal(header.temporary, true);
+  assert.equal(header.temporary, undefined);
   assert.equal(header.syntax, 'v4-blackbox');
   const back = siteJsonlAdapter.read(out, 'arrays-out.jsonl');
   assert.deepEqual(back.columns['info_power'], [150000, '']);
@@ -172,7 +172,7 @@ test('legacy dotted info columns normalize to snake_case in both containers (REG
   assert.deepEqual(fromJsonl.columns.info_dyno_setup, ['circuit', '']);
 });
 
-test('temporary v4 JSONL identifies itself, while site JSONL stays locked v7', () => {
+test('stable v4 JSONL identifies itself, while site JSONL stays locked v7', () => {
   const sample = take();
   sample.columns.sector_crossings = [0, 1];
   sample.columns.sector_ms = [0, 49900];
@@ -185,7 +185,7 @@ test('temporary v4 JSONL identifies itself, while site JSONL stays locked v7', (
   const ourHeader = JSON.parse(ours.split('\n')[0]);
   assert.equal(ourHeader.version, 4);
   assert.equal(ourHeader.syntax, 'v4-blackbox');
-  assert.equal(ourHeader.temporary, true);
+  assert.equal(ourHeader.temporary, undefined);
   assert.equal(ourHeader.fields.includes('sector_crossings'), true);
   assert.equal(siteJsonlAdapter.detect(ours), false);
   assert.equal(blackboxV4JsonlAdapter.detect(ours), true);
@@ -273,7 +273,7 @@ test('converter page offers every version and both encodings for output', async 
 });
 
 
-test('analyzer reads temporary v4 JSONL sector columns', async () => {
+test('analyzer reads v4 JSONL sector columns', async () => {
   const { parse } = await import('../../analyzer/parse');
   const sample = take();
   sample.columns.sector_crossings = [0, 1];
