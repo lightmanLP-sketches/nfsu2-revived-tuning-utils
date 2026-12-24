@@ -229,12 +229,9 @@ export function createDraw(deps: {
     sect: 'Sections',
     nos: 'Nitrous',
     surface: 'Surface',
-    heat: 'Brake heat',
   };
   /** Map modes that need data only newer recordings carry. */
-  const MODE_NEEDS: Record<string, string> = { surface: 'wheel_surface_0', heat: 'brake_temp_fl' };
-  const frontBrakeHeat = (lap: Segment, i: number): number =>
-    Math.max(Number(lap.c.brake_temp_fl?.[i]) || 0, Number(lap.c.brake_temp_fr?.[i]) || 0);
+  const MODE_NEEDS: Record<string, string> = { surface: 'wheel_surface_0' };
   /** The sample of a lap nearest to a distance along the route. */
   const sampleAt = (lap: Segment, metres: number): number => {
     let low = 0,
@@ -257,7 +254,6 @@ export function createDraw(deps: {
   const legend = new MapLegend(text, theme, hue);
   const gearColour = (gear: number): string => (gear < 0 ? '#8b97ad' : gear === 0 ? '#9aa0a6' : pal()[(gear - 1) % pal().length]);
   const speedText = (kmh: number): string => String(Math.round(spd(kmh) ?? 0));
-  const hottestFront = (lap: Segment): number => lap.kmh.reduce((most, _, i) => Math.max(most, frontBrakeHeat(lap, i)), 1);
 
   /** What the colours of a map mode mean on this lap. */
   function modeLegend(mode: string, lap: Segment, other: Segment | null | undefined): LegendItem[] {
@@ -291,8 +287,6 @@ export function createDraw(deps: {
         const seen = [...new Set(lap.kmh.map((_, i) => surfaceUnder(lap.c, i)))].sort((a, b) => Number(b === ROAD) - Number(a === ROAD));
         return seen.map((surface) => ({ colour: surface === ROAD ? theme().dim : surfaceColour(surface), label: surfaceName(surface) }));
       }
-      case 'heat':
-        return lap.c.brake_temp_fl ? [{ from: 'cool', to: 'hottest front brakes ' + Math.round(hottestFront(lap)) + ' °C' }] : [];
       default:
         return [];
     }
@@ -334,7 +328,6 @@ export function createDraw(deps: {
       lineWidth = (o.width || 5) * lineScale();
     const top = Math.max(...A.kmh),
       sm = A.slipF ? Math.max(...A.slipF) : 1;
-    const hottest = mode === 'heat' ? hottestFront(A) : 1;
     g.save();
     g.beginPath();
     g.rect(X, Y, W, room);
@@ -368,8 +361,7 @@ export function createDraw(deps: {
       else if (mode === 'surface' && A.c.wheel_surface_0) {
         const surface = surfaceUnder(A.c, sampleAt(A, d));
         col = surface === ROAD ? theme().dim : surfaceColour(surface);
-      } else if (mode === 'heat' && A.c.brake_temp_fl) col = hue(frontBrakeHeat(A, sampleAt(A, d)) / hottest);
-      else if (mode === 'nos' && A.c.nitrous_on) col = v(A.c.nitrous_on) > 0.5 ? '#ff4fd8' : theme().track;
+      } else if (mode === 'nos' && A.c.nitrous_on) col = v(A.c.nitrous_on) > 0.5 ? '#ff4fd8' : theme().track;
       g.strokeStyle = col;
       g.beginPath();
       g.moveTo(...P(pts[k - 1][0], pts[k - 1][1]));

@@ -569,29 +569,34 @@ export function suspensionTableOf(deps: TableDeps, list) {
   };
 }
 
-const degrees = (value: number | null) => (value === null ? '–' : String(Math.round(value)));
+const peakTorque = (s: Segment, wheels: number[]): number | null => {
+  const values = wheels
+    .flatMap((wheel) => (s.c['wheel_brake_torque_' + wheel] ?? []).filter((v): v is number => typeof v === 'number'));
+  return values.length ? values.reduce((a, b) => Math.max(a, b)) : null;
+};
 
 /**
- * Tires and brakes as the game reports them: the hottest brakes, the reported brake torque
- * split measured while braking, and the time off the road and in the air.
+ * Tires and brakes as the game reports them: peak reported brake torque per axle,
+ * the reported brake torque split measured while braking, and the time off the road
+ * and in the air.
  */
 export function brakeTableOf(deps: TableDeps, list: Segment[]): TableModel {
-  const hottest = (s: Segment, columns: string[]): number | null => {
-    const values = columns.flatMap((name) => (s.c[name] ?? []).filter((v): v is number => typeof v === 'number'));
-    return values.length ? values.reduce((a, b) => Math.max(a, b)) : null;
-  };
   return {
-    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Hottest front brake °C', 'Hottest rear brake °C', 'Brake torque front / rear', 'Off road (s)', 'In the air (s)'],
+    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Peak brake torque front / rear', 'Brake torque front / rear', 'Off road (s)', 'In the air (s)'],
     rows: list
-      .filter((s) => s.c.brake_temp_fl || s.c.wheel_surface_0)
+      .filter((s) => s.c.wheel_brake_torque_0 || s.c.wheel_surface_0)
       .map((s) => {
         const front = frontBrakeShare([s]);
         const away = offRoadSeconds([s]);
+        const frontPeak = peakTorque(s, [0, 1]);
+        const rearPeak = peakTorque(s, [2, 3]);
+        const peak = frontPeak === null && rearPeak === null
+          ? '–'
+          : (frontPeak === null ? '–' : String(Math.round(frontPeak))) + ' / ' + (rearPeak === null ? '–' : String(Math.round(rearPeak)));
         return {
           cells: [
             who(deps, s),
-            degrees(hottest(s, ['brake_temp_fl', 'brake_temp_fr'])),
-            degrees(hottest(s, ['brake_temp_rl', 'brake_temp_rr'])),
+            peak,
             front === null ? '–' : Math.round(100 * front) + '% / ' + Math.round(100 * (1 - front)) + '%',
             away ? away.off.toFixed(1) : '–',
             away ? away.air.toFixed(1) : '–',

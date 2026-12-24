@@ -12,7 +12,7 @@ import type { CarInfo } from '../car-info';
 import { mean, num } from '../format';
 import { sliderPart, sliderWords } from '../analysis/tuning-catalog';
 import {
-  axleLockSeconds, brakeFade, fullThrottleShares, highestGear, isKeyboardSteering, limiterSeconds, nitrousUse,
+  axleLockSeconds, fullThrottleShares, highestGear, isKeyboardSteering, limiterSeconds, nitrousUse,
   offRoadSeconds, suspensionAtEnd,
 } from '../analysis/setup-evidence';
 
@@ -135,15 +135,6 @@ class AdviceBuilder {
       this.add('Brakes', 'The front wheels lock more than the rears',
         num(locks.front, 1) + ' s of front lock-up against ' + num(locks.rear, 1) + ' s rear' + over + ', with ' + percent(front) + '% of the reported brake torque on the front.',
         [this.move('brake_bias', 1, 'move the brake bias toward the rear' + smallStep, true)], locks.front > 2 ? 'high' : 'medium', 'race');
-    const fade = brakeFade(this.laps);
-    if (!fade || fade.drop <= 0.06) return;
-    this.add('Brakes', 'The brakes fade when hot',
-      'On full brakes the car slows ' + percent(fade.drop) + '% less once the front brakes pass about ' + fade.hotFrom + ' °C (' + num(fade.hot, 1) + ' against ' + num(fade.cool, 1) + ' m/s²).',
-      [
-        { text: 'brake a little earlier where Tires and brakes shows the brakes peaking' },
-        !isRearLocking && front !== null && front > 0.55 ? this.move('brake_bias', 1, 'a little more rear bias, to share the heat') : null,
-      ],
-      fade.drop > 0.12 ? 'high' : 'medium', 'race');
   }
 
   private balance(): void {
