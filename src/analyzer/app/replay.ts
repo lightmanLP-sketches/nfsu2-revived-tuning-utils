@@ -1,6 +1,7 @@
 // The replay clock and screen: playback controls, camera/canvas interaction,
 // HUD cards, gap graph, key-moment timeline and the replay tab UI.
 // Drawing/timing live in replay.ts + replay/*; the clock itself is in app/index.ts.
+import { pictureHeight } from '../replay/full-screen';
 import type { Action, AtQuery, CanvasFit, CanvasText, ChartKit, Clock, LabelText, Scope, SelectedSegments, Sel, SegmentPick, SpeedText, Themeish, UnitText, View } from '../contracts';
 import type { ReplayEase, ReplayFrameOptions, ReplayHit, ReplayMoment, Segment } from '../model';
 import type { createDraw } from '../draw';
@@ -231,10 +232,11 @@ export class ReplayController {
   const cv = this.$('ghost');
   if (!cv) return;
   const list = this.selected(),
-    full = this.document.fullscreenElement,
+    // only the race's own stage goes full screen
+    full = this.document.fullscreenElement?.contains(cv) ? this.document.fullscreenElement : null,
     bar = this.$('playbar')?.offsetHeight || 100,
     H = full
-      ? Math.max(200, innerHeight - 160)
+      ? pictureHeight(full, cv, innerHeight)
       : Math.max(260, Math.min(760, innerHeight - bar - (parseFloat(this.document.documentElement.style.getPropertyValue('--dockh')) || 60) - 70)),
     [g, w] = this.fit(cv as unknown as HTMLCanvasElement, H);
   this.hits = [];
