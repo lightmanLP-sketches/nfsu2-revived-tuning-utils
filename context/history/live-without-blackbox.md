@@ -26,7 +26,7 @@ a Blackbox feature.
 | yes | yes | available | live overlay menu; Delta times section from Blackbox's shared service |
 | yes | no | available | recorder menu keeps Delta times (fallback) |
 | no | yes | hidden: no delta part, no Delta times section, no delta runtime installed | live's own fixed settings button opens the live telemetry menu |
-| no | widget only | widget's own in-session delta runtime (separate site widget mode) | widget host unchanged |
+| no | widget only | widget's own in-session delta runtime (separate site widget mode) | content-only mount (`.bxl-widget`), no Blackbox panel or overlay window |
 
 ## Standalone live host
 

@@ -1,10 +1,10 @@
-// Standalone widget bootstrap for the live overlay: fabricates the minimal
-// Blackbox panel/button the live module expects, wires widget feeds, settings
-// and the in-session delta service, then lets the core overlay render.
+// Standalone widget bootstrap for the live overlay: wires widget feeds, settings
+// and the in-session delta service, then mounts only the live content (parts) into
+// the widget page. It does not create a Blackbox panel or an overlay window.
 import { connectCarFeed } from '../../../common/feed';
 import { installDelta } from '../../../blackbox/delta/DeltaRuntime';
 import { widgetApi } from '../../../common/widget-api';
-import { attachLive } from '../../index';
+import { attachLiveContent } from '../../content';
 
 declare const __LIVE_FULL__: boolean;
 declare const __LIVE_PARTS__: string[];
@@ -20,15 +20,6 @@ export function installLiveWidget(): void {
   const full = typeof __LIVE_FULL__ !== 'undefined' ? __LIVE_FULL__ : true;
   const parts = typeof __LIVE_PARTS__ !== 'undefined' ? __LIVE_PARTS__ : [];
   const themeRef = { value: 'ug' };
-
-  const panel = document.createElement('div');
-  panel.id = 'nfsu2-blackbox';
-  panel.setAttribute('data-slp-common-ready', '');
-  panel.setAttribute('data-slp-live', '1');
-  panel.style.display = 'none';
-  panel.innerHTML = '<button type="button" class="bx-livebtn">Live</button>';
-  document.body.appendChild(panel);
-  const button = panel.querySelector('.bx-livebtn') as HTMLButtonElement;
 
   window.SLPTuningUtils_NFSU2Common = {
     get: (key: string) => (key === 'hotkey' ? '' : undefined),
@@ -52,7 +43,10 @@ export function installLiveWidget(): void {
   connectCarFeed('nfsu2-blackbox-feed');
   installDelta();
 
-  const ctx = attachLive(panel, button);
+  const root = document.createElement('div');
+  root.className = 'bxl-widget';
+  document.body.appendChild(root);
+  const ctx = attachLiveContent(root);
   if (!ctx) return;
 
   const applySettings = (input: unknown): void => {
@@ -104,7 +98,6 @@ export function installLiveWidget(): void {
 
   applySettings(apiSettings());
   ctx.changed();
-  button.click();
   if (api && typeof api.on === 'function') {
     api.on('settings', (settings) => {
       applySettings(settings);
