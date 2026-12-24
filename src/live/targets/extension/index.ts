@@ -1,5 +1,5 @@
-// Separate extension target for live telemetry. It installs the overlay into the
-// recorder panel's Live button when the Blackbox extension is present nearby.
+// Separate extension target for live telemetry. It attaches to the recorder panel's Live
+// button when Blackbox is present, or creates its own host and settings button when absent.
 import { loadFonts } from '../../../common/ui/fonts';
 import { installLive } from '../../index';
 

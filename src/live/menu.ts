@@ -1,7 +1,7 @@
 // @ts-nocheck
 // The overlay's ⚙ menu: What to show, How each part looks, Layout and look, then the
 // Delta times section from the shared settings, and the sections add-ons bring.
-// The menu opens beside the recorder (where its ⚙ is).
+// The menu opens beside the recorder's Live button, or beside the standalone live host.
 
 export function menuHtml(PRESETS) {
   return `
@@ -47,7 +47,7 @@ export function renderLists(ctx) {
 /** The shared Delta times section, and which sections are open (remembered). */
 export function setUpSections(ctx) {
   const { menu, common, state } = ctx;
-  if (common) common.mount(menu, { delta: true, sec: 'bxl-sec', sum: '', line: 'bxl-line', note: 'bxl-note', row: 'bxl-presets', sub: 'bxl-sub', divider: 'bxl-divider', credit: 'bxl-credit' }, () => ctx.placeMenu());
+  if (common && ctx.deltaAvailable) common.mount(menu, { delta: true, sec: 'bxl-sec', sum: '', line: 'bxl-line', note: 'bxl-note', row: 'bxl-presets', sub: 'bxl-sub', divider: 'bxl-divider', credit: 'bxl-credit' }, () => ctx.placeMenu());
   // Delta times come first among the shared sections, then the add-ons' sections under them.
   { const ex = menu.querySelector('[data-extra]'); const ds = menu.querySelector('.bxc-delta'); if (ex && ds) ds.after(ex); }
   // Which menu sections are open is remembered.

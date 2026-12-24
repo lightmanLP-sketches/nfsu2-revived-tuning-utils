@@ -33,3 +33,4 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [blackbox-5-port.md](blackbox-5-port.md) | 2026-12-23 | BLACKBOX 5 rewritten on this tree: what was ported and what not, fields that need approval, open points |
 | [dyno-slider-findings.md](dyno-slider-findings.md) | 2026-12-20 | Reported Dyno sliders against the in-game Dyno screens; why values are not converted |
 | [track-outline-findings.md](track-outline-findings.md) | 2026-12-20 | What the game's track outline and surfaces do and do not say |
+| [live-without-blackbox.md](live-without-blackbox.md) | 2026-12-24 | Live telemetry standalone without Blackbox: ownership split, settings button, delta hidden and feed/storage host |

@@ -7,7 +7,7 @@ export function createFitHint(ctx) {
   const fitHint = document.createElement('div');
   fitHint.className = 'bxl-hint';
   fitHint.hidden = true;
-  fitHint.innerHTML = '<span>Taller than your screen. Scroll over the overlay to make it smaller, or use Two columns or the free layout (the ⚙ in the recorder\'s Live button → Layout and look).</span><button type="button" tabindex="-1" title="Got it">✕</button>';
+  fitHint.innerHTML = '<span>Taller than your screen. Scroll over the overlay to make it smaller, or use Two columns or the free layout (the ⚙ on the Live button → Layout and look).</span><button type="button" tabindex="-1" title="Got it">✕</button>';
   box.insertBefore(fitHint, canvas);
   fitHint.querySelector('button').addEventListener('click', () => { fitHint.hidden = true; state.fitHint = false; ctx.save(); });
   let fitTimer = 0;

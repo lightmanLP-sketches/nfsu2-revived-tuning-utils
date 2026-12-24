@@ -23,7 +23,7 @@ interface WidgetApi {
 export class FeedBridge {
   private liveListening(): boolean {
     try {
-      return Boolean(document.querySelector('#nfsu2-blackbox[data-slp-live]'));
+      return Boolean(document.querySelector('[data-slp-live]'));
     } catch (_) {
       return false;
     }

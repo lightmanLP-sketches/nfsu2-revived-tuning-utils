@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createCatalog, SPEEDO } from '../../live/catalog';
 import { loadState } from '../../live/store';
-import { commonApi, menuEvent, publishService } from '../../common/page-api';
+import { commonApi, deltaAvailable, menuEvent, publishService } from '../../common/page-api';
 import { createLoop } from '../../live/loop';
 import { settingsStorage } from '../../common/storage/SettingsStorage';
 
@@ -19,6 +19,15 @@ test('live overlay catalog lists parts, looks and presets', () => {
   assert.deepEqual(catalog.PRESETS.Minimal, ['dial']);
   assert.ok(catalog.PRESETS.Racing.includes('delta'));
   assert.ok(!catalog.PRESETS.Everything.includes('speed'));
+});
+
+test('live without a delta service has no delta part or preset entry', () => {
+  const catalog = createCatalog({}, false);
+  assert.equal(catalog.WIDGETS.some((w) => w[0] === 'delta'), false);
+  assert.equal('delta' in catalog.DRAW, false);
+  assert.equal('delta' in catalog.ALT, false);
+  assert.equal('delta' in catalog.STYLES, false);
+  for (const parts of Object.values(catalog.PRESETS)) assert.equal(parts.includes('delta'), false);
 });
 
 test('live overlay store validates values and keeps per-part layout', () => {
@@ -130,6 +139,9 @@ test('page bridge answers synchronous service calls and mount requests', () => {
   (globalThis as any).CustomEvent = FakeEvent;
   try {
     let mounted = '';
+    assert.equal(deltaAvailable(), false);
+    publishService('delta', { available: () => true });
+    assert.equal(deltaAvailable(), true);
     publishService('common', {
       get: (p: any) => (p.key === 'hotkey' ? 'KeyY' : null),
       mount: (p: any) => { mounted = p.selector; menuEvent(p.selector); return true; },
@@ -229,4 +241,28 @@ test('live telemetry uses the shared bridge without per-frame theme and delta ro
   assert.match(delta, /points: \(payload: any\) =>/);
   assert.match(feed, /private liveListening\(\): boolean/);
   assert.match(feed, /if \(!this\.liveListening\(\)\) return;/);
+});
+
+test('live runs standalone without Blackbox with its own settings host and no delta', () => {
+  const read = (path: string) => readFileSync(path, 'utf8');
+  const live = read('src/live/index.ts');
+  const standalone = read('src/live/standalone.ts');
+  const menu = read('src/live/menu.ts');
+  const feed = read('src/common/bridge/FeedBridge.ts');
+  const delta = read('src/blackbox/delta/DeltaRuntime.ts');
+  const css = read('src/common/ui/panel.css');
+  assert.match(live, /createStandaloneLiveHost/);
+  assert.match(live, /STANDALONE_FEED_RELAY/);
+  assert.match(live, /deltaAvailable/);
+  assert.match(live, /createCatalog\(kit, hasDelta\)/);
+  assert.match(live, /state\.show = state\.show\.filter\(\(id\) => id !== 'delta'\)/);
+  assert.match(live, /if \(!state\.open\) setOpen\(true\);/);
+  assert.doesNotMatch(live, /installDelta\(/, 'live does not install delta runtime itself');
+  assert.match(standalone, /nfsu2-live-host/);
+  assert.match(standalone, /bx-livebtn/);
+  assert.match(menu, /common && ctx\.deltaAvailable/);
+  assert.match(feed, /querySelector\('\[data-slp-live\]'\)/);
+  assert.match(delta, /available: \(\) => true/);
+  assert.match(css, /#nfsu2-live-host \{/);
+  assert.match(css, /#nfsu2-live-host \.bx-liveicons \{ display: flex;/);
 });

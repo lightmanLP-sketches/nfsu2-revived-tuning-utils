@@ -1,8 +1,8 @@
 // @ts-nocheck
-// The overlay has no toolbar of its own: its controls sit in the recorder's Live button.
-// Live turns it on and off; inside the button, ⚙ opens its settings and the lock locks
-// or unlocks it (clicks then go through to the game). The icons take the button's own
-// text colour, so they show in every theme.
+// The overlay has no toolbar of its own: its controls sit in the recorder's Live button,
+// or in the standalone host's Live button without Blackbox. Live turns it on and off;
+// ⚙ opens its settings and the lock locks or unlocks it (clicks then go through to the
+// game). The icons take the button's own text colour, so they show in every theme.
 
 export const LOCK_SVG = (shut) => `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="${shut ? 'M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7' : 'M5.2 7V5.2a2.8 2.8 0 0 1 5.5-.8'}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
 
