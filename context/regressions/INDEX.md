@@ -76,3 +76,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0055](0055-saved-report-never-opened.md) | A saved interactive report never opened | fixed | analyzer / export |
 | [REG-0056](0056-spreadsheets-never-saved.md) | No table could be saved as a spreadsheet | fixed | analyzer / export |
 | [REG-0057](0057-pdf-reports-stopped.md) | The summary and full PDF reports could not be made | fixed | analyzer / PDF, corner picture |
+| [REG-0074](0074-part-parts-ignore-patterns.md) | `.gitignore` `parts/` rule hid live source and broke CI | fixed | build / CI / gitignore |
