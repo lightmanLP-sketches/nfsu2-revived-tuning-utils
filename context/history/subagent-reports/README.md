@@ -21,6 +21,6 @@ verbatim; reconciliation lives only in this README and the todo tracker.
 ## Open reconciliation
 
 - #15 — sector/slider/dyno duplication from report 07.
-- #16 — build script split per report 10 (config/io/bundle/analyzer/metadata/landing/converter/hosts/live-widgets/pipeline; `scripts/build.mjs` becomes thin CLI).
+- #16 — done: user decision was not to split `build.mjs`; cleaned in place (shared `bundleText` for converter, shared CSS minifier, shared zip entry/writer helpers), tests/build green. Archive report 10 remains research only.
 - #17 — replace fragile source-text tests with structural/behavior guards (reports 07 and 10).
 - #18 — residual minor findings from reports 03 and 09 (e.g. unclean-lap flash stale best, picked-invalid hydration ordering, boundary/sector edge formatting, lap record shape checks). Check each against current code before changing.

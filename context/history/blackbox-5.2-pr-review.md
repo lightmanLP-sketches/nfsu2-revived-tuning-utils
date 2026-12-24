@@ -36,6 +36,9 @@ Per-commit notes are kept in `.tmp/reviewed-commits.md` while a commit is in rev
 - `info.driver` is allowed only as race-sheet matching metadata; it is not part of physics verification.
 - Review adaptations use canonical `RaceSheet.results` (not PR-local `sheet.rows`) and preserve our `sheetFinishedAt` and `MATCH_SCORE`.
 
+### Build tooling
+- `src/meta/scripts/build.mjs` stays one file (user decision: no module split); cleanup deduplicated converter bundling, CSS minification and zip entry/write helpers in place, preserving output layout and byte-determinism.
+
 ## Open points for the other reviewer
 - `info.driver` from #11 `4328a5b` is recorded from the player's own standings row only; keep its role metadata-only for race-sheet lookup.
 - Any further v5 metric/visual label that is not grounded in game physics should be added to the v5 game verification table first and hidden until checked.
