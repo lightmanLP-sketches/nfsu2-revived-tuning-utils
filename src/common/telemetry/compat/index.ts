@@ -9,6 +9,7 @@ import { v3BlackboxAdapter } from './v3-blackbox';
 
 export * from './canonical';
 export * from './adapter';
+export * from '../../async/CooperativeWork';
 export { v1BlackboxAdapter, v2BlackboxAdapter, v3BlackboxAdapter, siteCsvAdapter, siteJsonlAdapter };
 export { V1BlackboxAdapter } from './v1-legacy-adapter';
 export { V2BlackboxAdapter, EXTRA_SOURCE_V2, V2_BLACKBOX_SOURCE } from './v2-blackbox';

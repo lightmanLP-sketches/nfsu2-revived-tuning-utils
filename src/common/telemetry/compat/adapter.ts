@@ -17,6 +17,7 @@ import {
 import { SITE_CSV_SOURCE } from './site-csv';
 import { JSONL_FIELDS } from './site-jsonl';
 import { BLACKBOX_SOURCE } from './v1-blackbox';
+import { CooperativeWork } from '../../async/CooperativeWork';
 
 /** The site's JSONL trace marker in the header line. */
 export const JSONL_TRACE = 'rig-telemetry';
@@ -87,6 +88,11 @@ export function splitRow(line: string): string[] {
 export function numberText(value: number): string {
   const rounded = Math.round(value * 1e6) / 1e6;
   return String(rounded === 0 ? 0 : rounded);
+}
+
+function quoteCsvCell(value: unknown): string {
+  const text = String(value ?? '');
+  return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
 }
 
 /** JSONL fields for the flat site CSV spellings (`time_s`, `pos_x`, ...). */
@@ -338,6 +344,99 @@ export class FormatAdapter {
     return this.readCsv(lines, sourceName);
   }
 
+  /** Cooperative read used by page-side saves so long takes keep the game responsive. */
+  async readAsync(
+    text: string,
+    sourceName?: string,
+    work: CooperativeWork = new CooperativeWork(),
+  ): Promise<CanonicalTake> {
+    const lines = String(text).split(/\r?\n/).filter((line) => line.trim() !== '');
+    if (!lines.length) throw new Error((sourceName || 'take') + ' is empty');
+    await work.checkpoint();
+    if (jsonlHeader(text)) return this.readJsonlAsync(text, lines, sourceName, work);
+    return this.readCsvAsync(lines, sourceName, work);
+  }
+
+  private async readCsvAsync(lines: string[], sourceName: string | undefined, work: CooperativeWork): Promise<CanonicalTake> {
+    if (lines.length < 2) throw new Error((sourceName || 'take') + ' has no driving data');
+    const head = splitRow(lines[0]).map((name) => name.trim());
+    const { source, columns } = resolveCsvColumns(head);
+    for (let index = 0; index < head.length; index++) {
+      const name = head[index];
+      if (!name.startsWith('info.') || columns.some((column) => column.name === name)) continue;
+      columns.push({ name, index, scale: 1 });
+      source[name] = name;
+    }
+    const missing = REQUIRED_COLUMNS.filter((name) => !source[name]);
+    if (missing.length) {
+      throw new Error((sourceName || 'take') + ' is not a telemetry CSV (missing ' + missing.join(', ') + ')');
+    }
+    const rowCount = lines.length - 1;
+    const columnsByName: CanonicalColumns = {};
+    for (const column of columns) columnsByName[column.name] = new Array<Cell>(rowCount).fill('');
+    for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+      const cells = splitRow(lines[rowIndex + 1]);
+      for (const column of columns) {
+        columnsByName[column.name][rowIndex] = cellFromText(cells[column.index] ?? '', column.scale);
+      }
+      if ((rowIndex & 0x3F) === 0) await work.checkpoint();
+    }
+    await work.checkpoint(true);
+    return { columns: columnsByName, n: rowCount, sourceName };
+  }
+
+  private async readJsonlAsync(
+    text: string,
+    lines: string[],
+    sourceName: string | undefined,
+    work: CooperativeWork,
+  ): Promise<CanonicalTake> {
+    const head = jsonlHeader(text);
+    if (!head) throw new Error((sourceName || 'take') + ' is not a telemetry JSONL');
+    const fields = this.resolveJsonFields(head, lines);
+    const declared = head.fields ?? [];
+    let sampleKeys: string[] = [];
+    if (!declared.length) {
+      try {
+        const probe: unknown = JSON.parse(lines[1] || '');
+        if (probe && typeof probe === 'object' && !Array.isArray(probe)) sampleKeys = Object.keys(probe);
+      } catch {
+        sampleKeys = [];
+      }
+    }
+    for (const key of declared.length ? declared : sampleKeys) {
+      if (!key.startsWith('info.') || fields.some((field) => field.name === key)) continue;
+      fields.push({ key, name: key, scale: 1 });
+    }
+    const missing = REQUIRED_COLUMNS.filter((name) => !fields.some((field) => field.name === name));
+    if (missing.length) {
+      throw new Error((sourceName || 'take') + ' is not a telemetry JSONL (missing ' + missing.join(', ') + ')');
+    }
+    const samples: Record<string, unknown>[] = [];
+    for (let lineIndex = 1; lineIndex < lines.length; lineIndex++) {
+      const line = lines[lineIndex];
+      if (!line) continue;
+      try {
+        const parsed: unknown = JSON.parse(line);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          samples.push(parsed as Record<string, unknown>);
+        }
+      } catch {
+        // malformed sample skipped
+      }
+      if ((lineIndex & 0x3F) === 0) await work.checkpoint();
+    }
+    const columns: CanonicalColumns = {};
+    for (const field of fields) columns[field.name] = [];
+    for (let sampleIndex = 0; sampleIndex < samples.length; sampleIndex++) {
+      const sample = samples[sampleIndex];
+      for (const field of fields) columns[field.name].push(jsonlCell(sample, field));
+      if ((sampleIndex & 0x3F) === 0) await work.checkpoint();
+    }
+    await work.checkpoint(true);
+    return { columns, n: samples.length, sourceName };
+  }
+
   private readCsv(lines: string[], sourceName?: string): CanonicalTake {
     if (lines.length < 2) throw new Error((sourceName || 'take') + ' has no driving data');
     const head = splitRow(lines[0]).map((name) => name.trim());
@@ -414,36 +513,56 @@ export class FormatAdapter {
     return this.writeCsv(take);
   }
 
+  /** Cooperative write used by page-side saves so long takes keep the game responsive. */
+  async writeAsync(
+    take: CanonicalTake,
+    encoding: 'csv' | 'jsonl',
+    work: CooperativeWork = new CooperativeWork(),
+  ): Promise<string> {
+    if (encoding === 'jsonl') return this.writeJsonlAsync(take, work);
+    return this.writeCsvAsync(take, work);
+  }
+
   private columnNames(take: CanonicalTake): string[] {
     const names: string[] = CANONICAL_COLUMNS.filter((name) => take.columns[name]);
     for (const name of Object.keys(take.columns)) if (!names.includes(name)) names.push(name);
     return names;
   }
 
+  private csvRow(take: CanonicalTake, names: string[], rowIndex: number): string {
+    return names
+      .map((name) => {
+        const [, scale] = this.csvWriteByCanonical.get(name) ?? [name, 1];
+        const value = take.columns[name]?.[rowIndex];
+        const out = typeof value === 'number' && scale !== 1 ? value / scale : value;
+        return typeof out === 'number' ? numberText(out) : quoteCsvCell(out);
+      })
+      .join(',');
+  }
+
   private writeCsv(take: CanonicalTake): string {
     const names = this.columnNames(take);
     const head = names.map((name) => this.mapName(name, 'csv'));
-    const quote = (value: unknown): string => {
-      const text = String(value ?? '');
-      return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
-    };
-    const lines = [head.map(quote).join(',')];
+    const lines = [head.map(quoteCsvCell).join(',')];
     for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
-      lines.push(
-        names
-          .map((name) => {
-            const [, scale] = this.csvWriteByCanonical.get(name) ?? [name, 1];
-            const value = take.columns[name]?.[rowIndex];
-            const out = typeof value === 'number' && scale !== 1 ? value / scale : value;
-            return typeof out === 'number' ? numberText(out) : quote(out);
-          })
-          .join(','),
-      );
+      lines.push(this.csvRow(take, names, rowIndex));
     }
     return lines.join('\r\n') + '\r\n';
   }
 
-  private writeJsonl(take: CanonicalTake): string {
+  private async writeCsvAsync(take: CanonicalTake, work: CooperativeWork): Promise<string> {
+    const names = this.columnNames(take);
+    const head = names.map((name) => this.mapName(name, 'csv'));
+    const lines = [head.map(quoteCsvCell).join(',')];
+    for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
+      lines.push(this.csvRow(take, names, rowIndex));
+      if ((rowIndex & 0xFF) === 0) await work.checkpoint();
+    }
+    await work.checkpoint(true);
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  private jsonlWritePlan(take: CanonicalTake): { header: JsonlHeader; fields: JsonField[] } {
     const names = this.columnNames(take);
     const fields: JsonField[] = names.map((name) => {
       const field = this.writeJsonFields.find((item) => item.name === name && item.axis === undefined)
@@ -455,28 +574,48 @@ export class FormatAdapter {
       version: this.version,
       fields: [...new Set(fields.map((field) => field.key))],
     };
+    return { header, fields };
+  }
+
+  private jsonlSample(take: CanonicalTake, fields: JsonField[], rowIndex: number): Record<string, unknown> {
+    const sample: Record<string, unknown> = {};
+    const arrays = new Map<string, { axis: number; value: unknown }[]>();
+    for (const field of fields) {
+      const raw = take.columns[field.name]?.[rowIndex];
+      const value = typeof raw === 'number' && field.scale !== 1 ? raw / field.scale : raw;
+      if (field.axis !== undefined) {
+        const values = arrays.get(field.key) ?? [];
+        values.push({ axis: field.axis, value });
+        arrays.set(field.key, values);
+      } else {
+        sample[field.key] = value;
+      }
+    }
+    for (const [key, values] of arrays) {
+      const array = new Array(Math.max(...values.map((item) => item.axis)) + 1).fill(null);
+      for (const item of values) array[item.axis] = item.value;
+      sample[key] = array;
+    }
+    return sample;
+  }
+
+  private writeJsonl(take: CanonicalTake): string {
+    const { header, fields } = this.jsonlWritePlan(take);
     const lines = [JSON.stringify(header)];
     for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
-      const sample: Record<string, unknown> = {};
-      const arrays = new Map<string, { axis: number; value: unknown }[]>();
-      for (const field of fields) {
-        const raw = take.columns[field.name]?.[rowIndex];
-        const value = typeof raw === 'number' && field.scale !== 1 ? raw / field.scale : raw;
-        if (field.axis !== undefined) {
-          const values = arrays.get(field.key) ?? [];
-          values.push({ axis: field.axis, value });
-          arrays.set(field.key, values);
-        } else {
-          sample[field.key] = value;
-        }
-      }
-      for (const [key, values] of arrays) {
-        const array = new Array(Math.max(...values.map((item) => item.axis)) + 1).fill(null);
-        for (const item of values) array[item.axis] = item.value;
-        sample[key] = array;
-      }
-      lines.push(JSON.stringify(sample));
+      lines.push(JSON.stringify(this.jsonlSample(take, fields, rowIndex)));
     }
+    return lines.join('\n') + '\n';
+  }
+
+  private async writeJsonlAsync(take: CanonicalTake, work: CooperativeWork): Promise<string> {
+    const { header, fields } = this.jsonlWritePlan(take);
+    const lines = [JSON.stringify(header)];
+    for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
+      lines.push(JSON.stringify(this.jsonlSample(take, fields, rowIndex)));
+      if ((rowIndex & 0xFF) === 0) await work.checkpoint();
+    }
+    await work.checkpoint(true);
     return lines.join('\n') + '\n';
   }
 }
