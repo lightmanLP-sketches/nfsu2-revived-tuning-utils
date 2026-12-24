@@ -22,7 +22,7 @@ export function createSaveHost(deps: SaveHostDeps): SaveHost {
   function askFileName(suggested: string): string | null {
     // host hooks the widget sandbox injects; not part of lib.dom
     const host = (globalThis as unknown as HostGlobals).SLPTuningUtils_NFSU2AskFileName;
-    return typeof host === 'function' ? host(suggested) : window.prompt('Enter a file name for the CSV:', suggested);
+    return typeof host === 'function' ? host(suggested) : window.prompt('Enter a file name:', suggested);
   }
   async function saveFile(filename: string, blob: Blob): Promise<unknown> {
     const w = globalThis as unknown as HostGlobals;

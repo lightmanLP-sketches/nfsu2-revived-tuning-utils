@@ -22,7 +22,7 @@ function start(): void {
     downloadCsv: (text, fileName) => { void new BrowserDownload().saveText(text, fileName, 'text/csv;charset=utf-8'); },
     downloadZip: (bytes, fileName) => { void new BrowserDownload().saveBytes(bytes, fileName, 'application/zip'); },
     saveTakeFile: (options) => new BrowserDownload().saveTake(options),
-    askFileName: (suggested) => window.prompt('Enter a file name for the CSV:', suggested),
+    askFileName: (suggested) => window.prompt('Enter a file name:', suggested),
     openAnalyzer,
   });
 }
