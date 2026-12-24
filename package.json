@@ -4,12 +4,12 @@
   "private": true,
   "description": "Build the NFSU2 tuning tools for the game page, the userscript manager and the in-app widget host.",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "node scripts/test.mjs",
+    "build": "node src/meta/scripts/build.mjs",
+    "test": "node src/meta/scripts/test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.blackbox.json",
     "manual": "node src/meta/docs/run.mjs",
-    "perf": "node scripts/perf.mjs",
-    "game-docs": "node scripts/game-docs.mjs"
+    "perf": "node src/meta/scripts/perf.mjs",
+    "game-docs": "node src/meta/scripts/game-docs.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

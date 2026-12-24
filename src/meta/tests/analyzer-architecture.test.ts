@@ -20,13 +20,13 @@ function walk(dir: string): string[] {
 
 test('the analyzer keeps real module boundaries (no shared-scope parts join)', () => {
   assert.equal(
-    existsSync('scripts/analyzer-parts.mjs'),
+    existsSync('src/meta/scripts/analyzer-parts.mjs'),
     false,
-    'scripts/analyzer-parts.mjs concatenates analyzer parts into one shared scope',
+    'src/meta/scripts/analyzer-parts.mjs concatenates analyzer parts into one shared scope',
   );
   assert.equal(existsSync('src/analyzer/parts'), false, 'src/analyzer/parts is a shared-scope part tree');
 
-  const build = readFileSync('scripts/build.mjs', 'utf8');
+  const build = readFileSync('src/meta/scripts/build.mjs', 'utf8');
   assert.equal(build.includes('analyzer-parts'), false, 'build.mjs must not join analyzer parts in one scope');
 
   const files = walk('src/analyzer').filter(
