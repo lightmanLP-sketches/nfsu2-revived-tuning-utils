@@ -7,7 +7,7 @@
     "build": "node scripts/build.mjs",
     "test": "node scripts/test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.blackbox.json",
-    "manual": "node manual/run.mjs",
+    "manual": "node src/meta/docs/run.mjs",
     "perf": "node scripts/perf.mjs",
     "game-docs": "node scripts/game-docs.mjs"
   },
