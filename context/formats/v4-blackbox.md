@@ -401,4 +401,4 @@ duplicated in `meta.meta_columns`. Opening older v4 ZIPs with route columns in
 
 | Feed field | Column | Meaning | Why added | What it is for | Why we cannot do without it |
 |---|---|---|---|---|---|
-| `route` | `info_route_*` | The game's track outline: track id, closed flag, rounded points and sector shares as one-off facts. | The game sends a route message with the track outline beside the car feed. | Draws the game's own road and sector lines in the analyzer. | `src/blackbox/recorder/Recorder.ts` `handleRoute`/`outlineFacts` records `info_route_*`; `src/analyzer/track-outline.ts` `takeTrackOutline` reads it into `Run.outline` for analyzer maps and corners. |
+| `route` | `info_route_*` | The game's track outline: track id, closed flag, rounded points and sector shares as one-off facts. | The game sends a route message with the track outline beside the car feed. | Draws the game's own road and sector lines in the analyzer. | `src/blackbox/recorder/Recorder.ts` `handleRoute`/`outlineFacts` records `info_route_*`; `src/analyzer/track-outline.ts` `takeTrackOutline` reads it into the `Run` `outline` field for analyzer maps and corners. |
