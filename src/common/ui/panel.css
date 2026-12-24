@@ -105,6 +105,7 @@
 #nfsu2-blackbox .bx-stats {
   margin-top: 7px;
   color: #cbd5e1;
+  white-space: pre-line;
   font-variant-numeric: tabular-nums;
 }
 

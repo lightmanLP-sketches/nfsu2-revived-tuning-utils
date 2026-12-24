@@ -326,7 +326,7 @@ export class BlackboxUiController implements BlackboxUi {
       : 'no feed';
     const autoMode = this.activeAutoMode();
     if (autoMode !== 'off' && !state.recording) {
-      stats += autoMode === 'once' ? ' · starts once the car moves' : ' · starts every time the car moves';
+      stats += '\n' + (autoMode === 'once' ? 'starts once the car moves' : 'starts every time the car moves');
     }
     this.put(elements.stats, 'textContent', stats);
     elements.stats.classList.toggle('bx-nofeed', !state.feedReady);
