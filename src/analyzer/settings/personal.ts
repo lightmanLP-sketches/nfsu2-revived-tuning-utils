@@ -60,6 +60,7 @@ export const PERSONAL = [
   'gameSectors',
   'lineWidth',
   'idealLine',
+  'showBarriers',
   'cornerPlayer',
   'declutter',
   'driverName',

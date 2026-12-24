@@ -715,7 +715,8 @@ export function createRaceDraw(deps: RaceDrawDeps) {
     // the road holds the trail's own line; the braking glow around it may spill over the edge
     road.roadDraw(g, road.roadBand(idealLine?.among(roadLaps) ?? roadLaps, 0, len(), 5), P, k, 2.5 * lineScale(S()));
     if (R) {
-      if (isCircuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len(), road.halfWidth());
+      road.barriersDraw(g, P, 0, len());
+      if (isCircuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len());
       road.directionArrow(g, P, Math.min(len() * 0.03, 60) + 12, Math.max(7, Math.min(12, road.ROAD_M * k * 0.6)));
       if (idealLine?.isShown()) idealLine.draw(g, P, 0, len());
     }
@@ -724,9 +725,9 @@ export function createRaceDraw(deps: RaceDrawDeps) {
       [len(), isCircuit() ? '' : 'FINISH'],
     ] as [number, string][]) {
       if (!txt || !R) continue;
-      const r = road.refFrame(Math.min(d, R.d[R.n - 1])),
-        a = P(r.x - r.nx * 9, r.y - r.ny * 9),
-        b = P(r.x + r.nx * 9, r.y + r.ny * 9);
+      const { left, right } = road.edgesAt(Math.min(d, R.d[R.n - 1])),
+        a = P(...left),
+        b = P(...right);
       g.strokeStyle = '#fff';
       g.lineWidth = 3;
       g.setLineDash([5, 5]);
@@ -735,7 +736,9 @@ export function createRaceDraw(deps: RaceDrawDeps) {
       g.lineTo(...b);
       g.stroke();
       g.setLineDash([]);
-      text(g, txt, b[0] + 5, b[1] - 5, 11, TH().fg, 700);
+      // on opposite sides, as a run can end where it began
+      const [u, v] = d ? a : b;
+      text(g, txt, u + 5, v - 5, 11, TH().fg, 700);
     }
     if (o.focus && o.focus.m) {
       const m = o.focus.m;

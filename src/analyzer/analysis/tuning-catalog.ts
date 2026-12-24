@@ -8,7 +8,10 @@ export const MAX_TIER = 3;
 
 export interface TypedSetupRow {
   name: string;
+  /** the names of the fields the driver can type them into */
   keys: string[];
+  /** the same sliders by the recording's names */
+  sliders: SliderDefinition[];
   ends: [string, string];
   /** the game's slider runs from 0 to this; without it only the number is shown */
   most?: number;
@@ -131,10 +134,11 @@ export function typedSetupRows(section: SliderSetup['section']): TypedSetupRow[]
     if (!setup || setup.section !== section) continue;
     let row = rows.get(setup.row);
     if (!row) {
-      row = { name: setup.row, keys: [], ends: setup.ends, ...(setup.most === undefined ? {} : { most: setup.most }) };
+      row = { name: setup.row, keys: [], sliders: [], ends: setup.ends, ...(setup.most === undefined ? {} : { most: setup.most }) };
       rows.set(setup.row, row);
     }
     row.keys.push(setup.field);
+    row.sliders.push(slider);
   }
   return [...rows.values()];
 }

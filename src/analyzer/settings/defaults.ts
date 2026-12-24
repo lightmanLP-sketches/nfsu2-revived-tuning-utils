@@ -105,6 +105,7 @@ export const DEF: Settings = {
   clines: 'car',
   lineWidth: 'normal',
   idealLine: false,
+  showBarriers: false,
   cornerPlayer: {
     carTags: false, cornerPanels: true, rivalDash: false, linesDrawn: 'whole', brakeMarks: true, slowestPoint: true,
     throttleMarks: true, tightestPoints: true, sectorLines: true, directionArrow: true, slowMotion: false,

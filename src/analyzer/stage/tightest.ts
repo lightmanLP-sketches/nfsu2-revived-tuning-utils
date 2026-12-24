@@ -1,47 +1,42 @@
-// The ◆ marks of a corner's tightest points: a dashed bar across the road, a diamond,
-// and a label outside the road on whichever side keeps it on the canvas.
+// The ◆ marks of a corner's tightest points: a dashed bar from edge to edge of the road, a
+// diamond in the middle, and a label where there is room for it.
 import type { TightPoint } from '../analysis/corner-geometry';
-import { type CentrePoint, TrackCentre } from '../replay/track-centre';
 import type { createRoad } from '../replay/road';
+import type { Labels } from './labels';
 
 type MarkDeps = {
   road: ReturnType<typeof createRoad>;
   P: (x: number, y: number) => [number, number];
-  /** half the drawn road, px */
-  half: number;
-  width: number;
-  height: number;
+  mult: number;
   colour: string;
-  label: (g: CanvasRenderingContext2D, text: string, x: number, y: number, colour: string, align: CanvasTextAlign) => void;
+  labels: Labels;
 };
 
-const LABEL = 'TIGHTEST POINT';
-const LABEL_GAP = 14;
-/** room the label needs to stay on the canvas */
-const LABEL_ROOM = { x: 90, top: 20, bottom: 10 };
-const DIAMOND = 9;
+const LABEL = 'tightest point';
+const LABEL_SIZE = 12;
+const LABEL_RANK = 3;
+const DIAMOND = 7;
 
 export function drawTightestPoints(g: CanvasRenderingContext2D, points: TightPoint[], deps: MarkDeps): void {
-  const centre: CentrePoint[] | null = deps.road.gameRoad();
   for (const { at } of points) {
-    const frame = deps.road.refFrame(at);
-    const [x, y] = centre ? centre[TrackCentre.nearest(centre, frame.x, frame.y, null)] : [frame.x, frame.y];
-    drawMark(g, deps.P(x, y), [frame.nx, -frame.ny], deps);
+    const { left, right } = deps.road.edgesAt(at, deps.mult);
+    const middle: [number, number] = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2];
+    drawMark(g, deps.P(...middle), deps.P(...left), deps.P(...right), deps);
   }
 }
 
-function drawMark(g: CanvasRenderingContext2D, [u, v]: [number, number], [nx, ny]: [number, number], deps: MarkDeps): void {
-  const { half, width, height, colour, label } = deps;
+function drawMark(g: CanvasRenderingContext2D, [u, v]: [number, number], left: [number, number], right: [number, number], deps: MarkDeps): void {
+  const { colour, labels } = deps;
   g.save();
-  g.setLineDash([6, 5]);
-  for (const [stroke, thickness] of [['#000a', 2.5], [colour, 1.6]] as const) {
-    g.strokeStyle = stroke;
-    g.lineWidth = thickness;
-    g.beginPath();
-    g.moveTo(u - nx * half, v - ny * half);
-    g.lineTo(u + nx * half, v + ny * half);
-    g.stroke();
-  }
+  g.setLineDash([4, 5]);
+  g.strokeStyle = colour;
+  g.globalAlpha = 0.8;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(...left);
+  g.lineTo(...right);
+  g.stroke();
+  g.globalAlpha = 1;
   g.setLineDash([]);
   g.beginPath();
   g.moveTo(u, v - DIAMOND);
@@ -49,18 +44,14 @@ function drawMark(g: CanvasRenderingContext2D, [u, v]: [number, number], [nx, ny
   g.lineTo(u, v + DIAMOND);
   g.lineTo(u - DIAMOND, v);
   g.closePath();
+  g.lineWidth = 3;
+  g.strokeStyle = 'rgba(0,0,0,.75)';
+  g.stroke();
   g.fillStyle = colour;
   g.fill();
-  g.lineWidth = 2;
-  g.strokeStyle = '#000';
-  g.stroke();
-  const reach = half + LABEL_GAP;
-  const isOnCanvas = (side: number): boolean => {
-    const [x, y] = [u + side * nx * reach, v + side * ny * reach];
-    return x >= LABEL_ROOM.x && x <= width - LABEL_ROOM.x && y >= LABEL_ROOM.top && y <= height - LABEL_ROOM.bottom;
-  };
-  const side = isOnCanvas(1) ? 1 : -1;
-  const across = side * nx;
-  label(g, LABEL, u + across * reach, v + side * ny * reach + 4, colour, Math.abs(across) < 0.35 ? 'center' : across > 0 ? 'left' : 'right');
   g.restore();
+  labels.keepClear([u - DIAMOND, v - DIAMOND, 2 * DIAMOND, 2 * DIAMOND]);
+  // beside whichever end of the bar has room
+  const outer = Math.hypot(left[0] - u, left[1] - v) > Math.hypot(right[0] - u, right[1] - v) ? right : left;
+  labels.add({ text: LABEL, x: outer[0], y: outer[1], colour, size: LABEL_SIZE, rank: LABEL_RANK });
 }

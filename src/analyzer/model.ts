@@ -534,6 +534,8 @@ export interface Settings {
   /** the driven lines on the maps, in Corners and in Replay: 'thin', 'normal' or 'thick' */
   lineWidth: string;
   idealLine: boolean;
+  /** the race's barriers beside the road, on every map */
+  showBarriers: boolean;
   cornerPlayer: CornerPlayerOptions;
   cornerPlayerOpen: boolean;
   declutter: boolean;

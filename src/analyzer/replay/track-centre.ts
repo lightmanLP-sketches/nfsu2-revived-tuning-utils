@@ -1,10 +1,11 @@
 // The game's own road: its outline of the track is a centre line with a point every
 // 25 m or more. Smoothed through those points it is the road's real course. It is only
-// used when it is this track's outline and lies on the driven line. The game gives no
-// width (see context/formats/v4-blackbox.md `info_route_*` and the route message in
-// context/game-docs/snapshots/2026-12-21/feeds.txt).
+// used when it is this track's outline and lies on the driven line. Recordings without an
+// outline get the middle of the game's roads under the lap instead (game-tracks.ts), which
+// is also where the road's width comes from: the outline has none.
 import type { Run, Segment } from '../model';
 import type { TrackOutline } from '../track-outline';
+import { type GameTrack, gameTrack } from './game-tracks';
 
 export type CentrePoint = [x: number, y: number];
 
@@ -17,9 +18,13 @@ const SMOOTH_STEP_M = 2;
 const NEARBY_POINTS = 80;
 /** further than this from the nearby points: the line jumped, so all points are searched */
 const LOST_M = 30;
+/** the lap has to be on this share of the checked places on the game's roads */
+const ON_THE_ROADS = 0.8;
+/** between two points of a centre line made from the roads (m) */
+const ROAD_POINT_M = 20;
 
 /** Catmull-Rom through four neighbouring points, `t` from the second to the third. */
-const between = (p0: number, p1: number, p2: number, p3: number, t: number): number =>
+export const catmullRom = (p0: number, p1: number, p2: number, p3: number, t: number): number =>
   0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3);
 
 function smooth(points: CentrePoint[]): CentrePoint[] {
@@ -30,7 +35,7 @@ function smooth(points: CentrePoint[]): CentrePoint[] {
     const pieces = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / SMOOTH_STEP_M));
     for (let piece = 0; piece < pieces; piece++) {
       const t = piece / pieces;
-      out.push([between(p0[0], p1[0], p2[0], p3[0], t), between(p0[1], p1[1], p2[1], p3[1], t)]);
+      out.push([catmullRom(p0[0], p1[0], p2[0], p3[0], t), catmullRom(p0[1], p1[1], p2[1], p3[1], t)]);
     }
   }
   return [...out, points[points.length - 1]];
@@ -56,6 +61,45 @@ function liesOn(line: CentrePoint[], lap: Segment): boolean {
   return distances[CHECKED_SAMPLES / 2] < ON_THE_LINE_M;
 }
 
+/** The direction to the left of a lap at one of its samples, over `reach` samples either way. */
+function leftOf(lap: Segment, i: number, reach: number): [number, number] {
+  const { pos_x: x, pos_y: y } = lap.c;
+  const [a, b] = [Math.max(0, i - reach), Math.min(lap.n - 1, i + reach)];
+  const length = Math.hypot(x[b] - x[a], y[b] - y[a]) || 1;
+  return [-(y[b] - y[a]) / length, (x[b] - x[a]) / length];
+}
+
+/** The road across a lap at one of its samples. */
+function roadAcross(track: GameTrack, lap: Segment, i: number): { sides: [number, number]; left: [number, number] } | null {
+  // a few samples either way: at a standstill the lap has no direction
+  const left = leftOf(lap, i, 5);
+  if (!left[0] && !left[1]) return null;
+  const sides = track.sides(lap.c.pos_x[i], lap.c.pos_y[i], lap.c.pos_z?.[i] ?? null, left[0], left[1]);
+  return sides && { sides, left };
+}
+
+function isOnRoads(track: GameTrack, lap: Segment): boolean {
+  const found = Array.from({ length: CHECKED_SAMPLES }, (_, k) => roadAcross(track, lap, Math.floor((k * (lap.n - 1)) / (CHECKED_SAMPLES - 1))));
+  return found.filter(Boolean).length >= ON_THE_ROADS * CHECKED_SAMPLES;
+}
+
+/** The middle of the road under a lap, for recordings that carry no outline. */
+function middleOfRoads(track: GameTrack, lap: Segment): CentrePoint[] {
+  const middles: CentrePoint[] = [];
+  let next = 0;
+  for (let i = 0; i < lap.n; i++) {
+    if (lap.d[i] < next) continue;
+    const across = roadAcross(track, lap, i);
+    if (!across) continue;
+    const middle = (across.sides[0] + across.sides[1]) / 2;
+    middles.push([lap.c.pos_x[i] + across.left[0] * middle, lap.c.pos_y[i] + across.left[1] * middle]);
+    next = lap.d[i] + ROAD_POINT_M;
+  }
+  // where a second road joins or leaves, the middle steps sideways: soften it
+  const at = (i: number): CentrePoint => middles[Math.max(0, Math.min(middles.length - 1, i))];
+  return middles.map((point, i): CentrePoint => [(at(i - 1)[0] + 2 * point[0] + at(i + 1)[0]) / 4, (at(i - 1)[1] + 2 * point[1] + at(i + 1)[1]) / 4]);
+}
+
 type TrackCentreDeps = {
   ref: () => Segment | null;
   /** the recordings of the current route */
@@ -63,18 +107,40 @@ type TrackCentreDeps = {
 };
 
 export class TrackCentre {
-  private cache: { key: string; points: CentrePoint[] | null } = { key: '', points: null };
+  private cache: { key: string; points: CentrePoint[] | null; track: GameTrack | null } = { key: '', points: null, track: null };
 
   constructor(private readonly deps: TrackCentreDeps) {}
 
-  /** The smoothed centre line, a point every 2 m or less; null without an outline of this track. */
+  /** The smoothed centre line, a point every 2 m or less; null when this track's road is not known. */
   points(): CentrePoint[] | null {
+    return this.current().points;
+  }
+
+  /** The game's roads and barriers of this race; null on maps that are not the original game's. */
+  gameTrack(): GameTrack | null {
+    return this.current().track;
+  }
+
+  private current(): { points: CentrePoint[] | null; track: GameTrack | null } {
     const lap = this.deps.ref();
-    if (!lap) return null;
+    if (!lap) return { points: null, track: null };
     const runs = this.deps.runs();
     const key = [lap.key, lap.n, ...runs.map((run) => run.id)].join('|');
-    if (this.cache.key !== key) this.cache = { key, points: this.find(lap, runs) };
-    return this.cache.points;
+    if (this.cache.key !== key) {
+      const track = this.trackOf(lap);
+      const outline = this.find(lap, runs);
+      const middle = !outline && track ? middleOfRoads(track, lap) : [];
+      this.cache = { key, track, points: outline ?? (middle.length >= MIN_POINTS ? smooth(middle) : null) };
+    }
+    return this.cache;
+  }
+
+  private trackOf(lap: Segment): GameTrack | null {
+    for (const name of lap.run ? tracksOf(lap.run) : []) {
+      const track = gameTrack(Number(name));
+      if (track && isOnRoads(track, lap)) return track;
+    }
+    return null;
   }
 
   private find(lap: Segment, runs: Run[]): CentrePoint[] | null {
@@ -88,6 +154,22 @@ export class TrackCentre {
       if (liesOn(line, lap)) return smooth(line);
     }
     return null;
+  }
+
+  /** The place on the line nearest to (x, y), between its points, with the index it was found at. */
+  static onLine(points: CentrePoint[], x: number, y: number, hint: number | null): { point: CentrePoint; index: number } {
+    const index = TrackCentre.nearest(points, x, y, hint);
+    let best = Infinity;
+    let point = points[index];
+    for (const i of [index, index + 1]) {
+      if (i < 1 || i >= points.length) continue;
+      const [a, b] = [points[i - 1], points[i]];
+      const { distance, along } = distanceToPiece(x, y, a, b);
+      if (distance >= best) continue;
+      best = distance;
+      point = [a[0] + (b[0] - a[0]) * along, a[1] + (b[1] - a[1]) * along];
+    }
+    return { point, index };
   }
 
   /** The index of the point nearest to (x, y), looking around `hint` first. */

@@ -34,6 +34,7 @@ type CreateMapsDeps = {
   repaint: () => void;
   MODE_NEEDS: DrawApi['MODE_NEEDS'];
   hasGameRoad: () => boolean;
+  barriersTick: () => string;
   hasSectorLines: () => boolean;
 };
 
@@ -43,12 +44,12 @@ const DRAG_PX = 4;
 
 export function createMaps(deps: CreateMapsDeps) {
   const { sel, viewState } = deps;
-  const { document, add, esc, label, htmlTable, refPoints, drawMap, fit, MODES, momentMarks, nosBursts, nosTable, selected, circuit, repaint, MODE_NEEDS, hasGameRoad, hasSectorLines } = deps;
+  const { document, add, esc, label, htmlTable, refPoints, drawMap, fit, MODES, momentMarks, nosBursts, nosTable, selected, circuit, repaint, MODE_NEEDS, hasGameRoad, hasSectorLines, barriersTick } = deps;
 
   /** What the map shows besides the lap. */
   const roadNote = (): string =>
     (hasGameRoad()
-      ? "The grey band is the game's own road: its outline of the track, carried by recordings from BLACKBOX 5."
+      ? "The grey band is the game's own road."
       : 'These recordings carry no road outline from the game (recordings from BLACKBOX 5 do), so only the driven line is drawn.') +
     (hasSectorLines() ? " The lines across the road are the game's sector lines." : '') +
     ' The arrow after the start shows which way the ' + (circuit() ? 'lap' : 'run') +
@@ -67,6 +68,7 @@ export function createMaps(deps: CreateMapsDeps) {
         choices.map((s) => '<option value="' + esc(s.key) + '">' + esc(label(s)) + '</option>').join('') +
         '</select>' +
         lineWidthSelect(sel.S) +
+        barriersTick() +
         '</div><div class="seg"></div><div class="stagewrap"><canvas></canvas>' +
         zoomButtons() +
         '</div><div class="dim mapkey"></div><div class="dim mapkey note">' +

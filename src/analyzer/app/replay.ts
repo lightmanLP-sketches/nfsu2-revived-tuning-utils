@@ -374,6 +374,7 @@ export class ReplayController {
               ['spot', 'Same spot', 'All cars shown at the same place, to compare lines'],
             ])) +
         this.idealLine.checkbox() +
+        this.graphics.road.barriersTick() +
         '<span style="margin-left:auto"></span><button data-zoom="1.3" title="Zoom in (+)">+</button><button data-zoom="0.77" title="Zoom out (−)">−</button>' +
         this.fullBtn() +
         '</div>' +

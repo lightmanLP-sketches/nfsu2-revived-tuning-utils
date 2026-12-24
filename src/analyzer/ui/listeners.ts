@@ -488,8 +488,9 @@ export class AppListeners {
       this.deps.keep();
       return this.deps.render();
     }
-    if (d.ideal != null || d.lineWidth != null) {
+    if (d.ideal != null || d.barriers != null || d.lineWidth != null) {
       if (d.ideal != null) this.deps.sel.S.idealLine = t.checked;
+      else if (d.barriers != null) this.deps.sel.S.showBarriers = t.checked;
       else this.deps.sel.S.lineWidth = v;
       this.deps.keep();
       return this.deps.render();

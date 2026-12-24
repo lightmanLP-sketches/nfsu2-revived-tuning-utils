@@ -25,8 +25,9 @@ export function dynoCardText(title: string, card: DynoCard, speedText: (metresPe
       'Gears: ' + card.gears.map((gear, i) => i + 1 + ': ' + (gear.topSpeed === null ? gear.ratio.toFixed(2) : speedText(gear.topSpeed) + ' (' + gear.ratio.toFixed(2) + ')')).join(', ') +
         (card.finalDrive ? ' · final drive ' + card.finalDrive : ''),
     );
+  for (const { name, columns } of card.torqueScreens) lines.push(name + ' torque per 1,000 rpm (N·m): ' + columns.map((column) => Math.round(column.value)).join(' · '));
   if (card.suspension.length) lines.push('Suspension: ' + card.suspension.map(rowText).join(', '));
-  if (card.tires.length) lines.push('Tires, brakes, aero: ' + card.tires.map(rowText).join(', '));
+  if (card.tires.length) lines.push('Tires, brakes, aero, nitrous: ' + card.tires.map(rowText).join(', '));
   if (card.parts.length) lines.push('Parts: ' + card.parts.map((part) => part.name + ' ' + (part.tier || 'stock') + (part.isUnique ? '★' : '')).join(', '));
   if (card.labels) lines.push(card.labels);
   return lines.join('\n');
