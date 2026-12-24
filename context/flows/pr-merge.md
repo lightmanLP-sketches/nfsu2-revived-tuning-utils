@@ -40,6 +40,10 @@ laws: {
     {
       "kind": "law",
       "text": "During PR review, also check against merge conflicts: commits/changes not included in the PR must be checked against the initial whole-PR overview and recorded, and rechecked at finalization and refactoring."
+    },
+    {
+      "kind": "law",
+      "text": "During PR review, check every analyzer calculation against the game sources under .local/game-sources/ (lifted SPEED2.EXE, revived-web runtime notes, nfsu2-re docs) and record the verification in history/tests."
     }
   ]
 }
@@ -98,7 +102,10 @@ For each PR commit:
    6. Add/update files covered by Git LFS only as LFS pointers; never raw Git blobs or
       parallel non-LFS copies in history.
    7. Add or update a regression guard/test for every behavior change.
-   8. Run `npm run typecheck`, `npm test` and affected builds before the review commit.
+   8. Check every analyzer calculation against the game sources under
+      `.local/game-sources/` (lifted `SPEED2.EXE`, revived-web runtime notes, nfsu2-re
+      docs) and record the verification in history/tests.
+   9. Run `npm run typecheck`, `npm test` and affected builds before the review commit.
 5. **Update records:** `.tmp/reviewed-commits.md` adaptation notes, the numbered PR
    summary in `context/history/<pr>-review.md`, and any new `context/regressions/`.
 6. **Compact context** before moving to the next commit when the user's compact threshold
