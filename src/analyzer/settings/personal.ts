@@ -54,6 +54,8 @@ export const PERSONAL = [
   'boardAll',
   'perfNos',
   'perfFlat',
+  'offRoadLabels',
+  'plannerOnly',
   'crop',
   'circuit',
   'startMode',

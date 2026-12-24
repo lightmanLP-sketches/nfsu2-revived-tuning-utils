@@ -159,6 +159,11 @@ export function createTuning(deps: CreateTuningDeps) {
 
   const SAVE_BADGE = EXPERIMENTAL_BADGE('Experimental: checked against the game\'s own code, not on every save there is. Keep the backup you downloaded.');
 
+  /** A Dyno card with its export buttons. */
+  const dynoCard = (run: Run, before: Run | null, id: string): string =>
+    deps.dynoCardHtml(run, before) +
+    '<div class="row dynoexp"><button data-dynopng="' + esc(id) + '">Save Dyno card as PNG</button><button data-dynotext="' + esc(id) + '">Copy as text</button></div>';
+
   /** The save in view: which car and race type, its Dyno card, and the planner that writes into a copy of it. */
   function saveSection(model: string | undefined) {
     const { shelf } = deps;
@@ -179,8 +184,7 @@ export function createTuning(deps: CreateTuningDeps) {
         '<div class="card savepick"><div class="row" style="margin-top:0"><label>Car <select data-save-car>' + options.join('') + '</select></label><label>Race type <select data-save-race>' +
         RACE_TYPES.map((name, i) => '<option value="' + i + '"' + (i === chosen.race ? ' selected' : '') + '>' + name + '</option>').join('') +
         '</select></label><span class="dim">profile ' + esc(chosen.save.name) + '</span></div></div>' +
-        '<div class="card tunecard">' + deps.dynoCardHtml(chosen.run, null) +
-        '<div class="row dynoexp"><button data-dynopng="' + esc(chosen.run.id) + '">Save Dyno card as PNG</button><button data-dynotext="' + esc(chosen.run.id) + '">Copy as text</button></div></div>',
+        (sel.S.plannerOnly ? '' : '<div class="card tunecard">' + dynoCard(chosen.run, null, chosen.run.id) + '</div>'),
     );
     if (!plannerSection(chosen.car.model)) add('<p class="card">The engine of this car is upgraded in a mix the analyzer cannot work out, so there is no planner for it.</p>');
     add(saveHelpHtml(false));
@@ -288,6 +292,11 @@ export function createTuning(deps: CreateTuningDeps) {
     );
     const cars = [...new Set(sel.VALID.map((s) => s.car))];
     const hasSave = deps.shelf.saves.length > 0;
+    if (hasSave || cars.length)
+      add(
+        '<div class="row"><label title="The Dyno cards are hidden and the planner\'s sliders come first, under the car picker"><input type="checkbox" id="plannerOnly"' +
+          (sel.S.plannerOnly ? ' checked' : '') + '> Hide the Dyno cards, show the tune planner first</label></div>',
+      );
     if (hasSave) saveSection(cars.includes(sel.S.tuneCar) ? sel.S.tuneCar : cars[0]);
     // a save on its own is enough for this screen
     if (!sel.ALL.length) return;
@@ -300,6 +309,9 @@ export function createTuning(deps: CreateTuningDeps) {
     if (!cars.includes(sel.S.tuneCar)) sel.S.tuneCar = cars[0];
     if (cars.length > 1) add('<div class="row">' + pick('tuneCar', 'Car', cars.map((c) => [c, c]), sel.S.tuneCar) + '</div>');
     const car = sel.S.tuneCar;
+    const isPlannerFirst = sel.S.plannerOnly && !hasSave;
+    if (isPlannerFirst && !plannerSection(car))
+      add('<p class="card">No recording of this car says how it was tuned, so there is no planner for it. Record it with BLACKBOX 5 or later, or load your save.</p>');
     const hs = runHistory(car),
       ms = hs.map(metrics);
     if (hs.length > 1) timeTrend(hs);
@@ -365,8 +377,7 @@ export function createTuning(deps: CreateTuningDeps) {
           fmtT(x.typical) +
           '</span></div>' +
           (facts.length || labels.length
-            ? deps.dynoCardHtml(r, prev?.r ?? null) +
-              '<div class="row dynoexp"><button data-dynopng="' + esc(x.base.id) + '">Save Dyno card as PNG</button><button data-dynotext="' + esc(x.base.id) + '">Copy as text</button></div>'
+            ? sel.S.plannerOnly ? '' : dynoCard(r, prev?.r ?? null, x.base.id)
             : '<p class="dim">No optional car data in this recording (the recorder had no car-info for this car).</p>') +
           '<p><b>Changed:</b>' +
           (prev
@@ -415,7 +426,7 @@ export function createTuning(deps: CreateTuningDeps) {
     add(h3('Tunes tried', 'Every tune of this car on this route, fastest typical time first, with how it handled.') + htmlTable(setupHistory(car)));
     adviceSection(car);
     if (!hasSave) {
-      plannerSection(car);
+      if (!isPlannerFirst) plannerSection(car);
       saveInvitation();
     }
     perfSection();

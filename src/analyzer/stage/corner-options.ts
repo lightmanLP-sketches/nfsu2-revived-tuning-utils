@@ -8,6 +8,7 @@ type Switch = { [K in keyof CornerPlayerOptions]: CornerPlayerOptions[K] extends
 
 const SWITCHES: [option: Switch, name: string, tip: string][] = [
   ['carTags', 'Car tags', 'A tag by each car: its speed, gear, and BRK or NOS'],
+  ['offRoadLabels', 'Off road pop-ups', 'By a car that leaves the road: OFF ROAD with all 4 wheels off, a smaller label with 2 or 3, and what they are on. Kerbs count as road'],
   ['cornerPanels', 'Inputs boxes', "Top left: each car's speed, pedals and what it is doing"],
   ['rivalDash', 'Dashboard', 'Bottom right: revs, gear, speed and pedals of the highlighted (or followed) car'],
   ['brakeMarks', 'Brake points', '■ where each lap started braking'],

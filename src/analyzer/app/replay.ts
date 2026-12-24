@@ -105,6 +105,7 @@ export class ReplayController {
   readonly trailLegend: ReturnType<typeof createReplayGraphics>['trailLegend'];
   readonly tireLegend: ReturnType<typeof createReplayGraphics>['tireLegend'];
   readonly carTags: ReturnType<typeof createReplayGraphics>['carTags'];
+  readonly offRoadLabels: ReturnType<typeof createReplayGraphics>['offRoadLabels'];
   readonly dashboard: ReturnType<typeof createReplayGraphics>['dashboard'];
   readonly pedalCol: ReturnType<typeof createReplayGraphics>['pedalCol'];
   readonly drawCar: ReturnType<typeof createReplayGraphics>['drawCar'];
@@ -160,6 +161,7 @@ export class ReplayController {
       road: deps.road,
       idealLine: deps.idealLine,
       sectorCuts: deps.sectorCuts,
+      routeLaps: () => this.sel.SEGS,
     });
     this.hudView = new ReplayHudView({
       $: this.$, fit: this.fit, view: this.view, sel: this.sel, clock: this.clock, label: this.label, spd: this.spd, unit: this.unit,
@@ -180,6 +182,7 @@ export class ReplayController {
     this.trailLegend = this.graphics.trailLegend;
     this.tireLegend = this.graphics.tireLegend;
     this.carTags = this.graphics.carTags;
+    this.offRoadLabels = this.graphics.offRoadLabels;
     this.dashboard = this.graphics.dashboard;
     this.idealLine = deps.idealLine;
     this.pedalCol = this.graphics.pedalCol;
@@ -208,6 +211,7 @@ export class ReplayController {
     board: this.cam.board,
     tags: this.cam.names,
     dash: this.cam.dash,
+    offRoad: this.sel.S.offRoadLabels,
     ease: this.camMem,
     minimap: true,
     splits: true,
@@ -411,7 +415,9 @@ export class ReplayController {
           (this.cam.dash ? ' checked' : '') +
           '> Dashboard</label><label><input type="checkbox" data-r="cards"' +
           (this.cam.cards ? ' checked' : '') +
-          '> Extra detail below</label><label><input type="checkbox" data-r="loop"' +
+          '> Extra detail below</label><label title="By a car that leaves the road: OFF ROAD with all 4 wheels off, a smaller label with 2 or 3, and what they are on. Kerbs count as road"><input type="checkbox" id="offRoadLabels"' +
+          (this.sel.S.offRoadLabels ? ' checked' : '') +
+          '> Off road pop-ups</label><label><input type="checkbox" data-r="loop"' +
           (this.cam.loop ? ' checked' : '') +
           '> Loop</label><label title="Each wheel in the colour of what its tire is doing: slip (working), slide, spin, lock, or dark for grip"><input type="checkbox" id="tirecol"' +
           (this.sel.S.tyres ? ' checked' : '') +

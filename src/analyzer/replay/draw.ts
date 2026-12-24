@@ -6,6 +6,11 @@ import type { BandPoint, createRoad } from './road';
 import { clusterMarks, drawMarkPin } from '../display/pins';
 import type { IdealLine } from './ideal-line';
 import { lineScale } from '../display/line-width';
+import { placeLabel } from './label-place';
+import { type LabelPlace, besideTheRoad, drawOffRoadLabel, offRoadMoment } from './off-road';
+
+/** from this many cars off the road at once, their labels are one line */
+const CROWD = 3;
 
 interface CarXY {
   s: Segment;
@@ -48,6 +53,8 @@ export interface RaceDrawDeps {
   fastest?: SegmentPick;
   refState?: () => string;
   ref?: () => Segment;
+  /** every lap of the route: together they tell the track from what lies beside it */
+  routeLaps?: () => Segment[];
 }
 
 export function createRaceDraw(deps: RaceDrawDeps) {
@@ -317,7 +324,11 @@ export function createRaceDraw(deps: RaceDrawDeps) {
           !taken.some((q) => x < q[0] + q[2] + 3 && x + w + 3 > q[0] && y < q[1] + q[3] + 2 && y + h + 2 > q[1])
         );
       };
-      const [dx, dy] = spots.find(free) || spots[0],
+      const furtherOut = () => {
+        const [left, top] = placeLabel({ u, v }, [[w, h]], [X, Y, W, H], taken).box;
+        return [left - u, top - v];
+      };
+      const [dx, dy] = spots.find(free) || furtherOut(),
         x = u + dx,
         y = v + dy;
       taken.push([x, y, w, h]);
@@ -355,6 +366,35 @@ export function createRaceDraw(deps: RaceDrawDeps) {
       } else if (o.names) text(g, 'G' + gearText(s, c.i), x + 33 + sw, ty, 11, TH().dim, 600);
       o.hit?.push({ key: s.key, x, y, w, h });
     }
+  }
+
+  /** the last answer, as working it out reads every lap and this is asked every frame */
+  let beside: { laps: Segment[]; count: number; surfaces: Set<string> } | null = null;
+  function surfacesBeside(shown: Segment[]): Set<string> {
+    const route = deps.routeLaps?.() ?? [];
+    const laps = route.length ? route : shown;
+    if (beside?.laps !== laps || beside.count !== laps.length) beside = { laps, count: laps.length, surfaces: besideTheRoad(laps) };
+    return beside.surfaces;
+  }
+
+  /** where each label was on the last frame */
+  let labelPlaces: { isShort: boolean; byCar: Map<string, LabelPlace> } = { isShort: false, byCar: new Map() };
+
+  /** A label by each car that has wheels off the road. */
+  function offRoadLabels(g: CanvasRenderingContext2D, area: [number, number, number, number], cars: { c: { s: Segment; i: number }; u: number; v: number }[], taken: number[][]): void {
+    const surfaces = surfacesBeside(cars.map(({ c }) => c.s));
+    const labels = cars
+      .flatMap(({ c, u, v }) => {
+        const moment = offRoadMoment(c.s, c.i, surfaces);
+        return moment ? [{ key: c.s.key, moment, car: { u, v, colour: c.s.color } }] : [];
+      })
+      // the cars with the most wheels off get the places nearest to them
+      .sort((a, b) => b.moment.wheels - a.moment.wheels);
+    const isShort = labels.length >= CROWD;
+    const places = new Map<string, LabelPlace>();
+    for (const { key, moment, car } of labels)
+      places.set(key, drawOffRoadLabel(g, text, moment, car, area, taken, isShort, labelPlaces.isShort === isShort ? labelPlaces.byCar.get(key) : undefined));
+    labelPlaces = { isShort, byCar: places };
   }
 
   function tower(g, X, Y, W, H, cars, lead, me, o, taken) {
@@ -806,6 +846,7 @@ export function createRaceDraw(deps: RaceDrawDeps) {
     if (o.board && list.length > 1) tower(g, X, Y, W, H, cars, lead, me, o, taken);
     if (o.dash) dashboard(g, X, Y, W, H, lead, me.i, taken);
     if (o.tags || o.names) carTags(g, X, Y, W, H, placed, lead, o, taken);
+    if (o.offRoad) offRoadLabels(g, [X, Y, W, H], placed, taken);
     if (o.minimap && mode !== 'track' && W > 420 && R) {
       const mw = 150,
         mh = 130,
@@ -872,6 +913,7 @@ export function createRaceDraw(deps: RaceDrawDeps) {
     brakeGlow,
     pedalBars,
     carTags,
+    offRoadLabels,
     dashboard,
     trailLegend,
     tireLegend,
