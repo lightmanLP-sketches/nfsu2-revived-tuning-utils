@@ -47,7 +47,7 @@ test('live manifest carries Firefox identity, minimum version and no data collec
 });
 
 test('extension build packages fonts and icons and keeps the manifest fields', () => {
-  const build = read('scripts/build.mjs');
+  const build = read('src/meta/scripts/build.mjs');
   assert.match(build, /manifest\.key/);
   assert.match(build, /manifest\.browser_specific_settings/);
   assert.match(build, /manifest\.permissions/);
@@ -57,7 +57,7 @@ test('extension build packages fonts and icons and keeps the manifest fields', (
 });
 
 test('archived tools keep their own stylesheet and shared assets stay on shared tools', () => {
-  const build = read('scripts/build.mjs');
+  const build = read('src/meta/scripts/build.mjs');
   assert.match(build, /function panelCss\(tool\)/);
   assert.match(build, /tool\.shared \? src\('common', 'ui', 'panel\.css'\) : toolSrc\(tool, 'ui', 'panel\.css'\)/);
   assert.match(build, /if \(tool\.shared\) \{/);
@@ -97,7 +97,7 @@ test('background loops pause while hidden across analyzer, recorder and accel me
 });
 
 test('build channels, release assets and the Pages site keep their fixed layout', () => {
-  const build = read('scripts/build.mjs');
+  const build = read('src/meta/scripts/build.mjs');
   const ci = readPipeline();
   const caller = read('.github/workflows/ci.yml');
   assert.match(build, /--experimental/);
@@ -147,7 +147,7 @@ test('every tool keeps explicit per-backend target folders and the build consume
       assert.ok(existsSync(`${base}/${backend}/index.ts`), `${base}/${backend}/index.ts`);
     }
   }
-  const build = read('scripts/build.mjs');
+  const build = read('src/meta/scripts/build.mjs');
   assert.match(build, /toolSrc\(tool, 'targets', 'extension', 'index\.ts'\)/);
   assert.match(build, /toolSrc\(tool, 'targets', 'script', 'index\.ts'\)/);
   assert.match(build, /toolSrc\(tool, 'targets', 'widget'\)/);
@@ -191,7 +191,7 @@ test('live widgets are independent overlay builds: one full and one per individu
   const catalog = JSON.parse(read('src/live/targets/widget/widgets.json'));
   assert.equal(catalog.layer, 'overlay');
   assert.ok(catalog.parts.length >= 10);
-  const build = read('scripts/build.mjs');
+  const build = read('src/meta/scripts/build.mjs');
   assert.match(build, /function liveWidgetSpecs\(/);
   assert.match(build, /__LIVE_FULL__/);
   assert.match(build, /__LIVE_PARTS__/);
@@ -214,7 +214,7 @@ test('live widgets are independent overlay builds: one full and one per individu
   assert.match(css, /\.bxl-widget/);
   assert.doesNotMatch(css, /#nfsu2-blackbox|bxl-menu|bxl-grip/);
   assert.match(read('src/landing/index.html'), /id="widgets"/);
-  assert.match(read('scripts/build.mjs'), /Download: \$\{w\.name\}/);
+  assert.match(read('src/meta/scripts/build.mjs'), /Download: \$\{w\.name\}/);
   assert.match(build, /individual widgets \(pack\)/);
   assert.match(build, /packId/);
   assert.match(build, /zipSync\(packed\)/);
@@ -231,7 +231,7 @@ test('blackbox widget lazy-loads the analyzer instead of bundling it into first 
   assert.doesNotMatch(host, /shadow-document|ShadowDocument/);
   assert.match(host, /createWidgetAnalyzerHost/);
   assert.match(read('src/blackbox/targets/widget/page.html'), /<script type="module" src="app\.js"><\/script>/);
-  const build = read('scripts/build.mjs');
+  const build = read('src/meta/scripts/build.mjs');
   assert.match(build, /splitWidget: true/);
   assert.match(build, /splitting: true/);
   assert.match(build, /chunkNames: 'chunk-\[hash\]'/);

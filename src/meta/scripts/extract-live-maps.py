@@ -22,7 +22,7 @@ import urllib.request
 from PIL import Image, ImageDraw
 import numpy as np
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 CATALOG = ROOT / "context/game-docs/map-data-export/catalog.json"
 BASE_URL = "https://nfsu2.xyz/data"
 DXT_FOURCCS = {b"DXT1", b"DXT3", b"DXT5"}

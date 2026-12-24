@@ -160,7 +160,7 @@ test('fonts are loaded from resources/blackbox and packaged for extension and in
   assert.match(read('src/blackbox/targets/script/index.ts'), /loadInlineFonts\(\)/);
   assert.match(read('src/blackbox/targets/widget/index.ts'), /loadInlineFonts\(\)/);
   assert.match(read('src/blackbox/targets/extension/index.ts'), /loadFonts\(/);
-  assert.match(read('scripts/build.mjs'), /fonts\/\*\.woff2/);
+  assert.match(read('src/meta/scripts/build.mjs'), /fonts\/\*\.woff2/);
   assert.match(read('.gitattributes'), /\/resources\/\*\* filter=lfs/);
 });
 

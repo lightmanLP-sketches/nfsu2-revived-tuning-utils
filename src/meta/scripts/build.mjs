@@ -16,7 +16,7 @@ import { zipSync } from 'fflate';
 // A fixed timestamp keeps rebuilds byte-identical.
 const ZIP_DATE = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const SRC = path.join(ROOT, 'src');
 const RESOURCES = path.join(ROOT, 'resources', 'blackbox');
 const NEXT = path.join(ROOT, 'build.next');

@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const SNAPSHOTS = path.join(ROOT, 'context', 'game-docs', 'snapshots');
 const DOCS = [
   { name: 'llms.txt', url: 'https://nfsu2.xyz/llms.txt' },

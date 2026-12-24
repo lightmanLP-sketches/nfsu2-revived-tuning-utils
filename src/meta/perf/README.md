@@ -14,7 +14,7 @@ npm run perf -- parity .tmp/perf/current.json
 npm run perf -- diff-parity src/meta/perf/baseline/parity-2026-12-14-v2.json .tmp/perf/current.json
 ```
 
-`scripts/perf.mjs` bundles the requested TypeScript entry from `src/meta/perf/` into
+`src/meta/scripts/perf.mjs` bundles the requested TypeScript entry from `src/meta/perf/` into
 `.tmp/perf/` with esbuild, then runs it in Node.
 
 ## Tools

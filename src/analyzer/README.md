@@ -107,7 +107,7 @@ or concatenated source files).
 ## Build and tests
 
 - Build/typecheck glue and the in-page hosts live outside this folder (see
-  `scripts/build.mjs`, `src/blackbox/targets/*`); analyzer sources stay readable
+  `src/meta/scripts/build.mjs`, `src/blackbox/targets/*`); analyzer sources stay readable
   and are bundled/minified only at build time.
 - Analyzer tests live in `src/meta/tests/` (`analyzer-architecture.test.ts` guards real
   module boundaries / rejects shared-scope concatenation; `analyzer-4.2-core.test.ts`
