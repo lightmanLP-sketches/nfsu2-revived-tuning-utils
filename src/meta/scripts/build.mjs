@@ -394,21 +394,13 @@ function landingFiles() {
 // --- Converter page --------------------------------------------------------
 
 async function buildConverterJs() {
-  const result = await esbuild.build({
+  return bundleText({
     entryPoints: [src('converter', 'converter.ts')],
-    bundle: true,
-    format: 'iife',
-    target: ['chrome100', 'firefox115', 'safari16'],
-    minify: true,
-    write: false,
-    logLevel: 'silent',
-    legalComments: 'none',
   });
-  return result.outputFiles[0].text;
 }
 
-async function converterCss() {
-  const result = await esbuild.transform(readText(src('converter', 'converter.css')), {
+async function minifyCss(file) {
+  const result = await esbuild.transform(readText(file), {
     loader: 'css',
     minify: true,
     legalComments: 'none',
@@ -416,13 +408,17 @@ async function converterCss() {
   return result.code;
 }
 
-async function landingCss() {
-  const result = await esbuild.transform(readText(src('landing', 'landing.css')), {
-    loader: 'css',
-    minify: true,
-    legalComments: 'none',
-  });
-  return result.code;
+function zipEntry(data, level) {
+  return [
+    new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
+    { level, mtime: ZIP_DATE },
+  ];
+}
+
+function writeZip(target, entries) {
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, zipSync(entries));
+  return target;
 }
 
 // Release asset name for the packed extension folder. A download has to unzip
@@ -448,17 +444,11 @@ function zipDirectory(dir, target) {
         continue;
       }
       const name = path.relative(dir, full).split(path.sep).join('/');
-      const data = fs.readFileSync(full);
-      entries[name] = [
-        new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
-        { level: 9, mtime: ZIP_DATE },
-      ];
+      entries[name] = zipEntry(fs.readFileSync(full), 9);
     }
   };
   walk(dir);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, zipSync(entries));
-  return target;
+  return writeZip(target, entries);
 }
 
 // --- host builds -----------------------------------------------------------
@@ -588,13 +578,10 @@ async function buildWidget(tool, manifest, appBundle, spec = {}) {
   }
 
   const target = path.join(NEXT, tool.dir, 'widget', `${merged.id}.zip`);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
   // Store-only entries with a fixed time, so a rebuild is byte-identical.
   const entries = {};
-  for (const { name, data } of files) {
-    entries[name] = [new Uint8Array(data.buffer, data.byteOffset, data.byteLength), { level: 0, mtime: ZIP_DATE }];
-  }
-  fs.writeFileSync(target, zipSync(entries));
+  for (const { name, data } of files) entries[name] = zipEntry(data, 0);
+  writeZip(target, entries);
   return { manifest: merged, target, total };
 }
 
@@ -736,7 +723,7 @@ async function run() {
       const packed = {};
       for (const w of individual) {
         if (!fs.existsSync(w.target)) throw new Error(`missing live widget bundle ${w.target}`);
-        packed[`${w.manifest.id}.zip`] = [new Uint8Array(fs.readFileSync(w.target)), { level: 0, mtime: ZIP_DATE }];
+        packed[`${w.manifest.id}.zip`] = zipEntry(fs.readFileSync(w.target), 0);
       }
       fs.writeFileSync(packTarget, zipSync(packed));
       downloads = [
@@ -761,11 +748,11 @@ async function run() {
     );
   }
   writeText(path.join(NEXT, 'landing', 'index.html'), landingPage(entries));
-  writeText(path.join(NEXT, 'landing', 'landing.css'), await landingCss());
+  writeText(path.join(NEXT, 'landing', 'landing.css'), await minifyCss(src('landing', 'landing.css')));
   landingFiles();
 
   writeText(path.join(NEXT, 'converter', 'index.html'), readText(src('converter', 'index.html')));
-  writeText(path.join(NEXT, 'converter', 'converter.css'), await converterCss());
+  writeText(path.join(NEXT, 'converter', 'converter.css'), await minifyCss(src('converter', 'converter.css')));
   writeText(path.join(NEXT, 'converter', 'converter.js'), await buildConverterJs());
 
   fs.rmSync(OUT, { recursive: true, force: true });
