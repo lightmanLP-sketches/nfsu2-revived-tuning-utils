@@ -10,7 +10,6 @@ import {
   type CompressedMeta,
 } from '../../container/zip/ContainerMetadata';
 import { ParquetFrameTable } from '../../container/zip/ParquetFrameTable';
-import { TRACK_ENTRY, isTrackColumn, parseTrackFile, serializeTrackFile, trackColumnsFromFile, trackFileFromColumns } from '../../container/zip/TrackFile';
 import { canonicalInfoColumn } from '../../format/blackbox/InfoColumns';
 import {
   REQUIRED_COLUMNS,
@@ -26,8 +25,6 @@ export interface CompressedFormatSpec {
   version: number;
   syntax: string;
   label: string;
-  /** Keep the game's track outline in track.json instead of meta.json (v4 temporary). */
-  separateTrackFile?: boolean;
 }
 
 export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
@@ -89,37 +86,46 @@ export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
       if (!columns[canonical]) columns[canonical] = values;
     }
     const rowCount = typeof meta.rows === 'number' ? meta.rows : columns.time_s.length;
-    const trackBytes = this.format.separateTrackFile ? files[TRACK_ENTRY] : undefined;
-    if (trackBytes) {
-      const track = parseTrackFile(new TextDecoder().decode(trackBytes));
-      for (const [name, values] of Object.entries(trackColumnsFromFile(track, rowCount))) columns[name] = values;
-    }
+    this.readExtraEntries(files, columns, rowCount);
     const missing = REQUIRED_COLUMNS.filter((name) => !columns[name]);
     if (missing.length) throw new Error('compressed telemetry is missing ' + missing.join(', '));
     return { columns, n: rowCount, sourceName };
   }
 
   write(take: TelemetryTake): Uint8Array {
-    const metaColumns: Record<string, TelemetryCell[]> = {};
-    for (const name of Object.keys(take.columns)) {
-      if (!isMetaColumn(name)) continue;
-      if (this.format.separateTrackFile && isTrackColumn(name)) continue;
-      metaColumns[name] = take.columns[name].slice();
-    }
     const meta: CompressedMeta = {
       format: this.format.format,
       version: this.format.version,
       syntax: this.format.syntax,
       rows: take.n,
-      meta_columns: metaColumns,
+      meta_columns: this.metaColumnsFor(take),
     };
-    const parquet = new Uint8Array(this.table.write(take.columns));
     const files: Record<string, Uint8Array> = {
       [META_ENTRY]: new TextEncoder().encode(serializeContainerMetadata(meta)),
-      [PARQUET_ENTRY]: parquet,
+      [PARQUET_ENTRY]: new Uint8Array(this.table.write(take.columns)),
+      ...this.extraEntriesFor(take),
     };
-    const track = this.format.separateTrackFile ? trackFileFromColumns(take.columns) : null;
-    if (track) files[TRACK_ENTRY] = new TextEncoder().encode(serializeTrackFile(track));
     return this.container.serialize({ files });
   }
+
+  /** Columns this version's pipeline keeps in meta.json rather than the frame table. */
+  protected metaColumnsFor(take: TelemetryTake): Record<string, TelemetryCell[]> {
+    const metaColumns: Record<string, TelemetryCell[]> = {};
+    for (const name of Object.keys(take.columns)) {
+      if (isMetaColumn(name)) metaColumns[name] = take.columns[name].slice();
+    }
+    return metaColumns;
+  }
+
+  /** Additional ZIP entries this version's pipeline lays out beside meta.json and telemetry.parquet. */
+  protected extraEntriesFor(_take: TelemetryTake): Record<string, Uint8Array> {
+    return {};
+  }
+
+  /** Read additional ZIP entries defined by this version's pipeline back into columns. */
+  protected readExtraEntries(
+    _files: Record<string, Uint8Array>,
+    _columns: TelemetryColumns,
+    _rowCount: number,
+  ): void {}
 }
