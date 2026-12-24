@@ -67,6 +67,8 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-90000](90000-delta-times-in-two-menus.md) | Delta times were in two settings menus | fixed | blackbox, live / settings menus |
 | [REG-90001](90001-live-parts-not-oop.md) | Live overlay parts are loose shared-context callbacks; delta lives across live/blackbox | open — refactor required | architecture / live parts, delta ownership |
 | [REG-90002](90002-s-bends-dropped.md) | S-bends, chicanes and esses were not found | fixed | analyzer / corners |
+| [REG-90003](90003-converter-v4-takes.md) | Converter could not open v4 takes and dropped v4 race facts on JSONL export | fixed | converter / telemetry compat / v4-blackbox |
+| [REG-90004](90004-standalone-analyzer-old-settings.md) | Standalone analyzer ignored old page settings after the shared storage move | fixed | analyzer / settings / shared storage |
 | [REG-0052](0052-analyzer-features-lost-in-the-port.md) | The port to this tree kept simpler versions of 5.1 analyzer features | fixed | analyzer / export, maps, video, start and finish |
 | [REG-0054](0054-video-camera-lost-its-owner.md) | No video could be made | fixed | analyzer / video |
 | [REG-0055](0055-saved-report-never-opened.md) | A saved interactive report never opened | fixed | analyzer / export |
