@@ -1,10 +1,20 @@
 // Target/manifest alignment: the extension keeps one fixed identity and ships
 // its fonts/icons, and the analyzer handoff only trusts its own frame.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const read = (file: string) => readFileSync(file, 'utf8');
+const readPipeline = () => {
+  if (existsSync('.github/workflows/build-pages.yml')) return read('.github/workflows/build-pages.yml');
+  for (const ref of ['origin/master', 'master']) {
+    try {
+      return execFileSync('git', ['show', `${ref}:.github/workflows/build-pages.yml`], { encoding: 'utf8' });
+    } catch {}
+  }
+  throw new Error('master pipeline workflow is missing');
+};
 const manifest = JSON.parse(read('src/blackbox/manifest.json'));
 
 test('manifest 4.3.0 carries fixed identity, permissions and icons', () => {
@@ -84,7 +94,8 @@ test('background loops pause while hidden across analyzer, recorder and accel me
 
 test('build channels, release assets and the Pages site keep their fixed layout', () => {
   const build = read('scripts/build.mjs');
-  const ci = read('.github/workflows/ci.yml');
+  const ci = readPipeline();
+  const caller = read('.github/workflows/ci.yml');
   assert.match(build, /--experimental/);
   assert.match(build, /const OUT = path\.join\(ROOT, 'build'\);/);
   assert.doesNotMatch(build, /build', CHANNEL/);
@@ -99,7 +110,10 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.equal(existsSync('build/nfsu2-blackbox.user.js'), false);
   assert.equal(existsSync('build/nfsu2-accel-meter.user.js'), false);
   assert.doesNotMatch(read('.gitignore'), /!\/build\/nfsu2-/);
-  assert.match(ci, /branches: \[master, experimental\/main\]/);
+  assert.match(caller, /branches: \[master, experimental\/main\]/);
+  assert.match(caller, /uses: \.\/\.github\/workflows\/build-pages\.yml/);
+  assert.match(ci, /workflow_call/);
+  assert.match(ci, /cancel-in-progress: true/);
   assert.match(ci, /scripts\/build\.mjs --experimental/);
   assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-stable\/build\/\." build\/main\//);
   assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-experimental\/build\/\." build\/experimental\//);
