@@ -6,7 +6,7 @@ import { pageMount } from '../../common/ui/page-mount';
 import { BlackboxPanel } from './panel';
 import { buttonColumns } from './panel-layout';
 import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
-import { recorderSaveFormat } from './options';
+import { recorderAsksName, recorderSaveFormat } from './options';
 import { RECORDER_FORMAT } from '../recorder/RecorderFields';
 import { blackboxV4JsonlAdapter, CooperativeWork, telemetryRecorderCsvAdapter, writeZipAsync } from '../../common/telemetry/compat';
 import type { SaveTakeOptions } from '../../common/io/BrowserDownload';
@@ -272,7 +272,7 @@ export class BlackboxUiController implements BlackboxUi {
   private saveTake(): void {
     if (!this.state.csv) return;
     const suggested = this.recorder.outputFileName().replace(/\.(csv|zip|jsonl)$/i, '');
-    const entered = this.actions.askFileName(suggested);
+    const entered = recorderAsksName() ? this.actions.askFileName(suggested) : suggested;
     if (entered === null) return;
     const safeName = entered.trim()
       .replace(/\.(csv|zip|jsonl)$/i, '')

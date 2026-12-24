@@ -1,6 +1,7 @@
 // Recorder options: the cog on the BLACKBOX window (what to show, its look,
 // recording), with the shared sections under them (keys, themes, the settings file:
 // src/blackbox/settings). Also the recorder's toast (window.SLPTuningUtils_NFSU2Say) and its keys.
+import { hasSaveDialog } from '../../common/io/BrowserDownload';
 import { settingsStorage } from '../../common/storage/SettingsStorage';
 import { shouldUseBareLayout, visibleButtonCount } from './panel-layout';
 import { RECORDER_OPTIONS_COMPAT, recorderOptionsCompat } from './compat/RecorderOptionsCompat';
@@ -24,7 +25,7 @@ export const PRESETS: Record<string, { bare: boolean; autoBare?: boolean; show: 
 };
 const DEFAULTS = {
   bare: false, autoBare: false, show: PRESETS.Standard.show, alpha: 0.85, scale: 1, locked: false,
-  shrink: false, borderless: false, v: RECORDER_OPTIONS_COMPAT.version, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'zip',
+  shrink: false, borderless: false, v: RECORDER_OPTIONS_COMPAT.version, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'zip', askName: true,
 };
 
 /** Runs the versioned options compat and writes the migrated shape back through this owner. */
@@ -35,6 +36,15 @@ function migrateStoredOptions(saved: unknown, writeBack: boolean): Record<string
     try { settingsStorage.setItem(STORAGE_KEY, JSON.stringify(migrated.options)); } catch (_) { /* session only */ }
   }
   return migrated.options;
+}
+
+/** Whether Save asks for a file name first; only matters where the browser has no Save window of its own. */
+export function recorderAsksName(): boolean {
+  try {
+    return (JSON.parse(settingsStorage.getItem(STORAGE_KEY) || '{}') || {}).askName !== false;
+  } catch (_) {
+    return true;
+  }
 }
 
 /** The recorder's chosen save format (default compressed ZIP). */
@@ -151,6 +161,7 @@ export class RecorderOptionsMenu {
     <label class="bxm-line">Stop after <input type="number" class="bxm-spin" data-n="idleSeconds" min="1" max="60" step="1" value="5"> s</label>
     <label class="bxm-line">Save pop-up closes after <input type="number" class="bxm-spin" data-n="promptSeconds" min="1" max="60" step="1" value="6"> s</label>
     <label class="bxm-line">Save as <select data-f="saveFormat"><option value="csv">CSV</option><option value="zip">Compressed (ZIP + Parquet)</option><option value="jsonl">JSONL</option></select></label>
+    ${hasSaveDialog() ? '' : '<label class="bxm-line"><input type="checkbox" data-b="askName"> Ask for a file name</label>'}
     <div class="bxm-note" data-keynote></div>`;
     return menu;
   }
