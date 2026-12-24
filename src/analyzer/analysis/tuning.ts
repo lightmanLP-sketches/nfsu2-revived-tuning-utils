@@ -10,6 +10,7 @@
 
 import { infoAt, type CarInfo, type Upgrades } from '../car-info';
 import { movedSliders, sliderSetName } from './tune-sliders';
+import { PART_NAMES, SAME_RATIO } from './tuning-catalog';
 import { num } from '../format';
 import type { Run, Segment } from '../model';
 import { SETUP as DEFAULT_SETUP } from '../settings/defaults';
@@ -35,14 +36,6 @@ interface Fact {
 }
 
 const SLIDERS = 'Dyno sliders';
-/** front and rear final drives this close are one ratio, rounded twice */
-const SAME_RATIO = 1e-3;
-
-/** The ten performance parts, in the order the game's shop lists them. */
-export const PART_NAMES: readonly [string, string][] = [
-  ['engine', 'Engine'], ['ecu', 'ECU'], ['turbo', 'Turbo'], ['transmission', 'Transmission'], ['nitrous', 'Nitrous'],
-  ['suspension', 'Suspension'], ['brakes', 'Brakes'], ['tires', 'Tires'], ['weight', 'Weight'], ['aero', 'Aero'],
-];
 
 /** "Engine 3, ECU 2★, …": the tier of every part, a star on a Unique one. */
 function partsFact(upgrades: Upgrades): Fact {

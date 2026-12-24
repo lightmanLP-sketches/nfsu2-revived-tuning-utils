@@ -10,6 +10,7 @@ import type { HistoryEntry } from './history';
 import type { BalanceResult, Run, Segment, SegmentStats } from '../model';
 import type { CarInfo } from '../car-info';
 import { mean, num } from '../format';
+import { sliderPart, sliderWords } from '../analysis/tuning-catalog';
 import {
   axleLockSeconds, brakeFade, fullThrottleShares, highestGear, isKeyboardSteering, limiterSeconds, nitrousUse,
   offRoadSeconds, suspensionAtEnd,
@@ -53,24 +54,6 @@ type AdviceDeps = {
 
 const AREA_ORDER: Area[] = ['Brakes', 'Suspension', 'Traction', 'Balance', 'Gearing', 'Engine', 'Nitrous', 'Steering'];
 const CONFIDENCE_RANK: Record<Confidence, number> = { high: 3, medium: 2, low: 1 };
-/** the upgrade the game wants before a setting can be tuned */
-const NEEDED_PART: Record<string, string> = {
-  front_springs: 'suspension', rear_springs: 'suspension', front_sway_bar: 'suspension', rear_sway_bar: 'suspension',
-  front_lowering: 'suspension', rear_lowering: 'suspension', steering_ratio: 'suspension', final_drive: 'transmission',
-  front_downforce: 'aero', rear_downforce: 'aero', front_tire_grip: 'tires', rear_tire_grip: 'tires', brake_bias: 'brakes',
-  nos_duration: 'nitrous', nos_torque: 'nitrous',
-};
-const SETTING_WORDS: Record<string, [less: string, more: string]> = {
-  brake_bias: ['brake bias toward the front', 'brake bias toward the rear'],
-  front_springs: ['softer front springs', 'stiffer front springs'],
-  rear_springs: ['softer rear springs', 'stiffer rear springs'],
-  front_sway_bar: ['a softer front sway bar', 'a stiffer front sway bar'],
-  rear_sway_bar: ['a softer rear sway bar', 'a stiffer rear sway bar'],
-  front_tire_grip: ['less front tire grip', 'more front tire grip'],
-  rear_tire_grip: ['less rear tire grip', 'more rear tire grip'],
-  front_downforce: ['less front downforce', 'more front downforce'],
-  rear_downforce: ['less rear downforce', 'more rear downforce'],
-};
 type Step = [slider: string, direction: 1 | -1];
 /** What usually answers each imbalance, by corner phase, most direct first. */
 const BALANCE_STEPS: Record<'Oversteer' | 'Understeer', Record<'entry' | 'mid' | 'exit', Step[]>> = {
@@ -112,9 +95,9 @@ class AdviceBuilder {
   }
 
   /** A setting to move, with the upgrade it needs when the car has the part stock. */
-  private move(slider: string, direction: number, text = SETTING_WORDS[slider]?.[direction > 0 ? 1 : 0] ?? '', isDirect = false): Move {
-    const part = NEEDED_PART[slider];
-    const isLocked = this.info?.upgrades?.tiers[part] === 0;
+  private move(slider: string, direction: number, text = sliderWords(slider, direction), isDirect = false): Move {
+    const part = sliderPart(slider);
+    const isLocked = part !== undefined && this.info?.upgrades?.tiers[part] === 0;
     return { slider, direction, isDirect, text: text + (isLocked ? ' (needs a ' + part + ' upgrade to tune)' : '') };
   }
 

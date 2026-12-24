@@ -2,6 +2,8 @@
 // the unit setting take it as an argument, so the caller decides which units the
 // analyzer is in.
 
+import { formatClockTime } from '../common/telemetry/SectorObservation';
+
 export const esc = (s: unknown): string =>
   String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
 
@@ -25,10 +27,7 @@ export const pctl = (a: readonly number[], p: number): number => {
 export const fmtT = (s: number | null | undefined): string => {
   if (s == null || !isFinite(s)) return '–';
   const rounded = Math.round(s * 100) / 100;
-  if (rounded < 60) return rounded.toFixed(2) + ' s';
-  const m = Math.floor(rounded / 60);
-  const r = (rounded - m * 60).toFixed(2);
-  return m + ':' + r.padStart(5, '0');
+  return formatClockTime(s) + (rounded < 60 ? ' s' : '');
 };
 
 export const num = (v: number | null | undefined, d = 1): string => (v == null || !isFinite(v) ? '–' : v.toFixed(d));
