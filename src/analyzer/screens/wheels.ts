@@ -1,4 +1,4 @@
-// The per-wheel charts of Driving & car: suspension travel, reported brake torque,
+// The per-wheel charts of Driving & car: suspension travel,
 // the game's grip multiplier, and the surface under each axle. Every wheel has its own
 // line; the right wheels are dashed, so a pair that overlaps still shows both colours.
 import type { AtQuery, CanvasFit, CanvasText, ChartSeries, EscapeHtml, HtmlBuilder, Sel, TableBuilder, TableModel, TextBuilder, View } from '../contracts';
@@ -11,7 +11,6 @@ export const WHEELS: [name: string, colour: string][] = [
   ['rear left', '#ff9f1a'],
   ['rear right', '#ff4fa0'],
 ];
-const BRAKE_TORQUE = [0, 1, 2, 3].map((wheel) => 'wheel_brake_torque_' + wheel);
 const GRIP = [0, 1, 2, 3].map((wheel) => 'wheel_grip_' + wheel);
 const TRAVEL = [0, 1, 2, 3].map((wheel) => 'wheel_susp_' + wheel);
 const NITROUS_COLOUR = '#ff4fd8';
@@ -68,10 +67,9 @@ export class WheelCharts {
     add(
       h3(
         'Tires and brakes',
-        "What the game reports per wheel. Brake torque is the game's reported service + handbrake torque. Traction: the game's grip multiplier (1 is normal; it rises while nitrous burns: the pink dashes along the bottom). The surface strip shows where each axle left the road.",
+        "What the game reports per wheel. Traction: the game's grip multiplier (1 is normal; it rises while nitrous burns: the pink dashes along the bottom). The surface strip shows where each axle left the road.",
       ) + this.controls('brk', lap) + PAIR_NOTE,
     );
-    this.chart('Reported brake torque', lap, BRAKE_TORQUE, [0, 1, 2, 3], 170);
     const nitrous = lap.c.nitrous_on;
     this.chart(
       "Traction (the game's grip multiplier, 1 is normal)", lap, GRIP, [0, 1, 2, 3], 150, undefined,

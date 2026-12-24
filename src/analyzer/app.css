@@ -532,8 +532,8 @@ html[data-calm] #view h2{margin-bottom:12px}html[data-calm] #view h3{margin-bott
 .dgraph .dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%}
 .dgraph .dot.t{background:var(--acc)}
 .dgraph .dot.p{background:var(--fg)}
-.daxis{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
-.daxis i{font-style:normal;font-size:9.5px;color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.daxis{display:block;position:relative;height:13px}
+.daxis i{position:absolute;transform:translateX(-50%);font-style:normal;font-size:9.5px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 .dkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--dim);margin:2px 0 6px}
 .dkey span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .dkey .t::before{background:var(--acc)}
@@ -567,7 +567,7 @@ html[data-calm] #view h2{margin-bottom:12px}html[data-calm] #view h3{margin-bott
 .advice .advhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .advice .advhead b{color:var(--acc)}
 .advice .conf{margin-left:auto;font-size:11px;padding:1px 8px;border-radius:9px;border:1px solid var(--line);white-space:nowrap;cursor:help}
-.advice .conf.high{border-color:var(--acc);color:var(--acc)}
+.advice .conf.medium{border-color:var(--acc);color:var(--acc)}
 .advice .conf.low{color:var(--dim)}
 .advice p.why,.advice p.try,.advice p.src{margin:4px 0}
 .advice p.src{font-size:12px}

@@ -3,7 +3,7 @@
 // features/dyno-card.ts; the styles are in app.css under "Dyno card".
 import { esc } from '../format';
 import type { DynoCard, EngineCurve, SliderReading, SliderRow } from '../features/dyno-card';
-import { DYNO_NOTE, MAX_TIER, NOTCHES, horsepower, notchRange } from '../features/dyno-card';
+import { DYNO_NOTE, MAX_TIER, horsepower, thousandsOfRevs } from '../features/dyno-card';
 
 const CURVE_WIDTH = 450;
 const CURVE_HEIGHT = 110;
@@ -42,8 +42,8 @@ function curveGraph(curve: EngineCurve, card: DynoCard): string {
   const y = (share: number): number => CURVE_HEIGHT - 6 - (CURVE_HEIGHT - 14) * share;
   const path = (share: (point: EngineCurve['points'][number]) => number): string =>
     points.map((point, i) => (i ? 'L' : 'M') + x(point.rpm).toFixed(1) + ' ' + y(share(point)).toFixed(1)).join(' ');
-  const grid = Array.from({ length: NOTCHES - 1 }, (_, i) => {
-    const at = ((CURVE_WIDTH * (i + 1)) / NOTCHES).toFixed(1);
+  const grid = thousandsOfRevs(card.revLimit).map((rpm) => {
+    const at = x(rpm).toFixed(1);
     return '<line x1="' + at + '" x2="' + at + '" y1="0" y2="' + CURVE_HEIGHT + '"/>';
   }).join('');
   const hasRedZone = card.redLine > 0 && card.redLine < card.revLimit;
@@ -68,7 +68,7 @@ function engine(card: DynoCard): string {
     '<div class="dread"><span><b>' + horsepower(curve.peakPower.value) + '</b> hp @ ' + revs(curve.peakPower.rpm) + ' rpm</span><span><b>' +
       Math.round(curve.peakTorque.value) + '</b> N·m @ ' + revs(curve.peakTorque.rpm) +
       ' rpm</span><span class="dkey"><span class="t">torque</span><span class="p">power</span></span></div>';
-  const axis = Array.from({ length: NOTCHES }, (_, notch) => '<i>' + notchRange(notch, revLimit) + '</i>').join('');
+  const axis = thousandsOfRevs(revLimit).map((rpm) => '<i style="left:' + percent(rpm / revLimit) + '">' + rpm / 1000 + '</i>').join('');
   return (
     readout + '<div class="dplot">' + curveGraph(curve, card) +
     '<span class="daxis">' + axis + '</span></div><p class="dcap">rpm ×1000</p>'

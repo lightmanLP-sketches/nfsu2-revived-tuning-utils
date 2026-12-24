@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeRun } from '../../analyzer/parse';
 import type { Run } from '../../analyzer/model';
-import { type DynoCard, buildDynoCard, frontBrakeShare, notchRange } from '../../analyzer/features/dyno-card';
+import { type DynoCard, buildDynoCard, frontBrakeShare, thousandsOfRevs } from '../../analyzer/features/dyno-card';
 import { dynoCardText } from '../../analyzer/features/dyno-text';
 import { dynoCardHtml } from '../../analyzer/screens/dyno-card';
 import { gearData } from '../../analyzer/features/gears';
@@ -63,7 +63,7 @@ test("the game's raw slider numbers are not shown, and the card says how to add 
   const shown = dynoCardHtml(card, KMH, 'km/h') + dynoCardText('x', card, String);
   for (const raw of ['0.54', '0.19', '0.40', 'ECU <', 'class="dyk']) assert.ok(!shown.includes(raw), raw);
   assert.match(shown, /Your own setup values/);
-  assert.ok(card.specs.some(([name, value]) => name === 'Brake torque' && value === '25% front · 75% rear'));
+  assert.ok(card.specs.some(([name, value]) => name === 'Brake balance' && value === '25% front · 75% rear'));
   assert.deepEqual(card.parts.map((part) => [part.name, part.tier, part.isUnique]), [['Engine', 3, true], ['Tires', 0, false]]);
 });
 
@@ -119,8 +119,8 @@ test('text and HTML carry the same readings, and the experimental note', () => {
 
 test('the brake share ignores the handbrake and takes without the data', () => {
   assert.equal(frontBrakeShare([{ c: { time_s: [0] } as Run['c'], n: 1 }]), null);
-  assert.equal(notchRange(0, 9000), '0–1');
-  assert.equal(notchRange(8, 8500), '7.6–8.5');
+  assert.deepEqual(thousandsOfRevs(9000), [1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000]);
+  assert.equal(thousandsOfRevs(8500).length, 8, 'a column per 1000 rpm, not the limiter in nine');
 });
 
 test('removed rating/stance fields are not shown as analysis (REG-0061)', () => {

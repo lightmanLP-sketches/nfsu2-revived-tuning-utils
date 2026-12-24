@@ -18,23 +18,23 @@ const segment = (columns: Record<string, any[]>) =>
     n: 2,
   }) as any;
 
-test('the brake table reports real brake torque instead of brake temperature', () => {
+// what the game sends at full pedal for a 240SX: the same at every press, 4 in all
+test('the brake table shows the split of the brake torque, not its constant numbers', () => {
   const table = brakeTableOf(deps, [
     segment({
-      wheel_brake_torque_0: [30, 40],
-      wheel_brake_torque_1: [30, 40],
-      wheel_brake_torque_2: [10, 20],
-      wheel_brake_torque_3: [10, 20],
+      wheel_brake_torque_0: [0.62, 0.62],
+      wheel_brake_torque_1: [0.62, 0.62],
+      wheel_brake_torque_2: [1.38, 1.38],
+      wheel_brake_torque_3: [1.38, 1.38],
     }),
   ]);
   assert.deepEqual(table.cols, [
     'Lap',
-    'Peak brake torque front / rear',
-    'Brake torque front / rear',
+    'Brake balance front / rear',
     'Off road (s)',
     'In the air (s)',
   ]);
-  assert.deepEqual(table.rows[0].cells, [{ t: 'L1', sw: undefined }, '40 / 20', '70% / 30%', '0.0', '0.0']);
+  assert.deepEqual(table.rows[0].cells, [{ t: 'L1', sw: undefined }, '31% / 69%', '0.0', '0.0']);
 });
 
 test('brake temperature alone no longer creates a brake table row', () => {
