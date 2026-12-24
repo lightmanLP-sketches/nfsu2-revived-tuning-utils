@@ -532,6 +532,28 @@ html[data-calm] #view h2{margin-bottom:12px}html[data-calm] #view h3{margin-bott
 .dgraph .dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%}
 .dgraph .dot.t{background:var(--acc)}
 .dgraph .dot.p{background:var(--fg)}
+.planout{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.planout>span{flex:1 1 120px;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 8px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:help}
+.planout i{grid-column:1/-1;font-style:normal;font-size:11px;color:var(--dim)}
+.planout b{font-size:19px;font-variant-numeric:tabular-nums}
+.planout em{font-style:normal;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.plancurve{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:start;margin-bottom:6px}
+@media(max-width:760px){.plancurve{grid-template-columns:minmax(0,1fr)}}
+.plancurve .was{opacity:.3}
+.dkey .w::before{background:var(--dim);opacity:.6}
+.planlist{margin:4px 0 12px;line-height:1.7}
+.planlist>span:not(.dim){display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 8px;margin:2px 2px 2px 0;font-variant-numeric:tabular-nums}
+.plangraph{touch-action:none;user-select:none}
+.plangraph [data-column]{cursor:ns-resize}
+.plangraph [data-column]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.plangraph .dcolumns{height:130px}
+.planrow{display:grid;grid-template-columns:118px minmax(0,1fr) 46px;gap:10px;align-items:start;font-size:12px;padding:5px 0 3px}
+.planrow>span:first-child{color:var(--dim)}
+.planrow em{font-style:normal;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.planrow.moved>span:first-child,.planrow.moved em{color:var(--acc);font-weight:700}
+.planslider{position:relative;display:block}
+.planslider input{display:block;width:100%;margin:0;height:16px;accent-color:var(--acc)}
+.planslider .ends{display:flex;justify-content:space-between;font-size:9.5px;line-height:12px;color:var(--dim);opacity:.85}
 .dtorque{display:grid;grid-template-columns:28px minmax(0,1fr);gap:3px 6px}
 .dscale{display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:9.5px;line-height:1;color:var(--dim);font-variant-numeric:tabular-nums}
 .dcolumns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;height:100px;border-bottom:1px solid var(--line);background:linear-gradient(color-mix(in srgb,var(--line) 70%,transparent) 1px,transparent 1px) 0 0/100% 50%}

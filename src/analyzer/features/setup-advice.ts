@@ -3,14 +3,16 @@
 //
 // The change that goes with a finding comes from two places, named under the advice:
 // what Need for Speed Underground 2's Performance Tuning menu says each setting does,
-// and the usual cause and effect of race-car setup. The game's handling model is not
-// published, so every item says how sure it is (never more than likely), and nothing is
-// suggested without a measured reason. Suspension travel is not used: cars in this game are
+// and the usual cause and effect of race-car setup. How much a setting changes the
+// handling is not known, so every item says how sure it is (never more than likely), and
+// nothing is suggested without a measured reason. Where the recording says how the car is
+// set, the advice names the numbers of the game's Dyno and leaves out what is at its end. Suspension travel is not used: cars in this game are
 // at the end of it 30 to 90% of the time, so it says nothing about a tune.
 import type { HistoryEntry } from './history';
 import type { BalanceResult, Run, Segment, SegmentStats } from '../model';
 import type { CarInfo } from '../car-info';
 import { mean, num } from '../format';
+import { CarTuning, shownValue } from '../analysis/game-tuning';
 import { sliderPart, sliderWords } from '../analysis/tuning-catalog';
 import {
   axleLockSeconds, fullThrottleShares, highestGear, isKeyboardSteering, limiterSeconds, nitrousUse,
@@ -38,6 +40,8 @@ export interface Advice {
   moves: Move[];
   /** suggestions left out because a surer finding points the other way */
   dropped: string[];
+  /** settings that would help but cannot go further */
+  atEnd: string[];
   confidence: Confidence;
   source: AdviceSource;
 }
@@ -70,6 +74,10 @@ const BALANCE_STEPS: Record<'Oversteer' | 'Understeer', Record<'entry' | 'mid' |
     exit: [['rear_sway_bar', 1], ['rear_springs', 1], ['front_sway_bar', -1], ['front_tire_grip', 1]],
   },
 };
+/** one step of advice is this part of a slider */
+const STEPS = 10;
+/** closer to its end than this part of the slider, a setting counts as being there */
+const SMALLEST_STEP = 0.02;
 const percent = (share: number): number => Math.round(100 * share);
 const listRevs = (revs: number[]): string => revs.map((rpm) => Math.round(rpm).toLocaleString('en')).join(', ');
 
@@ -80,10 +88,14 @@ class AdviceBuilder {
   private readonly run: Run;
   private readonly laps: Segment[];
   private readonly best: Segment;
+  private readonly tuning: CarTuning | null;
+  /** settings found at their end while an item is put together */
+  private atEnd: string[] = [];
 
   constructor(entry: HistoryEntry, private readonly deps: AdviceDeps) {
     this.run = entry.r;
     this.info = entry.r.info;
+    this.tuning = CarTuning.of(entry.r.car, entry.r.info);
     this.laps = entry.l;
     this.best = entry.best;
   }
@@ -93,14 +105,33 @@ class AdviceBuilder {
   }
 
   private add(area: Area, title: string, why: string, moves: (Move | null)[], confidence: Confidence, source: AdviceSource): void {
-    this.items.push({ area, title, why, moves: moves.filter((move): move is Move => move !== null), dropped: [], confidence, source });
+    this.items.push({ area, title, why, moves: moves.filter((move): move is Move => move !== null), dropped: [], atEnd: this.takeAtEnd(), confidence, source });
   }
 
-  /** A setting to move, with the upgrade it needs when the car has the part stock. */
-  private move(slider: string, direction: number, text = sliderWords(slider, direction), isDirect = false): Move {
-    const part = sliderPart(slider);
-    const isLocked = part !== undefined && this.info?.upgrades?.tiers[part] === 0;
-    return { slider, direction, isDirect, text: text + (isLocked ? ' (needs a ' + part + ' upgrade to tune)' : '') };
+  private takeAtEnd(): string[] {
+    const found = this.atEnd;
+    this.atEnd = [];
+    return found;
+  }
+
+  /**
+   * A setting to move, a tenth of its slider at a time, from the number it has now. Null when
+   * it cannot go further that way. A stock part names the upgrade the setting needs.
+   */
+  private move(slider: string, direction: number, text = sliderWords(slider, direction), isDirect = false): Move | null {
+    const part = sliderPart(slider) ?? '';
+    if (this.info?.upgrades?.tiers[part] === 0) return { slider, direction, isDirect, text: text + ' (needs a ' + part + ' upgrade to tune)' };
+    const rule = this.tuning?.slider(slider, part);
+    const position = this.info?.sliders?.[slider];
+    if (!rule || typeof position !== 'number') return { slider, direction, isDirect, text };
+    const now = shownValue(rule, position);
+    if (!direction) return { slider, direction, isDirect, text: text + ' (now ' + now.toFixed(2) + ')' };
+    const next = Math.max(rule.least, Math.min(rule.most, now + (direction * (rule.most - rule.least)) / STEPS));
+    if (Math.abs(next - now) < SMALLEST_STEP * (rule.most - rule.least)) {
+      this.atEnd.push(text + ' (' + now.toFixed(2) + ')');
+      return null;
+    }
+    return { slider, direction, isDirect, text: text + ': ' + now.toFixed(2) + ' → ' + next.toFixed(2) };
   }
 
   collect(): Advice[] {
@@ -119,7 +150,6 @@ class AdviceBuilder {
   private brakes(): void {
     const front = this.deps.frontBrakeShare(this.run);
     const locks = axleLockSeconds(this.laps);
-    const smallStep = ', a small step (about a tenth of the slider)';
     const over = ' over ' + this.laps.length + (this.laps.length > 1 ? ' laps' : ' lap');
     let isFrontLocking = false;
     let isRearLocking = false;
@@ -130,11 +160,11 @@ class AdviceBuilder {
     if (locks && front !== null && isRearLocking)
       this.add('Brakes', 'The rear wheels lock more than the fronts',
         num(locks.rear, 1) + ' s of rear lock-up against ' + num(locks.front, 1) + ' s front' + over + ' (brake balance ' + percent(front) + '% front).',
-        [this.move('brake_bias', -1, 'move the brake bias toward the front' + smallStep, true)], 'medium', 'race');
+        [this.move('brake_bias', -1, undefined, true)], 'medium', 'race');
     else if (locks && front !== null && isFrontLocking)
       this.add('Brakes', 'The front wheels lock more than the rears',
         num(locks.front, 1) + ' s of front lock-up against ' + num(locks.rear, 1) + ' s rear' + over + ' (brake balance ' + percent(front) + '% front).',
-        [this.move('brake_bias', 1, 'move the brake bias toward the rear' + smallStep, true)], 'medium', 'race');
+        [this.move('brake_bias', 1, undefined, true)], 'medium', 'race');
   }
 
   private balance(): void {
@@ -163,7 +193,7 @@ class AdviceBuilder {
     const moves = this.info?.drivetrain === 'FWD'
       ? [this.move('front_springs', -1), this.move('front_tire_grip', 1), gentler]
       : [this.move('rear_springs', -1), this.move('rear_sway_bar', -1), this.move('rear_tire_grip', 1),
-          { text: 'less ECU torque low in the revs (pull the first ECU notches down), where the wheels spin as you leave slow corners' }, gentler];
+          { text: 'less ECU torque low in the revs (pull the first columns down), where the wheels spin as you leave slow corners; the game gives what you take away to all nine columns alike' }, gentler];
     this.add('Traction', 'Wheelspin', num(spin, 1) + ' s of wheelspin per lap.', moves, 'medium', 'race');
   }
 
@@ -199,7 +229,7 @@ class AdviceBuilder {
         [this.move('final_drive', 0, 'a shorter final drive (toward acceleration), so every gear is used on this track')], 'low', 'game');
   }
 
-  /** Where the engine works, not how the ECU is set: its slider positions are not known for certain. */
+  /** Where the engine works, against the revs its torque can be moved from. */
   private engine(): void {
     const revs = this.info?.curve_rpm ?? [];
     const shares = this.info?.sliders && revs.length ? fullThrottleShares(this.laps, revs) : null;
@@ -210,7 +240,7 @@ class AdviceBuilder {
     if (!idle.length) return;
     this.add('Engine', 'Where the engine spends its full-throttle time',
       percent(busiest.reduce((sum, { share }) => sum + share, 0)) + '% of full-throttle time is near ' + listRevs(busy) + ' rpm, and hardly any near ' + listRevs(idle) + ' rpm.',
-      [{ text: "on the game's ECU screen, torque at " + listRevs(busy) + ' rpm, taken from ' + listRevs(idle) + ' rpm if any is there' }], 'low', 'game');
+      [{ text: "on the game's ECU screen, raise the torque near " + listRevs(busy) + ' rpm and lower it near ' + listRevs(idle) + ' rpm: the nine columns always add up to the same' }], 'low', 'game');
   }
 
   private nitrous(): void {
@@ -242,7 +272,7 @@ function settleConflicts(items: Advice[]): void {
     if (!winner) settled.set(move.slider as string, entry);
     else if (winner.move.direction !== move.direction) {
       item.moves = item.moves.filter((other) => other !== move);
-      item.dropped.push(move.text.replace(/ \(needs [^)]*\)$/, '') + ' (the finding "' + winner.item.title + '" points the other way)');
+      item.dropped.push(sliderWords(move.slider as string, move.direction as number) + ' (the finding "' + winner.item.title + '" points the other way)');
     }
   }
 }

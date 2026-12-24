@@ -76,19 +76,20 @@ function engine(card: DynoCard): string {
 }
 
 /** The game's ECU or turbo graph: how far each column can go, and where it is set. */
-export function torqueGraph(screen: TorqueScreen, extra = ''): string {
+export function torqueGraph(screen: TorqueScreen, isAdjustable = false): string {
   const height = (value: number): string => percent(value / screen.top);
   const columns = screen.columns.map(({ value, least, most, before }, i) => {
     const tip = i + '-' + (i + 1) + ',000 rpm: ' + Math.round(value) + ' N·m (from ' + Math.round(least) + ' to ' + Math.round(most) + ')' + (before === null ? '' : ', before ' + Math.round(before));
     return (
-      '<span' + (before === null ? '' : ' class="moved"') + ' title="' + tip + '" data-column="' + i + '"><u style="height:' + height(most) + '"></u><s style="height:' + height(value) +
+      '<span' + (before === null ? '' : ' class="moved"') + ' title="' + tip + '"' +
+      (isAdjustable ? ' data-column="' + i + '" tabindex="0" role="slider" aria-label="' + screen.name + ' ' + (i + 1) + ',000 rpm" aria-valuemin="' + Math.round(least) + '" aria-valuemax="' + Math.round(most) + '" aria-valuenow="' + Math.round(value) + '"' : '') + '><u style="height:' + height(most) + '"></u><s style="height:' + height(value) +
       '"></s><s class="least" style="height:' + height(least) + '"></s>' + (before === null ? '' : '<b style="bottom:' + height(before) + '"></b>') +
       '<i style="bottom:' + height(value) + '"></i></span>'
     );
   });
   const half = screen.top / 2;
   return (
-    '<div class="dtorque"' + extra + '><div class="dscale"><span>' + screen.top + '</span><span>' + half + '</span><span>0</span></div><div class="dcolumns">' + columns.join('') +
+    '<div class="dtorque"><div class="dscale"><span>' + screen.top + '</span><span>' + half + '</span><span>0</span></div><div class="dcolumns">' + columns.join('') +
     '</div><span></span><div class="dthousands">' + screen.columns.map((_, i) => '<span>' + (i + 1) + '</span>').join('') + '</div></div><p class="dcap">N·m by thousand revs</p>'
   );
 }
