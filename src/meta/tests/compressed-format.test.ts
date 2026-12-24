@@ -22,6 +22,7 @@ function sampleTake(): CanonicalTake {
       recorded_at: ['2026-12-21T10:00:00Z', '', ''],
       best_lap: ['30.123', '', ''],
       'info_power': [150000, '', 160000],
+      'info_driver': ['Ann', '', ''],
       'info_dyno_setup': ['circuit', '', 'drag'],
     },
   };
@@ -39,6 +40,7 @@ test('a compressed take is a standard ZIP with meta.json and telemetry.parquet',
   assert.equal(meta.syntax, 'v3-blackbox');
   assert.deepEqual(meta.meta_columns['recorded_at'], take.columns.recorded_at);
   assert.deepEqual(meta.meta_columns['info_power'], take.columns['info_power']);
+  assert.deepEqual(meta.meta_columns['info_driver'], take.columns['info_driver']);
 
   // the frame table is a real Parquet file readable by a standard parser
   const parquet = files['telemetry.parquet'];
@@ -47,6 +49,7 @@ test('a compressed take is a standard ZIP with meta.json and telemetry.parquet',
   assert.equal(rows.length, 3);
   assert.equal('recorded_at' in rows[0], false, 'metadata lives in meta.json, not the frame table');
   assert.equal('info_power' in rows[0], false, 'info block lives in meta.json, not the frame table');
+  assert.equal('info_driver' in rows[0], false, 'driver name lives in meta.json, not the frame table');
   assert.equal(rows[0].speed_mps, 10);
   assert.equal(rows[0].car_model, '240SX');
 });
