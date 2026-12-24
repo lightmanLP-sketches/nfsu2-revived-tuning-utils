@@ -1,15 +1,17 @@
-// The Clear… dialog: choose what to delete, with Undo. Recordings and race sheets
-// are ticked at first; settings never are. Everything taken away stays in memory for
+// The Clear… dialog: choose what to delete, with Undo. Recordings, race sheets
+// and game saves are ticked at first; settings never are. Everything taken away stays in memory for
 // the Undo button.
 import type { Action, ElementLookup, Sel, View } from '../contracts';
 import type { Run, Settings } from '../model';
+import type { SaveShelf } from '../features/save-shelf';
 
-export type ClearChoice = 'recordings' | 'sheets' | 'notes' | 'groups' | 'settings';
+export type ClearChoice = 'recordings' | 'sheets' | 'saves' | 'notes' | 'groups' | 'settings';
 type StoredAnswer = { q: string; a: string };
 
 type ClearPanelDeps = {
   $: ElementLookup;
   sel: Sel;
+  shelf: SaveShelf;
   viewState: View;
   DEF: Settings;
   getAnswers: () => StoredAnswer[];
@@ -36,6 +38,7 @@ export class ClearPanel {
 
   /** [choice, ticked at first, label, what it covers, how many there are] */
   private rows(): [ClearChoice, boolean, string, string, number][] {
+    const { shelf } = this.deps;
     const { S, ALL } = this.deps.sel;
     const noted = ALL.filter(hasNotes).length;
     const ownCorners = Object.values(S.manual || {}).filter((list) => list.length).length;
@@ -48,6 +51,7 @@ export class ClearPanel {
     return [
       ['recordings', true, 'Recordings', (ALL.length ? count(ALL.length, 'recording') : 'none') + ', with their notes, typed setups and Ask Claude answers', ALL.length],
       ['sheets', true, 'Race sheets', S.raceSheets.length ? count(S.raceSheets.length, 'race sheet') : 'none', S.raceSheets.length],
+      ['saves', true, 'Game saves', shelf.saves.length ? shelf.saves.map((save) => save.name).join(', ') + ': taken out of the analyzer; your files and the game are not touched' : 'none', shelf.saves.length],
       ['notes', false, 'Notes and typed setups only', noted ? 'on ' + count(noted, 'recording') + '; the recordings stay' : 'none', noted],
       ['groups', false, 'Groups and marks', marks.join(', ') || 'none', marks.length],
       ['settings', false, 'Settings', 'theme, units, thresholds, screens shown, display choices: back to how they came', 1],
@@ -98,7 +102,7 @@ export class ClearPanel {
   }
 
   async clear(choices: ClearChoice[]): Promise<void> {
-    const { sel, viewState, DEF, setAnswers, emptyStore, saveRun, applyLook, keep, refresh, render, toast } = this.deps;
+    const { shelf, sel, viewState, DEF, setAnswers, emptyStore, saveRun, applyLook, keep, refresh, render, toast } = this.deps;
     const undo = this.snapshot();
     const deleted: string[] = [];
     if (choices.includes('recordings')) {
@@ -121,6 +125,10 @@ export class ClearPanel {
       deleted.push(count(sel.S.raceSheets.length, 'race sheet'));
       sel.S.raceSheets = [];
     }
+    if (choices.includes('saves')) {
+      deleted.push(count(shelf.saves.length, 'game save'));
+      shelf.replace([]);
+    }
     if (choices.includes('groups')) {
       deleted.push('groups and marks');
       Object.assign(sel.S, { groups: [], manual: {}, refs: {} });
@@ -139,10 +147,11 @@ export class ClearPanel {
 
   /** Everything as it is now, as the function that puts it back. */
   private snapshot(): () => Promise<void> {
-    const { sel, viewState, getAnswers, setAnswers, saveRun, applyLook, keep, refresh, render, toast } = this.deps;
+    const { shelf, sel, viewState, getAnswers, setAnswers, saveRun, applyLook, keep, refresh, render, toast } = this.deps;
     const settings = structuredClone(sel.S);
     const runs = sel.ALL.map((run) => ({ run, notes: run.notes, why: run.why, setup: { ...run.setup } }));
     const answers = getAnswers();
+    const { saves } = shelf;
     const { routeId, carSel } = sel;
     const { tab } = viewState;
     return async () => {
@@ -155,6 +164,7 @@ export class ClearPanel {
       sel.ALL.sort((a, b) => (a.id < b.id ? -1 : 1));
       sel.S = settings;
       setAnswers(answers);
+      shelf.replace(saves);
       sel.routeId = routeId;
       sel.carSel = carSel;
       viewState.tab = tab;

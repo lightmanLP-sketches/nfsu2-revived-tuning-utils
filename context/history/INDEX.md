@@ -32,6 +32,7 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [blackbox-5.2-pr-review.md](blackbox-5.2-pr-review.md) | 2026-12-24 | BLACKBOX 5.2 PR review running summary: decisions, adaptations, open points |
 | [blackbox-5-port.md](blackbox-5-port.md) | 2026-12-23 | BLACKBOX 5 rewritten on this tree: what was ported and what not, fields that need approval, open points |
 | [dyno-slider-findings.md](dyno-slider-findings.md) | 2026-12-20 | Reported Dyno sliders against the in-game Dyno screens; why values are not converted |
+| [save-file-findings.md](save-file-findings.md) | 2026-12-24 | Where a save keeps the Dyno tunes, what ties its files together, and a car's figures from its parts |
 | [track-outline-findings.md](track-outline-findings.md) | 2026-12-20 | What the game's track outline and surfaces do and do not say |
 | [live-without-blackbox.md](live-without-blackbox.md) | 2026-12-24 | Live telemetry standalone without Blackbox: ownership split, settings button, delta hidden and feed/storage host |
 | [delta-ownership-decision.md](delta-ownership-decision.md) | 2026-12-24 | Delta moved to shared `src/delta`; supersedes old Blackbox ownership note (old kept) |

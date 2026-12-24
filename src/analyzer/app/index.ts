@@ -66,6 +66,8 @@ import { RoadEdges } from '../analysis/road-edges';
 import { CornerGeometry } from '../analysis/corner-geometry';
 import { lineScale } from '../display/line-width';
 import { TunePlanner } from '../screens/tune-planner';
+import { SaveShelf } from '../features/save-shelf';
+import { SAVED_ID } from '../features/saved-car';
 import { DynoCards } from '../features/dyno-cards';
 import { DynoPicture } from '../report/dyno-picture';
 import { TuneEffects } from '../features/tune-effects';
@@ -620,7 +622,11 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
 
   /* ================= screen ================= */
   const { TABS, PICKS, visibleTabsOf, navHtml } = nav;
-  const visibleTabs = () => visibleTabsOf(S, TABS).filter(([id]) => id !== 'results' || sheets.hasResults());
+  const visibleTabs = () => {
+    const chosen = visibleTabsOf(S, TABS);
+    // a loaded save is shown on Tuning, also in a view that hides that screen
+    return TABS.filter((spec) => (chosen.includes(spec) && (spec[0] !== 'results' || sheets.hasResults())) || (spec[0] === 'tuning' && shelf.saves.length > 0));
+  };
   let tab = 'overview',
     picked = null,
     zoom = null,
@@ -675,7 +681,9 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     med,
     fastest,
   });
+  const shelf = new SaveShelf();
   const planner = new TunePlanner({
+    saved: () => shelf.shown, saveFile: (name, blob) => saveFile(name, blob),
     runHistory: history.runHistory, tuneName, dated: history.dated, unit,
     // (speeds are shown from km/h)
     speed: (metresPerSecond) => spd(3.6 * metresPerSecond), copyText: (title, content) => copyText(title, content),
@@ -806,6 +814,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     sheets,
     dynoCards,
     planner,
+    shelf,
     tuneEffects,
     setupAdvice: adviceFor,
   });
@@ -962,6 +971,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     visibleTabs,
     navHtml,
     curRoute,
+    hasSave: () => shelf.saves.length > 0,
     looseSheets: () => (sheets.sheets.length ? '<h2 class="sheetshead">Race results</h2>' + screens.results.sheetsHtml() : ''),
     afterRender: () => {
       screenOptions.apply();
@@ -989,6 +999,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     msg,
     keep,
     sheets,
+    shelf,
+    openTuning: () => (viewState.tab = 'tuning'),
     openResults: () => (viewState.tab = 'results'),
   });
   const load = loader.load.bind(loader);
@@ -1493,7 +1505,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     showTab,
     refresh: (reset?: boolean) => refresh(reset),
     render: () => render(),
-    run,
+    run: (id: string) => (id.startsWith(SAVED_ID) ? shelf.shown?.run : run(id)),
     saveDynoPicture,
     copyDynoText,
     copyAnswer: (index: number) => copyText('answer', getAnswers()[index]?.a ?? ''),
@@ -1501,6 +1513,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const clearPanel = new ClearPanel({
     $,
     sel,
+    shelf,
     viewState,
     DEF,
     getAnswers,
@@ -1539,6 +1552,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   /* Every listener, timer and the teardown hook live in ui/listeners.ts. app.ts
      keeps the state they drive and hands it over as accessors. */
   const listeners = new AppListeners({
+    shelf,
     $,
     ACT,
     QUESTIONS,

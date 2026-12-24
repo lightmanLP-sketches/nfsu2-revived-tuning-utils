@@ -91,6 +91,17 @@ export class TunePlan {
     return sliders;
   }
 
+  /**
+   * How far a screen's columns stand from where the game has them when it is about to move one. The
+   * sliders' whole steps leave the two screens a little over or under their total, and the game
+   * settles that on the ECU's columns first.
+   */
+  unsettled(screen: string, moved: ReadonlyMap<SliderKey, number>): number {
+    if (screen !== 'ecu') return 0;
+    const gains = [...this.sliders.values()].filter(({ key }) => key.includes('.')).map(({ key, rule, was }) => (moved.get(key) ?? was) - rule.middle);
+    return gains.reduce((sum, gain) => sum + gain, 0) / COLUMNS;
+  }
+
   /** What the car becomes with these sliders moved (values on the game's scale); the rest stay as recorded. */
   outcome(moved: ReadonlyMap<SliderKey, number> = new Map()): Outcome {
     const { info } = this;

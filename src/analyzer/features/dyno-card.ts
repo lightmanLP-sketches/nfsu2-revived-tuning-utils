@@ -12,6 +12,7 @@ import type { Run, RunColumns } from '../model';
 import { MAX_TIER, PART_NAMES, SAME_RATIO, typedSetupRows, type TypedSetupRow } from '../analysis/tuning-catalog';
 import { med } from '../format';
 import { CarTuning, type SliderRule, shownValue } from '../analysis/game-tuning';
+import { TunePlan } from '../analysis/tune-plan';
 import type { GearData } from './gears';
 
 export const DYNO_NOTE =
@@ -299,8 +300,10 @@ export function buildDynoCard(run: Run, before: Run | null, context: DynoCardCon
   // the game's Gear Ratios screen counts each gear's top speed at the red line
   const gearRevs = redLine && redLine < revLimit ? redLine : revLimit;
   const ratios = info.gear_ratios.slice(0, info.gears || undefined);
-  const speeds = gearTopSpeeds(run, ratios, gearRevs, context.gearData);
-  const front = frontBrakeShare(context.lapsOf(run));
+  // a car from a save was not driven: its speeds and brakes are worked out
+  const planned = info.fitted ? TunePlan.of(run.car, info, redLine)?.outcome() : undefined;
+  const speeds = info.fitted ? ratios.map((_, gear) => planned?.gearSpeeds[gear] ?? null) : gearTopSpeeds(run, ratios, gearRevs, context.gearData);
+  const front = info.fitted ? (planned?.frontBrakes ?? null) : frontBrakeShare(context.lapsOf(run));
   const specs = specsOf(info, context.speedText, curve, front);
   const now = tunedOf(run);
   const was = before && tunedOf(before);

@@ -8,6 +8,9 @@ import type { ThemePalette } from '../model';
 import type { SetupAdvice } from '../features/setup-advice';
 import { EXPERIMENTAL_BADGE, setupAdviceHtml } from './setup-advice';
 import type { TunePlanner } from './tune-planner';
+import type { SaveShelf } from '../features/save-shelf';
+import { RACE_TYPES } from '../save/game-save';
+import { saveHelpHtml } from './save-help';
 import { shownSliders } from '../analysis/tune-sliders';
 
 type CreateTuningDeps = {
@@ -46,6 +49,7 @@ type CreateTuningDeps = {
   sectionWords: () => string;
   setupAdvice: (car: string) => SetupAdvice | null;
   planner: TunePlanner;
+  shelf: SaveShelf;
 };
 
 export function createTuning(deps: CreateTuningDeps) {
@@ -153,10 +157,49 @@ export function createTuning(deps: CreateTuningDeps) {
     );
   }
 
-  function plannerSection(car: string) {
+  const SAVE_BADGE = EXPERIMENTAL_BADGE('Experimental: checked against the game\'s own code, not on every save there is. Keep the backup you downloaded.');
+
+  /** The save in view: which car and race type, its Dyno card, and the planner that writes into a copy of it. */
+  function saveSection(model: string | undefined) {
+    const { shelf } = deps;
+    const chosen = shelf.current(model);
+    if (!chosen) return;
+    const inView = shelf.keyInView(model);
+    const cars = shelf.cars();
+    const several = shelf.saves.length > 1;
+    const groupOf = (place: string): string => (place.startsWith('garage') ? 'Garage' : 'Customize');
+    const groups = [...new Set(cars.map(({ save, car }) => (several ? save.name + ': ' : '') + groupOf(car.place)))];
+    const options = groups.map((group) =>
+      '<optgroup label="' + esc(group) + '">' + cars
+        .filter(({ save, car }) => (several ? save.name + ': ' : '') + groupOf(car.place) === group)
+        .map(({ key, car }) => '<option value="' + esc(key) + '"' + (key === inView ? ' selected' : '') + '>' + esc(car.model + ' · ' + car.place) + '</option>')
+        .join('') + '</optgroup>');
+    add(
+      h3('Your save ' + SAVE_BADGE, 'Experimental. The cars of the save you loaded, each with one Dyno tune per race type. Pick a car and a race type: the card and the sliders below follow. Nothing changes in the game until you restore a file you saved here.') +
+        '<div class="card savepick"><div class="row" style="margin-top:0"><label>Car <select data-save-car>' + options.join('') + '</select></label><label>Race type <select data-save-race>' +
+        RACE_TYPES.map((name, i) => '<option value="' + i + '"' + (i === chosen.race ? ' selected' : '') + '>' + name + '</option>').join('') +
+        '</select></label><span class="dim">profile ' + esc(chosen.save.name) + '</span></div></div>' +
+        '<div class="card tunecard">' + deps.dynoCardHtml(chosen.run, null) +
+        '<div class="row dynoexp"><button data-dynopng="' + esc(chosen.run.id) + '">Save Dyno card as PNG</button><button data-dynotext="' + esc(chosen.run.id) + '">Copy as text</button></div></div>',
+    );
+    if (!plannerSection(chosen.car.model)) add('<p class="card">The engine of this car is upgraded in a mix the analyzer cannot work out, so there is no planner for it.</p>');
+    add(saveHelpHtml(false));
+  }
+
+  /** How to bring a save in, while there is none. */
+  function saveInvitation() {
+    add(
+      h3('Edit the tune in your save ' + SAVE_BADGE, 'Experimental. Load the backup of your save, pick a car, move its Dyno sliders here and put the result back in the game.') +
+        '<div class="card"><div class="row" style="margin-top:0"><button class="primary" data-act="loadsave">Load your save</button><span class="dim">the zip from Saves, Download backup on nfsu2.xyz</span></div></div>' +
+        saveHelpHtml(false),
+    );
+  }
+
+  /** The tune planner of a car; false when nothing says how it was set. */
+  function plannerSection(car: string): boolean {
     const { planner } = deps;
     const html = planner.html(car);
-    if (!html) return;
+    if (!html) return false;
     add(
       h3(
         'Tune planner ' + EXPERIMENTAL_BADGE('Experimental: the engine, gears and brakes follow the game\'s own arithmetic; how the car then feels does not show here.'),
@@ -170,6 +213,7 @@ export function createTuning(deps: CreateTuningDeps) {
         attach();
       });
     attach();
+    return true;
   }
 
   function perfSection() {
@@ -243,8 +287,13 @@ export function createTuning(deps: CreateTuningDeps) {
       ),
     );
     const cars = [...new Set(sel.VALID.map((s) => s.car))];
+    const hasSave = deps.shelf.saves.length > 0;
+    if (hasSave) saveSection(cars.includes(sel.S.tuneCar) ? sel.S.tuneCar : cars[0]);
+    // a save on its own is enough for this screen
+    if (!sel.ALL.length) return;
     if (!cars.length) {
       add('<p class="card">No complete ' + (circuit() ? 'lap' : 'run') + ' yet.</p>');
+      if (!hasSave) saveInvitation();
       perfSection();
       return;
     }
@@ -365,7 +414,10 @@ export function createTuning(deps: CreateTuningDeps) {
     effectsSection(car);
     add(h3('Tunes tried', 'Every tune of this car on this route, fastest typical time first, with how it handled.') + htmlTable(setupHistory(car)));
     adviceSection(car);
-    plannerSection(car);
+    if (!hasSave) {
+      plannerSection(car);
+      saveInvitation();
+    }
     perfSection();
   };
   return { view };

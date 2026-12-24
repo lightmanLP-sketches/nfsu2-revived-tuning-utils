@@ -1,11 +1,18 @@
-// The tune planner on Tuning: the Dyno's sliders for a recorded car, and what the engine,
-// the gears and the brakes become when they are moved. The arithmetic is in
-// analysis/tune-plan.ts; nothing here is written back to a recording.
+// The tune planner on Tuning: the Dyno's sliders for a recorded car or one of a save, and what the
+// engine, the gears and the brakes become when they are moved. The arithmetic is in
+// analysis/tune-plan.ts; nothing here is written back to a recording. With a save loaded, the plan
+// can be written into a copy of it.
 import type { HistoryEntry } from '../features/history';
 import type { TorqueScreen } from '../features/dyno-card';
 import { TORQUE_STEP, horsepower } from '../features/dyno-card';
 import { type Outcome, type PlannedSlider, type SliderKey, TunePlan, columnKey } from '../analysis/tune-plan';
-import { COLUMNS } from '../analysis/game-tuning';
+import { COLUMNS, sliderFor } from '../analysis/game-tuning';
+import { moveColumn } from '../analysis/torque-columns';
+import { movedSliders } from '../analysis/tune-sliders';
+import type { SavedChoice } from '../features/save-shelf';
+import { SAVED_ID, slidersOf, tuneOf } from '../features/saved-car';
+import { RACE_TYPES, TUNE_ORDER, type Tune, byteOf } from '../save/game-save';
+import { SAVE_WARNING } from './save-help';
 import type { Run } from '../model';
 import { esc } from '../format';
 import { torqueGraph } from './dyno-card';
@@ -17,6 +24,9 @@ type PlannerDeps = {
   speed: (metresPerSecond: number) => number;
   unit: () => string;
   copyText: (title: string, text: string) => unknown;
+  /** the tune picked in the loaded save, if there is one */
+  saved: () => SavedChoice | null;
+  saveFile: (name: string, blob: Blob) => Promise<unknown>;
 };
 
 interface Field {
@@ -55,6 +65,12 @@ const NOTCHES = 100;
 const SAME_TORQUE = 0.5;
 const SAME_VALUE = 0.005;
 const RPM_TO_RAD_S = (2 * Math.PI) / 60;
+/** the words by which a recording names the Dyno slot it was driven with, in the order of RACE_TYPES; anything else is the first */
+const RACE_WORDS: readonly [RegExp, number][] = [[/drag/i, 1], [/drift/i, 2], [/street/i, 3], [/url/i, 4]];
+const raceOf = (run: Run): number => RACE_WORDS.find(([word]) => word.test(run.info?.dyno_setup ?? ''))?.[1] ?? 0;
+const isSaved = (run: Run): boolean => run.id.startsWith(SAVED_ID);
+/** the nitrous screen has one slider, kept as two that mirror each other */
+const NITROUS = { slider: 'nos_duration', mirror: 'nos_torque', sum: 200 };
 const GRAPH = { width: 450, height: 120, top: 8 };
 
 const notchOf = ({ rule }: PlannedSlider, value: number): number => (rule.span ? Math.round(((value - rule.middle) / rule.span) * NOTCHES) : 0);
@@ -70,6 +86,8 @@ export class TunePlanner {
   private readonly plans = new Map<string, Map<SliderKey, number>>();
   /** the recording started from, per car */
   private readonly chosen = new Map<string, string>();
+  /** the race type a plan goes to in the save, once picked; else the one it comes from */
+  private readonly targets = new Map<string, number>();
 
   constructor(private readonly deps: PlannerDeps) {}
 
@@ -77,32 +95,42 @@ export class TunePlanner {
     return TunePlan.of(run.car, run.info, run.c.rpm_redline?.[0] || 0);
   }
 
-  /** The recordings of a car a plan can start from, newest first; one per tune is enough. */
+  /** The tune of the save when it is this car's, for a plan to start from and to go to. */
+  private savedOf(car: string): SavedChoice | null {
+    const saved = this.deps.saved();
+    return saved?.car.model === car ? saved : null;
+  }
+
+  /** What a plan can start from: the tune in the save, then the recordings, newest first. */
   private starts(car: string): Run[] {
-    return this.deps.runHistory(car).map((entry) => entry.r).filter((run) => this.planOf(run)).reverse();
+    const recorded = this.deps.runHistory(car).map((entry) => entry.r).reverse();
+    const saved = this.savedOf(car);
+    return [...(saved ? [saved.run] : []), ...recorded].filter((run) => this.planOf(run));
   }
 
   private static keyOf(run: Run): string {
     return run.id + ':' + run.info_snapshots.findIndex((snapshot) => snapshot.info === run.info);
   }
 
-  /** The section's card; empty when no recording of the car says how it was set. */
+  /** The section's card; empty when neither a recording nor the save says how the car was set. */
   html(car: string): string {
     const starts = this.starts(car);
     if (!starts.length) return '';
     const run = this.current(car, starts);
     const plan = this.planOf(run) as TunePlan;
+    const nameOf = (start: Run): string =>
+      isSaved(start) ? 'Your save: ' + start.name : start.name + ' · ' + this.deps.tuneName(start) + ' · ' + this.deps.dated(start);
     const options = starts.map((start) =>
-      '<option value="' + esc(TunePlanner.keyOf(start)) + '"' + (start === run ? ' selected' : '') + '>' + esc(start.name + ' · ' + this.deps.tuneName(start) + ' · ' + this.deps.dated(start)) + '</option>');
+      '<option value="' + esc(TunePlanner.keyOf(start)) + '"' + (start === run ? ' selected' : '') + '>' + esc(nameOf(start)) + '</option>');
     return (
       '<div class="card planner" data-planner="' + esc(car) + '"><div class="row" style="margin-top:0"><label>Start from <select data-plan-start>' + options.join('') +
-      '</select></label><button data-plan-reset>Back to the recording</button><button data-plan-copy>Copy as text</button></div>' +
+      '</select></label><button data-plan-reset title="Put every slider back to where it was">Undo my moves</button><button data-plan-copy>Copy as text</button></div>' +
       '<div data-plan-results>' + this.results(plan, this.movedOf(run)) + '</div><div class="dgrid">' +
       SCREENS.map(([slider, name]) => plan.sliders.has(columnKey(slider, 0))
         ? '<div class="dbox"><h4>' + name + '</h4><div class="plangraph" data-plan-graph="' + slider + '">' + this.graph(plan, slider, name, this.movedOf(run)) + '</div></div>'
         : '').join('') +
       FIELDS.map(([title, fields]) => this.fieldBox(title, fields, plan, this.movedOf(run))).join('') +
-      '</div><p class="dim small note">Drag a column of the ECU or turbo graph, or move a slider. Engine, gears, top speed and brakes are worked out the way the game does it. Springs, shocks, sway bars, ride height, steering, tire grip and downforce have no figure here: how much they change the handling is not known, so they are only for writing down a whole tune. The gears keep their own ratios.</p></div>'
+      '</div>' + this.exportBox(car, run, plan) + '<p class="dim small note">Drag a column of the ECU or turbo graph, or move a slider. As in the game, the ECU and turbo only move torque about: what one column gains the others give up. Engine, gears, top speed and brakes are worked out the way the game does it. Springs, shocks, sway bars, ride height, steering, tire grip and downforce have no figure here: how much they change the handling is not known, so they are only for writing down a whole tune. The gears keep their own ratios.</p></div>'
     );
   }
 
@@ -189,7 +217,7 @@ export class TunePlanner {
       '<div class="dplot"><span class="dgraph"><svg class="dcurve" viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" role="img" aria-label="Engine curve as planned"><g class="grid">' + grid.join('') + '</g>' +
       path(was, (i) => was.torque[i] / torqueTop, 't was') + path(was, (i) => powerAt(was, i) / powerTop, 'p was') +
       path(now, (i) => now.torque[i] / torqueTop, 't') + path(now, (i) => powerAt(now, i) / powerTop, 'p') +
-      '</svg></span><span class="daxis">' + axis.join('') + '</span><div class="dkey"><span class="t">torque</span><span class="p">power</span><span class="w">as recorded</span></div></div>'
+      '</svg></span><span class="daxis">' + axis.join('') + '</span><div class="dkey"><span class="t">torque</span><span class="p">power</span><span class="w">before</span></div></div>'
     );
   }
 
@@ -211,7 +239,7 @@ export class TunePlanner {
     const list = this.changeList(plan, moved);
     return (
       '<p class="planlist">' +
-      (list.length ? '<b>Set in the game:</b> ' + list.map(([name, from, to]) => '<span>' + esc(name) + ' ' + from + ' → <b>' + to + '</b></span>').join(' ') : '<span class="dim">Nothing moved yet: this is the car as recorded.</span>') + '</p>'
+      (list.length ? '<b>Set in the game:</b> ' + list.map(([name, from, to]) => '<span>' + esc(name) + ' ' + from + ' → <b>' + to + '</b></span>').join(' ') : '<span class="dim">Nothing moved yet.</span>') + '</p>'
     );
   }
 
@@ -226,13 +254,18 @@ export class TunePlanner {
     const show = (): void => {
       (card.querySelector('[data-plan-results]') as HTMLElement).innerHTML = this.results(plan, moved);
     };
+    const keep = (key: SliderKey, value: number, same: number): number => {
+      const { was } = plan.sliders.get(key) as PlannedSlider;
+      if (Math.abs(value - was) < same) moved.delete(key);
+      else moved.set(key, value);
+      return moved.get(key) ?? was;
+    };
     const set = (key: SliderKey, notch: number): number => {
       const slider = plan.sliders.get(key) as PlannedSlider;
-      const value = valueAt(slider, notch);
-      if (notch === notchOf(slider, slider.was) || Math.abs(value - slider.was) < (key.includes('.') ? SAME_TORQUE : SAME_VALUE)) moved.delete(key);
-      else moved.set(key, value);
-      return moved.get(key) ?? slider.was;
+      return keep(key, notch === notchOf(slider, slider.was) ? slider.was : valueAt(slider, notch), SAME_VALUE);
     };
+    const setColumns = (slider: string, values: number[]): void =>
+      values.forEach((value, i) => keep(columnKey(slider, i), value, SAME_TORQUE));
     const fields = new Map(FIELDS.flatMap(([, list]) => list).map((field) => [field.key, field]));
     card.addEventListener('input', (event) => {
       const input = event.target as HTMLInputElement;
@@ -247,6 +280,10 @@ export class TunePlanner {
     card.addEventListener('change', (event) => {
       event.stopPropagation();
       const select = event.target as HTMLSelectElement;
+      if (select.dataset.planTarget !== undefined) {
+        this.targets.set(TunePlanner.keyOf(run), Number(select.value));
+        redraw();
+      }
       if (select.dataset.planStart === undefined) return;
       this.chosen.set(car, select.value);
       redraw();
@@ -260,48 +297,121 @@ export class TunePlanner {
         redraw();
       }
       if (button.dataset.planCopy !== undefined) this.deps.copyText('Tune plan', this.asText(run, plan, moved));
+      if (button.dataset.planSave !== undefined) void this.exportSave(card, car, run, plan, moved, button.dataset.planSave === 'profile');
     });
-    card.querySelectorAll<HTMLElement>('[data-plan-graph]').forEach((graph) => this.bindGraph(graph, plan, moved, set, show));
+    card.querySelectorAll<HTMLElement>('[data-plan-graph]').forEach((graph) => this.bindGraph(graph, plan, moved, setColumns, show));
   }
 
-  private bindGraph(graph: HTMLElement, plan: TunePlan, moved: Map<SliderKey, number>, set: (key: SliderKey, notch: number) => number, show: () => void): void {
+  private bindGraph(graph: HTMLElement, plan: TunePlan, moved: Map<SliderKey, number>, setColumns: (slider: string, values: number[]) => void, show: () => void): void {
     const slider = graph.dataset.planGraph ?? '';
     const name = SCREENS.find(([key]) => key === slider)?.[1] ?? '';
+    const planned = Array.from({ length: COLUMNS }, (_, i) => plan.sliders.get(columnKey(slider, i)) as PlannedSlider);
+    const rules = planned.map(({ rule }) => rule);
+    const now = (): number[] => {
+      const over = plan.unsettled(slider, moved);
+      return planned.map(({ key, was }) => (moved.get(key) ?? was) - over);
+    };
     const draw = (): void => {
       graph.innerHTML = this.graph(plan, slider, name, moved);
       show();
     };
-    let column: number | null = null;
+    // a drag is one move from where it began, so that dragging back undoes it
+    let drag: { column: number; from: number[] } | null = null;
     const follow = (event: PointerEvent): void => {
-      if (column === null) return;
+      if (!drag) return;
       const area = (graph.querySelector('.dcolumns') as HTMLElement).getBoundingClientRect();
       const top = Number((graph.querySelector('.dscale span') as HTMLElement).textContent);
-      const planned = plan.sliders.get(columnKey(slider, column)) as PlannedSlider;
-      const value = top * (1 - (event.clientY - area.top) / area.height);
-      set(planned.key, notchOf(planned, Math.max(planned.rule.least, Math.min(planned.rule.most, value))));
+      setColumns(slider, moveColumn(rules, drag.from, drag.column, top * (1 - (event.clientY - area.top) / area.height)));
       draw();
     };
     graph.onpointerdown = (event) => {
       const target = (event.target as HTMLElement).closest<HTMLElement>('[data-column]');
       if (!target) return;
       event.preventDefault();
-      column = Number(target.dataset.column);
+      drag = { column: Number(target.dataset.column), from: now() };
       graph.setPointerCapture(event.pointerId);
       follow(event);
     };
     graph.onpointermove = follow;
-    graph.onpointerup = graph.onpointercancel = () => (column = null);
+    graph.onpointerup = graph.onpointercancel = () => (drag = null);
     graph.onkeydown = (event) => {
       const target = (event.target as HTMLElement).closest<HTMLElement>('[data-column]');
       const step = { ArrowUp: 1, ArrowDown: -1 }[event.key];
       if (!target || !step) return;
       event.preventDefault();
       event.stopPropagation();
-      const planned = plan.sliders.get(columnKey(slider, Number(target.dataset.column))) as PlannedSlider;
-      set(planned.key, notchOf(planned, moved.get(planned.key) ?? planned.was) + step);
+      const column = Number(target.dataset.column);
+      const values = now();
+      setColumns(slider, moveColumn(rules, values, column, values[column] + (step * rules[column].span) / NOTCHES));
       draw();
       graph.querySelector<HTMLElement>('[data-column="' + target.dataset.column + '"]')?.focus();
     };
+  }
+
+  /** Where the plan goes in the save, and the buttons that write it into a copy. */
+  private exportBox(car: string, run: Run, plan: TunePlan): string {
+    const saved = this.savedOf(car);
+    if (!saved) return '';
+    const race = this.targetOf(run, saved);
+    const races = RACE_TYPES.map((name, i) => '<option value="' + i + '"' + (i === race ? ' selected' : '') + '>' + name + '</option>').join('');
+    const left = FIELDS.flatMap(([, fields]) => fields).filter(({ key }) => !plan.sliders.has(key) && saved.run.info?.fitted?.stageOf(key) === null).map(({ name }) => name.toLowerCase());
+    return (
+      '<div class="saveout"><h4>Put it in your save</h4><div class="row"><span>Goes to <b>' + esc(saved.save.name + ', ' + saved.car.place + ': ' + car) + '</b></span><label>Race type <select data-plan-target>' + races +
+      '</select></label></div>' + this.differences(run, saved, race) +
+      (left.length && isSaved(run) ? '<p class="dim small">Not shown, and left as they are in your save: ' + left.join(', ') + '. Only some parts of a stage are fitted, so their numbers are not known.</p>' : '') +
+      SAVE_WARNING + '<div class="row"><button class="primary" data-plan-save="profile" title="A zip with this one profile: Restore leaves everything else alone">Save edited profile</button>' +
+      '<button data-plan-save="all" title="The whole backup with this one tune changed: Restore replaces everything in that browser">Save full backup</button></div><p class="savedone" data-plan-saved role="status" hidden></p></div>'
+    );
+  }
+
+  private targetOf(run: Run, saved: SavedChoice): number {
+    return this.targets.get(TunePlanner.keyOf(run)) ?? (isSaved(run) ? saved.race : raceOf(run));
+  }
+
+  /** For a plan that starts from a recording: how that tune differs from the one it will replace. */
+  private differences(run: Run, saved: SavedChoice, race: number): string {
+    const { info } = run;
+    if (isSaved(run) || !info?.sliders || !info.upgrades) return '';
+    const names = movedSliders({ ...info, sliders: this.slidersIn(saved, race) }, info);
+    const { tiers, uniques } = info.upgrades;
+    const now = saved.run.info?.upgrades;
+    const isOtherParts = Object.entries(tiers).some(([part, tier]) => now?.tiers[part] !== tier) || uniques.length !== now?.uniques.length || uniques.some((part) => !now.uniques.includes(part));
+    return (
+      '<p class="small">' + (names.length
+        ? 'The recording’s tune replaces the one in your save. They differ in: ' + esc(names.join(', ')) + '. That is normal if you changed the tune since, or if it was driven in another race type.'
+        : 'The recording’s tune is the same as the one in your save.') +
+      (isOtherParts ? ' <b>The car had other parts when it was recorded</b>, so the same slider positions give other numbers on it now.' : '') + '</p>'
+    );
+  }
+
+  private slidersIn(saved: SavedChoice, race: number) {
+    return slidersOf(saved.save.tune(saved.car, race));
+  }
+
+  /** The whole tune: the one started from with the moved sliders put in. */
+  private plannedTune(run: Run, plan: TunePlan, moved: Map<SliderKey, number>, saved: SavedChoice, race: number): Tune {
+    const tune = isSaved(run) ? saved.save.tune(saved.car, saved.race) : tuneOf(run.info?.sliders ?? {}, saved.save.tune(saved.car, race));
+    for (const [key, value] of moved) {
+      const byte = byteOf(sliderFor((plan.sliders.get(key) as PlannedSlider).rule, value));
+      tune[TUNE_ORDER.indexOf(key)] = byte;
+      if (key === NITROUS.slider) tune[TUNE_ORDER.indexOf(NITROUS.mirror)] = NITROUS.sum - byte;
+    }
+    return tune;
+  }
+
+  private async exportSave(card: HTMLElement, car: string, run: Run, plan: TunePlan, moved: Map<SliderKey, number>, isProfileOnly: boolean): Promise<void> {
+    const saved = this.savedOf(car);
+    if (!saved) return;
+    const race = this.targetOf(run, saved);
+    const zip = saved.save.withTune(saved.car, race, this.plannedTune(run, plan, moved, saved, race), isProfileOnly);
+    const name = 'nfsu2-saves-' + (isProfileOnly ? saved.save.name.replace(/[^\w-]+/g, '-') : 'full') + '-tuned.zip';
+    await this.deps.saveFile(name, new Blob([zip as Uint8Array<ArrayBuffer>], { type: 'application/zip' }));
+    const said = card.querySelector<HTMLElement>('[data-plan-saved]');
+    if (!said) return;
+    said.hidden = false;
+    said.innerHTML = '<b>Now, on nfsu2.xyz:</b> close the game, open Saves, press Restore and pick <b>' + esc(name) + '</b>. ' +
+      (isProfileOnly ? 'It replaces the profile ' + esc(saved.save.name) + ' and nothing else.' : 'It replaces everything in that browser.') +
+      ' To change another tune as well, load this new file here and go on from it.';
   }
 
   private asText(run: Run, plan: TunePlan, moved: Map<SliderKey, number>): string {

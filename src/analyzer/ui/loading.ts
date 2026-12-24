@@ -6,6 +6,8 @@
 import type { Sel } from '../contracts';
 import type { JobOptions } from './busy';
 import type { Run, StoredRun, TrimRange } from '../model';
+import { SaveError, isSaveFile } from '../save/game-save';
+import type { SaveShelf } from '../features/save-shelf';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
 import { isRaceSheet, readRaceSheets, readZipIfCompressed, telemetryRecorderCsvAdapter } from '../../common/telemetry/compat';
 
@@ -34,6 +36,9 @@ type CreateLoadingDeps = {
   msg: (t: string) => void;
   keep: () => void;
   sheets: RaceSheetLibrary;
+  shelf: SaveShelf;
+  /** show Tuning after a game save came in */
+  openTuning: () => void;
   /** show Race results after new sheets came in */
   openResults: () => void;
 };
@@ -82,12 +87,19 @@ export class RecordingLoader {
     let n = 0;
     let sheetFiles = 0;
     let sheetsNew = 0;
+    const saves: string[] = [];
     for (const f of ordered) {
       if (torn()) return;
       job('Loading ' + ++n + ' of ' + files.length + '…', { block: true });
       await painted();
       if (torn()) return;
       try {
+        const save = await this.takeSave(f);
+        if (torn()) return;
+        if (save) {
+          saves.push(...save);
+          continue;
+        }
         let txt = '';
         let compressedTake = false;
         if (/\.zip$/i.test(f.name)) {
@@ -165,6 +177,7 @@ export class RecordingLoader {
       return;
     }
     if (sheetsNew && sel.SEGS.length) this.deps.openResults();
+    if (saves.length) this.deps.openTuning();
     try {
       render();
     } finally {
@@ -174,6 +187,7 @@ export class RecordingLoader {
       ...errors,
       added.length ? 'Added ' + added.length + ' recording' + (added.length > 1 ? 's' : '') : '',
       sheetsNew ? 'Added ' + sheetsNew + ' race sheet' + (sheetsNew > 1 ? 's' : '') + ' (see Race results)' : '',
+      saves.length ? 'Loaded the save ' + saves.join(', ') + ' (see Tuning)' : '',
       sheetFiles && !sheetsNew ? 'That race sheet is already here' : '',
     ].filter(Boolean);
     if (news.length) msg(news.join('. ') + '.');
@@ -187,6 +201,19 @@ export class RecordingLoader {
     sel.S.tracksHint = 1;
     keep();
     setTimeout(() => msg(sel.ROUTES.length + ' tracks loaded: each one is kept on its own. Switch between them with Route in the top bar.'), HINT_AFTER_MS);
+  }
+
+  /** Takes a game save in and answers its profiles; null for any other file. */
+  private async takeSave(file: LoadFile): Promise<string[] | null> {
+    // a save is a zip, or the game's own file without an ending
+    if (!file.arrayBuffer || !(/\.zip$/i.test(file.name) || !/\.\w+$/.test(file.name))) return null;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!isSaveFile(bytes)) return null;
+    try {
+      return this.deps.shelf.add(bytes);
+    } catch (error) {
+      throw error instanceof SaveError ? new Error(file.name + ': ' + error.message.replace(/\.$/, '')) : error;
+    }
   }
 
   /** Reads one race sheet file; answers how many sheets were new. */
