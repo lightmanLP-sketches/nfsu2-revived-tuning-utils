@@ -33,7 +33,7 @@ So a change to the app's help reaches the manual by itself.
 
 ## Pictures
 
-`npm run build`, then `python3 manual/screenshots.py recording.csv sheet.csv`. The
+`npm run build`, then `python manual/screenshots.py recording.csv sheet.csv`. The
 recording is only read; do not commit it. Pictures that need something the recording does
 not have are left as they are and named at the end. Those of the recorder and the overlay
 (`e-*`, `et-*`, `bp-*`) come from the game.

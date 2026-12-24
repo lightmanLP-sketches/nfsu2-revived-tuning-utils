@@ -3,7 +3,7 @@
 
     python3 manual/build.py [output.pdf]
 
-Needs Node (npm install done), Python 3.10+, `pip install playwright pypdf` and
+Needs Node (npm install done), Python 3.10+, `pip install playwright pypdf pillow` and
 `playwright install chromium`. See README.md.
 """
 from __future__ import annotations
@@ -73,8 +73,10 @@ def manual_page(version: str) -> str:
         page = page.replace("{{" + place + "}}", value)
     if left := re.findall(r"\{\{.*?\}\}", page):
         raise SystemExit(f"unknown places in the chapters: {left}")
+    base = MANUAL.as_uri().rstrip("/") + "/"
     return (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>BLACKBOX {version} feature documentation</title>'
+        f'<base href="{html.escape(base)}">'
         f'<link rel="stylesheet" href="style.css"></head><body>{page}</body></html>'
     )
 
@@ -122,21 +124,17 @@ def main() -> None:
     output = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / f"build/manual/BLACKBOX-{version}-feature-documentation.pdf"
     page = manual_page(version)
     check_files(page)
-    # next to the chapters, so its pictures and fonts load by their relative paths
-    page_file = MANUAL / ".manual.html"
-    page_file.write_text(page, "utf-8")
-    try:
-        with tempfile.TemporaryDirectory() as scratch, sync_playwright() as playwright:
-            body, cover = Path(scratch, "body.pdf"), Path(scratch, "cover.pdf")
-            browser = playwright.chromium.launch()
-            browser_page = browser.new_page()
-            browser_page.goto(page_file.as_uri(), wait_until="networkidle")
-            browser_page.evaluate("document.fonts.ready")
-            print_pages(browser_page, version, body, cover)
-            browser.close()
-            pages = join_pages(body, cover, version, output)
-    finally:
-        page_file.unlink()
+    with tempfile.TemporaryDirectory() as scratch, sync_playwright() as playwright:
+        page_file = Path(scratch, "manual.html")
+        page_file.write_text(page, "utf-8")
+        body, cover = Path(scratch, "body.pdf"), Path(scratch, "cover.pdf")
+        browser = playwright.chromium.launch()
+        browser_page = browser.new_page()
+        browser_page.goto(page_file.as_uri(), wait_until="networkidle")
+        browser_page.evaluate("document.fonts.ready")
+        print_pages(browser_page, version, body, cover)
+        browser.close()
+        pages = join_pages(body, cover, version, output)
     print(f"manual: {output} ({pages} pages)")
 
 
