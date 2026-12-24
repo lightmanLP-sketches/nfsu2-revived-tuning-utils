@@ -65,3 +65,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0051](0051-delta-times-in-two-menus.md) | Delta times were in two settings menus | fixed | blackbox, live / settings menus |
 | [REG-0077](0077-blackbox-widget-still-self-pinned.md) | Blackbox widget stayed pinned top-right after removing its own corner CSS | fixed | blackbox / widget target placement |
 | [REG-90000](90000-delta-times-in-two-menus.md) | Delta times were in two settings menus | fixed | blackbox, live / settings menus |
+| [REG-90001](90001-live-parts-not-oop.md) | Live overlay parts are loose shared-context callbacks; delta lives across live/blackbox | open — refactor required | architecture / live parts, delta ownership |
