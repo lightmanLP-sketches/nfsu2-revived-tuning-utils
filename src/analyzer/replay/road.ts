@@ -1,14 +1,16 @@
 // The road under the replay, the corner close-ups and the track maps: one smooth grey
-// band. Where the game's outline of the track is known the band follows it, solid where cars
-// drove on the road (driven-road.ts) and faint where its width is only assumed; otherwise it
-// follows the laps. Either way it holds every line that was driven on the road. Also the reference-lap frame used to widen lines without letting them fold
-// over in a tight bend.
+// band. On the original game's tracks it has the game's own width (game-tracks.ts). On other
+// maps it follows the game's outline of the track, solid where cars drove on the road
+// (driven-road.ts) and faint where its width is only assumed; without an outline it follows
+// the laps. It always holds every line that was driven on the road. Also the reference-lap
+// frame used to widen lines without letting them fold over in a tight bend.
 import { hex6 } from '../theme/themes';
 import type { AtQuery, CanvasText } from '../contracts';
 import type { Channel, Segment, Settings, ThemePalette } from '../model';
 import { CAR_HALF_M, drivenRoad, filled, sidewaysOf } from './driven-road';
 import { isOffRoad, offRoadSurfaces } from './road-surface';
-import { TrackCentre, distanceToPiece } from './track-centre';
+import type { Barrier } from './game-tracks';
+import { TrackCentre, catmullRom, distanceToPiece } from './track-centre';
 
 export interface RoadCols {
   edge: string;
@@ -50,8 +52,6 @@ export const ROAD_M = 15;
 export const SPREAD_M = 15;
 /** half the width assumed where no recording says more: the game gives the centre line, not the width */
 export const GAME_HALF_M = 8;
-/** half the width shown where the road is made from the laps, for lines drawn across it */
-const LAP_HALF_M = 6;
 /** how far inside the road's edge a driven point sits (m); the line's thickness is added when drawing */
 const HOLD_M = 0.6;
 /** a point further from the road than this is somewhere else, not wide */
@@ -61,6 +61,19 @@ const LAP_ROAD_REACH_M = 80;
 const SMOOTH_M = 14;
 const SEARCH_M = 30;
 const CACHED_BANDS = 40;
+/** the stretch of road looked at to find its edges at one place */
+const EDGE_REACH_M = 40;
+const EDGE_STEP_M = 4;
+/** the game's own width is used when it is known for this share of the places */
+const MOSTLY = 0.9;
+/** the road's outline has a point about this often on the screen */
+const PIECE_PX = 5;
+const MOST_PIECES = 12;
+/** the most sideways step (m) between a car and the barrier that closes the road beside it */
+const BARRIER_ROOM_M = 1;
+const BARRIER_COLOUR = '#ff5a36';
+/** from this thickness barriers are drawn striped */
+const STRIPED_PX = 4;
 /** how much of the page shows through the part of the road that is only assumed */
 const FAINT = 0.55;
 
@@ -89,6 +102,7 @@ export function createRoad(deps: RoadDeps) {
   const { ref, len, at, S, theme } = deps;
   const gameRoad = () => deps.centre?.points() ?? null;
   const bandCache = new Map<string, RoadBand>();
+  let barrierCache: { key: string; track: unknown; list: { ends: Barrier; metres: number }[] } = { key: '', track: null, list: [] };
 
   function roadCols(): RoadCols {
     const s = S();
@@ -248,23 +262,52 @@ export function createRoad(deps: RoadDeps) {
   };
 
   /**
-   * The band along the game's own road. Each side is the assumed width, wider where a car
-   * was on the road further out and narrower where a wheel found the road's end.
+   * How far the game's road reaches to the right (negative) and to the left of points along
+   * the lap; null where the game's files do not have this road. `left` is the direction to
+   * the left at each point, `places` its metres along the lap.
+   */
+  function gameSides(centre: readonly (readonly number[])[], left: readonly (readonly number[])[], places: readonly number[]): [right: Float64Array, left: Float64Array] | null {
+    const track = deps.centre?.gameTrack();
+    if (!track) return null;
+    const heights = ref().c.pos_z;
+    const step = places.length > 1 ? (places[places.length - 1] - places[0]) / (places.length - 1) : 1;
+    const found = centre.map(([x, y], i) => {
+      const [leftX, leftY] = left[i];
+      const lap = refFrame(places[i]);
+      const car = (lap.x - x) * leftX + (lap.y - y) * leftY;
+      const span = track.sides(x, y, heights ? at(ref(), heights, places[i]) : null, leftX, leftY, car);
+      return span && track.closed(span, x, y, leftX, leftY, car, BARRIER_ROOM_M);
+    });
+    if (found.filter(Boolean).length < MOSTLY * found.length) return null;
+    const side = (which: 0 | 1): Float64Array | null => {
+      const values = filled(Float64Array.from(found, (span) => span?.[which] ?? NaN));
+      return values && softened(softened(values, step), step);
+    };
+    const [toRight, toLeft] = [side(0), side(1)];
+    return toRight && toLeft && [toRight, toLeft];
+  }
+
+  /**
+   * The band along the game's own road, at the game's width. Where that is not known each side
+   * is the assumed width, wider where a car was on the road further out and narrower where a
+   * wheel found the road's end.
    */
   function gameBand(road: [number, number][], lines: RoadLine[], places: number[], step: number, mult: number): RoadBand {
     let hint: number | null = null;
     const centre = places.map((x) => {
       const r = refFrame(x);
-      hint = TrackCentre.nearest(road, r.x, r.y, hint);
-      return road[hint];
+      const { point, index } = TrackCentre.onLine(road, r.x, r.y, hint);
+      hint = index;
+      return point;
     });
     const [a, b] = [places[0], places[places.length - 1]];
     const sideways = sidewaysOf(centre, false);
-    const known = drivenRoad(centre, sideways, deps.laps?.() ?? lines, a, step);
+    const real = gameSides(centre, sideways, places);
+    const known = drivenRoad(centre, sideways, real ? [] : deps.laps?.() ?? lines, a, step);
     const side = (driven: Float64Array, end: Float64Array, sign: 1 | -1): Float64Array =>
       softened(driven.map((offset, i) => Math.min(sign * end[i], Math.max(GAME_HALF_M, Number.isNaN(offset) ? 0 : sign * offset + CAR_HALF_M))), step);
-    const left = side(known.left, known.leftEnd, 1);
-    const right = side(known.right, known.rightEnd, -1);
+    const left = real ? real[1] : side(known.left, known.leftEnd, 1);
+    const right = real ? real[0].map((offset) => -offset) : side(known.right, known.rightEnd, -1);
     /** a band from `from` to `to` metres left of the centre line at each place */
     const between = (from: (i: number) => number, to: (i: number) => number): BandPoint[] =>
       centre.map(([x, y], i) => {
@@ -337,40 +380,129 @@ export function createRoad(deps: RoadDeps) {
     const { edge, fill } = roadCols();
     const page = theme().bg;
     const faint = (colour: string): string => (band.driven && page ? blend(colour, page, FAINT) : colour);
-    drawBand(g, band.whole, { edge: faint(edge), fill: faint(fill) }, P, k, linePx, minPx);
-    if (band.driven) drawBand(g, band.driven, { fill }, P, k, linePx, minPx);
+    const whole = bandOnScreen(band.whole, P, k, linePx, minPx);
+    const edgePx = Math.max(1.25, Math.min(2.5, 0.45 * k));
+    fillBand(g, whole, faint(edge), edgePx);
+    fillBand(g, whole, faint(fill));
+    if (band.driven) fillBand(g, bandOnScreen(band.driven, P, k, linePx, minPx), fill);
   }
 
-  function drawBand(g: CanvasRenderingContext2D, band: BandPoint[], colours: { edge?: string; fill: string }, P: ToScreen, k: number, linePx: number, minPx: number): void {
-    const pad = Math.max(0, linePx - HOLD_M * k),
-      pts = band.map((p) => {
-        const [u, v] = P(p[0], p[1]);
-        return [u, v, Math.max(minPx, (ROAD_M + p[2]) * k + 2 * pad)] as [number, number, number];
-      });
-    g.lineJoin = g.lineCap = 'round';
-    for (const [col, extra] of [
-      ...(colours.edge ? [[colours.edge, Math.max(2, Math.min(5, k))]] : []),
-      [colours.fill, 0],
-    ] as [string, number][]) {
-      g.strokeStyle = col;
-      let i = 1;
-      while (i < pts.length) {
-        const w = Math.round(pts[i][2] * 2) / 2;
-        g.lineWidth = w + extra;
-        g.beginPath();
-        g.moveTo(pts[i - 1][0], pts[i - 1][1]);
-        // (always one step on, so a width that is not a number cannot hold the loop)
-        do {
-          g.lineTo(pts[i][0], pts[i][1]);
-          i++;
-        } while (i < pts.length && Math.abs(Math.round(pts[i][2] * 2) / 2 - w) < 0.01);
+  /** The band as [x, y, half its width] in pixels, with enough points for a smooth edge. */
+  function bandOnScreen(band: BandPoint[], P: ToScreen, k: number, linePx: number, minPx: number): BandPoint[] {
+    const pad = Math.max(0, linePx - HOLD_M * k);
+    const points = band.map(([x, y, width]): BandPoint => [...P(x, y), Math.max(minPx, (ROAD_M + width) * k + 2 * pad) / 2]);
+    const out: BandPoint[] = [];
+    for (let i = 0; i < points.length - 1; i++) {
+      const [p0, p1, p2, p3] = [points[Math.max(0, i - 1)], points[i], points[i + 1], points[Math.min(points.length - 1, i + 2)]];
+      const pieces = Math.max(1, Math.min(MOST_PIECES, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / PIECE_PX)));
+      for (let piece = 0; piece < pieces; piece++) {
+        const t = piece / pieces;
+        out.push([catmullRom(p0[0], p1[0], p2[0], p3[0], t), catmullRom(p0[1], p1[1], p2[1], p3[1], t), p1[2] + (p2[2] - p1[2]) * t]);
+      }
+    }
+    return [...out, points[points.length - 1]];
+  }
+
+  /**
+   * Fills a band as one shape: a circle at every point and a piece between each two. All of
+   * them turn the same way round, so where they overlap in a tight bend the shape stays whole.
+   * The two ends are flat, unless they meet.
+   */
+  function fillBand(g: CanvasRenderingContext2D, points: BandPoint[], colour: string, wider = 0): void {
+    const [first, last] = [points[0], points[points.length - 1]];
+    const isRing = Math.hypot(last[0] - first[0], last[1] - first[1]) < first[2] / 4;
+    g.beginPath();
+    points.forEach(([x, y, half], i) => {
+      const radius = half + wider;
+      if (isRing || (i && i < points.length - 1)) {
+        g.moveTo(x + radius, y);
+        g.arc(x, y, radius, 0, 2 * Math.PI, true);
+      }
+      if (!i) return;
+      const [px, py, before] = points[i - 1];
+      const length = Math.hypot(x - px, y - py);
+      if (length < 0.01) return;
+      const [nx, ny] = [-(y - py) / length, (x - px) / length];
+      const from = before + wider;
+      g.moveTo(px + nx * from, py + ny * from);
+      g.lineTo(x + nx * radius, y + ny * radius);
+      g.lineTo(x - nx * radius, y - ny * radius);
+      g.lineTo(px - nx * from, py - ny * from);
+      g.closePath();
+    });
+    g.fillStyle = colour;
+    g.fill();
+  }
+
+  /** The race's barriers between a and b: the lines with which the game closes side roads. */
+  function barriersDraw(g: CanvasRenderingContext2D, P: ToScreen, a: number, b: number, mult = 1, width = 3): void {
+    if (!barriersShown()) return;
+    g.save();
+    g.lineCap = 'butt';
+    const isStriped = width >= STRIPED_PX;
+    for (const { ends: [x0, y0, x1, y1], metres } of barriersOnLap()) {
+      if (metres < a || metres > b) continue;
+      strokePath(g, [P(...besideRoad(x0, y0, mult)), P(...besideRoad(x1, y1, mult))]);
+      const layers: [string, number, number[]][] = [['#000b', width + 2.5, []], [BARRIER_COLOUR, width, []]];
+      if (isStriped) layers.push(['#fff', width, [width * 1.4, width * 1.8]]);
+      for (const [colour, thickness, dash] of layers) {
+        g.strokeStyle = colour;
+        g.lineWidth = thickness;
+        g.setLineDash(dash);
         g.stroke();
       }
     }
+    g.restore();
   }
 
-  /** Half the road's width at a line difference, for things drawn across it (m). */
-  const halfWidth = (mult = 1): number => (gameRoad() ? GAME_HALF_M : LAP_HALF_M) * mult;
+  /** A point beside the road, moved out as far as the road's edge is at a line difference. */
+  function besideRoad(x: number, y: number, mult: number): [number, number] {
+    const road = gameRoad();
+    if (mult === 1 || !road) return [x, y];
+    const [centreX, centreY] = TrackCentre.onLine(road, x, y, null).point;
+    return [centreX + (x - centreX) * mult, centreY + (y - centreY) * mult];
+  }
+
+  /** Each barrier beside the lap with the place on the lap nearest to it. */
+  function barriersOnLap(): { ends: Barrier; metres: number }[] {
+    const track = deps.centre?.gameTrack() ?? null;
+    const R = ref();
+    const key = R.key + '|' + R.n;
+    if (barrierCache.key === key && barrierCache.track === track) return barrierCache.list;
+    const list = (track?.barriers ?? []).flatMap((ends) => {
+      const [x, y] = [(ends[0] + ends[2]) / 2, (ends[1] + ends[3]) / 2];
+      const half = Math.hypot(ends[2] - ends[0], ends[3] - ends[1]) / 2;
+      let [nearest, metres] = [Infinity, 0];
+      for (let i = 0; i < R.n; i++) {
+        const distance = Math.hypot(R.c.pos_x[i] - x, R.c.pos_y[i] - y);
+        if (distance < nearest) [nearest, metres] = [distance, R.d[i]];
+      }
+      return nearest < half + GAME_ROAD_REACH_M ? [{ ends, metres }] : [];
+    });
+    barrierCache = { key, track, list };
+    return list;
+  }
+
+  const barriersShown = (): boolean => S().showBarriers && barriersOnLap().length > 0;
+
+  /** The tick that shows them, where the race has any. */
+  const barriersTick = (): string =>
+    barriersOnLap().length
+      ? '<label title="The lines with which the game closes side roads in this race"><input type="checkbox" data-barriers' + (S().showBarriers ? ' checked' : '') + '> Barriers</label>'
+      : '';
+
+  /** The road's two edges at a place on the lap, for marks drawn across it. */
+  function edgesAt(metres: number, mult = 1): { right: [number, number]; left: [number, number] } {
+    const from = Math.max(0, metres - EDGE_REACH_M);
+    const { whole } = roadBand([ref()], from, Math.min(len(), metres + EDGE_REACH_M), EDGE_STEP_M, mult);
+    const i = Math.max(0, Math.min(whole.length - 1, Math.round((metres - from) / EDGE_STEP_M)));
+    const [x, y, width] = whole[i];
+    const [before, after] = [whole[Math.max(0, i - 1)], whole[Math.min(whole.length - 1, i + 1)]];
+    const length = Math.hypot(after[0] - before[0], after[1] - before[1]) || 1;
+    const [leftX, leftY] = [-(after[1] - before[1]) / length, (after[0] - before[0]) / length];
+    const half = (ROAD_M + width) / 2;
+    return { right: [x - leftX * half, y - leftY * half], left: [x + leftX * half, y + leftY * half] };
+  }
 
   /** Which way the lap runs: an arrowhead on the road, `size` pixels long either way. */
   function directionArrow(g: CanvasRenderingContext2D, P: ToScreen, metres: number, size: number): void {
@@ -393,16 +525,16 @@ export function createRoad(deps: RoadDeps) {
   }
 
   /**
-   * The game's sector lines between a and b, across a road `half` metres either side of its
-   * middle, and at least `reach` pixels either side: on a map of the whole track the road is
-   * thinner than the lap drawn on it.
+   * The game's sector lines between a and b, from edge to edge of the road, and at least
+   * `reach` pixels either side: on a map of the whole track the road is thinner than the lap
+   * drawn on it.
    */
-  function sectorLines(g: CanvasRenderingContext2D, P: ToScreen, text: CanvasText, cuts: number[] | null, a: number, b: number, half: number, reach = 0): void {
+  function sectorLines(g: CanvasRenderingContext2D, P: ToScreen, text: CanvasText, cuts: number[] | null, a: number, b: number, mult = 1, reach = 0): void {
     (cuts ?? []).slice(1, -1).forEach((metres, i) => {
       if (metres < a || metres > b) return;
-      const r = refFrame(metres),
-        middle = P(r.x, r.y),
-        edge = P(r.x + r.nx * half, r.y + r.ny * half),
+      const { left, right } = edgesAt(metres, mult),
+        edge = P(...right),
+        middle = P((left[0] + right[0]) / 2, (left[1] + right[1]) / 2),
         length = Math.hypot(edge[0] - middle[0], edge[1] - middle[1]) || 1,
         scale = Math.max(1, reach / length),
         across = [(edge[0] - middle[0]) * scale, (edge[1] - middle[1]) * scale],
@@ -422,7 +554,11 @@ export function createRoad(deps: RoadDeps) {
   function roadNote(mult: number): string {
     return (
       '<p class="roadnote note">' +
-      (gameRoad()
+      (deps.centre?.gameTrack()
+        ? "The road is the game's own, course and width, read from its track files. Sidewalks, grass and walls beside it are not drawn." +
+          (deps.centre.gameTrack()?.isOriginal ? '' : " This map was added to the game: its width is what the map's maker set.") +
+          (barriersShown() ? ' The <b style="color:' + BARRIER_COLOUR + '">orange lines</b> are the barriers the game closes side roads with in this race.' : '')
+        : gameRoad()
         ? "The road is the game's own: its outline of the track (recordings from BLACKBOX 5 carry it), smoothed through its points. The game gives the road's centre line but not its width. <b>Solid grey is where cars in your recordings were on the road</b>; the faint part beside it is an assumed width, cut back where a wheel touched a sidewalk or grass. More laps show more of the road."
         : 'The grey road is not to scale. It is one road for the whole track, drawn just wide enough to hold every line shown, and it can be wider or narrower than the real road.') +
       (mult > 1
@@ -434,6 +570,6 @@ export function createRoad(deps: RoadDeps) {
 
   return {
     ROAD_M, SPREAD_M, roadCols, strokePath, refIdx, refHeading, refFrame, spreadAt, linePoints, roadBand, roadDraw, roadNote,
-    gameRoad, halfWidth, directionArrow, sectorLines,
+    gameRoad, gameSides, edgesAt, directionArrow, sectorLines, barriersDraw, barriersShown, barriersTick, BARRIER_COLOUR,
   };
 }

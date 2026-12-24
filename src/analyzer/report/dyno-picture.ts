@@ -2,7 +2,7 @@
 // the image style picked on Export & share.
 import type { CanvasText } from '../contracts';
 import type { ThemePalette } from '../model';
-import type { DynoCard, SliderReading, SliderRow } from '../features/dyno-card';
+import type { DynoCard, SliderReading, SliderRow, TorqueScreen } from '../features/dyno-card';
 import { MAX_TIER, horsepower, thousandsOfRevs } from '../features/dyno-card';
 
 export interface DynoPictureTexts {
@@ -35,6 +35,7 @@ const COLUMNS = [MARGIN, MARGIN + COLUMN + GAP];
 const FONT = 'px BBX,system-ui,sans-serif';
 const CURVE_HEIGHT = 170;
 const SLIDER_ROW = 42;
+const TORQUE_HEIGHT = 130;
 const RED_ZONE = 'rgba(229,72,77,.14)';
 const revs = (rpm: number): string => Math.round(rpm).toLocaleString('en') + ' rpm';
 
@@ -102,7 +103,8 @@ export class DynoPicture {
     const hasEngine = this.engineHeight(card) > 0;
     if (hasEngine) this.engine(card, top, row);
     if (this.transmissionHeight(card)) this.transmission(card, COLUMNS[hasEngine ? 1 : 0], top, row, texts.unit);
-    let y = this.sliders(card, row ? top + row + GAP : top);
+    let y = this.torque(card, row ? top + row + GAP : top);
+    y = this.sliders(card, y);
     y = this.parts(card, y);
     const notes = [card.labels, card.isCompared ? 'Lit: different from the recording before.' : ''];
     for (const note of notes.filter(Boolean)) {
@@ -233,9 +235,50 @@ export class DynoPicture {
     }
   }
 
-  /** The settings typed in, in panels side by side of one height. */
+  /** The ECU and turbo graphs, side by side. */
+  private torque(card: DynoCard, y: number): number {
+    if (!card.torqueScreens.length) return y;
+    const height = PANEL_HEAD + TORQUE_HEIGHT + 36;
+    card.torqueScreens.forEach((screen, i) => this.torquePanel(screen, COLUMNS[i], y, height));
+    return y + height + GAP;
+  }
+
+  private torquePanel({ name, top, columns }: TorqueScreen, left: number, y: number, height: number): void {
+    const theme = this.deps.theme();
+    const { g } = this;
+    this.panel(left, y, COLUMN, height, name + ', N·m by thousand revs');
+    const foot = y + PANEL_HEAD + TORQUE_HEIGHT;
+    const x0 = left + PAD + 40;
+    const step = (COLUMN - 2 * PAD - 40) / columns.length;
+    const at = (value: number): number => foot - (TORQUE_HEIGHT * value) / top;
+    for (const value of [0, top / 2, top]) {
+      this.write(String(value), x0 - 10, at(value) + 4, 11, theme.dim, 400, 'right');
+      this.line(x0, at(value), x0 + step * columns.length, at(value), theme.line);
+    }
+    columns.forEach(({ value, least, most, before }, i) => {
+      const [x, width] = [x0 + i * step + 2, step - 4];
+      const bar = (to: number, colour: string, alpha: number): void => {
+        g.globalAlpha = alpha;
+        g.fillStyle = colour;
+        g.fillRect(x, at(to), width, foot - at(to));
+        g.globalAlpha = 1;
+      };
+      bar(most, '#e5484d', 0.2);
+      bar(value, theme.card, 1);
+      bar(value, theme.accent, 0.42);
+      bar(least, theme.card, 0.5);
+      if (before !== null) this.line(x + width * 0.15, at(before), x + width * 0.85, at(before), theme.fg, 2);
+      g.fillStyle = theme.accent;
+      g.beginPath();
+      g.arc(x + width / 2, at(value), 5, 0, 7);
+      g.fill();
+      this.write(String(i + 1), x + width / 2, foot + 18, 11, theme.dim, 400, 'center');
+    });
+  }
+
+  /** The slider settings, in panels side by side of one height. */
   private sliders(card: DynoCard, y: number): number {
-    const panels: [string, SliderRow[]][] = [['Suspension', card.suspension], ['Tires, brakes, aero', card.tires]];
+    const panels: [string, SliderRow[]][] = [['Suspension', card.suspension], ['Tires, brakes, aero, nitrous', card.tires]];
     const shown = panels.filter(([, rows]) => rows.length);
     if (!shown.length) return y;
     const height = PANEL_HEAD + 24 + Math.max(...shown.map(([, rows]) => rows.length)) * SLIDER_ROW;

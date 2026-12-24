@@ -1,8 +1,8 @@
-// The Dyno card as HTML, for Tuning: engine and transmission, then the sliders the driver
-// typed in, then the parts, like the game's menus. The readings come from
+// The Dyno card as HTML, for Tuning: engine and transmission, the ECU and turbo graphs, then
+// the sliders and the parts, like the game's menus. The readings come from
 // features/dyno-card.ts; the styles are in app.css under "Dyno card".
 import { esc } from '../format';
-import type { DynoCard, EngineCurve, SliderReading, SliderRow } from '../features/dyno-card';
+import type { DynoCard, EngineCurve, SliderReading, SliderRow, TorqueScreen } from '../features/dyno-card';
 import { DYNO_NOTE, MAX_TIER, horsepower, thousandsOfRevs } from '../features/dyno-card';
 
 const CURVE_WIDTH = 450;
@@ -26,7 +26,7 @@ function knob(reading: SliderReading | null): string {
 function sliderRow(row: SliderRow): string {
   const isMoved = row.readings.some((reading) => reading?.isMoved);
   return (
-    '<div class="drow' + (row.readings.length > 1 ? ' pair' : '') + (isMoved ? ' moved' : '') + '"><span>' + row.name + '</span>' +
+    '<div class="drow' + (row.readings.length > 1 ? ' pair' : '') + (isMoved ? ' moved' : '') + '"' + attribute('title', row.tip ?? '') + '><span>' + row.name + '</span>' +
     row.readings.map(knob).join('') + '</div>'
   );
 }
@@ -75,6 +75,24 @@ function engine(card: DynoCard): string {
   );
 }
 
+/** The game's ECU or turbo graph: how far each column can go, and where it is set. */
+export function torqueGraph(screen: TorqueScreen, extra = ''): string {
+  const height = (value: number): string => percent(value / screen.top);
+  const columns = screen.columns.map(({ value, least, most, before }, i) => {
+    const tip = i + '-' + (i + 1) + ',000 rpm: ' + Math.round(value) + ' N·m (from ' + Math.round(least) + ' to ' + Math.round(most) + ')' + (before === null ? '' : ', before ' + Math.round(before));
+    return (
+      '<span' + (before === null ? '' : ' class="moved"') + ' title="' + tip + '" data-column="' + i + '"><u style="height:' + height(most) + '"></u><s style="height:' + height(value) +
+      '"></s><s class="least" style="height:' + height(least) + '"></s>' + (before === null ? '' : '<b style="bottom:' + height(before) + '"></b>') +
+      '<i style="bottom:' + height(value) + '"></i></span>'
+    );
+  });
+  const half = screen.top / 2;
+  return (
+    '<div class="dtorque"' + extra + '><div class="dscale"><span>' + screen.top + '</span><span>' + half + '</span><span>0</span></div><div class="dcolumns">' + columns.join('') +
+    '</div><span></span><div class="dthousands">' + screen.columns.map((_, i) => '<span>' + (i + 1) + '</span>').join('') + '</div></div><p class="dcap">N·m by thousand revs</p>'
+  );
+}
+
 function transmission(card: DynoCard, speed: (metresPerSecond: number) => number, unit: string): string {
   const hasSpeeds = card.gears.some((gear) => gear.topSpeed !== null);
   const tiles = card.gears.map((gear, i) => {
@@ -115,8 +133,9 @@ export function dynoCardHtml(card: DynoCard, speed: (metresPerSecond: number) =>
   const boxes =
     box('Engine', engine(card)) +
     box('Transmission', transmission(card, speed, unit)) +
+    card.torqueScreens.map((screen) => box(screen.name, torqueGraph(screen), card.torqueScreens.length > 1 ? '' : ' wide')).join('') +
     box('Suspension', sliderRows(card.suspension), card.tires.length ? '' : ' wide') +
-    box('Tires, brakes, aero', sliderRows(card.tires), card.suspension.length ? '' : ' wide') +
+    box('Tires, brakes, aero, nitrous', sliderRows(card.tires), card.suspension.length ? '' : ' wide') +
     box('Parts', parts(card), ' wide');
   const notes = [
     card.isCompared ? 'Lit: different from the recording before.' : '',

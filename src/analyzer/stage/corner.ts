@@ -11,6 +11,7 @@ import type { CornerGeometry } from '../analysis/corner-geometry';
 import { lineScale, lineWidthSelect } from '../display/line-width';
 import { bindRateSlider, rateSliderHtml } from '../ui/rate-slider';
 import { bindPlayerOptions, markerKeyHtml, playerOptions, playerOptionsHtml } from './corner-options';
+import { Labels } from './labels';
 import { drawTightestPoints } from './tightest';
 
 type ReplayGfx = ReturnType<typeof createReplayGraphics>;
@@ -90,14 +91,6 @@ export function createCornerStage(deps: StageDeps) {
   const fullAt = () => Math.min(0.999, sel.S.fullAt / 100);
   const hasTires = (list: Segment[]): boolean => list.some((s) => s.c.wheel_slip_long_0);
 
-  const haloText = (g, t, x, y, size, col, weight, align: CanvasTextAlign = 'left') => {
-    g.font = (weight >= 700 && !TH().upright ? 'italic ' : '') + weight + ' ' + size + 'px BBX,system-ui,sans-serif';
-    g.strokeStyle = 'rgba(0,0,0,.72)';
-    g.lineWidth = 4;
-    g.textAlign = align;
-    g.strokeText(t, x, y);
-    text(g, t, x, y, size, col, weight, align);
-  };
   const fitText = (g, t, maxW, font) => {
     g.font = font;
     if (g.measureText(t).width <= maxW) return t;
@@ -139,6 +132,7 @@ export function createCornerStage(deps: StageDeps) {
       lineWidthSelect(S) +
       '<label>Lines show <select data-lines><option value="car"' + (S.clines === 'car' ? ' selected' : '') + '>Car colour, braking marked</option><option value="pedal"' + (S.clines === 'pedal' ? ' selected' : '') + '>Throttle and brake</option></select></label>' +
       idealLine.checkbox() +
+      getRoad().barriersTick() +
       '</div>' +
       '<div class="stagewrap"><canvas style="cursor:grab;touch-action:none"></canvas><div class="zoomfloat"><button data-z="1.4" title="Zoom in">+</button><button data-z="0.714" title="Zoom out">−</button><button data-z="0" title="Fit the corner">Fit</button></div></div>' +
       '<div class="row"><button class="primary" data-go style="min-width:74px">Play</button><button data-st="-1" title="Back a step">◀</button><button data-st="1" title="On a step">▶</button><input type="range" data-t min="0" step="0.02" style="flex:1;min-width:120px" aria-label="Position through the corner"><b data-clock></b>' +
@@ -213,9 +207,15 @@ export function createCornerStage(deps: StageDeps) {
       const nudgeStep = (S.clines === 'pedal' ? 12 : 5) * scale;
       const widestLine = 2.25 * scale + ((list.length - 1) / 2) * nudgeStep;
       getRoad().roadDraw(g, getRoad().roadBand(idealLine.among(roadLaps), from, to, 3, cview.mult), P, k, widestLine);
-      if (options.sectorLines) getRoad().sectorLines(g, P, text, deps.sectorCuts(), from, to, getRoad().halfWidth(cview.mult));
+      getRoad().barriersDraw(g, P, from, to, cview.mult, 3.5);
+      if (options.sectorLines) getRoad().sectorLines(g, P, text, deps.sectorCuts(), from, to, cview.mult);
       if (options.directionArrow) getRoad().directionArrow(g, P, Math.max(0, a - 28), 9);
       if (idealLine.isShown()) idealLine.draw(g, P, from, to, cview.mult);
+      const labels = new Labels(W, H, TH().bg, [
+        ...(options.cornerPanels ? [[8, 8, 208, 34 * list.length] as const] : []),
+        // the zoom buttons over the picture, and the scale bar
+        [W - 130, 0, 130, 46], [0, H - 40, 120, 40],
+      ]);
       const order = [...list.keys()].sort(
         (i: number, j: number) => Number(list[i].key === cview.solo) - Number(list[j].key === cview.solo),
       );
@@ -270,7 +270,8 @@ export function createCornerStage(deps: StageDeps) {
               else if (shape === 'tri') { g.moveTo(u, v - 7); g.lineTo(u + 7, v + 5); g.lineTo(u - 7, v + 5); g.closePath(); }
               else g.arc(u, v, 6, 0, 7);
               g.fill(); g.stroke();
-              if (txt && (cview.solo === s.key || list.length <= 2)) haloText(g, txt, u + 12, v + 4 + i * 15, 13, TH().fg, 800);
+              labels.keepClear([u - 7, v - 7, 14, 14]);
+              if (txt && (cview.solo === s.key || list.length <= 2)) labels.add({ text: txt, x: u, y: v, colour: TH().fg, size: 13, rank: shape === 'o' ? 0 : 2 });
             };
             if (options.brakeMarks) mark(d.brake, 'sq', 'brake');
             if (options.slowestPoint) mark(d.apex, 'o', num(spd(d.min), 0) + ' ' + unit());
@@ -282,8 +283,7 @@ export function createCornerStage(deps: StageDeps) {
       // (drawn after the lines, so no line covers them)
       if (options.tightestPoints)
         drawTightestPoints(g, deps.cornerGeometry.tightest(c), {
-          road: getRoad(), P, half: getRoad().halfWidth(cview.mult) * k, width: W, height: H, colour: TH().accent,
-          label: (canvas, words, x, y, colour, align) => haloText(canvas, words, x, y, 12, colour, 800, align),
+          road: getRoad(), P, mult: cview.mult, colour: TH().accent, labels,
         });
       const now: { s: Segment; n: number }[] = [];
       const placed: { c: { s: Segment; i: number }; u: number; v: number }[] = [];
@@ -304,6 +304,7 @@ export function createCornerStage(deps: StageDeps) {
         g.globalAlpha = 1;
         now.push({ s, n });
         placed.push({ c: { s, i: n }, u, v });
+        labels.keepClear([u - size / 2, v - size / 2, size, size]);
       });
       /** boxes taken on the canvas, [x, y, width, height], so tags keep clear of them */
       const taken = placed.map(({ u, v }) => [u - 10, v - 10, 20, 20]);
@@ -329,7 +330,8 @@ export function createCornerStage(deps: StageDeps) {
       g.strokeStyle = TH().fg; g.lineWidth = 2; g.beginPath(); g.moveTo(14, H - 14); g.lineTo(14 + m_ * k, H - 14); g.stroke();
       text(g, m_ + ' m', 14, H - 20, 11, TH().dim);
       const arrow = options.directionArrow ? getRoad().linePoints(sel.REF, a, a + 12, 6) : [];
-      if (arrow.length > 1) { const [u, v] = P(arrow[0][0], arrow[0][1]); haloText(g, 'entry →', u + 14, v + 24, 13, TH().fg, 800); }
+      if (arrow.length > 1) { const [u, v] = P(arrow[0][0], arrow[0][1]); labels.add({ text: 'entry →', x: u, y: v, colour: TH().fg, size: 13, rank: 1 }); }
+      labels.draw(g);
       scrub.value = String(cview.t);
       clockEl.textContent = Math.min(dur, cview.t).toFixed(2) + ' s';
       go.textContent = cview.playing ? 'Pause' : 'Play';

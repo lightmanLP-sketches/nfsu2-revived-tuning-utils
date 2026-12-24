@@ -221,6 +221,7 @@ export function createScreens(deps: CreateScreensDeps) {
     MODES: deps.MODES,
     MODE_NEEDS: deps.MODE_NEEDS,
     hasGameRoad: () => deps.road().gameRoad() !== null,
+    barriersTick: () => deps.road().barriersTick(),
     hasSectorLines: () => deps.sectorCuts() !== null,
     nosBursts: deps.nosBursts,
     nosTable: deps.nosTable,

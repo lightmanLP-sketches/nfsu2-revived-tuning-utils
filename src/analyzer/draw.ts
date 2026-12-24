@@ -297,6 +297,7 @@ export function createDraw(deps: {
     return [
       ...modeLegend(mode, lap, o.other),
       ...(road.gameRoad() ? [{ colour: road.roadCols().edge, label: "the game's road" }] : []),
+      ...(road.barriersShown() ? [{ colour: road.BARRIER_COLOUR, label: 'barrier' }] : []),
       ...(o.hits?.length ? [{ colour: theme().dim, mark: '×', label: 'hard hit (colour = lap)' }] : []),
       ...(o.marks?.length ? [{ colour: '#ffb020', mark: '1', label: 'key moment (click; 3× = three in one place)' }] : []),
     ];
@@ -314,6 +315,7 @@ export function createDraw(deps: {
     const pixelsPerMetre = Math.hypot(b[0] - a[0], b[1] - a[1]) / 16;
     g.save();
     road.roadDraw(g, road.roadBand([ref()], 0, len(), 5), P, pixelsPerMetre, lineWidth / 2, lineWidth + 4);
+    road.barriersDraw(g, P, 0, len(), 1, 2.5);
     g.restore();
   }
   function drawMap(g: CanvasRenderingContext2D, X: number, Y: number, W: number, H: number, o: MapDrawOptions = {}) {
@@ -369,7 +371,7 @@ export function createDraw(deps: {
       g.stroke();
     }
     if (!o.plain) {
-      if (circuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len(), road.halfWidth() + 4, lineWidth + 6);
+      if (circuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len(), 1, lineWidth + 6);
       road.directionArrow(g, P, Math.min(len() * 0.03, 60) + 12, 7);
     }
     const step = len() < 2500 ? 500 : 1000;
