@@ -7,6 +7,7 @@ import { blackboxV2CsvPipeline } from './pipeline/blackbox/v2/BlackboxV2CsvPipel
 import { blackboxV2JsonlPipeline } from './pipeline/blackbox/v2/BlackboxV2JsonlPipeline';
 import { blackboxV3CsvPipeline } from './pipeline/blackbox/v3/BlackboxV3CsvPipeline';
 import { blackboxV3JsonlPipeline } from './pipeline/blackbox/v3/BlackboxV3JsonlPipeline';
+import { blackboxV4CsvPipeline } from './pipeline/blackbox/v4/BlackboxV4CsvPipeline';
 import { blackboxV4JsonlPipeline } from './pipeline/blackbox/v4/BlackboxV4JsonlPipeline';
 import { siteTelemetryCsvV1Pipeline } from './pipeline/site/telemetry/csv/v1/SiteTelemetryCsvV1Pipeline';
 import { siteTelemetryJsonlV7Pipeline } from './pipeline/site/telemetry/jsonl/v7/SiteTelemetryJsonlV7Pipeline';
@@ -47,6 +48,7 @@ export * from './format/blackbox/v2/BlackboxV2Format';
 export * from './format/blackbox/v3/BlackboxV3SourceTable';
 export * from './format/blackbox/v3/BlackboxV3Format';
 export * from './format/blackbox/v4/BlackboxV4SourceTable';
+export * from './format/blackbox/v4/BlackboxV4CsvFormat';
 export * from './format/blackbox/v4/BlackboxV4JsonlFormat';
 export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
 export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1Format';
