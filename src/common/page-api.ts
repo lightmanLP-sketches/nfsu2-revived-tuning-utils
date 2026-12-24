@@ -28,6 +28,10 @@ export function deltaApi(): DeltaApi {
   return pageBridge.deltaApi();
 }
 
+export function deltaAvailable(): boolean {
+  return pageBridge.deltaAvailable();
+}
+
 export function menuEvent(selector: string): void {
   pageBridge.menuEvent(selector);
 }

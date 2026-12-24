@@ -3,7 +3,8 @@
 // something new (or at a capped rate), never takes keyboard focus, and can be locked so
 // clicks pass through. Its parts are one file each (live/parts); add-ons add more through
 // window.SLPTuningUtils_NFSU2Live.addPart (live/addons.ts). Keys, delta times and themes
-// come from the shared page APIs on window, so the overlay stays separate from the recorder.
+// come from the shared page APIs on window, so the overlay stays separate from the recorder;
+// without Blackbox it mounts its own standalone host and hides delta, which Blackbox owns.
 //
 // This file builds the overlay and wires its pieces together; `ctx` is what they share:
 // the settings (state), the elements, the canvas being drawn (g) and its colours (C), the
@@ -22,20 +23,26 @@ import { createFitHint } from './fit-hint';
 import { installDevTools } from './dev-tools';
 import { installAddonApi } from './addons';
 import { installBrakingPoint } from './addons/braking-point';
-import { listenCarFeed } from '../common/feed';
-import { commonApi, themeApi } from '../common/page-api';
+import { connectCarFeed, listenCarFeed } from '../common/feed';
+import { commonApi, deltaAvailable, themeApi } from '../common/page-api';
 import { SectorSplits } from './sector-splits';
 import { openLiveStorage } from './settings-exchange';
+import { STANDALONE_FEED_RELAY, createStandaloneLiveHost } from './standalone';
+
+const STANDALONE_DELAY_MS = 1500;
 
 export function installLive(): void {
   let observer: MutationObserver | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let standaloneTimer: ReturnType<typeof setTimeout> | null = null;
   let starting = false;
   const stopWaiting = () => {
     observer?.disconnect();
     observer = null;
     if (timer !== null) clearInterval(timer);
     timer = null;
+    if (standaloneTimer !== null) clearTimeout(standaloneTimer);
+    standaloneTimer = null;
   };
   const boot = (): boolean => {
     const panel = document.getElementById('nfsu2-blackbox');
@@ -50,11 +57,25 @@ export function installLive(): void {
     }).catch(() => { starting = false; });
     return true;
   };
+  const startStandalone = (): void => {
+    standaloneTimer = null;
+    if (document.getElementById('nfsu2-blackbox-live')) { stopWaiting(); return; }
+    // A recorder panel exists but is still loading its shared service: let boot() win.
+    if (document.getElementById('nfsu2-blackbox')) return;
+    stopWaiting();
+    void openLiveStorage().then(() => {
+      if (document.getElementById('nfsu2-blackbox-live')) return;
+      connectCarFeed(STANDALONE_FEED_RELAY);
+      const host = createStandaloneLiveHost();
+      attachLive(host.panel, host.button);
+    }).catch(() => { starting = false; });
+  };
   if (boot()) return;
   observer = new MutationObserver(() => { boot(); });
   observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-slp-common-ready'] });
   timer = setInterval(() => { if (!boot()) return; stopWaiting(); }, 250);
-  setTimeout(stopWaiting, 60000);
+  standaloneTimer = setTimeout(startStandalone, STANDALONE_DELAY_MS);
+  setTimeout(() => { if (standaloneTimer !== null) stopWaiting(); }, 60000);
 }
 
 export function attachLive(panel: HTMLElement, button: Element): any {
@@ -63,8 +84,9 @@ export function attachLive(panel: HTMLElement, button: Element): any {
   panel.classList.remove('bx-no-live');
 
   const common = commonApi();
+  const hasDelta = deltaAvailable();
   const ctx = {
-    panel, button, common,
+    panel, button, common, deltaAvailable: hasDelta,
     SPEEDO,
     /** parts added by add-ons: { refresh(menu), input(el, state) } */
     EXTRA: [],
@@ -91,8 +113,12 @@ export function attachLive(panel: HTMLElement, button: Element): any {
     heightOf: (id) => { const list = ctx.STYLES[id]; return list ? list.find((q) => q[0] === ctx.styleOf(id))[2] : ctx.HEIGHT[id]; },
   };
   const kit = ctx.kit = createKit(ctx);
-  Object.assign(ctx, createCatalog(kit));
+  Object.assign(ctx, createCatalog(kit, hasDelta));
   const { state, save, adopt } = loadState(ctx.PRESETS);
+  if (!hasDelta) {
+    state.show = state.show.filter((id) => id !== 'delta');
+    if (!state.show.length) state.show = ctx.PRESETS.Racing.slice();
+  }
   ctx.state = state;
   ctx.save = save;
   ctx.C = lookOf(ctx);
@@ -249,7 +275,11 @@ export function attachLive(panel: HTMLElement, button: Element): any {
     }
     changed();
   }
-  setBtn.addEventListener('click', () => { setBtn.blur(); if (state.open) openMenu(menu.hidden); });
+  setBtn.addEventListener('click', () => {
+    setBtn.blur();
+    if (!state.open) setOpen(true);
+    openMenu(menu.hidden);
+  });
   lockBtn.addEventListener('click', () => { lockBtn.blur(); if (!state.open) return; state.locked = !state.locked; if (state.locked) menu.hidden = true; changed(); });
   // Only one menu at a time: the recorder's own menu closes this one, and the other way round.
   window.addEventListener('nfsu2-blackbox-menu', (event) => { if (event.detail !== 'live' && !menu.hidden) { menu.hidden = true; changed(); } });

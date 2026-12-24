@@ -49,6 +49,7 @@ export class DeltaService {
       if (message && message.nfsu2 === 'car') this.tracker.handleCarMessage(message);
     });
     publishService('delta', {
+      available: () => true,
       read: () => {
         const state = this.read();
         if (!state || !state.on || !Array.isArray(state.on.pts)) return state;

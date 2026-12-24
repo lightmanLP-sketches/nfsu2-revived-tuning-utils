@@ -186,6 +186,16 @@ export class PageBridge {
     };
   }
 
+  deltaAvailable(): boolean {
+    if (typeof window !== 'undefined' && window.SLPTuningUtils_NFSU2Delta) return true;
+    try {
+      this.request('delta', 'available', {});
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   deltaApi(): DeltaApi {
     const local = window.SLPTuningUtils_NFSU2Delta as DeltaApi | undefined;
     if (local) return local;
