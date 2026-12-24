@@ -286,9 +286,26 @@ export interface LiveRuntime {
   store: LiveSettingsStore;
 }
 
+export interface BrakingOptions {
+  lead?: number;
+  lift?: boolean;
+  throttle?: boolean;
+}
+
+export interface LiveDeltaHost {
+  available: boolean;
+  install?: () => void;
+  read: () => DeltaSnapshot;
+  setTarget?: (mode: string, pick: string) => void;
+}
+
 export interface LiveSetupOptions {
   panel?: HTMLElement;
   button?: Element | null;
   container?: HTMLElement;
   embedded?: boolean;
+  /** explicit host services for embedded/widget mounts; omitted mounts resolve page APIs */
+  common?: CommonApi | null;
+  delta?: LiveDeltaHost;
+  braking?: BrakingOptions;
 }

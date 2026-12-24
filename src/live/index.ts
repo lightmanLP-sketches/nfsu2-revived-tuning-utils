@@ -92,10 +92,11 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     panel.classList.remove('bx-no-live');
   }
 
-  const common = commonApi();
-  const hasDelta = deltaAvailable();
+  const common = options.common !== undefined ? options.common : commonApi();
+  const hasDelta = options.delta ? options.delta.available : deltaAvailable();
+  options.delta?.install?.();
   const ctx: LiveRuntime = new LiveRuntimeState(panel as HTMLElement, button as HTMLButtonElement, common, hasDelta);
-  const kit = ctx.kit = createKit(ctx);
+  const kit = ctx.kit = createKit(ctx, options.delta?.read);
   const catalog = ctx.catalog = createCatalog(kit, hasDelta, () => Boolean(ctx.sectors?.flash()));
   Object.assign(ctx, { WIDGETS: catalog.WIDGETS, STYLES: catalog.STYLES, HEIGHT: catalog.HEIGHT, DRAW: catalog.DRAW, ALT: catalog.ALT, PRESETS: catalog.PRESETS });
   const store = ctx.store = loadState(ctx.PRESETS);
@@ -454,9 +455,9 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   readSplitSetting();
   if (common) common.on(() => { readSplitSetting(); ctx.dirty = true; ctx.refreshControls(); if (state.open) draw(); });
 
-  installAddonApi(ctx);
-  installBrakingPoint();
-  themeApi().refresh();
+  const addonApi = installAddonApi(ctx, !embedded);
+  installBrakingPoint(addonApi, options.braking);
+  if (!embedded) themeApi().refresh();
   if (embedded) {
     // Widget/content mode: the surface is always on and has no window, menu or button.
     // TODO(live-rewrite): replace this shared mountLive branch with a dedicated

@@ -188,7 +188,7 @@ Each piece is its own module; the folders say what a module is about.
 | `recorder/RecorderFeed.ts`, `recorder/RecorderFields.ts` | feed subscription and the field whitelist / approved extra fields |
 | `recorder/LapRecordGuard.ts`, `recorder/PlaceFormatter.ts` | stored lap validation and descriptive file-name formatting |
 | `recorder/BestLapRecorder.ts` | best-lap capture to CSV (`SLPTuningUtils_NFSU2BestLap`) |
-| **delta/** | delta times in races (`SLPTuningUtils_NFSU2Delta`) |
+| **../delta/** | shared delta domain service (`SLPTuningUtils_NFSU2Delta`) |
 | `delta/DeltaRuntime.ts`, `delta/DeltaTracker.ts` | page API, feed wiring, timing and targets |
 | `delta/DeltaLapStore.ts`, `delta/DeltaGeometry.ts`, `delta/DeltaIdealBuilder.ts` | saved laps, route geometry/window and ideal lap |
 | **ui/** | the recorder panel and its menus |

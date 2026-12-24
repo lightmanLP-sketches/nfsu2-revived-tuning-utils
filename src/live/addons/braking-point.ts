@@ -16,6 +16,8 @@
 // before 3.0.6 have only the first five, and give BRAKE and TAP but no LIFT or THROTTLE
 // (their handbrake counts as a brake).
 import { settingsStorage } from '../../common/storage/SettingsStorage';
+import type { LiveAddonApi } from '../addons';
+import type { BrakingOptions } from '../types';
 type DeltaPoint = number[];
 
 /** One cue along the lap raced against: what it did (kind), from point i to point end,
@@ -116,9 +118,9 @@ export function cuesOf(pts: DeltaPoint[]): Cue[] {
 }
 
 
-export function installBrakingPoint(): void {
+export function installBrakingPoint(api?: LiveAddonApi, hostOpts?: BrakingOptions): void {
 
-  const live = window.SLPTuningUtils_NFSU2Live;
+  const live = api ?? window.SLPTuningUtils_NFSU2Live;
   if (!live || !live.addPart) return;
 
   const KEY = 'nfsu2-blackbox-braking';
@@ -132,7 +134,6 @@ export function installBrakingPoint(): void {
   } catch (_) { /* defaults */ }
   // The overlay used to keep this setting itself.
   try { const old = JSON.parse(settingsStorage.getItem('nfsu2-blackbox-live')) || {}; if (typeof old.lead === 'number' && old.lead >= 1 && old.lead <= 6 && !settingsStorage.getItem(KEY)) opts.lead = old.lead; } catch (_) { /* none */ }
-  const hostOpts = (window as any).SLPTuningUtils_NFSU2BrakingOpts;
   if (hostOpts) {
     if (typeof hostOpts.lead === 'number' && hostOpts.lead >= 1 && hostOpts.lead <= 6) opts.lead = hostOpts.lead;
     if (typeof hostOpts.lift === 'boolean') opts.lift = hostOpts.lift;

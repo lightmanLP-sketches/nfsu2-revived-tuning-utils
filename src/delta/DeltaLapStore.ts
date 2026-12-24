@@ -1,7 +1,7 @@
 // Owns saved delta references: in-memory hot laps, hydrated storage-only laps,
 // extension/page persistence, target selection and list maintenance.
-import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { lapOk } from '../recorder/LapRecordGuard';
+import { settingsStorage } from '../common/storage/SettingsStorage';
+import { lapOk } from '../blackbox/recorder/LapRecordGuard';
 import { distance } from './DeltaGeometry';
 import { lapLabel, routeLabel } from './DeltaGeometry';
 

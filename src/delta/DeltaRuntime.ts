@@ -1,6 +1,6 @@
 // Public delta-times service for Blackbox and the live overlay bridge. It owns the
 // lap store, the ideal-lap builder and the live tracker, and publishes the page API.
-import { publishService } from '../../common/page-api';
+import { publishService } from '../common/page-api';
 import { DeltaLapStore } from './DeltaLapStore';
 import { DeltaTracker } from './DeltaTracker';
 
@@ -22,10 +22,16 @@ export class DeltaService {
     return this.tracker.inRace(message);
   }
 
-  install(): void {
-    if (window.SLPTuningUtils_NFSU2Delta) return;
+  setTarget(mode: string, pick: string): void {
+    this.store.setTarget(mode, pick);
+  }
+
+  /** Wire the feed and (unless the host injects this service directly) the page API. */
+  install(options: { publish?: boolean } = {}): void {
+    const publish = options.publish !== false;
+    if (publish && window.SLPTuningUtils_NFSU2Delta) return;
     const target = (mode: string, pick: string): void => this.store.setTarget(mode, pick);
-    window.SLPTuningUtils_NFSU2Delta = {
+    const api = {
       read: () => this.read(),
       inRace: (message: any) => this.inRace(message),
       list: () => this.store.list(),
@@ -44,10 +50,12 @@ export class DeltaService {
       restore: (list: any[]) => this.store.restore(list),
       clear: () => this.store.clear(),
     };
+    if (publish) window.SLPTuningUtils_NFSU2Delta = api;
     window.addEventListener(FEED_EVENT, (event) => {
       const message = (event as CustomEvent).detail;
       if (message && message.nfsu2 === 'car') this.tracker.handleCarMessage(message);
     });
+    if (!publish) return;
     publishService('delta', {
       available: () => true,
       read: () => {

@@ -7,7 +7,7 @@ export interface LiveAddonApi {
   locked(value?: boolean): boolean;
 }
 
-export function installAddonApi(ctx: LiveRuntime): LiveAddonApi {
+export function installAddonApi(ctx: LiveRuntime, publish = true): LiveAddonApi {
   const { state, menu, kit } = ctx;
   const drawingKit = (): AddonDrawingKit => ({
     g: ctx.g,
@@ -68,6 +68,6 @@ export function installAddonApi(ctx: LiveRuntime): LiveAddonApi {
       return state.locked;
     },
   };
-  (window as Window & { SLPTuningUtils_NFSU2Live?: LiveAddonApi }).SLPTuningUtils_NFSU2Live = api;
+  if (publish) (window as Window & { SLPTuningUtils_NFSU2Live?: LiveAddonApi }).SLPTuningUtils_NFSU2Live = api;
   return api;
 }
