@@ -15,8 +15,8 @@ export interface SaveTakeOptions {
   baseName: string;
   format: 'csv' | 'zip' | 'jsonl';
   csv: string;
-  jsonl: () => string;
-  zip: () => Uint8Array;
+  jsonl: () => string | Promise<string>;
+  zip: () => Uint8Array | Promise<Uint8Array>;
 }
 export class BrowserDownload {
   saveText(text: string, fileName: string, mime = 'text/plain;charset=utf-8'): void {
@@ -63,9 +63,9 @@ export class BrowserDownload {
         const isZip = /\.zip$/i.test(name);
         const isJsonl = /\.jsonl$/i.test(name);
         const blob = isZip
-          ? new Blob([options.zip() as BlobPart], { type: 'application/zip' })
+          ? new Blob([await options.zip() as BlobPart], { type: 'application/zip' })
           : isJsonl
-            ? new Blob([options.jsonl()], { type: 'application/x-ndjson;charset=utf-8' })
+            ? new Blob([await options.jsonl()], { type: 'application/x-ndjson;charset=utf-8' })
             : new Blob([options.csv], { type: 'text/csv;charset=utf-8' });
         const writable = await handle.createWritable();
         await writable.write(blob);
@@ -76,8 +76,8 @@ export class BrowserDownload {
         // Native picker blocked or unavailable here: fall back to a download.
       }
     }
-    if (options.format === 'zip') this.saveBytes(options.zip(), options.baseName + '.zip', 'application/zip');
-    else if (options.format === 'jsonl') this.saveText(options.jsonl(), options.baseName + '.jsonl', 'application/x-ndjson;charset=utf-8');
+    if (options.format === 'zip') this.saveBytes(await options.zip(), options.baseName + '.zip', 'application/zip');
+    else if (options.format === 'jsonl') this.saveText(await options.jsonl(), options.baseName + '.jsonl', 'application/x-ndjson;charset=utf-8');
     else this.saveText(options.csv, options.baseName + '.csv', 'text/csv;charset=utf-8');
   }
 }

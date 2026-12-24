@@ -6,6 +6,7 @@ import { JsonlTelemetryPipeline, type JsonlFormatSpec } from './pipeline/text/Js
 import { READ_CSV_SOURCE, READ_JSON_FIELDS, READ_PREFER } from './format/ReadFieldSets';
 import { resolveCsvColumns, resolveJsonFields, type JsonlHeader } from './format/FieldMapping';
 import { jsonlHeader } from './container/jsonl/JsonlContainer';
+import { CooperativeWork } from '../../async/CooperativeWork';
 import type {
   JsonField,
   PreferTable,
@@ -157,7 +158,24 @@ export class FormatAdapter {
     return this.csvPipeline.read(text, sourceName);
   }
 
+  readAsync(text: string, sourceName?: string, work: CooperativeWork = new CooperativeWork()): Promise<TelemetryTake> {
+    if (jsonlHeader(text)) return this.jsonlPipeline.readAsync(text, sourceName, work);
+    return this.csvPipeline.readAsync(text, sourceName, work);
+  }
+
   write(take: TelemetryTake, encoding: 'csv' | 'jsonl'): string {
     return encoding === 'jsonl' ? this.jsonlPipeline.write(take) : this.csvPipeline.write(take);
+  }
+
+  async writeAsync(
+    take: TelemetryTake,
+    encoding: 'csv' | 'jsonl',
+    work: CooperativeWork = new CooperativeWork(),
+  ): Promise<string> {
+    const written = encoding === 'jsonl'
+      ? await this.jsonlPipeline.writeAsync(take, work)
+      : await this.csvPipeline.writeAsync(take, work);
+    if (typeof written !== 'string') throw new Error(this.id + ' did not write text');
+    return written;
   }
 }

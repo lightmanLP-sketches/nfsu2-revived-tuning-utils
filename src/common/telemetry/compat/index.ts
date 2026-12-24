@@ -25,9 +25,11 @@ import {
 } from './pipeline/TelemetryPipelineRegistry';
 import { isZip } from './container/zip/TelemetryZipContainer';
 import { splitCsvRow } from './container/csv/CsvContainer';
+import { CooperativeWork } from '../../async/CooperativeWork';
 import type { TelemetryTake } from './format/schema/TelemetrySchema';
 
 export * from './format/schema/TelemetrySchema';
+export * from '../../async/CooperativeWork';
 export * from './format/FieldMapping';
 export * from './format/FormatDescriptor';
 export * from './format/ReadFieldSets';
@@ -165,6 +167,17 @@ export function convertText(text: string, sourceName?: string): string {
 export function writeZip(take: TelemetryTake, version: number = 3): Uint8Array {
   if (version === 3) return compressedV3BlackboxZipPipeline.write(take);
   if (version === 4) return compressedV4BlackboxZipPipeline.write(take);
+  throw new Error('unsupported compressed telemetry version: ' + version);
+}
+
+/** Cooperative version of writeZip: yields between columns, pages and ZIP chunks. */
+export async function writeZipAsync(
+  take: TelemetryTake,
+  version: number = 3,
+  work: CooperativeWork = new CooperativeWork(),
+): Promise<Uint8Array> {
+  if (version === 3) return compressedV3BlackboxZipPipeline.writeAsync(take, work);
+  if (version === 4) return compressedV4BlackboxZipPipeline.writeAsync(take, work);
   throw new Error('unsupported compressed telemetry version: ' + version);
 }
 
