@@ -2,7 +2,6 @@
 // the pieces into this state; modules depend only on the LiveRuntime contract.
 import type { CommonApi } from '../common/bridge/PageBridge';
 import type { LiveRuntime, LiveSettings, LiveExtra, FloatingPiece, LiveColors, CarInfo, CarMessage, HistoryPoint } from './types';
-import type { DrawingKit } from './kit';
 import type { LiveCatalog } from './catalog';
 import type { OverlayPainter } from './paint';
 import type { LiveSettingsStore } from './store';
@@ -35,13 +34,10 @@ export class LiveRuntimeState implements LiveRuntime {
   FULL = new Set<string>();
   pieces = new Map<string, FloatingPiece>();
   EXTRA: LiveExtra[] = [];
-  kit!: DrawingKit;
   catalog!: LiveCatalog;
   WIDGETS!: LiveCatalog['WIDGETS'];
   STYLES!: LiveCatalog['STYLES'];
   HEIGHT!: LiveCatalog['HEIGHT'];
-  DRAW!: LiveCatalog['DRAW'];
-  ALT!: LiveCatalog['ALT'];
   PRESETS!: LiveCatalog['PRESETS'];
 
   paint: LiveRuntime['paint'] = () => false;

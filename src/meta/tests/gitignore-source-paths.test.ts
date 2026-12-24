@@ -1,4 +1,4 @@
-// REG-0074: `parts/` in .gitignore silently hid src/live/parts/part.ts from CI.
+// REG-0074: a `parts/` rule in .gitignore silently hid live overlay source from CI.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

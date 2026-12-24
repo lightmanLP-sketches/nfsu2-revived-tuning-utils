@@ -1,17 +1,16 @@
 // The live telemetry overlay. Draws only while open and only when the game has sent
 // something new (or at a capped rate), never takes keyboard focus, and can be locked so
-// clicks pass through. Its parts are one file each (live/parts); add-ons add more through
+// clicks pass through. Its widgets are typed overlay modules (live/overlay); add-ons add more through
 // window.SLPTuningUtils_NFSU2Live.addPart (live/addons.ts). Keys, delta times and themes
 // come from the shared page APIs on window, so the overlay stays separate from the recorder;
 // without Blackbox it mounts its own standalone host and hides delta, which Blackbox owns.
 //
-// This file builds the overlay and wires its pieces together; `ctx` is what they share:
-// the settings (state), the elements, the canvas being drawn (g) and its colours (C), the
-// latest car message, the last 8 seconds (history), and the steps each module provides.
+// This file builds the overlay and wires its pieces together; `ctx` is the composition
+// root holding the settings (state), elements, current canvas/colours and latest feed.
 import { settingsStorage } from '../common/storage/SettingsStorage';
 import { loadState, STORE_KEY } from './store';
 import { createCatalog, SPEEDO } from './catalog';
-import { createKit, HISTORY_MS } from './kit';
+import { HISTORY_MS } from './overlay/TelemetryFrame';
 import { menuHtml, renderLists, setUpSections, placeMenu } from './menu';
 import { createLiveButton } from './live-button';
 import { place, refreshControls, lookOf } from './controls';
@@ -23,11 +22,14 @@ import { installDevTools } from './dev-tools';
 import { installAddonApi } from './addons';
 import { installBrakingPoint } from './addons/braking-point';
 import { connectCarFeed, listenCarFeed } from '../common/feed';
+import { revsOf } from './engine';
 import { commonApi, deltaAvailable, themeApi } from '../common/page-api';
 import { LiveRuntimeState } from './runtime';
 import type { LiveFitHint, LiveRuntime, LiveSetupOptions } from './types';
 import { openLiveStorage } from './settings-exchange';
 import { STANDALONE_FEED_RELAY, createStandaloneLiveHost } from './standalone';
+
+const numeric = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
 const STANDALONE_DELAY_MS = 1500;
 
@@ -96,9 +98,8 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   const hasDelta = options.delta ? options.delta.available : deltaAvailable();
   options.delta?.install?.();
   const ctx: LiveRuntime = new LiveRuntimeState(panel as HTMLElement, button as HTMLButtonElement, common, hasDelta);
-  const kit = ctx.kit = createKit(ctx, options.delta?.read);
-  const catalog = ctx.catalog = createCatalog(kit, hasDelta, () => Boolean(ctx.sectors?.flash()));
-  Object.assign(ctx, { WIDGETS: catalog.WIDGETS, STYLES: catalog.STYLES, HEIGHT: catalog.HEIGHT, DRAW: catalog.DRAW, ALT: catalog.ALT, PRESETS: catalog.PRESETS });
+  const catalog = ctx.catalog = createCatalog(hasDelta, () => Boolean(ctx.sectors?.flash()));
+  Object.assign(ctx, { WIDGETS: catalog.WIDGETS, STYLES: catalog.STYLES, HEIGHT: catalog.HEIGHT, PRESETS: catalog.PRESETS });
   const store = ctx.store = loadState(ctx.PRESETS);
   const { state, save, adopt } = store;
   if (!hasDelta) {
@@ -156,7 +157,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     ctx.C = lookOf(ctx);
     document.documentElement.setAttribute('data-bx-live', ctx.themeName);
   } : () => refreshControls(ctx);
-  const painter = ctx.painter = createPainter(ctx);
+  const painter = ctx.painter = createPainter(ctx, options.delta?.read);
   Object.assign(ctx, { paint: painter.paint.bind(painter), draw: painter.draw.bind(painter), drawPart: painter.drawPart.bind(painter), arranged: painter.arranged.bind(painter), RACES_ONLY: painter.racesOnly, READY: painter.ready });
   const freeLayout = embedded ? null : createFreeLayout(ctx);
   ctx.drawPieces = freeLayout ? freeLayout.drawPieces.bind(freeLayout) : () => {};
@@ -423,12 +424,12 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     const firstMessage = !ctx.message;
     ctx.message = m;
     ctx.dirty = true;
-    ctx.nosSeen = Math.max(ctx.nosSeen, kit.num(m.nitrous));
+    ctx.nosSeen = Math.max(ctx.nosSeen, Number.isFinite(Number(m.nitrous)) ? Number(m.nitrous) : 0);
     if (!state.open) return;
     if (firstMessage) { ctx.refreshControls(); ctx.place(); loop.wake(); }
     const time = performance.now();
     const history = ctx.history;
-    history.push({ time, speed: kit.num(m.speed) * 3.6, r: kit.num(m.rpm) / kit.redline(m), t: kit.num(m.throttle), b: kit.num(m.brake) });
+    history.push({ time, speed: numeric(m.speed) * 3.6, r: numeric(m.rpm) / revsOf(m, ctx.carInfo).limit, t: numeric(m.throttle), b: numeric(m.brake) });
     while (history.length && time - history[0].time > HISTORY_MS) history.shift();
   });
 

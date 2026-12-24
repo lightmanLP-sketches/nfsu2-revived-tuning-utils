@@ -66,7 +66,7 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0073](0073-compat-not-legacy-and-versioned.md) | Compat was treated as legacy and parsed ad hoc inside a core service | fixed | architecture / compat, storage, formats |
 | [REG-0077](0077-blackbox-widget-still-self-pinned.md) | Blackbox widget stayed pinned top-right after removing its own corner CSS | fixed | blackbox / widget target placement |
 | [REG-90000](90000-delta-times-in-two-menus.md) | Delta times were in two settings menus | fixed | blackbox, live / settings menus |
-| [REG-90001](90001-live-parts-not-oop.md) | Live overlay parts are loose shared-context callbacks; delta lives across live/blackbox | open — refactor required | architecture / live parts, delta ownership |
+| [REG-90001](90001-live-parts-not-oop.md) | Live overlay parts were loose shared-context callbacks; replaced by typed overlay widgets (REG-0075) | fixed | architecture / live widgets, delta ownership |
 | [REG-90002](90002-s-bends-dropped.md) | S-bends, chicanes and esses were not found | fixed | analyzer / corners |
 | [REG-90003](90003-converter-v4-takes.md) | Converter could not open v4 takes and dropped v4 race facts on JSONL export | fixed | converter / telemetry compat / v4-blackbox |
 | [REG-90004](90004-standalone-analyzer-old-settings.md) | Standalone analyzer ignored old page settings after the shared storage move | fixed | analyzer / settings / shared storage |
@@ -77,3 +77,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0056](0056-spreadsheets-never-saved.md) | No table could be saved as a spreadsheet | fixed | analyzer / export |
 | [REG-0057](0057-pdf-reports-stopped.md) | The summary and full PDF reports could not be made | fixed | analyzer / PDF, corner picture |
 | [REG-0074](0074-part-parts-ignore-patterns.md) | `.gitignore` `parts/` rule hid live source and broke CI | fixed | build / CI / gitignore |
+| [REG-0075](0075-live-overlay-fake-oop-parts.md) | Live `parts` tree was fake OOP; burned and rebuilt under `src/live/overlay` | fixed | architecture / live overlay, add-ons |
