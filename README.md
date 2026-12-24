@@ -62,7 +62,7 @@ and a theoretical-best pace. It also reads the race sheets of nfsu2.xyz, draws t
 road and sectors, and has an experimental Tuning screen (Dyno card, what each change did,
 setup advice). Everything is local.
 
-The full feature manual is built from [`resources/manual/`](resources/manual/chapters/00-cover.html) via [`src/meta/docs/`](src/meta/docs/README.md) with `npm run manual`.
+The full feature manual is built from [`resources/manual/`](resources/manual/chapters/00-cover.html) via [`src/meta/docs/`](src/meta/docs/README.md) with `npm run manual`. CI builds it after `npm run build` and publishes it under the landing page (`manual/` stable, `experimental/manual/` preview); the landing page links to it.
 
 The same page is bundled in Blackbox as the **View** overlay, so a finished take
 can be inspected without leaving the game.
@@ -107,7 +107,7 @@ No build output is committed to the repo. `npm run build` writes the current tre
 
 ```text
 build/
-  landing/
+  landing/          includes manual/BLACKBOX-<version>-feature-documentation.pdf when npm run manual ran
   analyzer/
   <tool>/
     script/       userscript
