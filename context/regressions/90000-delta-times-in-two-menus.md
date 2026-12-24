@@ -1,4 +1,4 @@
-# REG-0051 — Delta times were in two settings menus
+# REG-90000 — Delta times were in two settings menus
 
 - **Status:** fixed
 - **Area:** blackbox, live / settings menus

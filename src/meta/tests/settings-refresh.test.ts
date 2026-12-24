@@ -1,4 +1,4 @@
-// REG-0070: the open settings menus are redrawn after a change. REG-0051: Delta times are
+// REG-0070: the open settings menus are redrawn after a change. REG-90000: Delta times are
 // in one menu, never in two.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -16,7 +16,7 @@ test('a change redraws every open menu', () => {
   assert.deepEqual(redrawn, [open]);
 });
 
-test('Delta times leave the recorder menu once the live overlay has them (REG-0051)', () => {
+test('Delta times leave the recorder menu once the live overlay has them (REG-90000)', () => {
   const context = new BlackboxSettingsContext({} as HTMLElement, { sec: {} } as never, () => {});
   const section = { html: () => 'DELTA', refresh() {} };
   const menu = new SettingsMenu(context, { deltaSection: section, file: { html: () => '' } } as never);
