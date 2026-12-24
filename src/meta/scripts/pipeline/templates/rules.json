@@ -1,0 +1,13 @@
+{
+  "min_lum": 35,
+  "max_b_minus_r": 12,
+  "max_g_minus_b": 2,
+  "max_g_minus_b_extra": 3,
+  "min_lum_extra": 60,
+  "min_component_area": 25,
+  "compact_drop_below_area": 80,
+  "max_compactness": 0.55,
+  "simplify_tolerance": 0.7,
+  "smooth_iterations": 2,
+  "low_contrast_ratio": 0.12
+}
