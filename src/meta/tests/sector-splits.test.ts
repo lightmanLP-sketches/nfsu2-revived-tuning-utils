@@ -54,6 +54,7 @@ test('time, gap and colour of a split', () => {
   const of = (more: Record<string, unknown>) => { splits.take(crossing(1, more)); return splits.flash()!; };
   assert.equal(splitTime(49900), '49.90');
   assert.equal(splitTime(105140), '1:45.14');
+  assert.equal(splitTime(59999), '1:00.00');
   assert.deepEqual([splitGap(of({})), splitColour(of({}), PALETTE)], ['−1.12', 'go']);
   assert.deepEqual([splitGap(of({ deltaMs: 300 })), splitColour(of({ deltaMs: 300 }), PALETTE)], ['+0.30', '#f0b43c']);
   assert.deepEqual([splitGap(of({ deltaMs: null, pb: true })), splitColour(of({ pb: true }), PALETTE)], ['first', '#b45cff']);

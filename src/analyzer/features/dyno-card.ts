@@ -9,14 +9,13 @@
 // See context/history/dyno-slider-findings.md.
 import type { CarInfo } from '../car-info';
 import type { Run, RunColumns } from '../model';
-import { PART_NAMES } from '../analysis/tuning';
+import { MAX_TIER, NOTCHES, PART_NAMES, SAME_RATIO, typedSetupRows, type TypedSetupRow } from '../analysis/tuning-catalog';
 import { med } from '../format';
 import type { GearData } from './gears';
 
 export const DYNO_NOTE =
   'Slider settings are here only when you type them in below (Your own setup values): the game reports them on a scale that does not match its Dyno screen. What the ECU and turbo do is in the torque curve.';
-export const NOTCHES = 9;
-export const MAX_TIER = 3;
+export { MAX_TIER, NOTCHES };
 
 /** One slider as the game's Dyno shows it, typed in by the driver. */
 export interface SliderReading {
@@ -77,29 +76,11 @@ export interface DynoCard {
 
 const WATTS_PER_HP = 745.7;
 const HP_PER_KW = 1000 / WATTS_PER_HP;
-const SAME_RATIO = 1e-3;
 const RPM_TO_RAD_S = (2 * Math.PI) / 60;
 /** The rows of the game's Suspension, Tires & Brakes and Aerodynamics screens, by the names in SETUP. */
-interface SetupRow {
-  name: string;
-  keys: string[];
-  ends: [string, string];
-  /** the game's slider runs from 0 to this; without it only the number is shown */
-  most?: number;
-}
-const GAME_SCALE = 10;
-const SUSPENSION_ROWS: SetupRow[] = [
-  { name: 'Lowering, cm', keys: ['Front lowering', 'Rear lowering'], ends: ['low', 'high'] },
-  { name: 'Springs', keys: ['Front spring', 'Rear spring'], ends: ['soft', 'hard'], most: GAME_SCALE },
-  { name: 'Shocks', keys: ['Front shock', 'Rear shock'], ends: ['soft', 'hard'], most: GAME_SCALE },
-  { name: 'Sway bar', keys: ['Front sway', 'Rear sway'], ends: ['soft', 'hard'], most: GAME_SCALE },
-  { name: 'Steering ratio', keys: ['Steering ratio'], ends: ['less', 'more'] },
-];
-const TIRE_ROWS: SetupRow[] = [
-  { name: 'Tire grip', keys: ['Front tire grip', 'Rear tire grip'], ends: ['weak', 'strong'], most: GAME_SCALE },
-  { name: 'Brake bias', keys: ['Brake bias'], ends: ['rear', 'front'] },
-  { name: 'Downforce', keys: ['Front downforce', 'Rear downforce'], ends: ['weak', 'strong'], most: GAME_SCALE },
-];
+type SetupRow = TypedSetupRow;
+const SUSPENSION_ROWS: SetupRow[] = typedSetupRows('suspension');
+const TIRE_ROWS: SetupRow[] = typedSetupRows('tires');
 
 export const horsepower = (kilowatts: number): number => Math.round(kilowatts * HP_PER_KW);
 

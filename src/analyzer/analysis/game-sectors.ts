@@ -6,20 +6,15 @@
 // carries them.
 import type { ClampWindow, Run, RunColumns, Segment } from '../model';
 import { mean, med } from '../format';
+import { DEFAULT_SECTOR_COUNT, type SectorObservation } from '../../common/telemetry/SectorObservation';
 
 /** One sector line crossed, as the game reported it. */
-export interface SectorCrossing {
+export interface SectorCrossing extends SectorObservation {
   /** the sample recorded right after the line */
   sample: number;
   lap: number;
   /** 1 for the first sector; the last one ends at the finish line */
-  sector: number;
-  sectorCount: number;
   timeMs: number;
-  /** a new best for that sector in the game's session */
-  isSessionBest: boolean;
-  /** false after a reset, a tow or autopilot in the lap */
-  isClean: boolean;
 }
 
 /** The game's time for one sector of one lap. */
@@ -55,7 +50,6 @@ interface SectorContext {
   readonly isCircuit: boolean;
 }
 
-const DEFAULT_SECTOR_COUNT = 3;
 /** a crossing further than this from the reference lap is on another road */
 const MAX_LINE_DISTANCE_M = 60;
 /** lines closer together (or to the start) than this are not sector lines */

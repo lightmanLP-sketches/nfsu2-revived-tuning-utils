@@ -1,13 +1,13 @@
+import { DEFAULT_SECTOR_COUNT, formatClockTime, readSectorObservation } from '../common/telemetry/SectorObservation';
 // The game's own sector times (its 'sector' message, sent at each sector line). Kept here
 // for the Delta part: it flashes each split for a few seconds and shows how this lap's
 // sectors went so far as pips.
 
 /** how long a split stays on the delta after its line (ms) */
 const FLASH_MS = 4000;
-const MAX_SECTORS = 8;
-const DEFAULT_SECTORS = 3;
 const NEW_BEST_COLOUR = '#b45cff';
 const SLOWER_COLOUR = '#f0b43c';
+
 
 export interface SectorSplit {
   number: number;
@@ -20,10 +20,6 @@ export interface SectorSplit {
 
 interface SplitPalette { fg: string; soft: string; go: string }
 
-const finite = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
-const isSectorNumber = (value: unknown): value is number =>
-  typeof value === 'number' && value >= 1 && value <= MAX_SECTORS;
-
 /** Purple a new best, green quicker, amber slower; soft when not clean. */
 export function splitColour(split: SectorSplit, palette: SplitPalette): string {
   if (!split.isClean) return palette.soft;
@@ -34,10 +30,7 @@ export function splitColour(split: SectorSplit, palette: SplitPalette): string {
 
 /** "49.90", or "1:45.14" from a minute on. */
 export function splitTime(timeMs: number): string {
-  const seconds = timeMs / 1000;
-  if (seconds < 60) return seconds.toFixed(2);
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${(seconds - minutes * 60).toFixed(2).padStart(5, '0')}`;
+  return formatClockTime(timeMs / 1000);
 }
 
 export function splitGap(split: SectorSplit): string {
@@ -51,7 +44,7 @@ export class SectorSplits {
   enabled = true;
   private track: unknown = null;
   private lap: unknown = null;
-  private count = DEFAULT_SECTORS;
+  private count = DEFAULT_SECTOR_COUNT;
   private lapSplits: SectorSplit[] = [];
   private last: SectorSplit | null = null;
   private crossedAt = 0;
@@ -59,19 +52,20 @@ export class SectorSplits {
   constructor(private readonly now: () => number = () => performance.now()) {}
 
   take(message: Record<string, unknown>): void {
-    if (!isSectorNumber(message.sector)) return;
-    if (message.track !== this.track || message.lap !== this.lap) this.lapSplits = [];
-    this.track = message.track;
-    this.lap = message.lap;
-    this.count = isSectorNumber(message.sectorCount) ? message.sectorCount : DEFAULT_SECTORS;
+    const observation = readSectorObservation(message);
+    if (!observation) return;
+    if (observation.track !== this.track || observation.lap !== this.lap) this.lapSplits = [];
+    this.track = observation.track;
+    this.lap = observation.lap;
+    this.count = observation.sectorCount;
     this.last = {
-      number: message.sector,
-      timeMs: finite(message.sectorTimeMs),
-      deltaMs: finite(message.deltaMs),
-      isNewBest: message.pb === true,
-      isClean: message.valid !== false,
+      number: observation.sector,
+      timeMs: observation.timeMs,
+      deltaMs: observation.deltaMs,
+      isNewBest: observation.isSessionBest,
+      isClean: observation.isClean,
     };
-    this.lapSplits[message.sector - 1] = this.last;
+    this.lapSplits[observation.sector - 1] = this.last;
     this.crossedAt = this.now();
   }
 

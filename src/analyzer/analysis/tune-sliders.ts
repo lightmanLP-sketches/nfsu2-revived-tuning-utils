@@ -4,18 +4,9 @@
 // the game can read 0; see context/history/dyno-slider-findings.md), so the numbers are
 // never shown. They still tell two tunes apart: a change names the sliders that moved.
 import type { CarInfo } from '../car-info';
+import { NOTCHES, SLIDER_DEFINITIONS } from './tuning-catalog';
 
-const SLIDER_NAMES: readonly [slider: string, name: string][] = [
-  ['front_lowering', 'ride height (front)'], ['rear_lowering', 'ride height (rear)'],
-  ['front_springs', 'springs (front)'], ['rear_springs', 'springs (rear)'],
-  ['front_shocks', 'shocks (front)'], ['rear_shocks', 'shocks (rear)'],
-  ['front_sway_bar', 'sway bar (front)'], ['rear_sway_bar', 'sway bar (rear)'],
-  ['steering_ratio', 'steering ratio'], ['final_drive', 'final drive'], ['gears', 'gear ratios'],
-  ['front_tire_grip', 'tire grip (front)'], ['rear_tire_grip', 'tire grip (rear)'], ['brake_bias', 'brake bias'],
-  ['front_downforce', 'downforce (front)'], ['rear_downforce', 'downforce (rear)'],
-  ['ecu', 'ECU'], ['turbo', 'turbo'], ['nos_duration', 'nitrous'], ['nos_torque', 'nitrous torque'],
-];
-const NOTCHES = 9;
+const SLIDER_NAMES: readonly [slider: string, name: string][] = SLIDER_DEFINITIONS.map(({ key, name }) => [key, name]);
 const FNV_OFFSET = 2166136261;
 const FNV_PRIME = 16777619;
 
