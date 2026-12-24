@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the feature manual: chapters/*.html -> one page -> a PDF with bookmarks.
 
-    python3 manual/build.py [output.pdf]
+    python3 src/meta/docs/build.py [output.pdf]
 
 Needs Node (npm install done), Python 3.10+, `pip install playwright pypdf pillow` and
 `playwright install chromium`. See README.md.
@@ -19,8 +19,9 @@ from pathlib import Path
 import pypdf
 from playwright.sync_api import Page, sync_playwright
 
-MANUAL = Path(__file__).resolve().parent
-REPO = MANUAL.parent
+DOCS = Path(__file__).resolve().parent
+REPO = DOCS.parents[2]
+MANUAL = REPO / "resources/manual"
 AUTHORS = "LightmanLP, SCANDALOUZ, Claude & DeepSeek"
 LFS_POINTER = b"version https://git-lfs"
 
@@ -33,7 +34,7 @@ def blackbox_version() -> str:
 
 
 def help_texts() -> dict:
-    run = subprocess.run(["node", str(MANUAL / "help-texts.mjs")], cwd=REPO, check=True, capture_output=True, text=True)
+    run = subprocess.run(["node", str(DOCS / "help-texts.mjs")], cwd=REPO, check=True, capture_output=True, text=True)
     return json.loads(run.stdout)
 
 

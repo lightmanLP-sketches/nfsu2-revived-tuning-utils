@@ -11,7 +11,7 @@ NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, A
 - `npm test` — bundle `src/meta/tests/*.test.ts` with esbuild and run them with `node --test`.
 - `npm run typecheck` — TypeScript check for `src/blackbox`, `src/live`, `src/common`, `src/lib`, `src/analyzer` and `src/converter` (see `tsconfig.blackbox.json`).
 - `npm run build` — build all outputs into `build/`.
-- `npm run manual` — build the feature manual (PDF) from `manual/`; see `manual/README.md`.
+- `npm run manual` — build the feature manual (PDF) from `resources/manual/` via `src/meta/docs/`; see `src/meta/docs/README.md`.
 
 `build/` is a CI artifact; nothing under it is committed. Built userscripts live in `build/<tool>/script/` locally and `build/<channel>/<tool>/script/` in CI — that layout must not move.
 

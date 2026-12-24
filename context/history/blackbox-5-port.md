@@ -78,5 +78,5 @@ chosen, with old and new recordings, watching for errors, for "did not work" mes
 
 - Branch `archive/blackbox-5.1.5`: the old source with its history, and under `archive/`
   the first PDF builders, screenshot, packaging and browser test scripts.
-- [`manual/`](../../manual/README.md): the feature manual and its PDF build, cleaned up and
+- [`src/meta/docs/`](../../src/meta/docs/README.md) and [`resources/manual/`](../../resources/manual/chapters/00-cover.html): the feature manual and its PDF build, cleaned up and
   in use.

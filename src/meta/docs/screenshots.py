@@ -2,7 +2,7 @@
 """Retakes the manual's analyzer pictures from the built analyzer.
 
     npm run build
-    python3 manual/screenshots.py recording.csv [more recordings, race sheets…]
+    python3 src/meta/docs/screenshots.py recording.csv [more recordings, race sheets…]
 
 The recording should be a race of two laps or more made with BLACKBOX 5, with its race
 sheet if there is one. It is only read; do not commit it. Pictures whose section is not
@@ -20,8 +20,10 @@ from typing import Callable
 from PIL import Image
 from playwright.sync_api import Locator, Page, sync_playwright
 
-MANUAL = Path(__file__).resolve().parent
-ANALYZER = MANUAL.parent / "build/analyzer/index.html"
+DOCS = Path(__file__).resolve().parent
+REPO = DOCS.parents[2]
+MANUAL = REPO / "resources/manual"
+ANALYZER = REPO / "build/analyzer/index.html"
 WIDEST = 1500
 SETTINGS = {"skin": 1, "level": "full"}
 # on the track map of Head to head (css px)
