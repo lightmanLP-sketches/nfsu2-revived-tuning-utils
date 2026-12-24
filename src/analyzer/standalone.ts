@@ -17,7 +17,7 @@ async function boot(): Promise<void> {
   }
   try {
     const backend = new IndexedDbBackend();
-    await backend.migrateLegacyRuns();
+    await backend.migrateCompatRuns();
     const storage = new SettingsStorage();
     await storage.open(['bbx-settings'], backend);
     createAnalyzer({ settings: storage, sharedStorage: storage });

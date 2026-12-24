@@ -1,6 +1,6 @@
 // The overlay catalogue: widget metadata, looks, presets and drawing dispatch.
 import type { DrawingKit } from './kit';
-import type { AddonDrawingKit, AddonPartDefinition, CarMessage, LegacyPartStyle, LiveExtra, PartStyle } from './types';
+import type { AddonDrawingKit, AddonPartDefinition, CarMessage, CompatPartStyle, LiveExtra, PartStyle } from './types';
 import { createDefaultParts } from './parts';
 import type { LivePart } from './parts/part';
 
@@ -59,7 +59,7 @@ export class LiveCatalog {
     if (Object.keys(alternatives).length) this.ALT[part.id] = alternatives;
   }
 
-  private normaliseStyles(styles: readonly (PartStyle | LegacyPartStyle)[]): PartStyle[] {
+  private normaliseStyles(styles: readonly (PartStyle | CompatPartStyle)[]): PartStyle[] {
     return styles.map((style) => Array.isArray(style)
       ? { id: style[0], label: style[1], height: style[2] }
       : { id: (style as PartStyle).id, label: (style as PartStyle).label, height: (style as PartStyle).height });

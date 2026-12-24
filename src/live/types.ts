@@ -144,7 +144,7 @@ export interface PartStyle {
   height: number;
 }
 
-export type LegacyPartStyle = readonly [id: string, label: string, height: number];
+export type CompatPartStyle = readonly [id: string, label: string, height: number];
 
 export interface AddonSectionInput {
   dataset: Record<string, string | undefined>;
@@ -159,7 +159,7 @@ export interface AddonPartDefinition {
   name: string;
   height: number;
   after?: string;
-  styles?: readonly (PartStyle | LegacyPartStyle)[];
+  styles?: readonly (PartStyle | CompatPartStyle)[];
   racesOnly?: boolean;
   ready?: (delta: DeltaSnapshot) => boolean;
   fullBox?: boolean;
