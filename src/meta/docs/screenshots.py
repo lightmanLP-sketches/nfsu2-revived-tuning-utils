@@ -28,12 +28,8 @@ WIDEST = 1500
 SETTINGS = {"skin": 1, "level": "full"}
 # on the track map of Head to head (css px)
 WHEEL_AT = {"x": 90, "y": 70}
-# typed under "Your own setup values", so the Dyno card shows its sliders
-DYNO_VALUES = {
-    "Front lowering": "-4.13", "Rear lowering": "0.38", "Front spring": "3.65", "Rear spring": "9.96",
-    "Front shock": "0.03", "Rear shock": "0.03", "Front sway": "10", "Rear sway": "0.05", "Steering ratio": "1.20",
-    "Front tire grip": "10", "Rear tire grip": "10", "Brake bias": "0.26", "Front downforce": "10", "Rear downforce": "10",
-}
+# moved on the tune planner, presses of the left arrow
+PLANNED = {"final_drive": 20, "brake_bias": 20}
 THEMES = ["ug", "menu", "min", "retro", "digi", "claude"]
 
 # A section of a screen: from its heading to the next one.
@@ -43,7 +39,10 @@ SECTION_BOX = """title => {
   if (index < 0) return null;
   const view = document.querySelector('#view').getBoundingClientRect();
   const top = heads[index].getBoundingClientRect().top;
-  const next = heads.slice(index + 1).find((head) => head.getBoundingClientRect().top > top + 5);
+  // a section also ends at the row that brings hidden ones back
+  const ends = [...heads.slice(index + 1), ...document.querySelectorAll('#view .morebar')];
+  const next = ends.filter((end) => end.getBoundingClientRect().top > top + 5)
+    .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
   const bottom = next ? next.getBoundingClientRect().top : view.bottom;
   return { x: view.left, y: top + scrollY - 8, width: view.width, height: bottom - top - 4 };
 }"""
@@ -180,20 +179,19 @@ def car_and_tune(pictures: Pictures) -> None:
     page = pictures.page
     pictures.screen("driving")
     pictures.window("a-driving")
+    pictures.section("a-start", "Start", 1200)
     pictures.section("a-brakes", "Tires and brakes")
     pictures.section("a-balance", "Balance", 1200)
     pictures.screen("tuning")
     pictures.window("a-tuning")
-    page.locator("summary", has_text="Your own setup values").first.click()
-    for name, value in DYNO_VALUES.items():
-        page.locator(f'[data-k="{name}"]').first.fill(value)
-    page.keyboard.press("Tab")
-    page.locator("summary", has_text="Your own setup values").first.click()
-    page.wait_for_timeout(400)
-    page.evaluate("document.querySelector('#toast').hidden = true")
     pictures.element("a-dyno", page.locator(".tunecard"))
     page.evaluate("document.querySelectorAll('.advhow').forEach((how) => { how.open = true })")
     pictures.section("a-setup", "Setup advice", 3000)
+    for slider, presses in PLANNED.items():
+        page.locator(f"[data-plan={slider}]").first.focus()
+        for _ in range(presses):
+            page.keyboard.press("ArrowLeft")
+    pictures.element("a-planner", page.locator(".planner"))
     pictures.screen("export")
     pictures.window("a-export")
 
