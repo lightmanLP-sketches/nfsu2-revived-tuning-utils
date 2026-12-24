@@ -43,3 +43,4 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [analyzer-deduplication.md](analyzer-deduplication.md) | 2026-12-24 | Shared sector observation/formatter, slider+part catalog, Dyno presentation split (todo #15) |
 | [v4-blackbox-approval.md](v4-blackbox-approval.md) | 2026-12-24 | v4-blackbox promoted from temporary to locked stable version (todo #20) |
 | [playwright-pages-check.md](playwright-pages-check.md) | 2026-12-24 | Playwright Firefox check of built landing, converter and analyzer pages (todo #19) |
+| [live-overlay-oop-refactor.md](live-overlay-oop-refactor.md) | 2026-12-24 | Live parts/kit burned; typed overlay widgets, surface, telemetry frame, catalog and add-on adapter (REG-0075) |

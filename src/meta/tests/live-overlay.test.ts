@@ -1,46 +1,50 @@
 // Live telemetry catalog/store and startup wiring: the overlay is a separate module,
 // outside Blackbox; Blackbox only shows its Live button when that module is present.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createCatalog, SPEEDO } from '../../live/catalog';
-import type { AddonDrawingKit, DeltaSnapshot } from '../../live/types';
+import type { DeltaSnapshot } from '../../live/types';
 import { loadState } from '../../live/store';
 import { commonApi, deltaAvailable, menuEvent, publishService } from '../../common/page-api';
 import { createLoop } from '../../live/loop';
 import { settingsStorage } from '../../common/storage/SettingsStorage';
 
 test('live overlay catalog lists parts, looks and presets', () => {
-  const catalog = createCatalog({});
+  const catalog = createCatalog();
   assert.deepEqual(catalog.WIDGETS.map((w) => w[0]), ['delta', 'dial', 'speed', 'rpm', 'pedals', 'boost', 'tyres', 'g', 'race', 'graph']);
   assert.deepEqual(SPEEDO, ['dial', 'speed', 'rpm', 'boost']);
   assert.equal(catalog.STYLES.dial.length, 3);
   assert.equal(catalog.STYLES.boost.length, 3);
-  assert.equal(catalog.ALT.delta.compact !== undefined, true);
+  assert.equal(catalog.hasLook('delta', 'compact'), true);
   assert.deepEqual(catalog.PRESETS.Minimal, ['dial']);
   assert.ok(catalog.PRESETS.Racing.includes('delta'));
   assert.ok(!catalog.PRESETS.Everything.includes('speed'));
 });
 
+test('live overlay has no shared-scope parts tree and uses real OOP modules', () => {
+  assert.equal(existsSync('src/live/parts'), false, 'src/live/parts must be replaced by src/live/overlay components');
+  assert.equal(existsSync('src/live/kit.ts'), false, 'the DrawingKit service locator must be gone');
+});
+
 test('live add-on legacy tuple styles are normalised and delta readiness includes sector flash', () => {
-  const catalog = createCatalog({}, true, () => true);
+  const catalog = createCatalog(true, () => true);
   const added = catalog.registerAddon({
     id: 'legacy',
     name: 'Legacy part',
     height: 20,
     styles: [['a', 'A look', 20]],
     draw() {},
-  }, () => ({} as AddonDrawingKit));
+  });
   assert.ok(added);
   assert.deepEqual(catalog.STYLES.legacy, [{ id: 'a', label: 'A look', height: 20 }]);
   assert.equal(catalog.ready.delta({ status: 'roam' } as DeltaSnapshot), true);
 });
 
 test('live without a delta service has no delta part or preset entry', () => {
-  const catalog = createCatalog({}, false);
+  const catalog = createCatalog(false);
   assert.equal(catalog.WIDGETS.some((w) => w[0] === 'delta'), false);
-  assert.equal('delta' in catalog.DRAW, false);
-  assert.equal('delta' in catalog.ALT, false);
+  assert.equal(catalog.hasWidget('delta'), false);
   assert.equal('delta' in catalog.STYLES, false);
   for (const parts of Object.values(catalog.PRESETS)) assert.equal(parts.includes('delta'), false);
 });
@@ -242,7 +246,7 @@ test('live telemetry uses the shared bridge without per-frame theme and delta ro
   const live = read('src/live/index.ts');
   const runtime = read('src/live/runtime.ts');
   const controls = read('src/live/controls.ts');
-  const kit = read('src/live/kit.ts');
+  const deltaCache = read('src/live/overlay/DeltaSnapshotCache.ts');
   const page = read('src/common/bridge/PageBridge.ts');
   const feed = read('src/common/bridge/FeedBridge.ts');
   const delta = read('src/delta/DeltaRuntime.ts');
@@ -250,7 +254,7 @@ test('live telemetry uses the shared bridge without per-frame theme and delta ro
   assert.match(runtime, /theme = \(\): string => this\.themeName/);
   assert.match(controls, /ctx\.themeName = ctx\.common \? ctx\.common\.base\('live'\) : 'ug';/);
   assert.match(controls, /ctx\.deltaVersion = \(ctx\.deltaVersion \|\| 0\) \+ 1;/);
-  assert.match(kit, /this\.bestMessage === this\.ctx\.message && this\.bestVersion === version/);
+  assert.match(deltaCache, /this\.lastMessage === message && this\.lastVersion === version/);
   assert.match(page, /this\.request<number\[\]\[\]>\('delta', 'points', \{ route \}\)/);
   assert.match(page, /private cacheRoute\(/);
   assert.match(delta, /delete on\.pts/);
@@ -270,7 +274,7 @@ test('live runs standalone without Blackbox with its own settings host and no de
   assert.match(live, /createStandaloneLiveHost/);
   assert.match(live, /STANDALONE_FEED_RELAY/);
   assert.match(live, /deltaAvailable/);
-  assert.match(live, /createCatalog\(kit, hasDelta,/);
+  assert.match(live, /createCatalog\(hasDelta,/);
   assert.match(live, /state\.show = state\.show\.filter\(\(id\) => id !== 'delta'\)/);
   assert.match(live, /if \(!state\.open\) setOpen\(true\);/);
   assert.doesNotMatch(live, /installDelta\(/, 'live does not install delta runtime itself');

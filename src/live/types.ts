@@ -1,7 +1,7 @@
 // Typed model shared by the live overlay modules. No Blackbox imports here.
 import type { CommonApi } from '../common/bridge/PageBridge';
 import type { SectorSplits } from './sector-splits';
-import type { DrawingKit } from './kit';
+import type { CanvasSurface } from './overlay/CanvasSurface';
 import type { LiveCatalog } from './catalog';
 import type { LiveSettingsStore } from './store';
 import type { OverlayPainter } from './paint';
@@ -173,17 +173,17 @@ export interface AddonPartDefinition {
 export interface AddonDrawingKit {
   g: CanvasRenderingContext2D;
   C: LiveColors;
-  text: DrawingKit['text'];
-  label: DrawingKit['label'];
+  text: CanvasSurface['text'];
+  label: CanvasSurface['label'];
   bare(): boolean;
   arranging(): boolean;
-  bar: DrawingKit['bar'];
-  clamp: DrawingKit['clamp'];
-  num: DrawingKit['num'];
-  lapClock: DrawingKit['lapClock'];
-  kmhShown: DrawingKit['kmhShown'];
-  unitText: DrawingKit['unitText'];
-  best: DrawingKit['best'];
+  bar: CanvasSurface['bar'];
+  clamp(value: number): number;
+  num(value: unknown): number;
+  lapClock(seconds: number): string;
+  kmhShown(kmh: number): number;
+  unitText(): string;
+  best(): DeltaSnapshot;
   styleOf(id: string): string;
   theme: string;
 }
@@ -257,13 +257,10 @@ export interface LiveRuntime {
   FULL: Set<string>;
   pieces: Map<string, FloatingPiece>;
   EXTRA: LiveExtra[];
-  kit: DrawingKit;
   catalog: LiveCatalog;
   WIDGETS: LiveCatalog['WIDGETS'];
   STYLES: LiveCatalog['STYLES'];
   HEIGHT: LiveCatalog['HEIGHT'];
-  DRAW: LiveCatalog['DRAW'];
-  ALT: LiveCatalog['ALT'];
   PRESETS: LiveCatalog['PRESETS'];
   styleOf(id: string): string;
   heightOf(id: string): number;

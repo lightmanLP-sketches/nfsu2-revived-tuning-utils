@@ -1,6 +1,10 @@
-// Draws live overlay parts into a canvas: which parts show now (races-only parts leave
-// free roam), how they stack in one or two columns, backing plate, and screen scale.
+// Draws live overlay widgets into a canvas: which widgets show now (races-only
+// widgets leave free roam), how they stack, backing plate and screen scale.
 import type { CarMessage, DeltaSnapshot, LiveRuntime } from './types';
+import type { WidgetRenderContext } from './overlay/Widget';
+import { CanvasSurface } from './overlay/CanvasSurface';
+import { DeltaSnapshotCache, type DeltaReader } from './overlay/DeltaSnapshotCache';
+import { TelemetryFrame } from './overlay/TelemetryFrame';
 import { SPEEDO } from './catalog';
 
 export const BASE_W = 280;
@@ -9,25 +13,69 @@ const PART_GAP = 4;
 export class OverlayPainter {
   readonly racesOnly: Set<string>;
   readonly ready: Record<string, (delta: DeltaSnapshot) => boolean>;
+  private readonly deltaSnapshots: DeltaSnapshotCache;
 
-  constructor(private readonly ctx: LiveRuntime) {
+  constructor(private readonly ctx: LiveRuntime, readDelta?: DeltaReader) {
     this.racesOnly = ctx.catalog.racesOnly;
     this.ready = ctx.catalog.ready;
+    this.deltaSnapshots = new DeltaSnapshotCache(readDelta);
+  }
+
+  private delta(): DeltaSnapshot {
+    return this.deltaSnapshots.read(this.ctx.message, this.ctx.deltaVersion);
+  }
+
+  private surface(): CanvasSurface {
+    const { ctx } = this;
+    return new CanvasSurface(ctx.g, {
+      colors: ctx.C,
+      bare: ctx.state.bare,
+      outline: ctx.state.outline,
+      theme: ctx.theme(),
+    });
+  }
+
+  private frameFor(car: CarMessage): TelemetryFrame {
+    const { ctx } = this;
+    return new TelemetryFrame({
+      car,
+      carInfo: ctx.carInfo,
+      nosSeen: ctx.nosSeen,
+      history: ctx.history,
+      sectors: ctx.sectors,
+      delta: this.delta(),
+      settings: ctx.state,
+      now: performance.now(),
+      arrangeUntil: ctx.arrangeUntil,
+    });
+  }
+
+  private renderContext(car: CarMessage, surface: CanvasSurface, telemetry: TelemetryFrame): WidgetRenderContext {
+    return {
+      surface,
+      telemetry,
+      width: BASE_W,
+      look: '',
+      styleOf: (id) => this.ctx.styleOf(id),
+    };
   }
 
   drawPart(id: string, car: CarMessage, width: number): void {
-    this.ctx.catalog.draw(id, this.ctx.styleOf(id), car, width);
+    const surface = this.surface();
+    const telemetry = this.frameFor(car);
+    const context = { ...this.renderContext(car, surface, telemetry), width };
+    this.ctx.catalog.draw(id, this.ctx.styleOf(id), context);
   }
 
   arranged(durationMs = 3000): void {
     this.ctx.arrangeUntil = Math.max(this.ctx.arrangeUntil, performance.now() + durationMs);
   }
 
-  /** Parts that only mean something in a race; shown in free roam while arranging. */
+  /** Widgets that only mean something in a race; shown in free roam while arranging. */
   shownIds(): string[] {
-    const { menu, kit, state } = this.ctx;
+    const { menu, state } = this.ctx;
     if (menu && !menu.hidden) this.arranged(1500);
-    const delta = kit.best();
+    const delta = this.delta();
     const hide = (id: string): boolean => {
       if (!this.racesOnly.has(id) || performance.now() <= this.ctx.arrangeUntil) return false;
       if (delta.status === 'roam') return true;
@@ -40,7 +88,7 @@ export class OverlayPainter {
     return state.reversed ? ids.reverse() : ids;
   }
 
-  /** Draws the given parts into one canvas, `cssWidth` pixels wide. True when resized. */
+  /** Draws the given widgets into one canvas, `cssWidth` pixels wide. True when resized. */
   paint(canvas: HTMLCanvasElement, ids: string[], columns: number, cssWidth: number): boolean {
     const ctx = this.ctx;
     if (!ctx.message) return false;
@@ -66,6 +114,9 @@ export class OverlayPainter {
     }
     g.setTransform(scale * ratio, 0, 0, scale * ratio, 0, 0);
     g.clearRect(0, 0, logicalWidth, logicalHeight);
+    const surface = this.surface();
+    const telemetry = this.frameFor(ctx.message);
+    const renderContext = this.renderContext(ctx.message, surface, telemetry);
     layout.forEach(({ id, x, y, height }) => {
       g.save();
       g.translate(x, y);
@@ -76,7 +127,7 @@ export class OverlayPainter {
         else g.rect(1, -1, BASE_W - 2, height + 2);
         g.fill();
       }
-      this.drawPart(id, ctx.message as CarMessage, BASE_W);
+      ctx.catalog.draw(id, ctx.styleOf(id), renderContext);
       g.restore();
     });
     ctx.g = ctx.mainG;
@@ -99,6 +150,6 @@ export class OverlayPainter {
   }
 }
 
-export function createPainter(ctx: LiveRuntime): OverlayPainter {
-  return new OverlayPainter(ctx);
+export function createPainter(ctx: LiveRuntime, readDelta?: DeltaReader): OverlayPainter {
+  return new OverlayPainter(ctx, readDelta);
 }

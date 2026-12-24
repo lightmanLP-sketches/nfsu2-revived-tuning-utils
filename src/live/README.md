@@ -9,8 +9,11 @@ module attaches and removes the hiding class.
 - `index.ts` mounts the overlay window and menus; `installLive()` waits for and
   attaches to the existing `#nfsu2-blackbox` panel's Live button. It works for
   both same-world and separately isolated extension/userscript worlds.
-- `parts/` has one module per overlay part: delta, dial, speed, rpm, pedals,
-  boost, tyres, g-forces, race, graph.
+- `overlay/` has the typed widget architecture: `CanvasSurface` (styled canvas
+  primitives), `TelemetryFrame` (per-frame read model), `WidgetDefinition` (looks and
+  metadata), `LiveWidget`/`WidgetRenderContext` (component contract), `AddonWidget`
+  (public add-on adapter), `DeltaSnapshotCache` and `widgets/` (delta, dial, speed,
+  rpm, pedals, boost, tyres, g-forces, race, history graph).
 - `sector-splits.ts` turns the game's sector crossings into the splits that flash on the
   delta and its pips.
 - `engine.ts` computes rev bands (peak torque, shift point from gearing, limiter) for the gauges.
@@ -18,8 +21,8 @@ module attaches and removes the hiding class.
   page's `localStorage`. `settings-exchange.ts` hands them to Blackbox over the page bridge
   for its Settings file, and takes over what an older Blackbox kept for the overlay.
 - `store.ts` validates the overlay's own settings; `free-layout.ts`,
-  `controls.ts`, `menu.ts`, `paint.ts`, `loop.ts`, `kit.ts`, `looks.ts` and
-  `live-button.ts` hold the layer, controls, drawing and calculations.
+  `controls.ts`, `menu.ts`, `paint.ts`, `loop.ts`, `looks.ts` and
+  `live-button.ts` hold the layer, controls, painting and calculations.
 - `addons.ts` exposes `window.SLPTuningUtils_NFSU2Live.addPart` for add-ons.
 - `addons/braking-point.ts` is the corner guide add-on; `installLive()` installs it
   through the add-on API.
