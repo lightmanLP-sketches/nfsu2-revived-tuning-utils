@@ -1,17 +1,17 @@
 // Compat + compressed-format benchmark across every format and naming variant:
-// analyzer parse/streaming, legacy/v2/site/v3 CSV and JSONL names, ZIP+Parquet.
+// analyzer parse/streaming, built-in site Telemetry recorder, v3, v2 and legacy CSV/JSONL, ZIP+Parquet.
 //   npm run perf -- compat <file.csv>
 import { readFileSync } from 'node:fs';
 import { openReader, parse } from '../../analyzer/parse';
 import {
   FormatAdapter,
-  siteCsvAdapter,
-  siteJsonlAdapter,
+  telemetryRecorderCsvAdapter,
+  telemetryRecorderJsonlAdapter,
   v2BlackboxAdapter,
   v3BlackboxAdapter,
   writeZip,
   readZip,
-  SITE_CSV_SOURCE,
+  TELEMETRY_RECORDER_CSV_V1_SOURCE,
   JSONL_FIELDS,
   BLACKBOX_SOURCE,
   type CanonicalTake,
@@ -38,16 +38,16 @@ const streamed = await t('analyzer streaming openReader (4096)', () => {
 });
 if (streamed.time_s.length !== cols.time_s.length) throw new Error('streaming row count mismatch');
 
-// Canonical take from the input, also timed as the generic adapter reader.
-const take: CanonicalTake = await t('site CSV adapter read (' + file.split(/[\\/]/).pop() + ')', () => siteCsvAdapter.read(text, file));
+// Shared-schema take from the input, also timed as the generic adapter reader.
+const take: CanonicalTake = await t('Built-in site Telemetry recorder CSV adapter read (' + file.split(/[\\/]/).pop() + ')', () => telemetryRecorderCsvAdapter.read(text, file));
 
-// Extra naming-set writers for JSONL variants: flat site snake keys and legacy feed keys.
+// Extra naming-set writers for JSONL variants: flat Telemetry recorder snake keys and legacy feed keys.
 const flatSnakeJsonl = new FormatAdapter({
   id: 'site-flat-jsonl',
   version: 8,
-  label: 'Site flat snake JSONL',
-  writeCsvSource: SITE_CSV_SOURCE,
-  writeJsonFields: Object.entries(SITE_CSV_SOURCE).map(([key, [name, scale]]) => ({ key, name, scale })),
+  label: 'Built-in site Telemetry recorder flat snake JSONL',
+  writeCsvSource: TELEMETRY_RECORDER_CSV_V1_SOURCE,
+  writeJsonFields: Object.entries(TELEMETRY_RECORDER_CSV_V1_SOURCE).map(([key, [name, scale]]) => ({ key, name, scale })),
 });
 const legacyJsonl = new FormatAdapter({
   id: 'legacy-feed-jsonl',
@@ -63,11 +63,11 @@ function check(label: string, back: CanonicalTake, expected: number): void {
 }
 
 const cases: { label: string; adapter: FormatAdapter; encoding: 'csv' | 'jsonl' }[] = [
-  { label: 'site CSV (snake flat)', adapter: siteCsvAdapter, encoding: 'csv' },
+  { label: 'Built-in site Telemetry recorder CSV (snake flat)', adapter: telemetryRecorderCsvAdapter, encoding: 'csv' },
   { label: 'v3-blackbox CSV (snake + extras)', adapter: v3BlackboxAdapter, encoding: 'csv' },
   { label: 'v2-blackbox CSV (feed names + extras)', adapter: v2BlackboxAdapter, encoding: 'csv' },
-  { label: 'site JSONL (rig arrays)', adapter: siteJsonlAdapter, encoding: 'jsonl' },
-  { label: 'site flat JSONL (CSV snake names)', adapter: flatSnakeJsonl, encoding: 'jsonl' },
+  { label: 'Built-in site Telemetry recorder JSONL (rig arrays)', adapter: telemetryRecorderJsonlAdapter, encoding: 'jsonl' },
+  { label: 'Built-in site Telemetry recorder flat JSONL (CSV snake names)', adapter: flatSnakeJsonl, encoding: 'jsonl' },
   { label: 'v2-blackbox JSONL (feed names)', adapter: v2BlackboxAdapter, encoding: 'jsonl' },
   { label: 'legacy feed JSONL (dotted/camel)', adapter: legacyJsonl, encoding: 'jsonl' },
 ];

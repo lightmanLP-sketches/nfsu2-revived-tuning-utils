@@ -7,24 +7,24 @@ import {
   type SourceTable,
 } from './schema/TelemetrySchema';
 import { sourceTableToJsonFields } from './FieldMapping';
-import { SITE_TELEMETRY_CSV_V1_SOURCE } from './site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
-import { SITE_LAP_RECORDER_CSV_V1_SOURCE } from './site/lap-recorder/csv/v1/SiteLapRecorderCsvV1SourceTable';
+import { TELEMETRY_RECORDER_CSV_V1_SOURCE } from './site/telemetry-recorder/csv/v1/TelemetryRecorderCsvV1SourceTable';
+import { LAP_RECORDER_CSV_V1_SOURCE } from './site/lap-recorder/csv/v1/LapRecorderCsvV1SourceTable';
 import { BLACKBOX_SOURCE } from './blackbox/v1/BlackboxV1SourceTable';
 import { EXTRA_SOURCE_V2 } from './blackbox/v2/BlackboxV2SourceTable';
 import { BLACKBOX_EXTRAS_V3 } from './blackbox/v3/BlackboxV3SourceTable';
 import { BLACKBOX_EXTRAS_V4 } from './blackbox/v4/BlackboxV4SourceTable';
 import {
-  SITE_JSONL_V7,
-  SITE_JSONL_V8_ADDITIONS,
-  SITE_JSONL_V9_ADDITIONS,
-} from './site/telemetry/jsonl/SiteTelemetryJsonlFields';
+  TELEMETRY_RECORDER_JSONL_V7,
+  TELEMETRY_RECORDER_JSONL_V8_ADDITIONS,
+  TELEMETRY_RECORDER_JSONL_V9_ADDITIONS,
+} from './site/telemetry-recorder/jsonl/TelemetryRecorderJsonlFields';
 
 const identityJsonFields: JsonField[] = TELEMETRY_COLUMNS.map((key) => ({ key, name: key, scale: 1 }));
 
 export const READ_JSON_FIELDS: JsonField[] = [
-  ...SITE_JSONL_V7,
-  ...SITE_JSONL_V8_ADDITIONS,
-  ...SITE_JSONL_V9_ADDITIONS,
+  ...TELEMETRY_RECORDER_JSONL_V7,
+  ...TELEMETRY_RECORDER_JSONL_V8_ADDITIONS,
+  ...TELEMETRY_RECORDER_JSONL_V9_ADDITIONS,
   ...identityJsonFields,
   ...sourceTableToJsonFields(BLACKBOX_SOURCE),
   ...sourceTableToJsonFields(EXTRA_SOURCE_V2),
@@ -33,8 +33,8 @@ export const READ_JSON_FIELDS: JsonField[] = [
 ];
 
 export const READ_CSV_SOURCE: SourceTable = {
-  ...SITE_LAP_RECORDER_CSV_V1_SOURCE,
-  ...SITE_TELEMETRY_CSV_V1_SOURCE,
+  ...LAP_RECORDER_CSV_V1_SOURCE,
+  ...TELEMETRY_RECORDER_CSV_V1_SOURCE,
   ...BLACKBOX_SOURCE,
   ...EXTRA_SOURCE_V2,
   ...BLACKBOX_EXTRAS_V3,

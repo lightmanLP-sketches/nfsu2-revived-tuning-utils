@@ -11,13 +11,13 @@ import { blackboxV3CsvPipeline } from './blackbox/v3/BlackboxV3CsvPipeline';
 import { blackboxV3JsonlPipeline } from './blackbox/v3/BlackboxV3JsonlPipeline';
 import { blackboxV4CsvPipeline } from './blackbox/v4/BlackboxV4CsvPipeline';
 import { blackboxV4JsonlPipeline } from './blackbox/v4/BlackboxV4JsonlPipeline';
-import { siteTelemetryCsvV1Pipeline } from './site/telemetry/csv/v1/SiteTelemetryCsvV1Pipeline';
-import { siteTelemetryJsonlV7Pipeline } from './site/telemetry/jsonl/v7/SiteTelemetryJsonlV7Pipeline';
-import { siteTelemetryJsonlV8Pipeline } from './site/telemetry/jsonl/v8/SiteTelemetryJsonlV8Pipeline';
-import { siteTelemetryJsonlV9Pipeline } from './site/telemetry/jsonl/v9/SiteTelemetryJsonlV9Pipeline';
-import { siteTelemetryJsonlV10Pipeline } from './site/telemetry/jsonl/v10/SiteTelemetryJsonlV10Pipeline';
-import { siteTelemetryJsonlV11Pipeline } from './site/telemetry/jsonl/v11/SiteTelemetryJsonlV11Pipeline';
-import { siteLapRecorderCsvV1Pipeline } from './site/lap-recorder/csv/v1/SiteLapRecorderCsvV1Pipeline';
+import { telemetryRecorderCsvV1Pipeline } from './site/telemetry-recorder/csv/v1/TelemetryRecorderCsvV1Pipeline';
+import { telemetryRecorderJsonlV7Pipeline } from './site/telemetry-recorder/jsonl/v7/TelemetryRecorderJsonlV7Pipeline';
+import { telemetryRecorderJsonlV8Pipeline } from './site/telemetry-recorder/jsonl/v8/TelemetryRecorderJsonlV8Pipeline';
+import { telemetryRecorderJsonlV9Pipeline } from './site/telemetry-recorder/jsonl/v9/TelemetryRecorderJsonlV9Pipeline';
+import { telemetryRecorderJsonlV10Pipeline } from './site/telemetry-recorder/jsonl/v10/TelemetryRecorderJsonlV10Pipeline';
+import { telemetryRecorderJsonlV11Pipeline } from './site/telemetry-recorder/jsonl/v11/TelemetryRecorderJsonlV11Pipeline';
+import { lapRecorderCsvV1Pipeline } from './site/lap-recorder/csv/v1/LapRecorderCsvV1Pipeline';
 import { compressedV3BlackboxZipPipeline } from './compressed/v3-blackbox/CompressedV3BlackboxZipPipeline';
 import { compressedV4BlackboxZipPipeline } from './compressed/v4-blackbox/CompressedV4BlackboxZipPipeline';
 
@@ -40,13 +40,13 @@ export class TelemetryPipelineRegistry extends PipelineRegistry<PipelineInput, T
 }
 
 export const telemetryPipelines = new TelemetryPipelineRegistry([
-  siteTelemetryJsonlV11Pipeline,
-  siteTelemetryJsonlV10Pipeline,
-  siteTelemetryJsonlV9Pipeline,
-  siteTelemetryJsonlV8Pipeline,
-  siteTelemetryJsonlV7Pipeline,
-  siteTelemetryCsvV1Pipeline,
-  siteLapRecorderCsvV1Pipeline,
+  telemetryRecorderJsonlV11Pipeline,
+  telemetryRecorderJsonlV10Pipeline,
+  telemetryRecorderJsonlV9Pipeline,
+  telemetryRecorderJsonlV8Pipeline,
+  telemetryRecorderJsonlV7Pipeline,
+  telemetryRecorderCsvV1Pipeline,
+  lapRecorderCsvV1Pipeline,
   blackboxV4JsonlPipeline,
   blackboxV4CsvPipeline,
   blackboxV3JsonlPipeline,
@@ -63,8 +63,8 @@ export {
   blackboxV1CsvPipeline, blackboxV1JsonlPipeline,
   blackboxV2CsvPipeline, blackboxV2JsonlPipeline,
   blackboxV3CsvPipeline, blackboxV3JsonlPipeline, blackboxV4JsonlPipeline, blackboxV4CsvPipeline,
-  siteTelemetryCsvV1Pipeline, siteLapRecorderCsvV1Pipeline,
-  siteTelemetryJsonlV7Pipeline, siteTelemetryJsonlV8Pipeline, siteTelemetryJsonlV9Pipeline,
-  siteTelemetryJsonlV10Pipeline, siteTelemetryJsonlV11Pipeline,
+  telemetryRecorderCsvV1Pipeline, lapRecorderCsvV1Pipeline,
+  telemetryRecorderJsonlV7Pipeline, telemetryRecorderJsonlV8Pipeline, telemetryRecorderJsonlV9Pipeline,
+  telemetryRecorderJsonlV10Pipeline, telemetryRecorderJsonlV11Pipeline,
   compressedV3BlackboxZipPipeline, compressedV4BlackboxZipPipeline,
 };

@@ -9,15 +9,15 @@ import { blackboxV3CsvPipeline } from './pipeline/blackbox/v3/BlackboxV3CsvPipel
 import { blackboxV3JsonlPipeline } from './pipeline/blackbox/v3/BlackboxV3JsonlPipeline';
 import { blackboxV4CsvPipeline } from './pipeline/blackbox/v4/BlackboxV4CsvPipeline';
 import { blackboxV4JsonlPipeline } from './pipeline/blackbox/v4/BlackboxV4JsonlPipeline';
-import { siteTelemetryCsvV1Pipeline } from './pipeline/site/telemetry/csv/v1/SiteTelemetryCsvV1Pipeline';
-import { siteTelemetryJsonlV7Pipeline } from './pipeline/site/telemetry/jsonl/v7/SiteTelemetryJsonlV7Pipeline';
+import { telemetryRecorderCsvV1Pipeline } from './pipeline/site/telemetry-recorder/csv/v1/TelemetryRecorderCsvV1Pipeline';
+import { telemetryRecorderJsonlV7Pipeline } from './pipeline/site/telemetry-recorder/jsonl/v7/TelemetryRecorderJsonlV7Pipeline';
 import { sourceTableToJsonFields } from './format/FieldMapping';
 import { READ_JSON_FIELDS, READ_CSV_SOURCE, READ_PREFER } from './format/ReadFieldSets';
 import { BLACKBOX_SOURCE } from './format/blackbox/v1/BlackboxV1SourceTable';
 import { V2_BLACKBOX_SOURCE, EXTRA_SOURCE_V2 } from './format/blackbox/v2/BlackboxV2SourceTable';
 import { V3_BLACKBOX_SOURCE, BLACKBOX_EXTRAS_V3 } from './format/blackbox/v3/BlackboxV3SourceTable';
-import { SITE_TELEMETRY_CSV_V1_SOURCE } from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
-import { SITE_JSONL_V7 } from './format/site/telemetry/jsonl/SiteTelemetryJsonlFields';
+import { TELEMETRY_RECORDER_CSV_V1_SOURCE } from './format/site/telemetry-recorder/csv/v1/TelemetryRecorderCsvV1SourceTable';
+import { TELEMETRY_RECORDER_JSONL_V7 } from './format/site/telemetry-recorder/jsonl/TelemetryRecorderJsonlFields';
 import { V4_JSONL_WRITE_FIELDS } from './format/blackbox/v4/BlackboxV4JsonlFormat';
 import {
   compressedV3BlackboxZipPipeline,
@@ -50,16 +50,16 @@ export * from './format/blackbox/v3/BlackboxV3Format';
 export * from './format/blackbox/v4/BlackboxV4SourceTable';
 export * from './format/blackbox/v4/BlackboxV4CsvFormat';
 export * from './format/blackbox/v4/BlackboxV4JsonlFormat';
-export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
-export * from './format/site/telemetry/csv/v1/SiteTelemetryCsvV1Format';
-export * from './format/site/telemetry/jsonl/SiteTelemetryJsonlFields';
-export * from './format/site/telemetry/jsonl/v7/SiteTelemetryJsonlV7Format';
-export * from './format/site/telemetry/jsonl/v8/SiteTelemetryJsonlV8Format';
-export * from './format/site/telemetry/jsonl/v9/SiteTelemetryJsonlV9Format';
-export * from './format/site/telemetry/jsonl/v10/SiteTelemetryJsonlV10Format';
-export * from './format/site/telemetry/jsonl/v11/SiteTelemetryJsonlV11Format';
-export * from './format/site/lap-recorder/csv/v1/SiteLapRecorderCsvV1SourceTable';
-export * from './format/site/lap-recorder/csv/v1/SiteLapRecorderCsvV1Format';
+export * from './format/site/telemetry-recorder/csv/v1/TelemetryRecorderCsvV1SourceTable';
+export * from './format/site/telemetry-recorder/csv/v1/TelemetryRecorderCsvV1Format';
+export * from './format/site/telemetry-recorder/jsonl/TelemetryRecorderJsonlFields';
+export * from './format/site/telemetry-recorder/jsonl/v7/TelemetryRecorderJsonlV7Format';
+export * from './format/site/telemetry-recorder/jsonl/v8/TelemetryRecorderJsonlV8Format';
+export * from './format/site/telemetry-recorder/jsonl/v9/TelemetryRecorderJsonlV9Format';
+export * from './format/site/telemetry-recorder/jsonl/v10/TelemetryRecorderJsonlV10Format';
+export * from './format/site/telemetry-recorder/jsonl/v11/TelemetryRecorderJsonlV11Format';
+export * from './format/site/lap-recorder/csv/v1/LapRecorderCsvV1SourceTable';
+export * from './format/site/lap-recorder/csv/v1/LapRecorderCsvV1Format';
 export * from './format/site/race-sheet/schema/RaceSheetSchema';
 export * from './format/site/race-sheet/RaceSheetStore';
 export * from './format/site/race-sheet/json/v1/SiteRaceSheetJsonV1Format';
@@ -78,7 +78,6 @@ export * from './CompatFormatAdapter';
 // Compatibility aliases for callers still using the old schema names.
 export { TELEMETRY_COLUMNS as CANONICAL_COLUMNS, TELEMETRY_COLUMN_SET as CANONICAL_SET } from './format/schema/TelemetrySchema';
 export type { TelemetryTake as CanonicalTake, TelemetryColumns as CanonicalColumns } from './format/schema/TelemetrySchema';
-export { SITE_TELEMETRY_CSV_V1_SOURCE as SITE_CSV_SOURCE };
 export { READ_JSON_FIELDS as JSONL_FIELDS, READ_CSV_SOURCE };
 export { COMPRESSED_FORMAT, COMPRESSED_V3_VERSION as COMPRESSED_VERSION, COMPRESSED_V3_SYNTAX as COMPRESSED_SYNTAX } from './container/zip/ContainerMetadata';
 export const splitRow = splitCsvRow;
@@ -119,23 +118,23 @@ export const v3BlackboxAdapter = new FormatAdapter({
   jsonlPipeline: blackboxV3JsonlPipeline,
   csvSignature: ['time_s', 'speed_mps', 'pos_x'],
 });
-export const siteCsvAdapter = new FormatAdapter({
-  id: 'site-csv', version: 7, label: 'Site session export CSV (snake_case)',
-  csvPipeline: siteTelemetryCsvV1Pipeline,
-  jsonlPipeline: siteTelemetryJsonlV7Pipeline,
+export const telemetryRecorderCsvAdapter = new FormatAdapter({
+  id: 'site-telemetry-recorder-csv', version: 7, label: 'Built-in site Telemetry recorder CSV (snake_case)',
+  csvPipeline: telemetryRecorderCsvV1Pipeline,
+  jsonlPipeline: telemetryRecorderJsonlV7Pipeline,
   csvSignature: ['time_s', 'speed_mps', 'pos_x'],
   jsonVersion: 7,
 });
-export const siteJsonlAdapter = new FormatAdapter({
-  id: 'site-jsonl', version: 7, label: 'Site rig-telemetry JSONL',
-  csvPipeline: siteTelemetryCsvV1Pipeline,
-  jsonlPipeline: siteTelemetryJsonlV7Pipeline,
+export const telemetryRecorderJsonlAdapter = new FormatAdapter({
+  id: 'site-telemetry-recorder-jsonl', version: 7, label: 'Built-in site Telemetry recorder JSONL (rig-telemetry trace)',
+  csvPipeline: telemetryRecorderCsvV1Pipeline,
+  jsonlPipeline: telemetryRecorderJsonlV7Pipeline,
   csvSignature: ['time', 'speed', 'pos'],
   jsonVersion: 7,
 });
 export const blackboxV4JsonlAdapter = new FormatAdapter({
   id: 'v4-blackbox-jsonl', version: 4, label: 'Blackbox v4 JSONL',
-  csvPipeline: siteTelemetryCsvV1Pipeline,
+  csvPipeline: telemetryRecorderCsvV1Pipeline,
   jsonlPipeline: blackboxV4JsonlPipeline,
   csvSignature: [],
   jsonVersion: 4,
@@ -143,7 +142,7 @@ export const blackboxV4JsonlAdapter = new FormatAdapter({
 
 /** Adapters in preference order for format detection. */
 export const ADAPTERS: FormatAdapter[] = [
-  siteJsonlAdapter, blackboxV4JsonlAdapter, siteCsvAdapter, v3BlackboxAdapter, v2BlackboxAdapter, v1BlackboxAdapter,
+  telemetryRecorderJsonlAdapter, blackboxV4JsonlAdapter, telemetryRecorderCsvAdapter, v3BlackboxAdapter, v2BlackboxAdapter, v1BlackboxAdapter,
 ];
 
 /** Find the adapter that recognizes the text. */
@@ -158,11 +157,11 @@ export function detectAdapter(text: string): FormatAdapter | null {
   return null;
 }
 
-/** Convert any supported text to the site's session export CSV. */
+/** Convert any supported text to the site's built-in Telemetry recorder CSV. */
 export function convertText(text: string, sourceName?: string): string {
-  const adapter = detectAdapter(text) ?? siteCsvAdapter;
+  const adapter = detectAdapter(text) ?? telemetryRecorderCsvAdapter;
   const take = adapter.read(text, sourceName);
-  return siteCsvAdapter.write(take, 'csv');
+  return telemetryRecorderCsvAdapter.write(take, 'csv');
 }
 
 /** Serialize a take into the requested compressed telemetry format version. */

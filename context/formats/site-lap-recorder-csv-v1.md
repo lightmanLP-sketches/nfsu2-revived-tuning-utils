@@ -4,7 +4,7 @@
 - Version: 1
 - Status: stable
 
-Site Lap Recorder widget CSV v1 (`laps-<track>.csv`, 14 columns). Separate format from telemetry export.
+Built-in site Lap recorder CSV v1 (`laps-<track>.csv`, 14 columns). Separate widget from the site's built-in Telemetry recorder.
 
 Fields are locked to this version: the test `src/meta/tests/format-versions.test.ts` fails if the code field set differs from the lists below. Adding or removing a field requires a new version file with an entry for every added field: why it is added, what it is for, and why we cannot do without it.
 

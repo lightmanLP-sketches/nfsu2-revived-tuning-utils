@@ -54,8 +54,8 @@ screen. Source: `src/archived/accel-graph/`.
 ![Analyzer report](assets/analyzer.png)
 
 A standalone single-page telemetry viewer (`src/analyzer/index.html`). Drop one or more
-CSVs, `rig-telemetry` JSONL files or compressed Blackbox ZIP takes - Blackbox takes,
-or the site's own session export - and it shows a
+CSVs, `rig-telemetry` JSONL files or compressed Blackbox ZIP takes — Blackbox recordings,
+the site's built-in Telemetry recorder export, or the site's built-in Lap recorder CSV — and it shows a
 lap/sprint breakdown: leaderboard, seconds lost per 500 m section, a route map
 coloured by speed, corner-by-corner tables, charts over distance, consistency
 and a theoretical-best pace. It also reads the race sheets of nfsu2.xyz, draws the game's own

@@ -1,6 +1,6 @@
 // Our Blackbox extras (outer left), in v3 snake_case.
 import type { SourceTable } from '../../schema/TelemetrySchema';
-import { SITE_TELEMETRY_CSV_V1_SOURCE } from '../../site/telemetry/csv/v1/SiteTelemetryCsvV1SourceTable';
+import { TELEMETRY_RECORDER_CSV_V1_SOURCE } from '../../site/telemetry-recorder/csv/v1/TelemetryRecorderCsvV1SourceTable';
 
 export const BLACKBOX_EXTRAS_V3: SourceTable = {
   'car': ['car_present', 1],
@@ -54,4 +54,4 @@ export const BLACKBOX_EXTRAS_V3: SourceTable = {
   'wheels.brakeTemp.3': ['brake_temp_rr', 1],
 };
 
-export const V3_BLACKBOX_SOURCE: SourceTable = { ...SITE_TELEMETRY_CSV_V1_SOURCE, ...BLACKBOX_EXTRAS_V3 };
+export const V3_BLACKBOX_SOURCE: SourceTable = { ...TELEMETRY_RECORDER_CSV_V1_SOURCE, ...BLACKBOX_EXTRAS_V3 };

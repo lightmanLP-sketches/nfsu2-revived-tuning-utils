@@ -1,4 +1,4 @@
-// Runs out as the site's session export (snake_case), the columns the lap
+// Runs out in the site's built-in Telemetry recorder CSV columns (snake_case), the columns the Lap
 // recorder file is a subset of. The analyzer already holds these columns, so
 // only km/h is derived here; a column a run does not carry is left empty rather
 // than filled with a guess.

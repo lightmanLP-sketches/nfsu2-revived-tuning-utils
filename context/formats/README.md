@@ -2,7 +2,7 @@
 
 Every telemetry format version has one file here, named by its format id
 (`v1-blackbox.md`, `v2-blackbox.md`, `v3-blackbox.md`, `v4-blackbox.md`,
-`site-telemetry-csv-v1.md`, `site-telemetry-jsonl-v7.md` … `v11.md`,
+`site-telemetry-recorder-csv-v1.md`, `site-telemetry-recorder-jsonl-v7.md` … `v11.md`,
 `site-lap-recorder-csv-v1.md`, `site-race-sheet-json-v1.md`,
 `site-race-sheet-csv-v1.md`, `nfsu2-telemetry.md`).
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { unzipSync, zipSync, strFromU8 } from 'fflate';
 import { parquetReadObjects } from 'hyparquet';
-import { isZip, readZip, siteCsvAdapter, writeZip } from '../../common/telemetry/compat';
+import { isZip, readZip, telemetryRecorderCsvAdapter, writeZip } from '../../common/telemetry/compat';
 import type { CanonicalTake } from '../../common/telemetry/compat';
 
 function sampleTake(): CanonicalTake {
@@ -157,7 +157,7 @@ test('older v4 compressed files with route columns in meta.json remain readable'
 
 test('recorder CSV sector columns survive the v4 compressed round-trip', async () => {
   const csv = 'time_s,speed_mps,pos_x,pos_y,sector_crossings,sector_ms\n0,10,0,0,1,49900\n0.1,11,1,0,1,49900\n';
-  const take = siteCsvAdapter.read(csv, 'take.csv');
+  const take = telemetryRecorderCsvAdapter.read(csv, 'take.csv');
   assert.deepEqual(take.columns.sector_crossings, [1, 1]);
   assert.deepEqual(take.columns.sector_ms, [49900, 49900]);
   const back = await readZip(writeZip(take, 4));

@@ -15,7 +15,7 @@ import {
 import { READ_CSV_SOURCE, READ_JSON_FIELDS, READ_PREFER } from './compat/format/ReadFieldSets';
 import { resolveCsvColumns } from './compat/format/FieldMapping';
 import { jsonlHeader, isJsonl } from './compat/container/jsonl/JsonlContainer';
-import { siteTelemetryCsvV1Pipeline } from './compat/pipeline/site/telemetry/csv/v1/SiteTelemetryCsvV1Pipeline';
+import { telemetryRecorderCsvV1Pipeline } from './compat/pipeline/site/telemetry-recorder/csv/v1/TelemetryRecorderCsvV1Pipeline';
 import { telemetryPipelines } from './compat/pipeline/TelemetryPipelineRegistry';
 import type { TelemetryTake } from './compat/format/schema/TelemetrySchema';
 import { V4_COLUMNS } from './compat/format/blackbox/v4/BlackboxV4SourceTable';
@@ -61,11 +61,11 @@ function withDerivedColumns(take: TelemetryTake): TelemetryTake {
 function toColumns(text: string): string {
   const lines = String(text).split(/\r?\n/).filter((line) => line.trim() !== '');
   if (lines.length < 2) return '';
-  const pipeline = telemetryPipelines.detect(text) ?? siteTelemetryCsvV1Pipeline;
+  const pipeline = telemetryPipelines.detect(text) ?? telemetryRecorderCsvV1Pipeline;
   try {
     const result = pipeline.read(text);
     if (result instanceof Promise) return '';
-    return siteTelemetryCsvV1Pipeline.write(withDerivedColumns(result)) as string;
+    return telemetryRecorderCsvV1Pipeline.write(withDerivedColumns(result)) as string;
   } catch {
     return '';
   }

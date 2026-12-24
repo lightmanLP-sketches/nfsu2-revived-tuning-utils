@@ -1,9 +1,9 @@
 // Reading a take into columns, and turning one into the run object everything
 // else works on. Three input shapes are accepted: the Blackbox feed's own
-// columns, another logger's session export, and the site's `rig-telemetry`
+// columns, another logger's session export, and the site's built-in Telemetry recorder `rig-telemetry`
 // JSONL. All are read straight from the file — `common/telemetry/compat-in` resolves the
 // header names and their scales, so a take no longer has to be rewritten into a
-// site export first. `toColumns` is still there for the export button, where a
+// built-in site Telemetry recorder export first. `toColumns` is still there for the export button, where a
 // converted *file* is what is wanted.
 import {
   CANONICAL_COLUMNS,
@@ -61,7 +61,7 @@ function value(s: string, scale: number): Cell {
   return s === 'true' ? 1 : s === 'false' ? 0 : s;
 }
 
-/** A take rewritten as the site's session export, for the export button. */
+/** A take rewritten in the site's built-in Telemetry recorder CSV columns, for the export button. */
 export function compatText(text: string): string {
   return toColumns(text);
 }
@@ -228,7 +228,7 @@ export function openReader(text: string, name: string): Reader {
 }
 
 /**
- * The same reader for the site's `rig-telemetry` JSONL: the header's `fields`
+ * The same reader for the built-in site Telemetry recorder `rig-telemetry` JSONL: the header's `fields`
  * decide which canonical columns the file carries, then each line becomes one
  * sample. Unknown keys and malformed lines are skipped, as a CSV row with the
  * wrong cell count is.

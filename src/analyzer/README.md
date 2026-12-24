@@ -31,7 +31,7 @@ or concatenated source files).
   `null`.
 - **`car-info.ts` — optional car data block.** Car facts from the game's
   `car-info` message are separate from feed columns and may be absent (old
-  recorder, site export, or no matching car-info): `takeCarInfos()` returns
+  recorder, built-in site Telemetry recorder export, or no matching car-info): `takeCarInfos()` returns
   all row-scoped snapshots (one complete snapshot row on the take's first row
   and at each car/tune change), and `infoAt()` the active one at a sample;
   when absent they return `null` and screens/analysis degrade gracefully

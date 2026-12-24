@@ -5,8 +5,8 @@ import test from 'node:test';
 import {
   blackboxV4JsonlAdapter,
   detectAdapter,
-  siteCsvAdapter,
-  siteJsonlAdapter,
+  telemetryRecorderCsvAdapter,
+  telemetryRecorderJsonlAdapter,
   v1BlackboxAdapter,
   v2BlackboxAdapter,
   v3BlackboxAdapter,
@@ -29,8 +29,8 @@ function take(): CanonicalTake {
   };
 }
 
-test('site CSV and rig JSONL naming sets read in both formats', () => {
-  const csvSite = [
+test('Built-in site Telemetry recorder CSV and JSONL naming sets read in both formats', () => {
+  const csvRecorder = [
     'time_s,speed_mps,pos_x,pos_y,pos_z,steer_deg,slip_deg',
     '0,10,0,0,0,5,2',
     '0.1,11,1,0,0,10,1',
@@ -52,26 +52,26 @@ test('site CSV and rig JSONL naming sets read in both formats', () => {
   ].join('\n');
 
   for (const [text, source] of [
-    [csvSite, 'csv-site.csv'],
+    [csvRecorder, 'telemetry-recorder.csv'],
     [csvJsonlNames, 'csv-jsonl-names.csv'],
     [jsonlSiteKeys, 'jsonl-site.jsonl'],
     [jsonlRigKeys, 'jsonl-rig.jsonl'],
   ]) {
-    const read = siteCsvAdapter.read(text, source);
+    const read = telemetryRecorderCsvAdapter.read(text, source);
     assert.equal(read.n, 2, source);
     assert.deepEqual(read.columns.time_s, [0, 0.1], source);
     assert.deepEqual(read.columns.speed_mps, [10, 11], source);
     assert.deepEqual(read.columns.pos_x, [0, 1], source);
   }
-  const csvDeg = siteCsvAdapter.read(csvSite, 'csv-site.csv');
+  const csvDeg = telemetryRecorderCsvAdapter.read(csvRecorder, 'telemetry-recorder.csv');
   assert.deepEqual(csvDeg.columns.steer_deg, [5, 10]);
-  const jsonlDeg = siteCsvAdapter.read(jsonlRigKeys, 'jsonl-rig.jsonl');
+  const jsonlDeg = telemetryRecorderCsvAdapter.read(jsonlRigKeys, 'jsonl-rig.jsonl');
   assert.ok(Math.abs((jsonlDeg.columns.steer_deg as number[])[1] - 10) < 1e-5);
 });
 
 test('every adapter writes and reads back both CSV and JSONL', () => {
   const t = take();
-  for (const adapter of [siteCsvAdapter, siteJsonlAdapter, v1BlackboxAdapter, v2BlackboxAdapter, v3BlackboxAdapter]) {
+  for (const adapter of [telemetryRecorderCsvAdapter, telemetryRecorderJsonlAdapter, v1BlackboxAdapter, v2BlackboxAdapter, v3BlackboxAdapter]) {
     for (const encoding of ['csv', 'jsonl'] as const) {
       const text = adapter.write(t, encoding);
       const back = adapter.read(text, adapter.id + '.' + encoding);
@@ -89,7 +89,7 @@ test('a legacy Blackbox take is read by both official sets and detected', () => 
     '0,10,0,0,0,0.0872665,0',
     '0.1,11,1,0,0,0.1745329,0',
   ].join('\n');
-  const read = siteCsvAdapter.read(csv, 'blackbox.csv');
+  const read = telemetryRecorderCsvAdapter.read(csv, 'blackbox.csv');
   assert.deepEqual(read.columns.pos_x, [0, 1]);
   assert.ok(Math.abs((read.columns.steer_deg as number[])[1] - 10) < 1e-5);
   assert.equal(detectAdapter(csv)?.id, 'v1-blackbox');
@@ -120,7 +120,7 @@ test('v3-blackbox uses site snake names plus our extras in the same style', asyn
 });
 
 test('JSONL array forms and info_* columns read and round-trip', async () => {
-  const { siteJsonlAdapter } = await import('../../common/telemetry/compat');
+  const { telemetryRecorderJsonlAdapter } = await import('../../common/telemetry/compat');
   const head = JSON.stringify({
     trace: 'rig-telemetry',
     version: 9,
@@ -137,7 +137,7 @@ test('JSONL array forms and info_* columns read and round-trip', async () => {
       'info_power': i === 0 ? 150000 : '',
     });
   const text = [head, sample(0), sample(1)].join('\n') + '\n';
-  const take = siteJsonlAdapter.read(text, 'arrays.jsonl');
+  const take = telemetryRecorderJsonlAdapter.read(text, 'arrays.jsonl');
   assert.deepEqual(take.columns.ang_vel_x, [0.1, 0.1]);
   assert.deepEqual(take.columns.wheel_slip_long_3, [4, 4]);
   assert.deepEqual(take.columns.brake_temp_rr, [130, 130]);
@@ -147,7 +147,7 @@ test('JSONL array forms and info_* columns read and round-trip', async () => {
   assert.equal(header.version, 4);
   assert.equal(header.temporary, undefined);
   assert.equal(header.syntax, 'v4-blackbox');
-  const back = siteJsonlAdapter.read(out, 'arrays-out.jsonl');
+  const back = telemetryRecorderJsonlAdapter.read(out, 'arrays-out.jsonl');
   assert.deepEqual(back.columns['info_power'], [150000, '']);
   assert.deepEqual(back.columns.wheel_slip_long_2, [3, 3]);
 });
@@ -158,7 +158,7 @@ test('legacy dotted info columns normalize to snake_case in both containers (REG
     '0,10,0,0,0,150000,3.2,-0.54',
     '0.1,11,1,0,0,,,,',
   ].join('\n');
-  const fromCsv = siteCsvAdapter.read(csv, 'legacy.csv');
+  const fromCsv = telemetryRecorderCsvAdapter.read(csv, 'legacy.csv');
   assert.deepEqual(fromCsv.columns.info_power, [150000, '']);
   assert.deepEqual(fromCsv.columns.info_gear_ratios_0, [3.2, '']);
   assert.deepEqual(fromCsv.columns.info_dyno_sliders_front_springs, [-0.54, '']);
@@ -167,16 +167,16 @@ test('legacy dotted info columns normalize to snake_case in both containers (REG
     JSON.stringify({ time_s: 0, speed_mps: 10, pos_x: 0, pos_y: 0, pos_z: 0, 'info.power': 150000, 'info.dyno.setup': 'circuit' }),
     JSON.stringify({ time_s: 0.1, speed_mps: 11, pos_x: 1, pos_y: 0, pos_z: 0 }),
   ].join('\n');
-  const fromJsonl = siteJsonlAdapter.read(jsonl, 'legacy.jsonl');
+  const fromJsonl = telemetryRecorderJsonlAdapter.read(jsonl, 'legacy.jsonl');
   assert.deepEqual(fromJsonl.columns.info_power, [150000, '']);
   assert.deepEqual(fromJsonl.columns.info_dyno_setup, ['circuit', '']);
 });
 
-test('stable v4 JSONL identifies itself, while site JSONL stays locked v7', () => {
+test('stable v4 JSONL identifies itself, while built-in site Telemetry recorder JSONL stays locked v7', () => {
   const sample = take();
   sample.columns.sector_crossings = [0, 1];
   sample.columns.sector_ms = [0, 49900];
-  const site = siteJsonlAdapter.write(sample, 'jsonl');
+  const site = telemetryRecorderJsonlAdapter.write(sample, 'jsonl');
   const siteHeader = JSON.parse(site.split('\n')[0]);
   assert.equal(siteHeader.version, 7);
   assert.equal(siteHeader.temporary, undefined);
@@ -187,7 +187,7 @@ test('stable v4 JSONL identifies itself, while site JSONL stays locked v7', () =
   assert.equal(ourHeader.syntax, 'v4-blackbox');
   assert.equal(ourHeader.temporary, undefined);
   assert.equal(ourHeader.fields.includes('sector_crossings'), true);
-  assert.equal(siteJsonlAdapter.detect(ours), false);
+  assert.equal(telemetryRecorderJsonlAdapter.detect(ours), false);
   assert.equal(blackboxV4JsonlAdapter.detect(ours), true);
 });
 
@@ -276,11 +276,11 @@ test('converter page selects container and format independently from the pipelin
   const catalog = new ExportCatalog(telemetryPipelines.pipelines);
   assert.deepEqual(catalog.containers().sort(), [...new Set(telemetryPipelines.pipelines.map((pipeline) => pipeline.descriptor.container))].sort());
   const csvFormats = catalog.formatOptions('csv').map((option) => option.key);
-  for (const key of ['v1-blackbox@1', 'v2-blackbox@2', 'v3-blackbox@3', 'v4-blackbox@4', 'site-telemetry-csv@1', 'site-lap-recorder-csv@1']) {
+  for (const key of ['v1-blackbox@1', 'v2-blackbox@2', 'v3-blackbox@3', 'v4-blackbox@4', 'site-telemetry-recorder-csv@1', 'site-lap-recorder-csv@1']) {
     assert.ok(csvFormats.includes(key), key);
   }
   const jsonlFormats = catalog.formatOptions('jsonl').map((option) => option.key);
-  for (const key of ['v4-blackbox@4', 'site-telemetry-jsonl@7', 'site-telemetry-jsonl@8', 'site-telemetry-jsonl@9', 'site-telemetry-jsonl@10', 'site-telemetry-jsonl@11']) {
+  for (const key of ['v4-blackbox@4', 'site-telemetry-recorder-jsonl@7', 'site-telemetry-recorder-jsonl@8', 'site-telemetry-recorder-jsonl@9', 'site-telemetry-recorder-jsonl@10', 'site-telemetry-recorder-jsonl@11']) {
     assert.ok(jsonlFormats.includes(key), key);
   }
   const zipFormats = catalog.formatOptions('zip').map((option) => option.key);
