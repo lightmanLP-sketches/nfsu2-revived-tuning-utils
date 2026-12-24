@@ -202,7 +202,7 @@ test('corners get a descriptive turn name and hand-picked corners stay after the
   assert.equal(cornerName(manual), 'M1 My stretch · 0.01 km');
 });
 
-test('an S-bend with a straight piece between its halves stays a corner (REG-0053)', () => {
+test('an S-bend with a straight piece between its halves stays a corner (REG-90002)', () => {
   // 60 m left, 60 m straight, 60 m right, off the throttle all along: one S-bend
   const n = 200,
     d = Array.from({ length: n }, (_, i) => i * 2),

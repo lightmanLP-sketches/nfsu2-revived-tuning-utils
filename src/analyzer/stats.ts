@@ -382,7 +382,7 @@ export function corners(A: Segment, len: number, pedalOn = 0.05): Corner[] {
   // rate produced while every measured corner sat at 97-100%. The test runs on
   // the raw extent, before the +-90 m display padding is added, and only on the
   // turning pieces: between the two halves of an S-bend the car goes straight, and
-  // counting that dropped S-bends, chicanes and esses altogether (REG-0053).
+  // counting that dropped S-bends, chicanes and esses altogether (REG-90002).
   const hold = (c: MergedCorner): boolean => {
     let on = 0,
       n = 0;
