@@ -1290,8 +1290,8 @@
   left: 12px;
   right: auto;
   z-index: 2147483645;
-  opacity: 0.85;
-  transition: opacity 0.15s;
+  opacity: 0.12;
+  transition: opacity 0.18s;
   font: 500 12px BBXG, "Arial Narrow", sans-serif;
   text-shadow: 0 1px 2px #000;
 }
@@ -1302,17 +1302,25 @@
 #nfsu2-live-host .bx-liveicons [data-l="lock"] { display: none; }
 #nfsu2-live-host .bx-livegrp.bx-lv-open .bx-liveicons [data-l="lock"] { display: inline-flex; }
 #nfsu2-live-host button {
+  box-sizing: border-box;
+  height: 24px;
+  min-width: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid rgba(59, 214, 230, 0.35);
   border-radius: 1px 8px;
   background: rgba(10, 38, 35, 0.85);
   color: #eafff4;
   font: italic 800 11px BBXG, "Arial Narrow", sans-serif;
+  line-height: 1;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  padding: 4px 8px;
+  padding: 0 8px;
 }
-#nfsu2-live-host button:hover { background: #b6f12a; border-color: #b6f12a; color: #07110a; }
-#nfsu2-live-host .bx-livemini { padding: 4px 6px; color: #eafff4 !important; }
-#nfsu2-live-host .bx-liveicons .bx-livemini:hover { color: #07110a !important; }
+#nfsu2-live-host button:hover { background: rgba(59, 214, 230, 0.18); border-color: rgba(59, 214, 230, 0.55); color: #eafff4; }
+#nfsu2-live-host .bx-livemini { width: 24px; padding: 0; color: #eafff4 !important; }
+#nfsu2-live-host .bx-liveicons .bx-livemini:hover { color: #eafff4 !important; }
+#nfsu2-live-host .bx-liveicons .bx-livemini svg { display: block; width: 13px; height: 13px; }
 
