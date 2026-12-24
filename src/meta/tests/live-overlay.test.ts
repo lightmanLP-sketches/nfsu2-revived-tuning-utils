@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createCatalog, SPEEDO } from '../../live/catalog';
+import type { AddonDrawingKit, DeltaSnapshot } from '../../live/types';
 import { loadState } from '../../live/store';
 import { commonApi, deltaAvailable, menuEvent, publishService } from '../../common/page-api';
 import { createLoop } from '../../live/loop';
@@ -19,6 +20,20 @@ test('live overlay catalog lists parts, looks and presets', () => {
   assert.deepEqual(catalog.PRESETS.Minimal, ['dial']);
   assert.ok(catalog.PRESETS.Racing.includes('delta'));
   assert.ok(!catalog.PRESETS.Everything.includes('speed'));
+});
+
+test('live add-on legacy tuple styles are normalised and delta readiness includes sector flash', () => {
+  const catalog = createCatalog({}, true, () => true);
+  const added = catalog.registerAddon({
+    id: 'legacy',
+    name: 'Legacy part',
+    height: 20,
+    styles: [['a', 'A look', 20]],
+    draw() {},
+  }, () => ({} as AddonDrawingKit));
+  assert.ok(added);
+  assert.deepEqual(catalog.STYLES.legacy, [{ id: 'a', label: 'A look', height: 20 }]);
+  assert.equal(catalog.ready.delta({ status: 'roam' } as DeltaSnapshot), true);
 });
 
 test('live without a delta service has no delta part or preset entry', () => {
@@ -255,7 +270,7 @@ test('live runs standalone without Blackbox with its own settings host and no de
   assert.match(live, /createStandaloneLiveHost/);
   assert.match(live, /STANDALONE_FEED_RELAY/);
   assert.match(live, /deltaAvailable/);
-  assert.match(live, /createCatalog\(kit, hasDelta\)/);
+  assert.match(live, /createCatalog\(kit, hasDelta,/);
   assert.match(live, /state\.show = state\.show\.filter\(\(id\) => id !== 'delta'\)/);
   assert.match(live, /if \(!state\.open\) setOpen\(true\);/);
   assert.doesNotMatch(live, /installDelta\(/, 'live does not install delta runtime itself');

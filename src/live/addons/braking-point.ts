@@ -182,7 +182,7 @@ export function installBrakingPoint(): void {
   function plain(u, t, x, y, size, color, align = 'left') {
     const g = u.g;
     // (the kit gives the theme as a function)
-    const th = typeof u.theme === 'function' ? u.theme() : u.theme;
+    const th = u.theme;
     g.font = th === 'claude' ? `700 ${size + 1}px Georgia, "Iowan Old Style", serif` : `${th === 'min' || th === 'digi' ? '' : 'italic '}800 ${size + 1}px BBXG, 'Arial Narrow', sans-serif`;
     g.fillStyle = color;
     g.textAlign = align || 'left';
@@ -201,7 +201,11 @@ export function installBrakingPoint(): void {
     fullBox: true,
     // shown once there is a lap to race against (left out before that, instead of a "–")
     ready: (d) => d.status === 'ok' || d.status === 'off',
-    styles: [['lamps', 'Text and lamps', 38], ['big', 'Big countdown', 50], ['bar', 'Slim bar', 24]],
+    styles: [
+      { id: 'lamps', label: 'Text and lamps', height: 38 },
+      { id: 'big', label: 'Big countdown', height: 50 },
+      { id: 'bar', label: 'Slim bar', height: 24 },
+    ],
     draw(u, m, W) {
       const d = u.best();
       const c = cueOf(d);

@@ -38,7 +38,7 @@ export class FreeLayout {
     element.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || this.ctx.state.locked) return;
       const bounds = element.getBoundingClientRect();
-      const crop = existing?.crop || { x: 0, y: 0 };
+      const crop = this.ctx.pieces.get(id)?.crop || { x: 0, y: 0 };
       origin = { pointerX: event.clientX, pointerY: event.clientY, x: bounds.left - crop.x, y: bounds.top - crop.y };
       this.ctx.arranged();
       element.setPointerCapture(event.pointerId);

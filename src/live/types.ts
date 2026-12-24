@@ -144,6 +144,8 @@ export interface PartStyle {
   height: number;
 }
 
+export type LegacyPartStyle = readonly [id: string, label: string, height: number];
+
 export interface AddonSectionInput {
   dataset: Record<string, string | undefined>;
   value?: string;
@@ -157,7 +159,7 @@ export interface AddonPartDefinition {
   name: string;
   height: number;
   after?: string;
-  styles?: PartStyle[];
+  styles?: readonly (PartStyle | LegacyPartStyle)[];
   racesOnly?: boolean;
   ready?: (delta: DeltaSnapshot) => boolean;
   fullBox?: boolean;
@@ -183,7 +185,7 @@ export interface AddonDrawingKit {
   unitText: DrawingKit['unitText'];
   best: DrawingKit['best'];
   styleOf(id: string): string;
-  theme(): string;
+  theme: string;
 }
 
 export interface LiveExtra extends AddonPartDefinition {
