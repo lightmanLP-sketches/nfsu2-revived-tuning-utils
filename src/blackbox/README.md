@@ -3,8 +3,8 @@
 Records the game page's read-only `car` feed: **every message, every car field,
 exactly as sent**. No sampling, no calculations, no derived columns. One row per
 car message (one per game frame, about 60 a second). By default a take is saved as
-a compressed ZIP (`meta.json` + `telemetry.parquet`); CSV and JSONL can be selected
-in the recorder's ⚙ options.
+a compressed ZIP (`meta.json`, `telemetry.parquet`, and `track.json` when the game's
+track outline is in the take); CSV and JSONL can be selected in the recorder's ⚙ options.
 
 Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
 `throttle`, `brake`, `clutch`, `accel.0` (forward acceleration, m/s²),
@@ -46,8 +46,8 @@ closes it too.
 
 Each take can be saved in three formats, chosen in the recorder's ⚙ options:
 compressed ZIP (default), CSV or JSONL. The compressed ZIP stores the metadata in
-`meta.json` and the rows in `telemetry.parquet`; CSV and JSONL carry the same
-columns and rows as below.
+`meta.json`, the rows in `telemetry.parquet`, and the game's track outline (when present)
+in its own `track.json`; CSV and JSONL carry the same columns and rows as below.
 
 Columns are the feed message's own fields, flattened:
 
