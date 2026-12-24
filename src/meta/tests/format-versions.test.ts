@@ -1,7 +1,7 @@
 // Format versions are locked: every format version has a manifest under
 // context/formats with its field set and, for added fields, why/meaning/
-// what-for/necessity. A field addition without a new version (or temporary
-// accumulation) fails here. REG-0042: fields were added straight into v3.
+// what-for/necessity. A field addition without a new version fails here.
+// REG-0042: fields were added straight into v3.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -24,14 +24,16 @@ import {
   TELEMETRY_COLUMNS,
   V2_BLACKBOX_SOURCE,
   V3_BLACKBOX_SOURCE,
+  V4_BLACKBOX_SOURCE,
+  V4_JSONL_WRITE_FIELDS,
   sourceTableToJsonFields,
 } from '../../common/telemetry/compat';
 import {
   EXTRA_FIELDS_V3,
-  EXTRA_FIELDS_V4_TEMPORARY,
+  EXTRA_FIELDS_V4,
   RECORDER_FORMAT,
   V3_COLUMN,
-  V4_COLUMN_TEMPORARY,
+  V4_COLUMN,
   v4Column,
 } from '../../blackbox/recorder/RecorderFields';
 
@@ -221,13 +223,13 @@ test('stable format field sets match their locked manifests', () => {
   sameSet(fencedTokens(section(compressed.text, 'Locked canonical fields')), [...TELEMETRY_COLUMNS], 'telemetry columns');
 });
 
-test('v3 recorder extras are locked and v4 is a temporary version with justified additions', () => {
+test('v3 and v4 recorder extras are locked versions with justified additions', () => {
   const { text: allSource, paths: sourcePaths } = sourceTree();
-  for (const feedField of EXTRA_FIELDS_V4_TEMPORARY) {
+  for (const feedField of EXTRA_FIELDS_V4) {
     assert.equal(V3_COLUMN[feedField], undefined, `v4 field leaked into V3_COLUMN: ${feedField}`);
-    assert.ok(V4_COLUMN_TEMPORARY[feedField], `missing V4_COLUMN_TEMPORARY row: ${feedField}`);
+    assert.ok(V4_COLUMN[feedField], `missing V4_COLUMN row: ${feedField}`);
   }
-  sameSet(Object.keys(V4_COLUMN_TEMPORARY), [...EXTRA_FIELDS_V4_TEMPORARY], 'v4 temporary columns');
+  sameSet(Object.keys(V4_COLUMN), [...EXTRA_FIELDS_V4], 'v4 columns');
   const v3 = manifest('v3-blackbox');
   sameSet(
     fencedTokens(section(v3.text, 'Locked recorder extras')),
@@ -238,15 +240,17 @@ test('v3 recorder extras are locked and v4 is a temporary version with justified
   const v4 = manifest('v4-blackbox');
   assert.equal(v4.format, RECORDER_FORMAT.id);
   assert.equal(v4.version, RECORDER_FORMAT.version);
-  assert.equal(v4.status, 'temporary');
-  assert.equal(RECORDER_FORMAT.status, 'temporary');
+  assert.equal(v4.status, 'stable');
+  assert.equal(RECORDER_FORMAT.status, 'stable');
+  sameSet(fencedTokens(section(v4.text, 'Locked CSV fields')), Object.keys(V4_BLACKBOX_SOURCE), 'v4 CSV fields');
+  sameSet(fencedTokens(section(v4.text, 'Locked JSONL fields')), [...new Set(V4_JSONL_WRITE_FIELDS.map((field) => field.key))], 'v4 JSONL fields');
   const rows = tableRows(section(v4.text, 'Added fields'));
-  assert.equal(rows.length, EXTRA_FIELDS_V4_TEMPORARY.length, 'one row per added v4 field');
+  assert.equal(rows.length, EXTRA_FIELDS_V4.length, 'one row per added v4 field');
   for (const [index, row] of rows.entries()) {
     assert.equal(row.length, 6, `row ${index}: Feed field, Column, Meaning, Why added, What it is for, Why we cannot do without it`);
     const [feedField, column, meaning, why, whatFor, unavoidable] = row;
     const bareField = feedField.replace(/^`|`$/g, '');
-    assert.equal(bareField, EXTRA_FIELDS_V4_TEMPORARY[index]);
+    assert.equal(bareField, EXTRA_FIELDS_V4[index]);
     assert.equal(column.replace(/^`|`$/g, ''), v4Column(bareField));
     for (const [label, value] of [['Meaning', meaning], ['Why added', why], ['What it is for', whatFor], ['Why we cannot do without it', unavoidable]]) {
       assert.ok(value.length > 10, `${bareField}: ${label} is empty or too short`);

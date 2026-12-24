@@ -22,8 +22,10 @@ export interface JsonlFormatSpec {
   fields: JsonField[];
   writeFields: JsonField[];
   jsonVersion: number;
-  /** Temporary format: mark the header so it never masquerades as a stable site version. */
-  temporary?: boolean;
+  /** Write the format's own syntax marker in the header (non-site JSONL formats). */
+  writeSyntax?: boolean;
+  /** Keep dynamic info_* columns in this format's output. */
+  includeInfoColumns?: boolean;
 }
 
 function byteText(value: unknown): string {
@@ -127,10 +129,7 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
       version: this.format.jsonVersion,
       fields: [...new Set(fields.map((field) => field.key))],
     };
-    if (this.format.temporary) {
-      header.syntax = this.format.syntax;
-      header.temporary = true;
-    }
+    if (this.format.writeSyntax) header.syntax = this.format.syntax;
     const samples: Record<string, unknown>[] = [];
     for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
       const sample: Record<string, unknown> = {};
@@ -161,7 +160,7 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
     const names: string[] = TELEMETRY_COLUMNS.filter((name) => take.columns[name] && declared.has(name));
     for (const name of Object.keys(take.columns)) {
       if (names.includes(name)) continue;
-      if (declared.has(name) || (this.format.temporary && isInfoColumn(name))) names.push(name);
+      if (declared.has(name) || (this.format.includeInfoColumns && isInfoColumn(name))) names.push(name);
     }
     return names;
   }

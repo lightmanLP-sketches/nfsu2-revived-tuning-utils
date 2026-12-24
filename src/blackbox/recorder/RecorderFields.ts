@@ -1,8 +1,8 @@
 // The recorder writes every approved car field exactly as the game sent it.
 // Extra fields are listed in one place so a field decision changes one list.
 // Feed fields recorded in addition to the car message's own whitelist.
-/** Recorder format: v3 is locked; v4 is temporary until its added fields are approved. */
-export const RECORDER_FORMAT = { id: 'v4-blackbox', version: 4, status: 'temporary' } as const;
+/** Recorder format: v3 and v4 are locked stable versions. */
+export const RECORDER_FORMAT = { id: 'v4-blackbox', version: 4, status: 'stable' } as const;
 
 /** v3 approved extras, locked. Do not add fields here. */
 export const EXTRA_FIELDS_V3 = [
@@ -20,8 +20,8 @@ export const EXTRA_FIELDS_V3 = [
   'race.raceTime',
 ] as const;
 
-/** Temporary v4 additions (pending approval); each row is justified in context/formats/v4-blackbox.md. */
-export const EXTRA_FIELDS_V4_TEMPORARY = [
+/** v4 additions (locked); each row is justified in context/formats/v4-blackbox.md. */
+export const EXTRA_FIELDS_V4 = [
   'race.reverse',
   'race.laps',
   'race.position',
@@ -43,7 +43,7 @@ export const EXTRA_FIELDS_V4_TEMPORARY = [
 
 export const EXTRA_FIELDS = [
   ...EXTRA_FIELDS_V3,
-  ...EXTRA_FIELDS_V4_TEMPORARY,
+  ...EXTRA_FIELDS_V4,
 ] as const;
 
 export const MAX_ROWS = 300000;
@@ -81,18 +81,18 @@ export const CAR_INFO_FIELDS = [
 ] as const;
 
 // Feed field -> recorder column names come from the shared compat source
-// tables; v4 extras remain a separate temporary table.
-import { BLACKBOX_EXTRAS_V4_TEMPORARY } from '../../common/telemetry/compat/format/blackbox/v4/BlackboxV4SourceTable';
+// tables; v4 extras remain a separate versioned table.
+import { BLACKBOX_EXTRAS_V4 } from '../../common/telemetry/compat/format/blackbox/v4/BlackboxV4SourceTable';
 import { RECORDER_V3_FEED_SOURCE } from '../../common/telemetry/compat/format/blackbox/RecorderFeedSource';
 
 export const V3_COLUMN: Record<string, [string, number]> = RECORDER_V3_FEED_SOURCE;
 
 const v4Columns: Record<string, [string, number]> = {};
-for (const feedField of EXTRA_FIELDS_V4_TEMPORARY) {
-  const mapping = BLACKBOX_EXTRAS_V4_TEMPORARY[feedField];
+for (const feedField of EXTRA_FIELDS_V4) {
+  const mapping = BLACKBOX_EXTRAS_V4[feedField];
   if (mapping) v4Columns[feedField] = mapping;
 }
-export const V4_COLUMN_TEMPORARY: Record<string, [string, number]> = v4Columns;
+export const V4_COLUMN: Record<string, [string, number]> = v4Columns;
 
 export function v3Column(feedKey: string): string {
   return V3_COLUMN[feedKey]?.[0] ?? feedKey;
@@ -103,11 +103,11 @@ export function v3Scale(feedKey: string): number {
 }
 
 export function v4Column(feedKey: string): string {
-  return V4_COLUMN_TEMPORARY[feedKey]?.[0] ?? v3Column(feedKey);
+  return V4_COLUMN[feedKey]?.[0] ?? v3Column(feedKey);
 }
 
 export function v4Scale(feedKey: string): number {
-  return V4_COLUMN_TEMPORARY[feedKey]?.[1] ?? v3Scale(feedKey);
+  return V4_COLUMN[feedKey]?.[1] ?? v3Scale(feedKey);
 }
 
 /** Map a feed key using the active recorder format version. */

@@ -41,3 +41,5 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [subagent-reports/](subagent-reports/README.md) | 2026-12-23–2026-12-24 | Ordered archive of 10 subagent review/research reports, with manifest and reconciliation against the refactor todo |
 | [ci-architecture.md](ci-architecture.md) | 2026-12-24 | CI architecture across `master` and `experimental/main`; fixed channel layout and separate-build proposal |
 | [analyzer-deduplication.md](analyzer-deduplication.md) | 2026-12-24 | Shared sector observation/formatter, slider+part catalog, Dyno presentation split (todo #15) |
+| [v4-blackbox-approval.md](v4-blackbox-approval.md) | 2026-12-24 | v4-blackbox promoted from temporary to locked stable version (todo #20) |
+| [playwright-pages-check.md](playwright-pages-check.md) | 2026-12-24 | Playwright Firefox check of built landing, converter and analyzer pages (todo #19) |

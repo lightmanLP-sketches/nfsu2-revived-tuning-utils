@@ -6,10 +6,10 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { parse } from '../../analyzer/parse';
 import { V4_BLACKBOX_SOURCE } from '../../common/telemetry/compat';
-import { V4_COLUMN_TEMPORARY } from '../../blackbox/recorder/RecorderFields';
+import { V4_COLUMN } from '../../blackbox/recorder/RecorderFields';
 
-test('latest temporary Blackbox feed names are owned by compat', () => {
-  for (const [feed, [column, scale]] of Object.entries(V4_COLUMN_TEMPORARY)) {
+test('latest Blackbox feed names are owned by compat', () => {
+  for (const [feed, [column, scale]] of Object.entries(V4_COLUMN)) {
     assert.deepEqual(V4_BLACKBOX_SOURCE[feed], [column, scale], `missing v4 compat mapping for ${feed}`);
   }
 });

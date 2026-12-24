@@ -130,7 +130,7 @@ export const siteJsonlAdapter = new FormatAdapter({
   jsonVersion: 7,
 });
 export const blackboxV4JsonlAdapter = new FormatAdapter({
-  id: 'v4-blackbox-jsonl-temporary', version: 4, label: 'Blackbox v4 temporary JSONL',
+  id: 'v4-blackbox-jsonl', version: 4, label: 'Blackbox v4 JSONL',
   csvPipeline: siteTelemetryCsvV1Pipeline,
   jsonlPipeline: blackboxV4JsonlPipeline,
   csvSignature: [],

@@ -6,7 +6,7 @@ import type { SourceTable } from '../schema/TelemetrySchema';
 import { BLACKBOX_SOURCE } from './v1/BlackboxV1SourceTable';
 import { EXTRA_SOURCE_V2 } from './v2/BlackboxV2SourceTable';
 import { BLACKBOX_EXTRAS_V3 } from './v3/BlackboxV3SourceTable';
-import { BLACKBOX_EXTRAS_V4_TEMPORARY } from './v4/BlackboxV4SourceTable';
+import { BLACKBOX_EXTRAS_V4 } from './v4/BlackboxV4SourceTable';
 
 const IDENTITY_FEED_FIELDS = [
   'frame', 'rpm', 'gear', 'throttle', 'brake', 'handbrake', 'steer', 'clutch',
@@ -29,7 +29,7 @@ const combined: SourceTable = {
   ...RECORDER_ONLY_FEED_FIELDS,
 };
 
-// v4 fields belong to the temporary recorder table, not the locked v3 one.
-for (const field of Object.keys(BLACKBOX_EXTRAS_V4_TEMPORARY)) delete combined[field];
+// v4 fields belong to the v4 recorder table, not the locked v3 one.
+for (const field of Object.keys(BLACKBOX_EXTRAS_V4)) delete combined[field];
 
 export const RECORDER_V3_FEED_SOURCE: SourceTable = combined;

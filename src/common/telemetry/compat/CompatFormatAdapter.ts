@@ -21,12 +21,11 @@ export interface CompatAdapterOptions {
   /** Canonical pipelines to which reading/writing is delegated. */
   csvPipeline?: CsvTelemetryPipeline;
   jsonlPipeline?: JsonlTelemetryPipeline;
-  /** Compat construction fallback for temporary/performance adapters. */
+  /** Compat construction fallback for standalone adapters. */
   writeCsvSource?: SourceTable;
   writeJsonFields?: JsonField[];
   csvSignature?: string[];
   jsonVersion?: number;
-  temporary?: boolean;
   jsonlSyntax?: string;
 }
 
@@ -73,7 +72,6 @@ export class FormatAdapter {
       fields: READ_JSON_FIELDS,
       writeFields: options.writeJsonFields ?? [],
       jsonVersion: options.jsonVersion ?? options.version,
-      temporary: options.temporary,
     };
   }
 
