@@ -1,133 +1,161 @@
-// @ts-nocheck
 // The "Delta to your best (or chosen) lap" part of the live overlay.
 // How far ahead (−) or behind (+) of the lap you race against you are, with a centre-out bar.
-// Races only: blank until there is a lap to race against (see live/paint.ts, READY).
+// Races only: blank until there is a lap to race against (see paint.ts, READY).
 // The game's sector times show here too: at each sector line the split flashes for a few
 // seconds, and pips after the label show how this lap's sectors went so far.
-// k: the drawing kit (live/kit.ts); m: the latest car message; W: the part's width.
+import { LivePart } from './part';
+import type { DrawingKit } from '../kit';
+import type { CarMessage, DeltaSnapshot, PartStyle } from '../types';
+import { splitColour, splitGap, splitTime, type SectorSplit } from '../sector-splits';
 
-import { splitColour, splitGap, splitTime } from '../sector-splits';
+const SPLIT_WITH_LAP_MS = 2500;
+const SPLIT_BEFORE_LAP_MS = 2000;
+const LONG_SECTOR_MS = 60000;
+const NARROW_WIDTH = 230;
 
-// The last sector ends at the finish line, so its split arrives together with the lap
-// time. The full look shows it on the lap's bottom line; the compact look shows the split
-// first and then the lap.
-const SPLIT_WITH_LAP_MS = 2500, SPLIT_BEFORE_LAP_MS = 2000;
-const LONG_SECTOR_MS = 60000, NARROW_WIDTH = 230;
+const isTight = (split: SectorSplit, width: number): boolean => width < NARROW_WIDTH || (split.timeMs ?? 0) >= LONG_SECTOR_MS;
+const hasGap = (split: SectorSplit): boolean => split.isClean && split.deltaMs !== null;
 
-/** This lap's sectors as pips along the top edge, from `labelEnd` on. */
-function pips(k, W, labelEnd) {
-  const { g, C, state, sectors } = k;
-  const lap = sectors ? sectors.lapSoFar() : [];
-  const width = Math.max(6, Math.min(12, (W * 0.3) / lap.length - 3));
-  // ('Values only' takes the label away, so the pips start at the edge)
-  const left = state.bare ? 8 : labelEnd;
-  lap.forEach((split, index) => {
-    g.fillStyle = split && split.timeMs !== null ? splitColour(split, C) : C.track;
-    g.fillRect(left + index * (width + 3), 3, width, 3);
-  });
-}
+export class DeltaPart extends LivePart {
+  readonly id = 'delta';
+  readonly name = 'Delta to your best (or chosen) lap';
+  readonly height = 40;
+  readonly styles: readonly PartStyle[] = [
+    { id: 'full', label: 'Full', height: 40 },
+    { id: 'compact', label: 'Compact', height: 24 },
+  ];
 
-/** A split that takes the part over, or null: never in free roam, and not over a fresh lap time. */
-function splitToFlash(k, d) {
-  if (!k.sectors || d.status === 'roam' || d.flash) return null;
-  return k.sectors.flash();
-}
+  protected render(styleId: string, kit: DrawingKit, car: CarMessage, width: number): void {
+    if (styleId === 'compact') this.drawCompact(kit, car, width);
+    else this.drawFull(kit, car, width);
+  }
 
-/** The finish line's split while the lap time beside it is fresh. */
-function splitWithLap(k, d, withinMs) {
-  return k.sectors && d.flash && performance.now() - d.flash.at < withinMs ? k.sectors.flash(withinMs) : null;
-}
+  /** This lap's sectors as pips along the top edge, from labelEnd on. */
+  private drawPips(kit: DrawingKit, width: number, labelEnd: number): void {
+    const { g, C, state, sectors } = kit;
+    const lap = sectors.lapSoFar();
+    const pipWidth = Math.max(6, Math.min(12, (width * 0.3) / lap.length - 3));
+    const left = state.bare ? 8 : labelEnd;
+    lap.forEach((split, index) => {
+      g.fillStyle = split && split.timeMs !== null ? splitColour(split, C) : C.track;
+      g.fillRect(left + index * (pipWidth + 3), 3, pipWidth, 3);
+    });
+  }
 
-// Narrow parts and sectors of a minute and more get smaller text, so the time and the gap never meet.
-const isTight = (split, W) => W < NARROW_WIDTH || split.timeMs >= LONG_SECTOR_MS;
-const hasGap = (split) => split.isClean && split.deltaMs !== null;
+  private splitToFlash(kit: DrawingKit, delta: DeltaSnapshot): SectorSplit | null {
+    if (!kit.sectors || delta.status === 'roam' || delta.flash) return null;
+    return kit.sectors.flash();
+  }
 
-export const deltaPart = {
-  id: 'delta',
-  name: 'Delta to your best (or chosen) lap',
-  height: 40,
-  // its looks: [look, name, height]; the first is the default
-  styles: [['full', 'Full', 40], ['compact', 'Compact', 24]],
-  draw(k, m, W) {
-    const { g, C, text, label, clamp, lapClock, best, arrangeUntil } = k;
-    const d = best();
-    const split = splitToFlash(k, d);
+  private splitWithLap(kit: DrawingKit, delta: DeltaSnapshot, withinMs: number): SectorSplit | null {
+    return kit.sectors && delta.flash && typeof delta.flash.at === 'number' && performance.now() - delta.flash.at < withinMs
+      ? kit.sectors.flash(withinMs)
+      : null;
+  }
+
+  private drawFull(kit: DrawingKit, car: CarMessage, width: number): void {
+    const { g, C, text, label, clamp, lapClock, best, arrangeUntil } = kit;
+    const delta = best();
+    const split = this.splitToFlash(kit, delta);
     if (split) {
       label('SECTOR', 8, 13, 9, C.soft);
-      pips(k, W, 64);
-      const tight = isTight(split, W);
-      text(`S${split.number}  ${splitTime(split.timeMs)}`, 8, 30, tight ? 13 : 15, '#fff', 'left', 800);
-      text(splitGap(split), W - 8, 31, hasGap(split) ? (tight ? 17 : 22) : 12, splitColour(split, C), 'right', 800);
+      this.drawPips(kit, width, 64);
+      const tight = isTight(split, width);
+      text(`S${split.number}  ${splitTime(split.timeMs ?? 0)}`, 8, 30, tight ? 13 : 15, '#fff', 'left', 800);
+      text(splitGap(split), width - 8, 31, hasGap(split) ? (tight ? 17 : 22) : 12, splitColour(split, C), 'right', 800);
       return;
     }
-    const finishSplit = splitWithLap(k, d, SPLIT_WITH_LAP_MS);
-    if (d.flash && d.flash.note) {
+    const finishSplit = this.splitWithLap(kit, delta, SPLIT_WITH_LAP_MS);
+    if (delta.flash?.note) {
       label('DELTA', 8, 13, 9, C.soft);
-      text(d.flash.note, 8, 30, 10, C.stop);
-      if (finishSplit) text(`S${finishSplit.number} ${splitTime(finishSplit.timeMs)} ${splitGap(finishSplit)}`.trim(), W - 8, 13, 9, splitColour(finishSplit, C), 'right', 800);
+      text(delta.flash.note, 8, 30, 10, C.stop);
+      if (finishSplit) text(`S${finishSplit.number} ${splitTime(finishSplit.timeMs ?? 0)} ${splitGap(finishSplit)}`.trim(), width - 8, 13, 9, splitColour(finishSplit, C), 'right', 800);
       return;
     }
-    if (d.status === 'roam') { label('DELTA', 8, 13, 9, C.soft); label('free roam', W - 8, 13, 8, C.soft, 'right'); text('races only: not timed in free roam', 8, 30, 10, C.soft); return; }
-    if (d.flash) {
-      const f = d.flash;
-      text(`LAP ${lapClock(f.time)}`, 8, 17, 15, '#fff', 'left', 800);
-      if (f.best !== null) text(`${f.best <= 0 ? '−' : '+'}${Math.abs(f.best).toFixed(2)}`, W - 8, 19, 18, f.best <= 0 ? C.go : C.stop, 'right', 800);
+    if (delta.status === 'roam') {
+      label('DELTA', 8, 13, 9, C.soft);
+      label('free roam', width - 8, 13, 8, C.soft, 'right');
+      text('races only: not timed in free roam', 8, 30, 10, C.soft);
+      return;
+    }
+    if (delta.flash) {
+      const flash = delta.flash;
+      text(`LAP ${lapClock(flash.time ?? 0)}`, 8, 17, 15, '#fff', 'left', 800);
+      if (flash.best !== null && flash.best !== undefined) text(`${flash.best <= 0 ? '−' : '+'}${Math.abs(flash.best).toFixed(2)}`, width - 8, 19, 18, flash.best <= 0 ? C.go : C.stop, 'right', 800);
       if (finishSplit) {
-        text(`S${finishSplit.number}  ${splitTime(finishSplit.timeMs)}`, 8, 34, 10, '#fff', 'left', 800);
-        text(splitGap(finishSplit), W - 8, 34, 10, splitColour(finishSplit, C), 'right', 800);
+        text(`S${finishSplit.number}  ${splitTime(finishSplit.timeMs ?? 0)}`, 8, 34, 10, '#fff', 'left', 800);
+        text(splitGap(finishSplit), width - 8, 34, 10, splitColour(finishSplit, C), 'right', 800);
         return;
       }
-      text(f.replaced ? 'new best saved (the old one was not a full lap)' : f.saved ? (f.standing ? 'new standing-start best saved' : 'new best saved') : f.tag === 'newest' || f.tag === 'picked' || f.tag === 'ideal' ? 'against your ' + f.tag + ' lap' : 'best unchanged', 8, 33, 9, C.soft);
+      const explanation = flash.replaced
+        ? 'new best saved (the old one was not a full lap)'
+        : flash.saved
+          ? (flash.standing ? 'new standing-start best saved' : 'new best saved')
+          : flash.tag === 'newest' || flash.tag === 'picked' || flash.tag === 'ideal'
+            ? 'against your ' + flash.tag + ' lap'
+            : 'best unchanged';
+      text(explanation, 8, 33, 9, C.soft);
       return;
     }
-    if (d.status !== 'ok') {
-      // off the reference lap's line: blank (the notes show only while the overlay is being arranged)
+    if (delta.status !== 'ok') {
       if (performance.now() > arrangeUntil) return;
-      const note = d.status === 'learning' ? (d.mode === 'newest' ? 'learning this lap, no earlier lap yet' : 'learning this lap, no best yet') : d.status === 'off' ? 'off the best lap’s route' : (m && m.speed > 1 ? 'starts at the next lap line' : 'starts when you move off');
+      const note = delta.status === 'learning'
+        ? (delta.mode === 'newest' ? 'learning this lap, no earlier lap yet' : 'learning this lap, no best yet')
+        : delta.status === 'off'
+          ? 'off the best lap’s route'
+          : (car.speed !== undefined && car.speed > 1 ? 'starts at the next lap line' : 'starts when you move off');
       label('DELTA', 8, 13, 9, C.soft);
       text(note, 8, 30, 10, C.soft);
       return;
     }
-    const ahead = d.delta <= 0;
+    const ahead = (delta.delta ?? 0) <= 0;
     label('DELTA', 8, 13, 9, C.soft);
-    pips(k, W, 54);
-    if (d.best !== null) text(`${d.tag === 'newest' ? 'newest' : d.tag === 'picked' ? 'picked' : d.tag === 'ideal' ? 'ideal' : d.tag === 'standing best' ? 'standing best' : 'best'} ${lapClock(d.best)}`, 8, 27, 9, C.soft);
-    text(`${ahead ? '−' : '+'}${Math.abs(d.delta).toFixed(2)}`, W - 8, 27, 26, ahead ? C.go : C.stop, 'right', 800);
-    // Centre-out bar, full at two seconds either way.
-    const mid = W / 2;
-    const w = clamp(Math.abs(d.delta) / 2) * (mid - 8);
+    this.drawPips(kit, width, 54);
+    if (delta.best !== null && delta.best !== undefined) {
+      const tag = delta.tag === 'newest' ? 'newest' : delta.tag === 'picked' ? 'picked' : delta.tag === 'ideal' ? 'ideal' : delta.tag === 'standing best' ? 'standing best' : 'best';
+      text(`${tag} ${lapClock(delta.best)}`, 8, 27, 9, C.soft);
+    }
+    text(`${ahead ? '−' : '+'}${Math.abs(delta.delta ?? 0).toFixed(2)}`, width - 8, 27, 26, ahead ? C.go : C.stop, 'right', 800);
+    const middle = width / 2;
+    const barWidth = clamp(Math.abs(delta.delta ?? 0) / 2) * (middle - 8);
     g.fillStyle = C.track;
-    g.fillRect(8, 33, W - 16, 5);
+    g.fillRect(8, 33, width - 16, 5);
     g.fillStyle = ahead ? C.go : C.stop;
-    g.fillRect(ahead ? mid : mid - w, 33, w, 5);
+    g.fillRect(ahead ? middle : middle - barWidth, 33, barWidth, 5);
     g.fillStyle = C.fg;
-    g.fillRect(mid - 1, 32, 2, 7);
-  },
-  // the other looks (the default look is draw)
-  alt: {
-    compact(k, m, W) {
-      const { C, text, label, lapClock, best, state, arrangeUntil } = k;
-      const d = best();
-      const split = splitToFlash(k, d) || (d.flash && !d.flash.note ? splitWithLap(k, d, SPLIT_BEFORE_LAP_MS) : null);
-      if (split) {
-        const tight = isTight(split, W);
-        text(`S${split.number} ${splitTime(split.timeMs)}`, 8, 17, tight ? 11 : 12, '#fff', 'left', 800);
-        text(splitGap(split), W - 8, 18, hasGap(split) ? (tight ? 13 : 16) : 10, splitColour(split, C), 'right', 800);
-        return;
-      }
-      if (d.flash && d.flash.note) { text(d.flash.note.slice(0, 34), 8, 16, 9, C.stop); return; }
-      if (d.status === 'roam') { text(state.bare ? 'races only' : 'DELTA  races only', 8, 16, 10, C.soft); return; }
-      if (d.flash) {
-        const f = d.flash;
-        text(`LAP ${lapClock(f.time)}`, 8, 17, 13, '#fff', 'left', 800);
-        if (f.best !== null) text(`${f.best <= 0 ? '−' : '+'}${Math.abs(f.best).toFixed(2)}`, W - 8, 18, 16, f.best <= 0 ? C.go : C.stop, 'right', 800);
-        return;
-      }
-      // nothing to show: blank (a name only while the overlay is being arranged)
-      if (d.status !== 'ok') { if (performance.now() <= arrangeUntil) label('DELTA', 8, 16, 10, C.soft); return; }
-      const ahead = d.delta <= 0;
-      label('DELTA', 8, 16, 9, C.soft);
-      text(`${ahead ? '−' : '+'}${Math.abs(d.delta).toFixed(2)}`, W - 8, 19, 18, ahead ? C.go : C.stop, 'right', 800);
-    },
-  },
-};
+    g.fillRect(middle - 1, 32, 2, 7);
+  }
+
+  private drawCompact(kit: DrawingKit, _car: CarMessage, width: number): void {
+    const { C, text, label, lapClock, best, state, arrangeUntil } = kit;
+    const delta = best();
+    const split = this.splitToFlash(kit, delta) || (delta.flash && !delta.flash.note ? this.splitWithLap(kit, delta, SPLIT_BEFORE_LAP_MS) : null);
+    if (split) {
+      const tight = isTight(split, width);
+      text(`S${split.number} ${splitTime(split.timeMs ?? 0)}`, 8, 17, tight ? 11 : 12, '#fff', 'left', 800);
+      text(splitGap(split), width - 8, 18, hasGap(split) ? (tight ? 13 : 16) : 10, splitColour(split, C), 'right', 800);
+      return;
+    }
+    if (delta.flash?.note) {
+      text(delta.flash.note.slice(0, 34), 8, 16, 9, C.stop);
+      return;
+    }
+    if (delta.status === 'roam') {
+      text(state.bare ? 'races only' : 'DELTA  races only', 8, 16, 10, C.soft);
+      return;
+    }
+    if (delta.flash) {
+      const flash = delta.flash;
+      text(`LAP ${lapClock(flash.time ?? 0)}`, 8, 17, 13, '#fff', 'left', 800);
+      if (flash.best !== null && flash.best !== undefined) text(`${flash.best <= 0 ? '−' : '+'}${Math.abs(flash.best).toFixed(2)}`, width - 8, 18, 16, flash.best <= 0 ? C.go : C.stop, 'right', 800);
+      return;
+    }
+    if (delta.status !== 'ok') {
+      if (performance.now() <= arrangeUntil) label('DELTA', 8, 16, 10, C.soft);
+      return;
+    }
+    const ahead = (delta.delta ?? 0) <= 0;
+    label('DELTA', 8, 16, 9, C.soft);
+    text(`${ahead ? '−' : '+'}${Math.abs(delta.delta ?? 0).toFixed(2)}`, width - 8, 19, 18, ahead ? C.go : C.stop, 'right', 800);
+  }
+}

@@ -311,12 +311,12 @@ test('live telemetry is not drawn while waiting for the game', () => {
   const index = read('src/live/index.ts');
   const css = read('src/common/ui/panel.css');
   assert.doesNotMatch(paint, /waiting for the game/);
-  assert.match(paint, /function paint\(cv, ids, columns, cssW\) \{\s+if \(!ctx\.message\) return false;/);
-  assert.match(paint, /ctx\.dirty = false;\s+if \(!ctx\.message\) return;/);
+  assert.match(paint, /paint\(canvas: HTMLCanvasElement, ids: string\[\], columns: number, cssWidth: number\): boolean \{\s+const ctx = this\.ctx;\s+if \(!ctx\.message\) return false;/);
+  assert.match(paint, /this\.ctx\.dirty = false;\s+if \(!this\.ctx\.message\) return;/);
   assert.match(controls, /const waiting = !ctx\.message;/);
   assert.match(controls, /box\.classList\.toggle\('bxl-waiting', waiting\);/);
-  assert.match(controls, /box\.classList\.toggle\('bxl-menu-open', !menu\.hidden\);/);
-  assert.match(controls, /free\.classList\.toggle\('bxl-waiting', waiting\);/);
+  assert.match(controls, /if \(menu\) box\.classList\.toggle\('bxl-menu-open', !menu\.hidden\);/);
+  assert.match(controls, /free\?\.classList\.toggle\('bxl-waiting', waiting\);/);
   assert.match(index, /if \(firstMessage\) \{ ctx\.refreshControls\(\); ctx\.place\(\); loop\.wake\(\); \}/);
   assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
   assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting\.bxl-menu-open > :not\(\.bxl-menu\) \{ display: none !important; \}/);

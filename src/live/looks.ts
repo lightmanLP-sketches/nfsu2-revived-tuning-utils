@@ -1,7 +1,8 @@
-// @ts-nocheck
 // The overlay's drawing colours for each built-in look. A custom theme brings its own
 // (settings/theme-look.ts, liveLook).
-export const LOOKS = {
+import type { LiveColors } from './types';
+
+export const LOOKS: Record<string, LiveColors> = {
   ug: { fg: '#eafff4', soft: '#c4ece2', cool: '#3bd6e6', go: '#b6f12a', stop: '#ef4444', needle: '#ff8a1e', track: 'rgba(59,214,230,.16)', ring: 'rgba(59,214,230,.55)', face: 'rgba(3,16,15,.55)' },
   map: { fg: '#f4f6f1', soft: '#d2d6cc', cool: '#e3e7de', go: '#a6e322', stop: '#ff4b3e', needle: '#a6e322', track: 'rgba(205,210,198,.2)', ring: '#d5dbe0', face: 'rgba(10,11,10,.8)' },
   retro: { fg: '#fff0ff', soft: '#e6b8ff', cool: '#22e6ff', go: '#22e6ff', stop: '#ff3b6b', needle: '#ffb13d', track: 'rgba(255,63,209,.2)', ring: '#ff3fd1', face: 'rgba(26,8,48,.78)' },

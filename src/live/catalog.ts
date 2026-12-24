@@ -1,28 +1,99 @@
-// @ts-nocheck
-// The overlay's catalogue, built from the part files: which parts there are (WIDGETS),
-// their looks (STYLES) and heights, the presets of "What to show", the parts that repeat
-// the game's own speedometer, and what draws each part and look (DRAW, ALT).
-import { PARTS } from './parts';
+// The overlay catalogue: widget metadata, looks, presets and drawing dispatch.
+import type { DrawingKit } from './kit';
+import type { AddonDrawingKit, AddonPartDefinition, CarMessage, LiveExtra, PartStyle } from './types';
+import { createDefaultParts } from './parts';
+import type { LivePart } from './parts/part';
 
-/** The parts that repeat what the game's own speedometer shows ("No speedo" hides them). */
+export type WidgetEntry = [id: string, name: string, height: number];
+export type DrawCall = (car: CarMessage, width: number) => void;
+
+/** Parts that repeat what the game's own speedometer shows ("No speedo" hides them). */
 export const SPEEDO = ['dial', 'speed', 'rpm', 'boost'];
 
-export function createCatalog(kit, withDelta = true) {
-  // [id, name, height], in the order they show
-  const parts = withDelta ? PARTS : PARTS.filter((p) => p.id !== 'delta');
-  const WIDGETS = parts.map((p) => [p.id, p.name, p.height]);
-  // Other ways to draw some parts: [style, name, height]. The first is the default.
-  const STYLES = Object.fromEntries(parts.filter((p) => p.styles).map((p) => [p.id, p.styles]));
-  const HEIGHT = Object.fromEntries(WIDGETS.map(([id, , h]) => [id, h]));
-  // What draws each part in its default look, and in its other looks.
-  const DRAW = Object.fromEntries(parts.map((p) => [p.id, (m, W) => p.draw(kit, m, W)]));
-  const ALT = Object.fromEntries(parts.filter((p) => p.alt).map((p) => [p.id, Object.fromEntries(Object.entries(p.alt).map(([look, fn]) => [look, (m, W) => fn(kit, m, W)]))]));
-  const keepDelta = (ids) => (withDelta ? ids : ids.filter((id) => id !== 'delta'));
-  const PRESETS = {
-    Minimal: ['dial'],
-    Racing: keepDelta(['delta', 'cue', 'dial', 'pedals', 'race']),
-    Everything: WIDGETS.map((w) => w[0]).filter((id) => id !== 'speed' && id !== 'rpm' && id !== 'boost'),
-    'No speedo': keepDelta(['delta', 'cue', 'pedals', 'tyres', 'g', 'race', 'graph']),
+export class LiveCatalog {
+  readonly WIDGETS: WidgetEntry[] = [];
+  readonly STYLES: Record<string, PartStyle[]> = {};
+  readonly HEIGHT: Record<string, number> = {};
+  readonly DRAW: Record<string, DrawCall> = {};
+  readonly ALT: Record<string, Record<string, DrawCall>> = {};
+  readonly PRESETS: Record<string, string[]> = {};
+  readonly racesOnly = new Set<string>(['delta']);
+  readonly ready: Record<string, (delta: import('./types').DeltaSnapshot) => boolean> = {
+    delta: (delta) => Boolean(delta.flash) || delta.status === 'ok' || delta.status === 'off',
   };
-  return { WIDGETS, STYLES, HEIGHT, DRAW, ALT, PRESETS };
+  private readonly parts = new Map<string, LivePart>();
+
+  constructor(private readonly kit: DrawingKit, withDelta = true) {
+    this.withDelta = withDelta;
+    const parts = createDefaultParts().filter((part) => withDelta || part.id !== 'delta');
+    parts.forEach((part) => this.registerPart(part));
+    this.PRESETS.Minimal = ['dial'];
+    this.PRESETS.Racing = this.keepDelta(['delta', 'cue', 'dial', 'pedals', 'race']);
+    this.PRESETS.Everything = this.WIDGETS
+      .map(([id]) => id)
+      .filter((id) => id !== 'speed' && id !== 'rpm' && id !== 'boost');
+    this.PRESETS['No speedo'] = this.keepDelta(['delta', 'cue', 'pedals', 'tyres', 'g', 'race', 'graph']);
+  }
+
+  private withDelta: boolean;
+
+  private keepDelta(ids: string[]): string[] {
+    return this.withDelta ? ids : ids.filter((id) => id !== 'delta');
+  }
+
+  private registerPart(part: LivePart): void {
+    this.parts.set(part.id, part);
+    this.WIDGETS.push([part.id, part.name, part.height]);
+    this.HEIGHT[part.id] = part.height;
+    if (part.styles.length) this.STYLES[part.id] = [...part.styles];
+    this.DRAW[part.id] = (car, width) => part.draw(this.kit, car, width);
+    const alternatives: Record<string, DrawCall> = {};
+    part.styles.slice(1).forEach((style) => {
+      alternatives[style.id] = (car, width) => part.drawStyle(style.id, this.kit, car, width);
+    });
+    if (Object.keys(alternatives).length) this.ALT[part.id] = alternatives;
+  }
+
+  /** Registers an add-on part and keeps WIDGETS/PRESETS/STYLES/DRAW/ALT in sync. */
+  registerAddon(part: AddonPartDefinition, makeKit: () => AddonDrawingKit): LiveExtra | null {
+    if (this.WIDGETS.some(([id]) => id === part.id)) return null;
+    const afterIndex = part.after ? this.WIDGETS.findIndex(([id]) => id === part.after) : -1;
+    this.WIDGETS.splice(afterIndex < 0 ? this.WIDGETS.length : afterIndex + 1, 0, [part.id, part.name, part.height]);
+    this.HEIGHT[part.id] = part.height;
+    if (part.racesOnly) this.racesOnly.add(part.id);
+    if (part.ready) this.ready[part.id] = part.ready;
+    const everything = this.PRESETS.Everything;
+    if (!everything.includes(part.id)) {
+      const afterPreset = part.after ? everything.indexOf(part.after) : -1;
+      everything.splice(afterPreset < 0 ? everything.length : afterPreset + 1, 0, part.id);
+    }
+    if (part.styles) this.STYLES[part.id] = [...part.styles];
+    this.DRAW[part.id] = (car, width) => part.draw(makeKit(), car, width);
+    if (part.alt) {
+      this.ALT[part.id] = Object.fromEntries(
+        Object.entries(part.alt).map(([look, draw]) => [look, (car: CarMessage, width: number) => draw(makeKit(), car, width)]),
+      );
+    }
+    return part;
+  }
+
+  lookFor(id: string, requested: string | undefined): string {
+    const styles = this.STYLES[id];
+    if (!styles || !styles.length) return '';
+    return styles.some((style) => style.id === requested) ? requested! : styles[0].id;
+  }
+
+  heightFor(id: string, look: string): number {
+    const styles = this.STYLES[id];
+    return styles?.find((style) => style.id === look)?.height ?? this.HEIGHT[id];
+  }
+
+  draw(id: string, look: string, car: CarMessage, width: number): void {
+    const draw = this.ALT[id]?.[look] ?? this.DRAW[id];
+    draw(car, width);
+  }
+}
+
+export function createCatalog(kit: DrawingKit, withDelta = true): LiveCatalog {
+  return new LiveCatalog(kit, withDelta);
 }

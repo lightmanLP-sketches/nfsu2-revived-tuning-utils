@@ -52,7 +52,7 @@ export function installLiveWidget(): void {
   const applySettings = (input: unknown): void => {
     const settings = settingsRecord(input);
     const state = ctx.state;
-    const known: string[] = ctx.WIDGETS.map((widget: unknown[]) => widget[0]);
+    const known: string[] = ctx.catalog.WIDGETS.map((widget) => widget[0]);
     const defaultShow = new Set(full ? ['delta', 'cue', 'dial', 'pedals', 'race'] : parts);
     const show = full
       ? known.filter((id) => {
@@ -79,10 +79,10 @@ export function installLiveWidget(): void {
     themeRef.value = typeof settings.theme === 'string' && THEMES.includes(settings.theme) ? settings.theme : 'ug';
     state.style = {};
     for (const id of known) {
-      const list = ctx.STYLES[id];
+      const list = ctx.catalog.STYLES[id];
       if (!list || !list.length) continue;
       const wanted = full ? settings['style_' + id] : settings.style;
-      state.style[id] = list.some((option: unknown[]) => option[0] === wanted) ? wanted : list[0][0];
+      state.style[id] = list.some((option) => option.id === wanted) ? wanted as string : list[0].id;
     }
     (window as any).SLPTuningUtils_NFSU2BrakingOpts = {
       lead: Number(settings.cue_lead) || 3,

@@ -2,7 +2,8 @@
 // no menu or Live button. The target owns the container and its styling; this exposes
 // the same live rendering/runtime as the overlay with only the parts on screen.
 import { mountLive } from './index';
+import type { LiveRuntime } from './types';
 
-export function attachLiveContent(container: HTMLElement): any {
+export function attachLiveContent(container: HTMLElement): LiveRuntime {
   return mountLive({ embedded: true, container });
 }

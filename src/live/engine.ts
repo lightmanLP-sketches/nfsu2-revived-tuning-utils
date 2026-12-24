@@ -1,12 +1,11 @@
-// The engine, from the car-info message: where it pulls hardest, where to change up,
-// and where it really stops revving. Shared by the live overlay's rev gauges
-// (src/live, separate from Blackbox).
-//
-// The game reports two rev numbers. rpmRedline is where its own dial turns red, but the
-// engine revs on past it to rpmMax, where the limiter cuts in (it bounces just under
-// it), and the torque curve goes all the way up to rpmMax. So the real limit is rpmMax.
+// Engine calculations from the car-info message: where it pulls hardest, where to
+// change up, and where it really stops revving. Shared by the live overlay's rev gauges.
+import type { CarCurve, CarInfo, CarMessage } from './types';
 
-export interface Curve { rpm: number[]; torque: number[] }
+export interface Curve {
+  rpm: number[];
+  torque: number[];
+}
 
 export interface Revs {
   /** where the engine really stops revving (the limiter) */
@@ -19,54 +18,67 @@ export interface Revs {
   known: boolean;
 }
 
-const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /** The car's torque curve, if the car-info message has a usable one. */
-export function curveOf(info: any): Curve | null {
-  const c = info && info.curve;
-  if (!c || !Array.isArray(c.rpm) || !Array.isArray(c.torque)) return null;
-  const n = Math.min(c.rpm.length, c.torque.length);
-  if (n < 3) return null;
-  const rpm = c.rpm.slice(0, n), torque = c.torque.slice(0, n);
-  if (!rpm.every(fin) || !torque.every(fin)) return null;
-  for (let i = 1; i < n; i++) if (rpm[i] <= rpm[i - 1]) return null;
+export function curveOf(info: CarInfo | null | undefined): Curve | null {
+  const curve = info?.curve as CarCurve | undefined;
+  if (!curve || !Array.isArray(curve.rpm) || !Array.isArray(curve.torque)) return null;
+  const count = Math.min(curve.rpm.length, curve.torque.length);
+  if (count < 3) return null;
+  const rpm = curve.rpm.slice(0, count);
+  const torque = curve.torque.slice(0, count);
+  if (!rpm.every(finite) || !torque.every(finite)) return null;
+  for (let index = 1; index < count; index++) {
+    if (rpm[index] <= rpm[index - 1]) return null;
+  }
   return { rpm, torque };
 }
 
 /** Torque at an engine speed, read off the curve (straight lines between its points). */
-export function torqueAt(curve: Curve, r: number): number {
-  const { rpm: x, torque: y } = curve;
-  if (r <= x[0]) return y[0];
-  for (let i = 1; i < x.length; i++) {
-    if (r <= x[i]) return y[i - 1] + ((y[i] - y[i - 1]) * (r - x[i - 1])) / (x[i] - x[i - 1]);
+export function torqueAt(curve: Curve, engineSpeed: number): number {
+  const { rpm, torque } = curve;
+  if (engineSpeed <= rpm[0]) return torque[0];
+  for (let index = 1; index < rpm.length; index++) {
+    if (engineSpeed <= rpm[index]) {
+      return torque[index - 1]
+        + ((torque[index] - torque[index - 1]) * (engineSpeed - rpm[index - 1])) / (rpm[index] - rpm[index - 1]);
+    }
   }
-  return y[y.length - 1];
+  return torque[torque.length - 1];
 }
 
-/** Where to change up from gear g (1 = first): the first rpm at which the next gear
+/** Where to change up from gear (1 = first): the first rpm at which the next gear
  *  pushes the car as hard as this one, or the limit if this gear always pushes harder. */
-export function bestShift(curve: Curve, ratios: number[], g: number, limit: number): number | null {
-  const a = ratios[g - 1], b = ratios[g];
-  if (!fin(a) || !fin(b) || a <= 0 || b <= 0) return null;
-  for (let r = limit * 0.5; r <= limit; r += 25) {
-    const after = (r * b) / a;
-    if (torqueAt(curve, r) * a <= torqueAt(curve, after) * b) return r;
+export function bestShift(curve: Curve, ratios: number[], gear: number, limit: number): number | null {
+  const currentRatio = ratios[gear - 1];
+  const nextRatio = ratios[gear];
+  if (!finite(currentRatio) || !finite(nextRatio) || currentRatio <= 0 || nextRatio <= 0) return null;
+  for (let rpm = limit * 0.5; rpm <= limit; rpm += 25) {
+    const rpmAfterShift = (rpm * nextRatio) / currentRatio;
+    if (torqueAt(curve, rpm) * currentRatio <= torqueAt(curve, rpmAfterShift) * nextRatio) return rpm;
   }
   return limit;
 }
 
-/** The rev bands for this moment: m is the feed's car message, info the car-info message. */
-export function revsOf(m: any, info: any): Revs {
+/** The rev bands for this moment: car is the feed's car message, info the car-info message. */
+export function revsOf(car: CarMessage | null | undefined, info: CarInfo | null | undefined): Revs {
   const curve = curveOf(info);
-  const max = fin(m && m.rpmMax) && m.rpmMax > 0 ? m.rpmMax : 0;
-  const red = fin(m && m.rpmRedline) && m.rpmRedline > 0 ? m.rpmRedline : 0;
-  const limit = max || (curve ? curve.rpm[curve.rpm.length - 1] : 0) || red || 8000;
+  const maxRpm = finite(car?.rpmMax) && car.rpmMax > 0 ? car.rpmMax : 0;
+  const redline = finite(car?.rpmRedline) && car.rpmRedline > 0 ? car.rpmRedline : 0;
+  const limit = maxRpm || (curve ? curve.rpm[curve.rpm.length - 1] : 0) || redline || 8000;
   if (!curve) return { limit, peak: limit * 0.75, shift: limit * 0.97, known: false };
-  let peak = curve.rpm[0], most = -Infinity;
-  curve.rpm.forEach((r, i) => { if (curve.torque[i] > most && r <= limit) { most = curve.torque[i]; peak = r; } });
-  const ratios = info && Array.isArray(info.gearRatios) ? info.gearRatios : [];
-  const g = fin(m && m.gear) ? m.gear : 0;
-  const shift = (g > 0 && bestShift(curve, ratios, g, limit)) || limit;
-  // the power band needs some width, even on an engine whose torque peaks late
+  let peak = curve.rpm[0];
+  let mostTorque = -Infinity;
+  curve.rpm.forEach((rpm, index) => {
+    if (curve.torque[index] > mostTorque && rpm <= limit) {
+      mostTorque = curve.torque[index];
+      peak = rpm;
+    }
+  });
+  const ratios = Array.isArray(info?.gearRatios) ? info.gearRatios : [];
+  const gear = finite(car?.gear) ? car.gear : 0;
+  const shift = (gear > 0 && bestShift(curve, ratios, gear, limit)) || limit;
+  // The power band needs some width, even on an engine whose torque peaks late.
   return { limit, peak: Math.min(peak, shift * 0.9), shift, known: true };
 }

@@ -1,4 +1,3 @@
-// @ts-nocheck
 // For testing only, when the setting 'nfsu2-blackbox-dev' is '1':
 //  - 'nfsu2-blackbox-dev-sheet': every part in every look, drawn with a made-up car, and
 //    how far anything is drawn outside its own space (data-bx-audit, data-bx-sheet);
@@ -20,7 +19,10 @@ export function installDevTools(ctx, loop, fitHint) {
     const now = performance.now();
     ctx.history = Array.from({ length: 240 }, (_, i) => ({ time: now - 8000 + i * 33, speed: 120 + 80 * Math.sin(i / 20), r: 0.5 + 0.4 * Math.sin(i / 13), t: i % 60 < 40 ? 1 : 0, b: i % 60 >= 45 ? 0.8 : 0 }));
     const cells = [];
-    ctx.WIDGETS.forEach(([id]) => (ctx.STYLES[id] || [['', '', ctx.heightOf(id)]]).forEach(([look, , h]) => cells.push({ id, look, h })));
+    ctx.WIDGETS.forEach(([id]) => {
+      const styles = ctx.STYLES[id]?.length ? ctx.STYLES[id] : [{ id: '', label: '', height: ctx.heightOf(id) }];
+      styles.forEach((style) => cells.push({ id, look: style.id, h: style.height }));
+    });
     const PAD = 30, W = BASE_W, ratio = 2;
     const out = [];
     const sheet = document.createElement('canvas');
@@ -92,7 +94,10 @@ export function installDevTools(ctx, loop, fitHint) {
     // with 'nfsu2-blackbox-dev-text-all' '1': every part's words too, not only the problems
     let every = false; try { every = settingsStorage.getItem('nfsu2-blackbox-dev-text-all') === '1'; } catch (_) { /* no */ }
     const cells = [];
-    ctx.WIDGETS.forEach(([id]) => (ctx.STYLES[id] || [['', '', ctx.heightOf(id)]]).forEach(([look, , h]) => cells.push({ id, look, h })));
+    ctx.WIDGETS.forEach(([id]) => {
+      const styles = ctx.STYLES[id]?.length ? ctx.STYLES[id] : [{ id: '', label: '', height: ctx.heightOf(id) }];
+      styles.forEach((style) => cells.push({ id, look: style.id, h: style.height }));
+    });
     for (const [mname, M] of [['normal', base], ['extreme', big], ['reverse', rev]]) {
       for (const [sname, st] of states) {
         if (D) D.read = () => st;
