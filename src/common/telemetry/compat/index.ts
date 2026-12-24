@@ -1,6 +1,15 @@
 // Compat facade: every supported telemetry shape through container, format and
 // pipeline layers. Old adapter exports are kept as thin compatibility wrappers.
 import { FormatAdapter } from './LegacyFormatAdapter';
+import { blackboxV1CsvPipeline } from './pipeline/blackbox/v1/BlackboxV1CsvPipeline';
+import { blackboxV1JsonlPipeline } from './pipeline/blackbox/v1/BlackboxV1JsonlPipeline';
+import { blackboxV2CsvPipeline } from './pipeline/blackbox/v2/BlackboxV2CsvPipeline';
+import { blackboxV2JsonlPipeline } from './pipeline/blackbox/v2/BlackboxV2JsonlPipeline';
+import { blackboxV3CsvPipeline } from './pipeline/blackbox/v3/BlackboxV3CsvPipeline';
+import { blackboxV3JsonlPipeline } from './pipeline/blackbox/v3/BlackboxV3JsonlPipeline';
+import { blackboxV4JsonlPipeline } from './pipeline/blackbox/v4/BlackboxV4JsonlPipeline';
+import { siteTelemetryCsvV1Pipeline } from './pipeline/site/telemetry/csv/v1/SiteTelemetryCsvV1Pipeline';
+import { siteTelemetryJsonlV7Pipeline } from './pipeline/site/telemetry/jsonl/v7/SiteTelemetryJsonlV7Pipeline';
 import { sourceTableToJsonFields } from './format/FieldMapping';
 import { READ_JSON_FIELDS, READ_CSV_SOURCE, READ_PREFER } from './format/ReadFieldSets';
 import { BLACKBOX_SOURCE } from './format/blackbox/v1/BlackboxV1SourceTable';
@@ -90,41 +99,42 @@ export class CompressedAdapter extends FormatAdapter {
 export const compressedAdapter = new CompressedAdapter();
 export const v1BlackboxAdapter = new FormatAdapter({
   id: 'v1-blackbox', version: 1, label: 'Blackbox v1 (legacy feed names)',
-  writeCsvSource: BLACKBOX_SOURCE,
-  writeJsonFields: sourceTableToJsonFields(BLACKBOX_SOURCE),
+  csvPipeline: blackboxV1CsvPipeline,
+  jsonlPipeline: blackboxV1JsonlPipeline,
   csvSignature: ['time', 'pos.0'],
 });
 export const v2BlackboxAdapter = new FormatAdapter({
   id: 'v2-blackbox', version: 2, label: 'Blackbox v2 (feed names + extras)',
-  writeCsvSource: V2_BLACKBOX_SOURCE,
-  writeJsonFields: sourceTableToJsonFields(V2_BLACKBOX_SOURCE),
+  csvPipeline: blackboxV2CsvPipeline,
+  jsonlPipeline: blackboxV2JsonlPipeline,
   csvSignature: ['time', 'pos.0', 'wheels.slipLong.2'],
 });
 export const v3BlackboxAdapter = new FormatAdapter({
   id: 'v3-blackbox', version: 3, label: 'Blackbox v3 (site snake names + extras)',
-  writeCsvSource: V3_BLACKBOX_SOURCE,
-  writeJsonFields: sourceTableToJsonFields(V3_BLACKBOX_SOURCE),
+  csvPipeline: blackboxV3CsvPipeline,
+  jsonlPipeline: blackboxV3JsonlPipeline,
   csvSignature: ['time_s', 'speed_mps', 'pos_x'],
 });
 export const siteCsvAdapter = new FormatAdapter({
   id: 'site-csv', version: 7, label: 'Site session export CSV (snake_case)',
-  writeCsvSource: SITE_TELEMETRY_CSV_V1_SOURCE,
-  writeJsonFields: SITE_JSONL_V7,
+  csvPipeline: siteTelemetryCsvV1Pipeline,
+  jsonlPipeline: siteTelemetryJsonlV7Pipeline,
   csvSignature: ['time_s', 'speed_mps', 'pos_x'],
+  jsonVersion: 7,
 });
 export const siteJsonlAdapter = new FormatAdapter({
   id: 'site-jsonl', version: 7, label: 'Site rig-telemetry JSONL',
-  writeCsvSource: SITE_TELEMETRY_CSV_V1_SOURCE,
-  writeJsonFields: SITE_JSONL_V7,
+  csvPipeline: siteTelemetryCsvV1Pipeline,
+  jsonlPipeline: siteTelemetryJsonlV7Pipeline,
   csvSignature: ['time', 'speed', 'pos'],
+  jsonVersion: 7,
 });
 export const blackboxV4JsonlAdapter = new FormatAdapter({
   id: 'v4-blackbox-jsonl-temporary', version: 4, label: 'Blackbox v4 temporary JSONL',
-  writeCsvSource: SITE_TELEMETRY_CSV_V1_SOURCE,
-  writeJsonFields: V4_JSONL_WRITE_FIELDS,
+  csvPipeline: siteTelemetryCsvV1Pipeline,
+  jsonlPipeline: blackboxV4JsonlPipeline,
   csvSignature: [],
-  temporary: true,
-  jsonlSyntax: 'v4-blackbox',
+  jsonVersion: 4,
 });
 
 /** Adapters in preference order for format detection. */

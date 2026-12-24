@@ -1,7 +1,8 @@
-// Compatibility adapter over the new container/format/pipeline layers. It
-// keeps the old adapter method surface for callers not yet migrated.
-import { CsvTelemetryPipeline } from './pipeline/text/CsvTelemetryPipeline';
-import { JsonlTelemetryPipeline } from './pipeline/text/JsonlTelemetryPipeline';
+// Compatibility facade over the canonical container/format/pipeline layers.
+// The old adapter method surface stays, but parsing and writing are delegated
+// to the versioned pipelines instead of a second generic implementation.
+import { CsvTelemetryPipeline, type CsvFormatSpec } from './pipeline/text/CsvTelemetryPipeline';
+import { JsonlTelemetryPipeline, type JsonlFormatSpec } from './pipeline/text/JsonlTelemetryPipeline';
 import { READ_CSV_SOURCE, READ_JSON_FIELDS, READ_PREFER } from './format/ReadFieldSets';
 import { resolveCsvColumns, resolveJsonFields, type JsonlHeader } from './format/FieldMapping';
 import { jsonlHeader } from './container/jsonl/JsonlContainer';
@@ -17,11 +18,14 @@ export interface LegacyAdapterOptions {
   id: string;
   version: number;
   label: string;
-  writeCsvSource: SourceTable;
-  writeJsonFields: JsonField[];
+  /** Canonical pipelines to which reading/writing is delegated. */
+  csvPipeline?: CsvTelemetryPipeline;
+  jsonlPipeline?: JsonlTelemetryPipeline;
+  /** Legacy construction fallback for temporary/performance adapters. */
+  writeCsvSource?: SourceTable;
+  writeJsonFields?: JsonField[];
   csvSignature?: string[];
   jsonVersion?: number;
-  /** Temporary format: identifies itself in the JSONL header. */
   temporary?: boolean;
   jsonlSyntax?: string;
 }
@@ -30,57 +34,86 @@ export class FormatAdapter {
   readonly id: string;
   readonly version: number;
   readonly label: string;
-  private readonly writeCsvSource: SourceTable;
-  private readonly writeJsonFields: JsonField[];
-  private readonly csvSignature: string[];
-  private readonly jsonVersion?: number;
-  private readonly csvWriteByInternal = new Map<string, [string, number]>();
-  private readonly jsonWriteByInternal = new Map<string, JsonField>();
-  private readonly csvPipeline: CsvTelemetryPipeline;
-  private readonly jsonlPipeline: JsonlTelemetryPipeline;
+  readonly csvPipeline: CsvTelemetryPipeline;
+  readonly jsonlPipeline: JsonlTelemetryPipeline;
+  private readonly csvSignatureOverride?: string[];
+  private readonly jsonVersionOverride?: number;
 
   constructor(options: LegacyAdapterOptions) {
     this.id = options.id;
     this.version = options.version;
     this.label = options.label;
-    this.writeCsvSource = options.writeCsvSource;
-    this.writeJsonFields = options.writeJsonFields;
-    this.csvSignature = options.csvSignature ?? [];
-    this.jsonVersion = options.jsonVersion ?? options.version;
-    for (const field of options.writeJsonFields) {
-      if (!this.jsonWriteByInternal.has(field.name)) this.jsonWriteByInternal.set(field.name, field);
-    }
-    for (const [external, [internal, scale]] of Object.entries(options.writeCsvSource)) {
-      const previous = this.csvWriteByInternal.get(internal);
-      if (!previous || (previous[1] !== 1 && scale === 1)) this.csvWriteByInternal.set(internal, [external, scale]);
-    }
-    this.csvPipeline = new CsvTelemetryPipeline({
-      id: this.id,
-      format: this.id,
-      version: this.version,
-      label: this.label,
-      syntax: this.id,
+    this.csvPipeline = options.csvPipeline ?? new CsvTelemetryPipeline(this.csvSpec(options));
+    this.jsonlPipeline = options.jsonlPipeline ?? new JsonlTelemetryPipeline(this.jsonlSpec(options));
+    this.csvSignatureOverride = options.csvSignature;
+    this.jsonVersionOverride = options.jsonVersion;
+  }
+
+  private csvSpec(options: LegacyAdapterOptions): CsvFormatSpec {
+    return {
+      id: options.id,
+      format: options.id,
+      version: options.version,
+      label: options.label,
+      syntax: options.id,
       sourceTable: READ_CSV_SOURCE,
-      writeSource: this.writeCsvSource,
-      csvSignature: this.csvSignature,
+      writeSource: options.writeCsvSource ?? {},
+      csvSignature: options.csvSignature ?? [],
       prefer: READ_PREFER,
-    });
-    this.jsonlPipeline = new JsonlTelemetryPipeline({
-      id: this.id,
-      format: this.id,
-      version: this.version,
-      label: this.label,
-      syntax: options.jsonlSyntax ?? this.id,
+    };
+  }
+
+  private jsonlSpec(options: LegacyAdapterOptions): JsonlFormatSpec {
+    return {
+      id: options.id,
+      format: options.id,
+      version: options.version,
+      label: options.label,
+      syntax: options.jsonlSyntax ?? options.id,
       fields: READ_JSON_FIELDS,
-      writeFields: this.writeJsonFields,
-      jsonVersion: this.version,
+      writeFields: options.writeJsonFields ?? [],
+      jsonVersion: options.jsonVersion ?? options.version,
       temporary: options.temporary,
-    });
+    };
+  }
+
+  private get csvSignature(): string[] {
+    return this.csvSignatureOverride ?? this.csvPipeline.format.csvSignature;
+  }
+
+  private get jsonVersion(): number {
+    return this.jsonVersionOverride ?? this.jsonlPipeline.format.jsonVersion;
+  }
+
+  private get writeCsvSource(): SourceTable {
+    return this.csvPipeline.format.writeSource;
+  }
+
+  private get writeJsonFields(): JsonField[] {
+    return this.jsonlPipeline.format.writeFields;
+  }
+
+  private get prefer(): PreferTable {
+    return this.csvPipeline.format.prefer;
   }
 
   mapName(name: string, encoding: 'csv' | 'jsonl'): string {
-    if (encoding === 'csv') return this.csvWriteByInternal.get(name)?.[0] ?? name;
-    return this.jsonWriteByInternal.get(name)?.key ?? name;
+    if (encoding === 'csv') {
+      let mapped = name;
+      let mappedScale = 1;
+      for (const [internal, [external, scale]] of Object.entries(this.writeCsvSource)) {
+        if (internal !== name) continue;
+        if (scale !== 1 && mappedScale === 1) {
+          mapped = external;
+          mappedScale = scale;
+        } else if (mappedScale === 1 && mapped === name) {
+          mapped = external;
+          mappedScale = scale;
+        }
+      }
+      return mapped;
+    }
+    return this.writeJsonFields.find((field) => field.name === name)?.key ?? name;
   }
 
   mapExternalName(external: string, encoding: 'csv' | 'jsonl'): string | undefined {
@@ -91,7 +124,7 @@ export class FormatAdapter {
   detect(text: string): boolean {
     const head = jsonlHeader(text);
     if (head) {
-      if (this.jsonVersion !== undefined && head.version !== undefined) return head.version === this.jsonVersion;
+      if (head.version !== undefined) return head.version === this.jsonVersion;
       const fields = head.fields ?? [];
       const ownKeys = this.writeJsonFields.map((field) => field.key);
       return ownKeys.some((key) => fields.includes(key));
@@ -103,7 +136,7 @@ export class FormatAdapter {
   }
 
   resolveCsvColumns(head: string[]): ResolvedColumns {
-    return resolveCsvColumns(head, READ_CSV_SOURCE, READ_PREFER);
+    return resolveCsvColumns(head, READ_CSV_SOURCE, this.prefer);
   }
 
   resolveJsonFields(head: JsonlHeader, lines: string[]): JsonField[] {
