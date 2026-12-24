@@ -10,6 +10,7 @@ import type { createRoad } from '../replay/road';
 import type { IdealLine } from '../replay/ideal-line';
 import { bindRateSlider, rateSliderHtml } from '../ui/rate-slider';
 import { lineWidthSelect } from '../display/line-width';
+import { ReplayHudView } from './replay-view';
 
 type CreateReplayDeps = {
   scope: Scope;
@@ -87,6 +88,7 @@ export class ReplayController {
   private readonly isCircuit: () => boolean;
   private readonly document: Document;
   private readonly graphics: ReturnType<typeof createReplayGraphics>;
+  private readonly hudView: ReplayHudView;
   private readonly idealLine: IdealLine;
   readonly duration: ReturnType<typeof createReplayGraphics>['duration'];
   readonly indexAt: ReturnType<typeof createReplayGraphics>['indexAt'];
@@ -158,6 +160,11 @@ export class ReplayController {
       idealLine: deps.idealLine,
       sectorCuts: deps.sectorCuts,
     });
+    this.hudView = new ReplayHudView({
+      $: this.$, fit: this.fit, view: this.view, sel: this.sel, clock: this.clock, label: this.label, spd: this.spd, unit: this.unit,
+      at: this.at, drawLines: this.drawLines, diffChannel: this.diffChannel, graphics: this.graphics,
+      pedalOn: () => this.pedalOn(), sync: () => this.cam.sync, seek: (t) => this.seek(t),
+    });
     this.duration = this.graphics.duration;
     this.indexAt = this.graphics.indexAt;
     this.drawRace = this.graphics.drawRace;
@@ -220,149 +227,6 @@ export class ReplayController {
       : '<button data-full title="Full screen">⛶ Full screen</button>';
   }
 
-  private hudHtml(list, now) {
-  const bar = (v, col, n) =>
-    '<div class="vbar2" title="' +
-    n +
-    '"><i style="height:' +
-    Math.round(100 * Math.max(0, Math.min(1, v || 0))) +
-    '%;background:' +
-    col +
-    '"></i><span>' +
-    Math.round(100 * (v || 0)) +
-    '</span></div>';
-  const off = this.graphics.clipOff(list) || {};
-  return list
-    .map((s, n) => {
-      const cs = this.graphics.carState(s, this.clock.clock + (off[s.key] || 0));
-      if (cs.k === 'wait' || cs.k === 'end' || cs.k === 'done')
-        return (
-          '<div class="card hud" style="border-top:3px solid ' +
-          s.color +
-          '"><div class="hudname">' +
-          esc(this.label(s)) +
-          '</div><div class="hudwait">' +
-          (cs.k === 'wait'
-            ? 'Recording starts at ' + fmtT(cs.at - (off[s.key] || 0)) + ' · waiting'
-            : cs.k === 'done'
-              ? 'Finished at ' + fmtT(s.time)
-              : 'Recording ended at ' + fmtT(cs.at - (off[s.key] || 0)) + ' · no data after this') +
-          '</div></div>'
-        );
-      const i = now[n],
-        c = s.c,
-        st = c.steer ? c.steer[i] : 0,
-        red = c.rpm_max?.[i] || c.rpm_redline?.[i] || 8000,
-        rp = c.rpm ? c.rpm[i] / red : 0,
-        g = c.accel_x ? Math.hypot(c.accel_x[i], c.accel_y?.[i] || 0) / 9.81 : null;
-      return (
-        '<div class="card hud" style="border-top:3px solid ' +
-        s.color +
-        '"><div class="hudname">' +
-        esc(this.label(s)) +
-        (c.nitrous_on?.[i] > 0.5 ? ' <b style="color:#ff4fd8">NOS</b>' : '') +
-        (c.handbrake?.[i] > this.pedalOn() ? ' <b style="color:#ffb020">HANDBRAKE</b>' : '') +
-        '</div><div class="hudmain"><div><b class="spd">' +
-        num(this.spd(s.kmh[i]), 0) +
-        '</b> <span class="dim">' +
-        this.unit() +
-        '</span><div class="dim">gear <b>' +
-        this.graphics.gearText(s, i) +
-        '</b>' +
-        this.graphics.gapText(list, s, i) +
-        (g == null ? '' : ' · ' + g.toFixed(1) + ' g') +
-        '</div></div>' +
-        bar(c.throttle?.[i], '#2fb574', 'Throttle %') +
-        bar(c.brake?.[i], '#e5604d', 'Brake %') +
-        '<div class="wheel" title="Steering ' +
-        Math.round(Math.abs(st) * 100) +
-        '% ' +
-        (st < 0 ? 'left' : 'right') +
-        '"><i style="transform:rotate(' +
-        Math.round(st * 135) +
-        'deg)"></i></div></div>' +
-        (c.rpm
-          ? '<div class="meter" title="' +
-            Math.round(c.rpm[i]) +
-            ' rpm"><i style="width:' +
-            Math.round(100 * Math.min(1, rp)) +
-            '%;background:' +
-            (rp > 0.95 ? '#e5604d' : rp > 0.8 ? '#e5c33a' : '#6f8cf0') +
-            '"></i></div>'
-          : '') +
-        '</div>'
-      );
-    })
-    .join('');
-  }
-
-  private gapGraph(list, now) {
-  const cv = this.$('gapg');
-  if (!cv) return;
-  const lead = list.find((q) => q.key === this.clock.leader) || list[0],
-    others = list.filter((s) => s !== lead);
-  if (!others.length) return;
-  const H = 130,
-    [g, w] = this.fit(cv as unknown as HTMLCanvasElement, H),
-    x0 = this.view.clip ? this.view.clip.a : 0,
-    x1 = this.view.clip ? this.view.clip.b : this.sel.LEN;
-  this.drawLines(g, 0, 0, w, H, others.map((s) => ({ color: s.color, f: this.diffChannel(lead, s) })), x0, x1, true);
-  const X = (d) => 46 + ((w - 50) * (d - x0)) / (x1 - x0 || 1);
-  list.forEach((s, n) => {
-    const x = X(s.x[now[n]]);
-    if (x < 46 || x > w) return;
-    g.strokeStyle = s.color;
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(x, 4);
-    g.lineTo(x, H - 18);
-    g.stroke();
-  });
-  cv.onclick = (e) => {
-    const b = cv.getBoundingClientRect(),
-      d = x0 + (x1 - x0) * Math.max(0, Math.min(1, (e.clientX - b.left - 46) / (b.width - 50))),
-      t = this.at(lead, lead.t, d);
-    if (t == null) return;
-    this.seek(Math.max(0, Math.min(this.graphics.span(list), t - (this.graphics.clipOff(list)?.[lead.key] || 0))));
-  };
-  }
-
-  private tickBar(list, ms) {
-  const el = this.$('ticks');
-  if (!el) return;
-  const o = { leader: this.clock.leader, off: this.graphics.clipOff(list) || {}, sync: this.cam.sync },
-    dur = this.graphics.span(list),
-    W = el.clientWidth || 600,
-    atP = (p) => 'calc(8px + (100% - 16px) * ' + p.toFixed(4) + ')';
-  let html = '';
-  const spans = ms
-    .map((m) => ({ m, q: this.graphics.momentTimes(list, m, o) }))
-    .filter((x) => x.q && x.q.B > 0 && x.q.A < dur)
-    .sort((a, b) => a.q.A - b.q.A);
-  interface TickGroup { x: number; p: number; list: { m: ReplayMoment; q: { s: Segment; A: number; B: number } }[] }
-  const groups: TickGroup[] = [];
-  for (const s of spans) {
-    const x = 8 + ((W - 16) * Math.max(0, s.q.A)) / dur,
-      gp = groups[groups.length - 1];
-    if (gp && x - gp.x < 24) gp.list.push(s);
-    else groups.push({ x, p: Math.max(0, s.q.A) / dur, list: [s] });
-  }
-  for (const { q } of spans) {
-    const p = Math.max(0, q.A) / dur,
-      p2 = Math.min(dur, q.B) / dur;
-    html += '<i style="left:' + atP(p) + ';width:calc((100% - 16px) * ' + Math.max(0, p2 - p).toFixed(4) + ')"></i>';
-  }
-  for (const gp of groups) {
-    const one = gp.list.length === 1,
-      m = gp.list[0].m;
-    html += one
-      ? '<button data-mjump="' + m.n + '" style="left:' + atP(gp.p) + '" title="' + esc(m.n + '. ' + m.title + ': ' + m.text) + '">' + m.n + '</button>'
-      : '<button class="many" data-mgroup="' + gp.list.map((s) => s.m.n).join(',') + '" style="left:' + atP(gp.p) + '" title="' + esc(gp.list.map((s) => s.m.n + '. ' + s.m.title).join('\n')) + '">' + gp.list.length + '×</button>';
-  }
-  el.style.height = html ? '28px' : '0';
-  el.innerHTML = html;
-  }
-
   replayFrame() {
   const cv = this.$('ghost');
   if (!cv) return;
@@ -378,8 +242,8 @@ export class ReplayController {
   const ms = this.moments(list),
     now = this.graphics.drawRace(g, 0, 0, w, H, list, this.clock.clock, this.graphics.momentOpts(list, { ...this.cameraOpts(list, { moments: ms, hit: this.hits }), marks: this.sel.S.marks ? ms : null }));
   const hud = this.$('hud');
-  if (hud) hud.innerHTML = this.cam.cards ? this.hudHtml(list, now) : '';
-  this.gapGraph(list, now);
+  if (hud) hud.innerHTML = this.cam.cards ? this.hudView.hudHtml(list, now) : '';
+  this.hudView.gapGraph(list, now);
   const scrub = this.$('scrub') as HTMLInputElement | null;
   if (scrub) {
     scrub.max = String(this.graphics.span(list));
@@ -642,7 +506,7 @@ export class ReplayController {
       if (hit) {
         this.clock.leader = hit.key;
         (this.$('leader') as unknown as HTMLSelectElement).value = hit.key;
-        this.tickBar(list, this.moments(list));
+        this.hudView.tickBar(list, this.moments(list));
         this.replayFrame();
       }
     };
@@ -703,7 +567,7 @@ export class ReplayController {
         this.replayFrame();
       };
     });
-    this.tickBar(list, this.moments(list));
+    this.hudView.tickBar(list, this.moments(list));
     this.replayFrame();
   
   }

@@ -69,6 +69,7 @@ import { TuneEffects } from '../features/tune-effects';
 import { setupAdvice } from '../features/setup-advice';
 import { SessionLibrary } from './library';
 import { ReplayController } from './replay';
+import { ReplayMoments } from './replay-moments';
 
 import { AnalyzerEnvironment, type AnalyzerScope } from './environment';
 
@@ -230,6 +231,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       cornerCache = v;
     },
   };
+  let clip: { a: number; b: number; title: string; ref?: string } | null = null;
   const viewState: View = {
     get tab() {
       return tab;
@@ -595,6 +597,20 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const groupSectionTable = (pair) => tables.groupSectionTableOf(TD(), pair);
   const groupSetupTable = (pair) => tables.groupSetupTableOf(TD(), pair);
   const groupVerdict = (pair) => tables.groupVerdictOf(TD(), pair);
+  /* ================= jumping into the replay ================= */
+  const replayMoments = new ReplayMoments({
+    sel, view: viewState, clock: clockState, $, esc, km, at, who, cornerName, segment, fastest, lossRows, corners, events, isHard,
+    isCircuit: () => isCircuit, refState: () => refState(), showTab: (tab) => showTab(tab), render: () => render(),
+    stop: () => stop(), playPause: () => playPause(), setCam: (cam) => setCam(cam), jumpTo: (element) => jumpTo(element),
+  });
+  const watch = replayMoments.watch.bind(replayMoments);
+  const watchBtn = replayMoments.watchBtn.bind(replayMoments);
+  const momentBtn = replayMoments.momentBtn.bind(replayMoments);
+  const openMoment = replayMoments.openMoment.bind(replayMoments);
+  const lead = replayMoments.lead.bind(replayMoments);
+  const cornerWatch = replayMoments.cornerWatch.bind(replayMoments);
+  const momentsOf = replayMoments.momentsOf.bind(replayMoments);
+
   /* ================= screen ================= */
   const { TABS, PICKS, visibleTabsOf, navHtml } = nav;
   const visibleTabs = () => visibleTabsOf(S, TABS).filter(([id]) => id !== 'results' || sheets.hasResults());
@@ -1338,171 +1354,6 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       toast('Settings loaded from the file.');
     },
   });
-
-  /* ================= jumping into the replay ================= */
-  let clip = null;
-  /* show the stretch from a to b metres, both cars entering it at the same moment */
-  function watch(key, other, a, b, title) {
-    const me = SEGS.find((s) => s.key === key);
-    if (!me) return;
-    let ref =
-      SEGS.find((s) => s.key === other && s !== me) ||
-      (refState() === 'lap' && REF !== me ? REF : [...VALID].sort((x, y) => x.time - y.time).find((s) => s !== me)) ||
-      null;
-    picked = new Set([key, ref?.key].filter(Boolean));
-    leader = key;
-    setCam('chase');
-    clip = { a: Math.max(WIN.a, a), b: Math.min(WIN.b, b), title, ref: ref?.key };
-    clock = 0;
-    showTab('replay');
-    playPause();
-  }
-  const watchBtn = (key, other, a, b, title, text) =>
-    '<button class="play" data-watch="' +
-    esc([key, other || '', Math.round(a), Math.round(b), title].join('|')) +
-    '" title="Watch in the replay">▶' +
-    (text ? ' ' + esc(text) : '') +
-    '</button>';
-  /* a key moment opens its close-up: the corner, or the same view of any other stretch */
-  const momentBtn = (key, other, a, b, corner, title) =>
-    '<button class="play" data-moment="' +
-    esc([key, other || '', Math.round(a), Math.round(b), corner ?? '', title].join('|')) +
-    '" title="Open the close-up">▶ Watch</button>';
-  function openMoment(key, other, a, b, corner, title) {
-    const me = SEGS.find((s) => s.key === key);
-    if (!me) return;
-    const ref =
-      SEGS.find((s) => s.key === other && s !== me) ||
-      (refState() === 'lap' && REF !== me ? REF : [...VALID].sort((x, y) => x.time - y.time).find((s) => s !== me)) ||
-      null;
-    stop();
-    clip = null;
-    picked = new Set([key, ref?.key].filter(Boolean));
-    leader = key;
-    if (corner === '') {
-      viewState.stretch = { a: Math.max(0, a), b: Math.min(LEN, b), title, n: 's' + Math.round(a) };
-    } else {
-      viewState.stretch = null;
-      viewState.cornerSel = +corner;
-    }
-    viewState.cornerAuto = true;
-    if (tab !== 'corners') showTab('corners');
-    else render();
-    if ($('closeup')) jumpTo($('closeup'));
-  }
-  const lead = (text, btn) => ({ t: text, html: btn + ' ' + esc(text) });
-  const cornerWatch = (x, other, text) => watchBtn(x.s.key, other, x.c.a - 80, x.c.b + 80, cornerName(x.c), text);
-  /* the moments worth watching among the laps shown */
-  function slowSpan(s, a, b) {
-    if (b - a <= 240) return { sa: a, sb: b };
-    let low = a, v = 1e9;
-    for (let d = a; d <= b; d += 5) {
-      const k = at(s, s.kmh, d);
-      if (k != null && k < v) { v = k; low = d; }
-    }
-    const sa = Math.max(a, Math.min(b - 220, low - 130));
-    return { sa, sb: sa + 220 };
-  }
-  function worstWindow(s, best, a, b, len = 150) {
-    let top = [a, Math.min(b, a + len)], v = -1e9;
-    for (let d = a; d + len <= b; d += 10) {
-      const x = at(s, s.t, d), y = at(s, s.t, d + len), p = at(best, best.t, d), q = at(best, best.t, d + len);
-      if (x == null || y == null || p == null || q == null) continue;
-      const l = y - x - (q - p);
-      if (l > v) { v = l; top = [d, d + len]; }
-    }
-    return top;
-  }
-  function moments(list) {
-    const out: ReplayMoment[] = [];
-    const byCorner = new Map<number, LossRow[]>();
-    for (const x of lossRows(list)) {
-      if (!byCorner.has(x.c.n)) byCorner.set(x.c.n, []);
-      byCorner.get(x.c.n)!.push(x);
-    }
-    for (const l of [...byCorner.values()].slice(0, 6)) {
-      const x = l[0];
-      out.push({
-        a: x.c.a,
-        b: x.c.b,
-        corner: x.c.n,
-        title: cornerName(x.c),
-        text: who(x.s).t + ' loses ' + x.loss.toFixed(2) + ' s' + (l.length > 1 ? ' (' + (l.length - 1) + ' more ' + (isCircuit ? 'lap' : 'run') + (l.length > 2 ? 's' : '') + ' lose time here too)' : ''),
-        key: x.s.key,
-        ...slowSpan(x.s, x.c.a, x.c.b),
-        btn: momentBtn(x.s.key, x.top.key, x.c.a, x.c.b, x.c.n, cornerName(x.c)),
-      });
-    }
-    const cs = corners(), best = fastest(VALID);
-    if (best) {
-      const gaps = [];
-      let from = 0;
-      for (const c of [...cs, { a: LEN, b: LEN }]) {
-        if (c.a - from > 200) gaps.push([from, c.a]);
-        from = c.b;
-      }
-      const worst = [];
-      for (const s of list) {
-        if (s === best || !s.complete) continue;
-        for (const [a, b] of gaps) {
-          if (a < 10 && s.standing) continue;
-          const m = segment(s, a, b), r = segment(best, a, b);
-          if (m && r && m.time - r.time > 0.1) worst.push({ s, a, b, loss: m.time - r.time });
-        }
-      }
-      for (const w of worst.sort((a, b) => b.loss - a.loss).slice(0, 3)) {
-        const [sa, sb] = worstWindow(w.s, best, w.a, w.b);
-        out.push({
-          a: w.a,
-          b: w.b,
-          title: 'Straight from ' + km(w.a) + ' to ' + km(w.b) + ' km',
-          text: who(w.s).t + ' loses ' + w.loss.toFixed(2) + ' s',
-          key: w.s.key,
-          sa,
-          sb,
-          btn: momentBtn(w.s.key, best.key, sa - 40, sb + 40, null, 'Straight from ' + km(w.a) + ' to ' + km(w.b) + ' km, where most is lost'),
-        });
-      }
-    }
-    const seen = [];
-    for (const s of list) {
-      for (const e of events(s)
-        .filter(
-          (e) =>
-            isHard(s, e) || e.label === 'Reset' || (e.label === 'Landing' && s.c['events_landing_air']?.[e.i] > 0.6),
-        )
-        .slice(0, 3)) {
-        const d = s.x[e.i];
-        if (seen.some((q) => q[0] === e.label && Math.abs(q[1] - d) < 150)) continue;
-        seen.push([e.label, d]);
-        const t = (e.label === 'Impact' ? 'Hard hit' : e.label) + ' at ' + km(d) + ' km';
-        out.push({
-          a: Math.max(0, d - 60),
-          b: d + 60,
-          title: t,
-          text: who(s).t,
-          key: s.key,
-          sa: Math.max(0, d - 30),
-          sb: Math.min(LEN, d + 35),
-          btn: momentBtn(s.key, '', d - 90, d + 90, null, t),
-        });
-      }
-    }
-    const top = out.slice(0, 14).sort((a, b) => a.sa - b.sa);
-    top.forEach((m, i) => {
-      m.n = i + 1;
-      m.f = (m.sa + m.sb) / 2;
-    });
-    return top;
-  }
-
-  /* worked out once per screen, not once per frame */
-  let momentCache: { key: string; moments: ReplayMoment[] } | null = null;
-  function momentsOf(list: Segment[]): ReplayMoment[] {
-    const key = [routeId, REF.key, LEN, WIN.a, S.hard, ...list.map((s) => s.key)].join('|');
-    if (momentCache?.key !== key) momentCache = { key, moments: moments(list) };
-    return momentCache.moments;
-  }
 
   /* ================= events ================= */
   /* Run/record bookkeeping. The two delete/undo handlers and the arm helper live
