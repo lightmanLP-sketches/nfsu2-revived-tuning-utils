@@ -122,7 +122,7 @@ def join_pages(body: Path, cover: Path, version: str, output: Path) -> int:
 
 def main() -> None:
     version = blackbox_version()
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / f"build/manual/BLACKBOX-{version}-feature-documentation.pdf"
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / f"build/landing/manual/BLACKBOX-{version}-feature-documentation.pdf"
     page = manual_page(version)
     check_files(page)
     with tempfile.TemporaryDirectory() as scratch, sync_playwright() as playwright:

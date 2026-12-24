@@ -119,6 +119,10 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.match(ci, /workflow_call/);
   assert.match(ci, /cancel-in-progress: true/);
   assert.match(ci, /scripts\/build\.mjs --experimental/);
+  assert.match(read('src/landing/index.html'), /<!-- build:manual -->/);
+  assert.match(build, /manual\/BLACKBOX-\$\{escapeAttr\(main\.version\)\}-feature-documentation\.pdf/);
+  assert.match(ci, /if \[ -f src\/meta\/docs\/build\.py \]; then npm run manual; fi/);
+  assert.match(read('src/meta/docs/build.py'), /build\/landing\/manual\/BLACKBOX-/);
   assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-stable\/build\/\." build\/main\//);
   assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-experimental\/build\/\." build\/experimental\//);
   assert.match(ci, /cp -R build\/main\/landing\/\. site\//);

@@ -11,7 +11,8 @@ npm install
 pip install playwright pypdf pillow
 playwright install chromium
 git lfs pull                 # the fonts
-npm run manual               # build/manual/BLACKBOX-<version>-feature-documentation.pdf
+npm run build                # first: creates build/landing/
+npm run manual               # build/landing/manual/BLACKBOX-<version>-feature-documentation.pdf
 ```
 
 | Path | What it is |
@@ -22,6 +23,8 @@ npm run manual               # build/manual/BLACKBOX-<version>-feature-documenta
 | `src/meta/docs/build.py` | chapters → one page → PDF with bookmarks and a clean cover |
 | `src/meta/docs/help-texts.mjs` | hands the analyzer's own help texts to the build |
 | `src/meta/docs/screenshots.py` | retakes the analyzer's pictures from the built analyzer |
+
+CI runs `npm run manual` after `npm run build` for each channel that has this source, so the PDF is published under the landing page (`/manual/` for stable, `/experimental/manual/` for preview) and linked from it.
 
 ## Places in the text
 
