@@ -1,4 +1,4 @@
-// REG-0048: the open settings menus are redrawn after a change.
+// REG-0070: the open settings menus are redrawn after a change.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BlackboxSettingsContext } from '../../blackbox/settings/context';
