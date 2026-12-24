@@ -96,7 +96,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   const hasDelta = deltaAvailable();
   const ctx: LiveRuntime = new LiveRuntimeState(panel as HTMLElement, button as HTMLButtonElement, common, hasDelta);
   const kit = ctx.kit = createKit(ctx);
-  const catalog = ctx.catalog = createCatalog(kit, hasDelta);
+  const catalog = ctx.catalog = createCatalog(kit, hasDelta, () => Boolean(ctx.sectors?.flash()));
   Object.assign(ctx, { WIDGETS: catalog.WIDGETS, STYLES: catalog.STYLES, HEIGHT: catalog.HEIGHT, DRAW: catalog.DRAW, ALT: catalog.ALT, PRESETS: catalog.PRESETS });
   const store = ctx.store = loadState(ctx.PRESETS);
   const { state, save, adopt } = store;

@@ -1,6 +1,6 @@
 // The overlay catalogue: widget metadata, looks, presets and drawing dispatch.
 import type { DrawingKit } from './kit';
-import type { AddonDrawingKit, AddonPartDefinition, CarMessage, LiveExtra, PartStyle } from './types';
+import type { AddonDrawingKit, AddonPartDefinition, CarMessage, LegacyPartStyle, LiveExtra, PartStyle } from './types';
 import { createDefaultParts } from './parts';
 import type { LivePart } from './parts/part';
 
@@ -18,13 +18,18 @@ export class LiveCatalog {
   readonly ALT: Record<string, Record<string, DrawCall>> = {};
   readonly PRESETS: Record<string, string[]> = {};
   readonly racesOnly = new Set<string>(['delta']);
-  readonly ready: Record<string, (delta: import('./types').DeltaSnapshot) => boolean> = {
-    delta: (delta) => Boolean(delta.flash) || delta.status === 'ok' || delta.status === 'off',
-  };
+  readonly ready: Record<string, (delta: import('./types').DeltaSnapshot) => boolean>;
   private readonly parts = new Map<string, LivePart>();
 
-  constructor(private readonly kit: DrawingKit, withDelta = true) {
+  constructor(
+    private readonly kit: DrawingKit,
+    withDelta = true,
+    private readonly sectorFlash: () => boolean = () => false,
+  ) {
     this.withDelta = withDelta;
+    this.ready = {
+      delta: (delta) => Boolean(delta.flash) || delta.status === 'ok' || delta.status === 'off' || Boolean(this.sectorFlash()),
+    };
     const parts = createDefaultParts().filter((part) => withDelta || part.id !== 'delta');
     parts.forEach((part) => this.registerPart(part));
     this.PRESETS.Minimal = ['dial'];
@@ -54,6 +59,12 @@ export class LiveCatalog {
     if (Object.keys(alternatives).length) this.ALT[part.id] = alternatives;
   }
 
+  private normaliseStyles(styles: readonly (PartStyle | LegacyPartStyle)[]): PartStyle[] {
+    return styles.map((style) => Array.isArray(style)
+      ? { id: style[0], label: style[1], height: style[2] }
+      : { id: (style as PartStyle).id, label: (style as PartStyle).label, height: (style as PartStyle).height });
+  }
+
   /** Registers an add-on part and keeps WIDGETS/PRESETS/STYLES/DRAW/ALT in sync. */
   registerAddon(part: AddonPartDefinition, makeKit: () => AddonDrawingKit): LiveExtra | null {
     if (this.WIDGETS.some(([id]) => id === part.id)) return null;
@@ -67,7 +78,7 @@ export class LiveCatalog {
       const afterPreset = part.after ? everything.indexOf(part.after) : -1;
       everything.splice(afterPreset < 0 ? everything.length : afterPreset + 1, 0, part.id);
     }
-    if (part.styles) this.STYLES[part.id] = [...part.styles];
+    if (part.styles) this.STYLES[part.id] = this.normaliseStyles(part.styles);
     this.DRAW[part.id] = (car, width) => part.draw(makeKit(), car, width);
     if (part.alt) {
       this.ALT[part.id] = Object.fromEntries(
@@ -94,6 +105,6 @@ export class LiveCatalog {
   }
 }
 
-export function createCatalog(kit: DrawingKit, withDelta = true): LiveCatalog {
-  return new LiveCatalog(kit, withDelta);
+export function createCatalog(kit: DrawingKit, withDelta = true, sectorFlash: () => boolean = () => false): LiveCatalog {
+  return new LiveCatalog(kit, withDelta, sectorFlash);
 }

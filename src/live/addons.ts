@@ -24,7 +24,7 @@ export function installAddonApi(ctx: LiveRuntime): LiveAddonApi {
     unitText: () => kit.unitText(),
     best: () => kit.best(),
     styleOf: (id) => ctx.styleOf(id),
-    theme: () => ctx.theme(),
+    theme: ctx.theme(),
   });
 
   const api: LiveAddonApi = {
