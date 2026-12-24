@@ -23,19 +23,30 @@ export function nearestPoint(
   return { i: best, d: Math.sqrt(bestDistance) };
 }
 
-export function raceKey(message: any): string | null {
+interface RaceLike {
+  kind?: string;
+  name?: string;
+  reverse?: boolean;
+}
+
+interface RaceMessageLike {
+  race?: RaceLike;
+  state?: { roam?: boolean };
+}
+
+export function raceKey(message: RaceMessageLike): string | null {
   const race = message.race;
   return race && race.kind && race.kind !== 'none' && race.name
-    ? `${String(race.name).trim()}|${race.reverse ? 'r' : 'f'}`
+    ? `${race.name.trim()}|${race.reverse ? 'r' : 'f'}`
     : null;
 }
 
-export function raceKind(message: any): string {
+export function raceKind(message: RaceMessageLike): string {
   const race = message.race;
-  return race && race.kind && race.kind !== 'none' ? String(race.kind) : '';
+  return race && race.kind && race.kind !== 'none' ? race.kind : '';
 }
 
-export function isInRace(message: any): boolean {
+export function isInRace(message: RaceMessageLike): boolean {
   const race = message.race;
   return Boolean(race && race.kind && race.kind !== 'none' && race.kind !== 'roam' && !(message.state && message.state.roam));
 }

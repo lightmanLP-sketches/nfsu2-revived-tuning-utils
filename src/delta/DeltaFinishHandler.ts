@@ -1,0 +1,75 @@
+// Applies the store changes when a timed lap reaches the line: guarantees,
+// short-lap rejection, unclean laps and the race-end event.
+import type { DeltaLapStore } from './DeltaLapStore';
+import type { DeltaRun, FinishDetail } from './DeltaRaceTypes';
+
+export interface DeltaFinishHost {
+  readonly store: DeltaLapStore;
+  setFlash(flash: DeltaFlash): void;
+  tell(detail: FinishDetail): void;
+  setLastRun(run: DeltaRun): void;
+}
+
+export class DeltaFinishHandler {
+  constructor(private readonly host: DeltaFinishHost) {}
+
+  finish(run: DeltaRun, time: number): void {
+    const reference = run.ref;
+    const flash: DeltaFlash = {
+      time,
+      best: reference && reference.time !== null ? time - reference.time : null,
+      until: time,
+      at: performance.now(),
+      tag: run.tag || 'best',
+      standing: run.rolling === false,
+    };
+    this.host.setFlash(flash);
+    run.time = time;
+    const typical = run.race
+      ? this.host.store.typical({ car: run.car, race: run.race, rk: run.raceKind, rkey: run.routeKey, x0: run.x0, y0: run.y0, dir: run.dir, len: run.len })
+      : 0;
+    if (typical && run.len < typical * 0.85) {
+      this.host.setFlash({ time, best: null, at: performance.now(), note: 'lap not counted: shorter than a full lap here' });
+      this.host.setLastRun(run);
+      this.host.tell({ phase: 'end', time, best: false, race: run.race, model: run.model, short: true });
+      return;
+    }
+    if (run.invalid) {
+      this.finishUnclean(run, time, flash.best ?? null);
+      return;
+    }
+    const saved = this.host.store.keepBest(run, time);
+    flash.saved = Boolean(saved);
+    flash.replaced = saved === 'replaced';
+    this.host.store.keepLap(run, time);
+    this.host.setLastRun(run);
+    const best = this.host.store.findBestForRun(run);
+    this.host.tell({
+      phase: 'end',
+      time,
+      best: flash.saved,
+      race: run.race,
+      model: run.model,
+      gain: flash.best as number | null,
+      run: run.uid,
+      bestTime: best ? best.time : null,
+      standing: run.rolling === false,
+    });
+  }
+
+  /** A lap the game called not clean goes in the list, marked, and is never a best. */
+  finishUnclean(run: DeltaRun, time: number, best: number | null): void {
+    this.host.setFlash({
+      time,
+      best,
+      at: performance.now(),
+      note: 'lap not clean: kept in the list, never a best',
+    });
+    this.host.store.keepLap(run, time);
+    this.host.setLastRun(run);
+    this.host.tell({
+      phase: 'end', time, best: false, race: run.race, model: run.model, run: run.uid,
+      invalid: true, standing: run.rolling === false,
+    });
+  }
+}

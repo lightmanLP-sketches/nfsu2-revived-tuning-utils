@@ -20,17 +20,38 @@ export interface ThemeApi {
 interface DeltaPointState {
   route?: string;
   pts?: number[][];
-  [key: string]: unknown;
+  i?: number;
+  f?: number;
+  step?: number;
+  speed?: number;
 }
 
 export interface DeltaState {
   status: 'idle' | 'learning' | 'ok' | 'off' | 'roam';
+  delta?: number;
+  time?: number;
+  best?: number | null;
+  tag?: string;
+  mode?: string;
+  saved?: number;
+  roam?: boolean;
+  flash?: unknown;
   on?: DeltaPointState;
-  [key: string]: unknown;
 }
 
 export interface DeltaApi {
   read(): DeltaState;
+}
+
+export interface DeltaRouteSelector {
+  route?: string;
+}
+
+/** Typed page-service contract published by the shared delta runtime. */
+export interface DeltaServiceHandlers {
+  available(): boolean;
+  read(): DeltaState;
+  points(payload: DeltaRouteSelector): number[][] | null;
 }
 
 interface BridgeRequest {
@@ -100,7 +121,7 @@ export class PageBridge {
     return response.value as T;
   }
 
-  publishService(service: string, handlers: Record<string, ServiceHandler>): void {
+  private publishHandlers(service: string, handlers: Record<string, ServiceHandler>): void {
     if (!eventsAvailable() || this.services.has(service)) return;
     this.services.set(service, handlers);
     document.addEventListener(REQUEST_EVENT, (event) => {
@@ -121,6 +142,20 @@ export class PageBridge {
         }
       }
       document.dispatchEvent(new CustomEvent(RESPONSE_EVENT, { detail: JSON.stringify(response) }));
+    });
+  }
+
+  publishService(service: string, handlers: Record<string, ServiceHandler>): void {
+    this.publishHandlers(service, handlers);
+  }
+
+  publishDeltaService(handlers: DeltaServiceHandlers): void {
+    this.publishHandlers('delta', {
+      available: () => handlers.available(),
+      read: () => handlers.read(),
+      points: (payload) => handlers.points({
+        route: typeof payload.route === 'string' ? payload.route : undefined,
+      }),
     });
   }
 
