@@ -49,3 +49,20 @@ game's `language_english.txt`. The recompile itself was not run: it needs the or
 | ECU and turbo steps are `revLimit / 9` | `runtime/tunegraph.c`: a column per 1,000 rpm. `mprace.c`: the torque curve has 9 points from idle to the limit, turbo included. | Lines per 1,000 rpm; the curve keeps its 9 points. |
 | Sliders of -1 to 1 are places on the Dyno | `runtime/dyno.c`: five setups of 41 bytes, 100 = untouched. The feed sends (byte - 100) / 100, a distance from the car's own default. | Never shown as a Dyno value. |
 | The game says what under- and oversteer need | `language_english.txt`: only the shocks tip mentions them. Springs: stiff for smooth courses, soft for bumps. Downforce adds grip. Brake bias changes how much the car turns while braking. | Only these are credited to the game. |
+
+## 2026-12-24 third check: the original exe and track files
+
+The developer supplied `SPEED2.EXE` (v1.2 NA, the build of `mprace.c`), `GLOBALB.LZC` and the `TRACKS`
+folder from his own copy, and the maps the site serves. They were read, and the exe's functions run in
+an emulator; only derived numbers are in the repository. This replaces the rows above on the
+road's width and on the sliders.
+
+| Claim | Evidence | Decision |
+|---|---|---|
+| A slider's number can be shown as on the Dyno | [dyno-slider-findings.md](dyno-slider-findings.md) | Shown on the Dyno card, in Setup advice, in "Changed" and in the Ask Claude data. |
+| The road's width | [track-outline-findings.md](track-outline-findings.md) | Drawn at the game's width; the assumed 8 m only where a track is not in the files. |
+| What a tune change does to torque, gear speeds, top speed and brakes | Same formulas as the game, checked on random tunes | Tune planner, experimental. |
+| Which sliders change the handling, and by how much | The suspension and tire code was read, not reproduced | No figure shown. |
+| Front tires past 5 degrees are past their working range | The tire curve at `0x59D510`: sideways force by load and slip angle. At 2 to 6 kN a tire gives 88 to 92% of its most at 5 degrees and 92 to 95% at 6, and does not fall off after. All forces are capped by the grip circle (`0x59D600`). | The thresholds of the balance (5 and 6 degrees) stay. |
+| A balance rule made from that curve would be better | Tried on three recordings: the same word every time, the same call on 81 to 96% of the samples. Where they differ (both axles sliding, the body turned in) there is nothing to say which is right. | Not changed. |
+| Wheelspin and lock-up need more than a slip speed | `0x5A8280`: a tire slides from 0.5 m/s of lengthways slip | The analyzer's 1.5 m/s stays: it leaves out moments nobody could act on. |

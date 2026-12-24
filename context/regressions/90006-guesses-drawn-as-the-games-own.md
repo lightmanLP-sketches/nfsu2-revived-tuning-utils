@@ -3,7 +3,7 @@
 - **Status:** fixed
 - **Area:** analyzer / road, ideal line, tires and brakes, Dyno card, setup advice
 - **Source:** `src/analyzer/replay/driven-road.ts`, `src/analyzer/replay/road.ts`, `src/analyzer/replay/ideal-line.ts`, `src/analyzer/tables/data.ts`, `src/analyzer/features/dyno-card.ts`, `src/analyzer/features/setup-advice.ts`
-- **Guard:** `src/meta/tests/analyzer-road.test.ts`, `src/meta/tests/analyzer-brakes.test.ts`, `src/meta/tests/analyzer-dyno-card.test.ts`, `src/meta/tests/analyzer-setup-advice.test.ts`
+- **Guard:** `src/meta/tests/analyzer-road.test.ts`, `src/meta/tests/analyzer-game-tracks.test.ts`, `src/meta/tests/analyzer-game-tuning.test.ts`, `src/meta/tests/analyzer-brakes.test.ts`, `src/meta/tests/analyzer-dyno-card.test.ts`, `src/meta/tests/analyzer-setup-advice.test.ts`
 
 ## What regressed
 
@@ -16,7 +16,8 @@
 
 ## Fix
 
-The road is solid where recorded cars had their wheels on it and faint where the width is
-assumed, cut back at sidewalks and grass. The ideal line stays inside the driven part. One
+The road has the width of the game's own track files; on a track that is not in them it is solid
+where recorded cars had their wheels on it and faint where the width is assumed. The ideal line
+stays inside the road. Slider values are those of the game's Dyno screen, or none. One
 brake balance value replaces the chart and the column. The engine chart has a line per
 1,000 rpm. The suspension advice and the "Strong" level are gone.
