@@ -15,3 +15,4 @@ when verified they go to `context/regressions/`.
 | ID | Issue | Source | Status | Area |
 |---|---|---|---|---|
 | [ISSUE-0001](0001-one-shared-settings-and-recordings-storage.md) | Settings and recordings must share one storage across all builds | developer | fixed | storage / settings / recordings |
+| [ISSUE-0002](0002-widget-deltas-bundle-blackbox.md) | Experimental live widgets drag Blackbox delta code with them | developer | open | live telemetry / experimental widgets / delta architecture |
