@@ -6,10 +6,10 @@ Per-commit notes are kept in `.tmp/reviewed-commits.md` while a commit is in rev
 
 ## Status
 
-- Reviewed through PR commit **#14 `74b319a`** — Version 5.2.0; READMEs and landing page.
-- Next PR commit: **`fbac8d1` — The game's road for every take of a track**.
+- Reviewed through PR commit **#15 `fbac8d1`** — The game's road for every take of a track.
+- Next PR commit: **`45504dc` — Delta times in one settings menu**.
 - The working `experimental/main` contains the review commits locally; remote `experimental/main` was reset to `master` (`e46e266`, tree = `v4`) so preview does not publish the unmerged PR review.
-- Checks on the adapted tree: `npm run typecheck` clean, `npm test` 261/261, after #14 `74b319a`.
+- Checks on the adapted tree: `npm run typecheck` clean, `npm test` 263/263, after #15 `fbac8d1`.
 
 ## Main review decisions
 
