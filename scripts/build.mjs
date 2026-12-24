@@ -320,9 +320,9 @@ function escapeAttr(text) {
 }
 
 // One download button on the landing page, with the version beside it.
-function button(href, text, version, ghost) {
+function button(href, text, version) {
   return (
-    `<a class="btn${ghost ? ' ghost' : ''}" href="${escapeAttr(href)}">${escapeHtml(text)}</a>` +
+    `<a class="btn" href="${escapeAttr(href)}">${escapeHtml(text)}</a>` +
     `<span class="ver">Version ${escapeHtml(version)}</span>`
   );
 }
@@ -349,7 +349,7 @@ function landingPage(entries) {
     extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
     userscripts: shown.map((e) => button(`${RELEASE_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
     widgets: shown.flatMap((e) => (e.widgets || []).map((w) =>
-      button(`${RELEASE_BASE}/${w.id}.zip`, `Download: ${w.name}`, w.version, true))),
+      button(`${RELEASE_BASE}/${w.id}.zip`, `Download: ${w.name}`, w.version))),
   };
 
   return Object.entries(slots).reduce((page, [name, rows]) => {

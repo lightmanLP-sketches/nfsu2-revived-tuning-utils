@@ -68,6 +68,12 @@ figure{margin:0}
 .btns .ver{display:none}
 .way.main .btns a+.ver{display:inline;color:var(--dim);font-size:.85rem;margin-top:-.35rem}
 .btns .btn{justify-content:center}
+.way:not(.main) .btn{background:transparent;color:var(--acc)}
+.way:not(.main) .btn:hover{background:rgba(182,241,42,.1)}
+.way code{overflow-wrap:anywhere}
+.way details{margin-top:.9rem;border-top:1px solid rgba(43,111,105,.5);padding-top:.7rem}
+.way summary{cursor:pointer;font-weight:800;color:var(--acc);margin-bottom:.6rem}
+.way details p:last-child{margin-bottom:0}
 .way ol{padding-left:1.3rem;margin:0 0 1rem;color:var(--text)}
 .way li{margin:.3rem 0}
 .way li::marker{color:var(--acc);font-weight:800}

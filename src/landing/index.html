@@ -88,9 +88,16 @@
     <h2>Get it</h2>
     <div class="ways">
       <article class="way main">
-        <p class="kind">Recommended</p>
+        <p class="kind">Recommended · easiest</p>
+        <h3>Userscript</h3>
+        <p>Runs inside the game page through a userscript manager:
+        <a href="https://www.tampermonkey.net/">Tampermonkey</a>, Violentmonkey or Greasemonkey. Install the manager first, then open the link below and accept. It keeps itself up to date.</p>
+        <div class="btns"><!-- build:userscripts --></div>
+      </article>
+      <article class="way">
+        <p class="kind">Alternative</p>
         <h3>Browser extension</h3>
-        <p>For Chrome, Edge and other Chromium browsers.</p>
+        <p>For Chrome, Edge, other Chromium browsers and Firefox 140+. Chromium steps:</p>
         <div class="btns"><!-- build:extensions --></div>
         <ol>
           <li>Unzip it.</li>
@@ -98,14 +105,15 @@
           <li><b>Load unpacked</b> and pick the unzipped folder.</li>
           <li>Reload nfsu2.xyz.</li>
         </ol>
-        <p class="note"><b>Updating:</b> BLACKBOX tells you on the recorder when a new version is out. Press <b>Back up</b>, unzip the new version over the same folder and press ⟳ in <code>chrome://extensions</code>; your settings and delta times stay. Never <b>Remove</b> it to update: that deletes its saved data.</p>
-      </article>
-      <article class="way">
-        <p class="kind">Any browser</p>
-        <h3>Userscript</h3>
-        <p>Runs inside the game page through a userscript manager:
-        <a href="https://www.tampermonkey.net/">Tampermonkey</a>, Violentmonkey or Greasemonkey. Install the manager first, then open the link below and accept. It keeps itself up to date.</p>
-        <div class="btns"><!-- build:userscripts --></div>
+        <details>
+          <summary>Updating</summary>
+          <p>BLACKBOX tells you on the recorder when a new version is out. Press <b>Back up</b>, unzip the new version over the same folder and press ⟳ in <code>chrome://extensions</code>; your settings and delta times stay. Never <b>Remove</b> it to update: that deletes its saved data.</p>
+        </details>
+        <details>
+          <summary>Firefox install</summary>
+          <p><b>Firefox, temporary:</b> unzip, open <code>about:debugging#/runtime/this-firefox</code>, press <b>Load Temporary Add-on</b> and pick <code>manifest.json</code> from the unzipped folder. It lasts until Firefox restarts.</p>
+          <p><b>Firefox, permanent (unsigned):</b> Developer Edition, Nightly or ESR only. Set <code>xpinstall.signatures.required</code> to <code>false</code> in <code>about:config</code>, pack the folder's contents (at the archive root) as <code>.xpi</code>, then use <code>about:addons</code> → <b>Install Add-on From File</b>. Regular Firefox requires an AMO-signed add-on.</p>
+        </details>
       </article>
       <article class="way" id="widgets">
         <p class="kind">Experimental</p>
