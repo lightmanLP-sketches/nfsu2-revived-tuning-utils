@@ -25,6 +25,7 @@ derived numbers only. `src/analyzer/analysis/game-tuning.ts` reads them.
 | value shown for a slider | `0x5B3E40` |
 | least and most of an ECU / turbo column | `0x5B2BA0`, `0x5B2BD0` |
 | the nine torque columns keep their sum | `0x59B3C0` |
+| a column moved on the ECU or turbo screen | `0x5B4670`, `0x5B2C00` |
 | the game's top speed figure | `0x5B5930` |
 
 ## Checks
