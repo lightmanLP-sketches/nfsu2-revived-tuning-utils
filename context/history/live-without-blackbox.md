@@ -33,7 +33,7 @@ a Blackbox feature.
 - `installLive` waits briefly for the recorder panel and its `data-slp-common-ready`
   marker. If no Blackbox panel appears, it opens the shared live storage, connects the car
   feed relay and creates a small fixed host (`#nfsu2-live-host`) in the top-left corner
-  with the `Live` toggle; hovering that host button reveals the ⚙ button (and the lock when the overlay is open).
+  with the `Live` toggle; the host stays nearly transparent (12% opacity) until hovered, when the 24px-high controls become visible: ⚙ and, with the overlay open, the lock.
 - The ⚙ button opens the overlay and its menu even when the overlay is currently off.
 - The standalone host has no delta section and removes `delta` from the catalog/presets;
   a missing delta service is detected through the page bridge (`deltaAvailable`), not by
