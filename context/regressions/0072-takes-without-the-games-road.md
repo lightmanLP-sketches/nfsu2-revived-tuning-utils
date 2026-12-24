@@ -1,4 +1,4 @@
-# REG-0050 — Takes lost the game's road, so the ideal line could not be ticked
+# REG-0072 — Takes lost the game's road, so the ideal line could not be ticked
 
 - **Status:** fixed
 - **Area:** analyzer / road, ideal line; recorder / best laps, track outline

@@ -83,7 +83,7 @@ test("another track's outline, or one that is elsewhere, is not used", () => {
   assert.equal(trackOf([middle], { points: null }).centre.points(), null);
 });
 
-test('the outline is used when the take began on another track (REG-0050)', () => {
+test('the outline is used when the take began on another track (REG-0072)', () => {
   assert.ok(trackOf([middle], { tracks: ['', 'Lobby', 'Lobby', 'Test', 'Test'] }).centre.points());
 });
 
