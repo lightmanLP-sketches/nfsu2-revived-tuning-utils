@@ -27,16 +27,17 @@ interface Field {
   unit?: string;
 }
 const FIELDS: readonly [title: string, fields: Field[]][] = [
-  ['Tires, brakes, aero, gearing, nitrous', [
+  ['Gearing, brakes, steering, tires, aero, nitrous', [
     { key: 'final_drive', name: 'Final drive', ends: ['top speed', 'acceleration'] },
     { key: 'brake_bias', name: 'Brake bias', ends: ['“rear”', '“front”'] },
+    { key: 'steering_ratio', name: 'Steering ratio', ends: ['less', 'more'] },
     { key: 'front_tire_grip', name: 'Front tire grip', ends: ['weak', 'strong'] },
     { key: 'rear_tire_grip', name: 'Rear tire grip', ends: ['weak', 'strong'] },
     { key: 'front_downforce', name: 'Front downforce', ends: ['weak', 'strong'] },
     { key: 'rear_downforce', name: 'Rear downforce', ends: ['weak', 'strong'] },
     { key: 'nos_duration', name: 'Nitrous', ends: ['power', 'duration'], digits: 1, unit: ' s' },
   ]],
-  ['Suspension and steering', [
+  ['Suspension', [
     { key: 'front_springs', name: 'Front springs', ends: ['soft', 'hard'] },
     { key: 'rear_springs', name: 'Rear springs', ends: ['soft', 'hard'] },
     { key: 'front_shocks', name: 'Front shocks', ends: ['soft', 'hard'] },
@@ -45,7 +46,6 @@ const FIELDS: readonly [title: string, fields: Field[]][] = [
     { key: 'rear_sway_bar', name: 'Rear sway bar', ends: ['soft', 'hard'] },
     { key: 'front_lowering', name: 'Front lowering, cm', ends: ['low', 'high'] },
     { key: 'rear_lowering', name: 'Rear lowering, cm', ends: ['low', 'high'] },
-    { key: 'steering_ratio', name: 'Steering ratio', ends: ['less', 'more'] },
   ]],
 ];
 const SCREENS: readonly [slider: 'ecu' | 'turbo', name: string][] = [['ecu', 'ECU'], ['turbo', 'Turbo']];

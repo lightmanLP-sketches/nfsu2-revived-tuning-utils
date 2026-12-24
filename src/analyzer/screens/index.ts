@@ -39,6 +39,7 @@ import { createTune } from './tune';
 import { createCorners } from './corners';
 import { createChartMap } from './chartmap';
 import { createDriving } from './driving';
+import { RaceStarts } from './race-starts';
 import { createCar } from './car';
 import { WheelCharts } from './wheels';
 import { createTuning } from './tuning';
@@ -149,6 +150,7 @@ type CreateScreensDeps = {
   idealLine: IdealLine;
   cornerGeometry: CornerGeometry;
   roadEdges: import('../analysis/road-edges').RoadEdges;
+  starts: import('../features/race-starts').StartTable;
   sectorCuts: () => number[] | null;
   /** the replay's drawing, for the corner player */
   replay: () => Pick<ReplayApi, 'carTags' | 'dashboard' | 'tireLegend'>;
@@ -477,6 +479,10 @@ export function createScreens(deps: CreateScreensDeps) {
     text: deps.text,
     getTheme: deps.getTheme,
     curRoute: deps.curRoute,
+    raceStarts: new RaceStarts({
+      add, part, htmlTable: deps.htmlTable, starts: deps.starts,
+      spd: deps.spd, unit: deps.unit, fit: deps.fit, card, text: deps.text, getTheme: deps.getTheme,
+    }),
   });
 
   const wheels = new WheelCharts({

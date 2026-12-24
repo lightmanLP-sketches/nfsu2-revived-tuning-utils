@@ -137,6 +137,13 @@ export const COLHELP: [RegExp, string][] = [
   [/^Speed at the limit/, 'The top speed this gear reaches at the limiter, where the engine stops revving.'],
   [/^Bumpiness/, 'How much the suspension moved per km: a rough track or soft springs.'],
   [/^Gained/, 'How much speed the burst added, from start to end.'],
+  [/^To 50 m|^To 100 m|^To \d+ (km|mph)/, 'Seconds from the start of the race clock to this distance or speed.'],
+  [/ at 100 m$/, 'How fast the car was going 100 m after the start.'],
+  [/^Behind best/, 'Seconds slower to 100 m than the best start.'],
+  [/^Throttle down/, 'When the throttle went down after the go. Held: it was down before it.'],
+  [/^Revs at go/, 'Engine speed when the race clock started.'],
+  [/^Shifts up/, 'Each change up within the first 100 m: seconds after the go, and the revs.'],
+  [/^Nitrous at/, 'Seconds after the go when nitrous was first used within the first 100 m.'],
   [/^Since last/, 'Change against the recording before.'],
   [/^Ref$/, 'Press Set to measure every gap, chart and corner against that lap instead of your fastest.'],
 ];
@@ -145,6 +152,7 @@ export const PARTHELP: Record<string, string[]> = {
   'Compare all': ['Every lap against every section or corner in one grid.', 'Choose rows and columns above the grid.', 'Find patterns across many laps.'],
   'Gears & shifting': ['How the car pulls in each gear and where to shift.', '—', 'Better shift points and gearing.'],
   'Car & grip': ['Balance, grip, suspension and events.', 'Thresholds are on Settings.', 'Tuning help from the data.'],
+  Start: ['Experimental. Every race start on this route, timed from the moment the race clock starts.', 'The best start to 100 m is on top; the newest follow. Record a few starts to compare.', 'See what your quickest start did differently: throttle, revs, wheelspin, shifts, nitrous.'],
   Technique: ['Wheelspin, lock-ups, rev limiter, coasting and nitrous for every lap.', 'Red cells mark where your newest is clearly worse than your fastest.', 'Habits that cost time.'],
 };
 
