@@ -43,6 +43,7 @@ CAR_SIZE, PLAYER_CARS = 0x890, 31
 # in a car's performance record
 PARTS_AT, PHYSICS_AT, TUNING_AT, PUSH_AT = 0x2E0, 0x30, 0x374, 0x55C
 SETUP_AT, SETUP_SIZE = 0x14, 41
+PARTS_SIZE = 0x94
 GEARS_AT, DRAG_AT, RADIUS_AT = 0x1D8, 0x290 - 0x30, (0x50 - 0x30, 0xB0 - 0x30)
 REAR_SHARE_AT = 0x1F0 - 0x30
 
@@ -144,9 +145,15 @@ class Game:
 
     def build(self, car: int, levels: dict[str, int], setup: list[int]) -> None:
         self.cpu.mem_write(CAR, bytes(0x1000))
-        self.write(CAR, car)
         for i, part in enumerate(CATEGORIES):
             self.call(SET_PARTS, CAR + PARTS_AT, levels[part], i)
+        self.build_block(car, bytes(self.cpu.mem_read(CAR + PARTS_AT, PARTS_SIZE)), setup)
+
+    def build_block(self, car: int, parts: bytes, setup: list[int]) -> None:
+        """A car from the parts as a save keeps them."""
+        self.cpu.mem_write(CAR, bytes(0x1000))
+        self.write(CAR, car)
+        self.cpu.mem_write(CAR + PARTS_AT, parts)
         tuning = CAR + TUNING_AT
         # metric units, then where its parts and its physics are
         for offset, value in ((0, car), (4, 1), (8, CAR + PARTS_AT), (12, CAR + PHYSICS_AT)):
