@@ -1,4 +1,4 @@
-// The site's `rig-telemetry` JSONL export is a take like any other: a JSON
+// The site's built-in Telemetry recorder `rig-telemetry` JSONL export is a take like any other: a JSON
 // header line, then one flat sample per line. It must reach the analyzer through
 // the same reader as a CSV, so a dropped file is read, sliced and turned into a
 // run without a conversion pass.

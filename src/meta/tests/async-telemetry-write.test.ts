@@ -7,7 +7,7 @@ import {
   blackboxV4JsonlAdapter,
   CooperativeWork,
   readZip,
-  siteCsvAdapter,
+  telemetryRecorderCsvAdapter,
   writeZip,
   writeZipAsync,
   type CanonicalTake,
@@ -38,10 +38,10 @@ function sampleTake(rows = 4): CanonicalTake {
 
 test('async CSV write and read match the synchronous path', async () => {
   const take = sampleTake();
-  const csv = siteCsvAdapter.write(take, 'csv');
-  assert.equal(await siteCsvAdapter.writeAsync(take, 'csv', new CooperativeWork({ budgetMs: 0 })), csv);
-  const syncRead = siteCsvAdapter.read(csv, 'take.csv');
-  const asyncRead = await siteCsvAdapter.readAsync(csv, 'take.csv', new CooperativeWork({ budgetMs: 0 }));
+  const csv = telemetryRecorderCsvAdapter.write(take, 'csv');
+  assert.equal(await telemetryRecorderCsvAdapter.writeAsync(take, 'csv', new CooperativeWork({ budgetMs: 0 })), csv);
+  const syncRead = telemetryRecorderCsvAdapter.read(csv, 'take.csv');
+  const asyncRead = await telemetryRecorderCsvAdapter.readAsync(csv, 'take.csv', new CooperativeWork({ budgetMs: 0 }));
   assert.equal(asyncRead.n, syncRead.n);
   assert.deepEqual(asyncRead.columns, syncRead.columns);
 });

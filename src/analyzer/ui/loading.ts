@@ -7,7 +7,7 @@ import type { Sel } from '../contracts';
 import type { JobOptions } from './busy';
 import type { Run, StoredRun, TrimRange } from '../model';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
-import { isRaceSheet, readRaceSheets, readZipIfCompressed, siteCsvAdapter } from '../../common/telemetry/compat';
+import { isRaceSheet, readRaceSheets, readZipIfCompressed, telemetryRecorderCsvAdapter } from '../../common/telemetry/compat';
 
 export interface LoadFile {
   name: string;
@@ -94,7 +94,7 @@ export class RecordingLoader {
           const bytes = f.arrayBuffer ? await f.arrayBuffer() : await (f as File).arrayBuffer();
           const takeFromZip = await readZipIfCompressed(bytes);
           if (takeFromZip) {
-            txt = siteCsvAdapter.write(takeFromZip, 'csv');
+            txt = telemetryRecorderCsvAdapter.write(takeFromZip, 'csv');
             compressedTake = true;
           } else {
             txt = await unzipText(f as File);

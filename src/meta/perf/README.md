@@ -23,14 +23,14 @@ npm run perf -- diff-parity src/meta/perf/baseline/parity-2026-12-14-v2.json .tm
   stats, corners, details, sections, charts, map colouring) timed stage by
   stage on real takes.
 - `parse.ts` — where CSV parsing time goes, including `compatText` conversion
-  for non-canonical site exports.
+  for built-in site Telemetry recorder exports that are not in the shared columns.
 - `parity.ts` — produces a derived-analytics fingerprint over
   `dataset/tests/{telemetry,blackbox,clutch-and-brake,fullclutch}.csv`
   (columns, laps, stats, corners, sections, details, theoretical best).
 - `diff-parity.ts` — compares two fingerprints: numeric deltas, structural
   differences, changed keys, column sets.
 - `compat.ts` — analyzer parse/streaming plus every compat format and naming
-  variant (site/v3/v2/legacy CSV, rig-array/flat-snake/v2/legacy JSONL) and the
+  variant (built-in site Telemetry recorder, v3, v2 and legacy CSV; rig-array, flat-snake, v2 and legacy JSONL) and the
   compressed ZIP+Parquet round-trip (`npm run perf -- compat <take.csv>`).
 
 ## Baseline snapshots

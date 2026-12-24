@@ -73,7 +73,7 @@ export function createFileActions(deps: CreateFileActionsDeps) {
     'csv-laps': () => saveCsv('laps'),
     'csv-corners': () => saveCsv('corners'),
     'csv-notebook': () => saveCsv('notebook'),
-    'csv-site': () => saveCompatCsv(),
+    'csv-telemetry-recorder': () => saveCompatCsv(),
     'csv-compat': () => saveCompatCsv(),
     backup: () => busy('Packing the backup…', saveBackup),
     restore: () => $('file').click(),

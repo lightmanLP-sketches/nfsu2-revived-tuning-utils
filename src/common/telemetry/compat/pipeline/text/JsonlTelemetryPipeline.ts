@@ -23,7 +23,7 @@ export interface JsonlFormatSpec {
   fields: JsonField[];
   writeFields: JsonField[];
   jsonVersion: number;
-  /** Write the format's own syntax marker in the header (non-site JSONL formats). */
+  /** Write the format's own syntax marker in the header (non-Telemetry recorder JSONL formats). */
   writeSyntax?: boolean;
   /** Keep dynamic info_* columns in this format's output. */
   includeInfoColumns?: boolean;

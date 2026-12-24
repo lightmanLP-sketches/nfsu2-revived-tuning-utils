@@ -8,7 +8,7 @@ import { buttonColumns } from './panel-layout';
 import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
 import { recorderSaveFormat } from './options';
 import { RECORDER_FORMAT } from '../recorder/RecorderFields';
-import { blackboxV4JsonlAdapter, CooperativeWork, siteCsvAdapter, writeZipAsync } from '../../common/telemetry/compat';
+import { blackboxV4JsonlAdapter, CooperativeWork, telemetryRecorderCsvAdapter, writeZipAsync } from '../../common/telemetry/compat';
 import type { SaveTakeOptions } from '../../common/io/BrowserDownload';
 
 export interface BlackboxActions {
@@ -249,9 +249,9 @@ export class BlackboxUiController implements BlackboxUi {
     const format = recorderSaveFormat();
     const csv = this.state.csv;
     const work = new CooperativeWork();
-    let loadedTake: ReturnType<typeof siteCsvAdapter.readAsync> | null = null;
-    const loadTake = (): ReturnType<typeof siteCsvAdapter.readAsync> =>
-      loadedTake ?? (loadedTake = siteCsvAdapter.readAsync(csv, 'take.csv', work));
+    let loadedTake: ReturnType<typeof telemetryRecorderCsvAdapter.readAsync> | null = null;
+    const loadTake = (): ReturnType<typeof telemetryRecorderCsvAdapter.readAsync> =>
+      loadedTake ?? (loadedTake = telemetryRecorderCsvAdapter.readAsync(csv, 'take.csv', work));
     const zip = async (): Promise<Uint8Array> => writeZipAsync(await loadTake(), RECORDER_FORMAT.version, work);
     const jsonl = async (): Promise<string> => blackboxV4JsonlAdapter.writeAsync(await loadTake(), 'jsonl', work);
     if (this.actions.saveTakeFile) {

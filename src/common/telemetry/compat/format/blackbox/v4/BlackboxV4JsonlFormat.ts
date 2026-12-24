@@ -1,7 +1,7 @@
-// Blackbox v4 JSONL: site JSONL v9 names, v4 sector columns and take metadata.
+// Blackbox v4 JSONL: Telemetry recorder JSONL v9 names, v4 sector columns and take metadata.
 import { defineJsonlFormat } from '../../FormatFactory';
 import type { JsonField } from '../../schema/TelemetrySchema';
-import { SITE_JSONL_V9 } from '../../site/telemetry/jsonl/SiteTelemetryJsonlFields';
+import { TELEMETRY_RECORDER_JSONL_V9 } from '../../site/telemetry-recorder/jsonl/TelemetryRecorderJsonlFields';
 import { V4_JSON_FIELDS } from './BlackboxV4SourceTable';
 
 const V4_METADATA_JSON_FIELDS: JsonField[] = [
@@ -10,7 +10,7 @@ const V4_METADATA_JSON_FIELDS: JsonField[] = [
 ];
 
 export const V4_JSONL_WRITE_FIELDS: JsonField[] = [
-  ...SITE_JSONL_V9,
+  ...TELEMETRY_RECORDER_JSONL_V9,
   ...V4_JSON_FIELDS,
   ...V4_METADATA_JSON_FIELDS,
 ];

@@ -12,15 +12,15 @@ import {
   BLACKBOX_SOURCE,
   COMPRESSED_VERSION,
   EXTRA_SOURCE_V2,
-  SITE_JSONL_V7,
-  SITE_JSONL_V8,
-  SITE_JSONL_V9,
-  SITE_JSONL_V10,
-  SITE_JSONL_V11,
+  TELEMETRY_RECORDER_JSONL_V7,
+  TELEMETRY_RECORDER_JSONL_V8,
+  TELEMETRY_RECORDER_JSONL_V9,
+  TELEMETRY_RECORDER_JSONL_V10,
+  TELEMETRY_RECORDER_JSONL_V11,
   RACE_SHEET_CSV_V1_COLUMNS,
   RACE_SHEET_JSON_V1_FIELDS,
-  SITE_LAP_RECORDER_CSV_V1_SOURCE,
-  SITE_TELEMETRY_CSV_V1_SOURCE,
+  LAP_RECORDER_CSV_V1_SOURCE,
+  TELEMETRY_RECORDER_CSV_V1_SOURCE,
   TELEMETRY_COLUMNS,
   V2_BLACKBOX_SOURCE,
   V3_BLACKBOX_SOURCE,
@@ -131,11 +131,11 @@ test('every format version has a locked manifest file', () => {
   const expected = [
     'v1-blackbox', 'v2-blackbox', 'v3-blackbox', 'v4-blackbox',
     'nfsu2-telemetry',
-    'site-telemetry-csv-v1', 'site-lap-recorder-csv-v1',
+    'site-telemetry-recorder-csv-v1', 'site-lap-recorder-csv-v1',
     'site-race-sheet-json-v1', 'site-race-sheet-csv-v1',
-    'site-telemetry-jsonl-v7', 'site-telemetry-jsonl-v8',
-    'site-telemetry-jsonl-v9', 'site-telemetry-jsonl-v10',
-    'site-telemetry-jsonl-v11',
+    'site-telemetry-recorder-jsonl-v7', 'site-telemetry-recorder-jsonl-v8',
+    'site-telemetry-recorder-jsonl-v9', 'site-telemetry-recorder-jsonl-v10',
+    'site-telemetry-recorder-jsonl-v11',
   ];
   const files = readdirSync('context/formats')
     .filter((file) => file.endsWith('.md') && !['README.md', 'CHANGES.md'].includes(file))
@@ -162,12 +162,12 @@ test('stable format field sets match their locked manifests', () => {
       jsonl: sourceTableToJsonFields(V3_BLACKBOX_SOURCE).map((field) => field.key),
     },
     {
-      name: 'site-telemetry-csv-v1', format: 'site-telemetry-csv', version: 1,
-      csv: Object.keys(SITE_TELEMETRY_CSV_V1_SOURCE),
+      name: 'site-telemetry-recorder-csv-v1', format: 'site-telemetry-recorder-csv', version: 1,
+      csv: Object.keys(TELEMETRY_RECORDER_CSV_V1_SOURCE),
     },
     {
       name: 'site-lap-recorder-csv-v1', format: 'site-lap-recorder-csv', version: 1,
-      csv: Object.keys(SITE_LAP_RECORDER_CSV_V1_SOURCE),
+      csv: Object.keys(LAP_RECORDER_CSV_V1_SOURCE),
     },
     {
       name: 'site-race-sheet-csv-v1', format: 'site-race-sheet-csv', version: 1,
@@ -186,17 +186,17 @@ test('stable format field sets match their locked manifests', () => {
     assert.equal(tableRows(section(m.text, 'Added fields')).length, 0, `${item.name} must not add fields after lock`);
   }
 
-  const siteJsonl: Array<{ version: number; fields: typeof SITE_JSONL_V7; additions: number }> = [
-    { version: 7, fields: SITE_JSONL_V7, additions: 0 },
-    { version: 8, fields: SITE_JSONL_V8, additions: 22 },
-    { version: 9, fields: SITE_JSONL_V9, additions: 15 },
-    { version: 10, fields: SITE_JSONL_V10, additions: 0 },
-    { version: 11, fields: SITE_JSONL_V11, additions: 0 },
+  const siteJsonl: Array<{ version: number; fields: typeof TELEMETRY_RECORDER_JSONL_V7; additions: number }> = [
+    { version: 7, fields: TELEMETRY_RECORDER_JSONL_V7, additions: 0 },
+    { version: 8, fields: TELEMETRY_RECORDER_JSONL_V8, additions: 22 },
+    { version: 9, fields: TELEMETRY_RECORDER_JSONL_V9, additions: 15 },
+    { version: 10, fields: TELEMETRY_RECORDER_JSONL_V10, additions: 0 },
+    { version: 11, fields: TELEMETRY_RECORDER_JSONL_V11, additions: 0 },
   ];
   for (const item of siteJsonl) {
-    const name = `site-telemetry-jsonl-v${item.version}`;
+    const name = `site-telemetry-recorder-jsonl-v${item.version}`;
     const m = manifest(name);
-    assert.equal(m.format, 'site-telemetry-jsonl');
+    assert.equal(m.format, 'site-telemetry-recorder-jsonl');
     assert.equal(m.version, item.version);
     assert.equal(m.status, 'stable');
     sameSet(fencedTokens(section(m.text, 'Locked JSONL fields')), jsonlKeys(item.fields), `${name} JSONL fields`);

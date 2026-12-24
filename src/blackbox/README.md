@@ -119,12 +119,12 @@ dotted `info.*` columns remain readable through compat; new recordings never wri
 
 ## Compatible CSVs
 
-The analyzer reads the site's session export, which the smaller lap recorder
-column set is a subset of, as well as Blackbox takes. Both are read into the
+The analyzer reads the site's built-in Telemetry recorder export, which the smaller Lap recorder
+CSV is a subset of, as well as Blackbox takes. Both are read into the
 same columns (`time_s`, `speed_mps`, `pos_x`, `slip_deg` and so on), so takes of
 either kind can be dropped together and compared directly:
 
-- a site export or lap recorder file needs nothing; its columns already are
+- a Telemetry recorder or Lap recorder file needs nothing; its columns already are
   those columns;
 - a Blackbox take is renamed on the way in (`time` to `time_s`, `pos.0` to
   `pos_x`, `wheels.slipLong.2` to `wheel_slip_long_2`), and its radians become
@@ -135,8 +135,8 @@ without the converter. Columns a file does not carry stay missing, so the stats
 that depend on them (wheelspin, lock, g, crashes) read as unavailable rather
 than wrong.
 
-**Export tab → Other loggers → CSV** writes the runs on screen back out as a
-site session export.
+**Export tab → Other loggers → CSV** writes the runs on screen back out
+in the site's built-in Telemetry recorder export columns.
 
 ## Notes
 

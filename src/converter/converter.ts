@@ -4,7 +4,7 @@ import {
   compressedV3BlackboxZipPipeline,
   compressedV4BlackboxZipPipeline,
   isZip,
-  siteTelemetryCsvV1Pipeline,
+  telemetryRecorderCsvV1Pipeline,
   telemetryPipelines,
   type TelemetryPipeline,
   type TelemetryTake,
@@ -121,7 +121,7 @@ class TelemetryConverterPage {
       return { take: await pipeline.read(buffer, name), sourceId: v4 ? 'compressed v4 ZIP + Parquet' : 'compressed v3 ZIP + Parquet' };
     }
     const text = new TextDecoder().decode(buffer);
-    const pipeline = telemetryPipelines.detect(text) ?? siteTelemetryCsvV1Pipeline;
+    const pipeline = telemetryPipelines.detect(text) ?? telemetryRecorderCsvV1Pipeline;
     return { take: await pipeline.read(text, name), sourceId: pipeline.descriptor.id };
   }
 

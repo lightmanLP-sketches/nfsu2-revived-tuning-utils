@@ -33,8 +33,8 @@ const native = texts.map((x, i) => {
   try {
     return t('readColumns ' + i, () => readColumns(x, 'f' + i), texts[i].length / 1e6 + ' MB');
   } catch (e) {
-    console.log('file', i, 'is not canonical:', (e as Error).message.slice(0, 60));
-    const conv = t('compatText ' + i, () => compatText(x), 'the site export -> canonical text');
+    console.log('file', i, 'does not match the shared columns:', (e as Error).message.slice(0, 60));
+    const conv = t('compatText ' + i, () => compatText(x), 'built-in site Telemetry recorder export -> shared columns');
     return t('readColumns (converted) ' + i, () => readColumns(conv, 'f' + i), conv.length / 1e6 + ' MB');
   }
 });

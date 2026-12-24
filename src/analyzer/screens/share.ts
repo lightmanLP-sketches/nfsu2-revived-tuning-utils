@@ -107,7 +107,7 @@ export function createShare(deps: CreateShareDeps) {
       h3('Data files and backup') + '<div class="grid">' +
         box('Spreadsheets', 'CSV files for Sheets or Excel.',
           button('csv-board', 'Leaderboard') + button('csv-sections', 'Sections') + button('csv-laps', 'Lap times')) +
-        box('For other loggers', "The recordings of the " + shown + ", in the site's own session export columns (one file each).", button('csv-site', 'Site format CSV')) +
+        box('For other loggers', "The recordings of the " + shown + ", in the site's built-in Telemetry recorder export columns (one file each).", button('csv-telemetry-recorder', 'Built-in site Telemetry recorder CSV')) +
         box('Backup and restore', 'One file with every recording (' + sel.ALL.length + '), with names, setups, notes and groups. Restore it here or in the offline copy.',
           button('backup', 'Save backup', true) + button('restore', 'Restore backup')) + '</div>',
     );
