@@ -449,6 +449,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const road = createRoad({
     ref: () => REF, len: () => LEN, at, S: () => S, theme: () => TH,
     centre: new TrackCentre({ ref: () => REF, runs: curRouteRuns }),
+    laps: () => VALID,
   });
   const sectorCuts = () => (laps.usesGameSectors() ? laps.sections().map(([from]) => from).concat(LEN) : null);
   const idealLine = new IdealLine({
