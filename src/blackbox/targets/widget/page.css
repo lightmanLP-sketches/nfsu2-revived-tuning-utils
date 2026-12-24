@@ -1,5 +1,7 @@
 html, body { margin: 0; padding: 0; background: transparent !important; color-scheme: dark; pointer-events: none; overflow: hidden; }
-#nfsu2-blackbox { width: 232px !important; margin: 0 !important; z-index: 2; pointer-events: auto; }
+/* The host positions overlay iframes through Arrange overlays anchors; the panel
+   must stay at the iframe's origin instead of pinning itself to a corner. */
+#nfsu2-blackbox { position: static !important; inset: auto !important; width: 232px !important; margin: 0 !important; z-index: 2; pointer-events: auto; }
 #nfsu2-blackbox[hidden] { display: none; }
 body.bx-analyzing { position: absolute; inset: 0; overflow: auto !important; pointer-events: auto; background: #050b0b !important; }
 body.bx-analyzing #nfsu2-blackbox-analyzer, body.bx-analyzing .bx-back { pointer-events: auto; }

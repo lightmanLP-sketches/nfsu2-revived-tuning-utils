@@ -45,3 +45,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0039](0039-firefox-userscript-delete-teardown-proxy.md) | Closing the analyzer in Firefox userscripts threw on window delete | fixed | blackbox / userscript analyzer viewer |
 | [REG-0040](0040-live-widget-drift-profile-top-left.md) | Live overlay widgets piled up in the top-left corner in an unconfigured drift profile | fixed | live telemetry / widget target placement |
 | [REG-0041](0041-blackbox-widget-eager-analyzer.md) | Blackbox widget parsed the whole analyzer on first paint | fixed | blackbox / widget target startup bundle |
+| [REG-0077](0077-blackbox-widget-still-self-pinned.md) | Blackbox widget stayed pinned top-right after removing its own corner CSS | fixed | blackbox / widget target placement |
