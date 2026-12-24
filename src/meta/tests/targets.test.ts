@@ -171,9 +171,11 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   const css = read('src/blackbox/targets/widget/page.css');
   assert.match(css, /\.bx-no-autos \.bx-auto \{ display: flex !important; \}/);
   // The host positions overlay iframes by its Arrange overlays anchors; the widget
-  // must not pin itself to a corner of the full-stage iframe.
+  // must strip the panel's own corner pinning from the shared panel.css.
   assert.doesNotMatch(css, /#nfsu2-blackbox\s*\{[^}]*position:\s*fixed/);
   assert.doesNotMatch(css, /#nfsu2-blackbox\s*\{[^}]*(top|right):/);
+  assert.match(css, /#nfsu2-blackbox\s*\{[^}]*position:\s*static\s*!important/);
+  assert.match(css, /#nfsu2-blackbox\s*\{[^}]*inset:\s*auto\s*!important/);
   assert.match(index, /releaseFocus/);
   assert.match(index, /\.bx-auto input/);
   const settings = read('src/blackbox/targets/widget/settings.ts');
