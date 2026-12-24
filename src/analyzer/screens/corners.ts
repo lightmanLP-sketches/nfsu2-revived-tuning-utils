@@ -12,6 +12,7 @@ type ReplayApi = ReturnType<typeof createReplayGraphics>;
 import { createCornerStage } from '../stage/corner';
 import type { Apex } from '../analysis/corner-geometry';
 import type { TableCell } from '../model';
+import { EXPERIMENTAL_BADGE } from './setup-advice';
 import { MapZoom, mapViewOf, zoomButtons } from '../ui/map-zoom';
 
 type CreateCornersDeps = {
@@ -52,6 +53,7 @@ type CreateCornersDeps = {
   road: () => ReturnType<typeof createRoad>;
   idealLine: import('../replay/ideal-line').IdealLine;
   cornerGeometry: import('../analysis/corner-geometry').CornerGeometry;
+  roadEdges: import('../analysis/road-edges').RoadEdges;
   sectorCuts: () => number[] | null;
   tireLegend: () => string;
   replay: () => Pick<ReplayApi, 'carTags' | 'dashboard'>;
@@ -64,6 +66,18 @@ type CreateCornersDeps = {
   refPoints: DrawApi['refPoints'];
   getTorn: () => boolean;
 };
+
+/** within this the car was at the edge, not over it (m) */
+const INSIDE_EXACT_M = 0.3;
+const INSIDE_NOTE =
+  '<b>Inside</b>: the least room between the car\'s side and the inside edge of the road (or the barrier in front of it) around each tightest point, to about half a metre. Little room means the apex was used; “over” means the car hung over the edge.';
+
+/** The room left on the inside, one number per tightest point. */
+function insideCell(gaps: (number | null)[]): TableCell {
+  if (!gaps.some((gap) => gap !== null)) return { t: '–', dim: true };
+  const words = gaps.map((gap) => (gap === null ? '–' : gap < -INSIDE_EXACT_M ? Math.abs(gap).toFixed(1) + ' over' : Math.max(0, gap).toFixed(1)));
+  return { t: words.join(' · ') };
+}
 
 /** A lap's apex for the table: early, on the apex or late, by how many metres. */
 function apexCell(apex: Apex | null): TableCell {
@@ -375,6 +389,8 @@ export function createCorners(deps: CreateCornersDeps) {
     const st = add(stage.markup(shown));
     stage.attach(st, c, shown);
     const apexes = shown.map((s) => deps.cornerGeometry.apexOf(s, c));
+    const measured = shown.map((s) => deps.roadEdges.insideGaps(s, c));
+    const gaps = measured.some((list) => list.some((gap) => gap !== null)) ? measured : null;
     const det = shown.map((s) => detail(s, c.a, c.b)), bestT = Math.min(...det.map((d) => d?.time ?? Infinity));
     add(
       htmlTable({
@@ -389,6 +405,7 @@ export function createCorners(deps: CreateCornersDeps) {
           'Brakes at',
           'Full throttle at',
           'Apex',
+          ...(gaps ? ['Inside m'] : []),
         ],
         rows: shown.map((s, i) => {
           const d = det[i];
@@ -406,13 +423,15 @@ export function createCorners(deps: CreateCornersDeps) {
                     d.brake == null ? 'no brake' : km(d.brake) + ' km',
                     d.full == null ? '–' : km(d.full) + ' km',
                     apexCell(apexes[i]),
+                    ...(gaps ? [insideCell(gaps[i])] : []),
                   ]
-                : Array(9).fill('–')),
+                : Array(gaps ? 10 : 9).fill('–')),
             ],
           };
         }),
       }),
     );
+    if (gaps) add('<p class="dim note">' + EXPERIMENTAL_BADGE('Experimental: worked out from the road widths in the game\'s files.') + ' ' + INSIDE_NOTE + '</p>');
     const early = apexes.find((apex) => apex?.verdict === 'early');
     if (early) add('<p class="dim note">' + earlyApexNote(early) + '</p>');
     {

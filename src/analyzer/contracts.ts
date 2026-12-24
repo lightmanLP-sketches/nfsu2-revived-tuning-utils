@@ -272,6 +272,8 @@ export interface LossRow {
 
 /** Everything table producers read from the analyzer. Rebuilt fresh per call. */
 export interface TableDeps {
+  /** time past the edges of the game's road; null where that is not known */
+  pastEdge: (lap: Segment) => import('./analysis/road-edges').PastEdge | null;
   S: Settings;
   SEGS: Segment[];
   VALID: Segment[];

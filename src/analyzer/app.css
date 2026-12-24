@@ -610,6 +610,7 @@ html[data-calm] #view h2{margin-bottom:12px}html[data-calm] #view h3{margin-bott
 .advice details.advhow p{font-size:13px}
 /* "Experimental" next to a heading (Setup advice) */
 .xbadge{display:inline-block;vertical-align:middle;margin-left:8px;padding:1px 8px;border-radius:9px;border:1px solid var(--acc);color:var(--acc);font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-style:normal;line-height:1.5;cursor:help}
+.note>.xbadge:first-child{margin:0 6px 0 0}
 .tunecard .dynoexp{margin:8px 0 2px}
 
 .dtitle{display:flex;align-items:center;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:700;margin:2px 0 6px}

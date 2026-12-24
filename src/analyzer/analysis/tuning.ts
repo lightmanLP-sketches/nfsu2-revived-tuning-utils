@@ -9,7 +9,7 @@
 // suspension values typed by the driver count as part of the tune too.
 
 import { infoAt, type CarInfo, type Upgrades } from '../car-info';
-import { movedSliders, sliderSetName } from './tune-sliders';
+import { movedSliders, shownSliders, sliderChanges, sliderSetName } from './tune-sliders';
 import { PART_NAMES, SAME_RATIO } from './tuning-catalog';
 import { num } from '../format';
 import type { Run, Segment } from '../model';
@@ -33,6 +33,8 @@ interface Fact {
   /** exact canonical identity for tune keys and change detection */
   key: string;
   label?: boolean;
+  /** one of the Dyno's sliders */
+  isSlider?: boolean;
 }
 
 const SLIDERS = 'Dyno sliders';
@@ -45,7 +47,15 @@ function partsFact(upgrades: Upgrades): Fact {
   return { name: 'Parts', text, exact: text, key: 'parts:' + text };
 }
 
-function factEntriesOfInfo(i: CarInfo | null): Fact[] {
+/** Each slider as the Dyno shows it; a name for the whole set when that is not known. */
+function sliderFacts(car: string, info: CarInfo): Fact[] {
+  const shown = shownSliders(car, info);
+  if (shown.length) return shown.map(({ name, text, key }) => ({ name, text, exact: text, key: name + ':' + key, isSlider: true }));
+  const set = sliderSetName(info);
+  return set ? [{ name: SLIDERS, text: set, exact: set, key: set, isSlider: true }] : [];
+}
+
+function factEntriesOfInfo(i: CarInfo | null, car: string): Fact[] {
   if (!i) return [];
   const out: Fact[] = [];
   const n = (x: number | null): number | null => (x == null ? null : x);
@@ -111,8 +121,7 @@ function factEntriesOfInfo(i: CarInfo | null): Fact[] {
         key: 'torque:' + i.curve_torque[k] + '@' + i.curve_rpm[k],
       });
   }
-  const sliders = sliderSetName(i);
-  if (sliders) out.push({ name: SLIDERS, text: sliders, exact: sliders, key: sliders });
+  out.push(...sliderFacts(car, i));
   if (i.upgrades) out.push(partsFact(i.upgrades));
   if (i.dyno_setup) {
     const text = i.dyno_setup + (i.dyno_custom ? ', custom' : '');
@@ -121,34 +130,29 @@ function factEntriesOfInfo(i: CarInfo | null): Fact[] {
   return out;
 }
 
-function factsOfInfo(i: CarInfo | null): [string, string][] {
-  return factEntriesOfInfo(i).map((f) => [f.name, f.text]);
-}
-
-
 /** What the recorder captured about the car, as [name, text] pairs. */
 export function carFacts(x: TuneSubject): [string, string][] {
-  return factsOfInfo(infoOf(x));
+  return factEntriesOfInfo(infoOf(x), runOf(x).car).map((f) => [f.name, f.text]);
 }
 
-function evidenceEntries(i: CarInfo | null): Fact[] {
-  return factEntriesOfInfo(i).filter((f) => !f.label);
+function evidenceEntries(i: CarInfo | null, car: string): Fact[] {
+  return factEntriesOfInfo(i, car).filter((f) => !f.label);
 }
 
-function evidenceKeyOfInfo(i: CarInfo | null): string {
-  return evidenceEntries(i)
+function evidenceKeyOfInfo(i: CarInfo | null, car: string): string {
+  return evidenceEntries(i, car)
     .map((f) => f.name + '=' + f.key)
     .join('\u0000');
 }
 
 /** Facts that tell tunes apart (engine, gearing; Dyno slot is a label). */
 export function evidence(x: TuneSubject): [string, string][] {
-  return evidenceEntries(infoOf(x)).map((f) => [f.name, f.text]);
+  return evidenceEntries(infoOf(x), runOf(x).car).map((f) => [f.name, f.text]);
 }
 
 /** Optional labels (Dyno slot/custom) shown but never counted. */
 export function labelsOf(x: TuneSubject): [string, string][] {
-  return factEntriesOfInfo(infoOf(x))
+  return factEntriesOfInfo(infoOf(x), runOf(x).car)
     .filter((f) => f.label)
     .map((f) => [f.name, f.text]);
 }
@@ -177,7 +181,7 @@ function setupKeyOf(x: TuneSubject, setupKeys: string[] = DEFAULT_SETUP): string
 
 function tuneKeyFor(x: TuneSubject, info: CarInfo | null, setupKeys: string[]): string {
   const r = runOf(x);
-  return r.car + '|' + evidenceKeyOfInfo(info) + '|' + setupKeyOf(r, setupKeys);
+  return r.car + '|' + evidenceKeyOfInfo(info, r.car) + '|' + setupKeyOf(r, setupKeys);
 }
 
 export function tuneKey(x: TuneSubject, setupKeys: string[] = DEFAULT_SETUP): string {
@@ -205,7 +209,7 @@ export function tuneName(x: TuneSubject, all: TuneSubject[], setupKeys: string[]
   );
   const keys: string[] = [];
   for (const e of entries) {
-    if (!evidenceEntries(e.info).length && !typedFacts(e.run, setupKeys).length) continue;
+    if (!evidenceEntries(e.info, e.run.car).length && !typedFacts(e.run, setupKeys).length) continue;
     const k = tuneKeyFor(e.run, e.info, setupKeys);
     if (!keys.includes(k)) keys.push(k);
   }
@@ -214,12 +218,23 @@ export function tuneName(x: TuneSubject, all: TuneSubject[], setupKeys: string[]
   return 'tune ' + (i < 26 ? String.fromCharCode(65 + i) : i + 1);
 }
 
+function changesOfSliders(a: TuneSubject, b: TuneSubject): string[] {
+  const [before, after] = [infoOf(a) as CarInfo, infoOf(b) as CarInfo];
+  const [was, is] = [shownSliders(runOf(a).car, before), shownSliders(runOf(b).car, after)];
+  if (was.length && is.length) return sliderChanges(was, is);
+  const [setBefore, setAfter] = [sliderSetName(before), sliderSetName(after)];
+  if (setBefore === setAfter) return [];
+  if (!setBefore || !setAfter) return [SLIDERS + (setAfter ? ' recorded from here on' : ' not recorded here')];
+  return [SLIDERS + ' changed: ' + movedSliders(before, after).join(', ')];
+}
+
 /** What is different between two recordings' car data and typed setups. */
 export function tuneChanges(a: TuneSubject, b: TuneSubject, setupKeys: string[] = DEFAULT_SETUP): string[] {
-  const ea = evidenceEntries(infoOf(a)),
-    eb = evidenceEntries(infoOf(b)),
-    ca = new Map(ea.map((f) => [f.name, f])),
-    cb = new Map(eb.map((f) => [f.name, f])),
+  const ea = evidenceEntries(infoOf(a), runOf(a).car),
+    eb = evidenceEntries(infoOf(b), runOf(b).car),
+    // the sliders are compared on their own, below
+    ca = new Map(ea.filter((f) => !f.isSlider).map((f) => [f.name, f])),
+    cb = new Map(eb.filter((f) => !f.isSlider).map((f) => [f.name, f])),
     both = ca.size && cb.size,
     out: string[] = [];
   if (both)
@@ -227,15 +242,12 @@ export function tuneChanges(a: TuneSubject, b: TuneSubject, setupKeys: string[] 
       const x = ca.get(k),
         y = cb.get(k);
       if ((x?.key ?? '') !== (y?.key ?? '')) {
-        if (k === SLIDERS && x && y) {
-          out.push(SLIDERS + ' changed: ' + movedSliders(infoOf(a) as CarInfo, infoOf(b) as CarInfo).join(', '));
-          continue;
-        }
         const from = x ? (y && x.text === y.text ? x.exact : x.text) : 'not set';
         const to = y ? (x && x.text === y.text ? y.exact : y.text) : 'not set';
         out.push(k + ' ' + from + ' → ' + to);
       }
     }
+  if (both) out.push(...changesOfSliders(a, b));
   const ta = new Map(typedFacts(a, setupKeys)),
     tb = new Map(typedFacts(b, setupKeys));
   for (const k of new Set([...ta.keys(), ...tb.keys()])) {

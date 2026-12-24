@@ -5,6 +5,8 @@ import test from 'node:test';
 import type { CarInfo } from '../../analyzer/car-info';
 import { CarTuning, shownValue, sliderFor } from '../../analyzer/analysis/game-tuning';
 import { TunePlan } from '../../analyzer/analysis/tune-plan';
+import { tuneChanges, tuneKey } from '../../analyzer/analysis/tuning';
+import type { Run } from '../../analyzer/model';
 
 const SLIDERS = {
   front_springs: -0.54, front_shocks: -0.93, front_sway_bar: 0.15, front_lowering: -0.14, rear_springs: 0.19, rear_shocks: -0.93,
@@ -93,4 +95,28 @@ test('a longer final drive raises every gear, and the brake slider shares the br
 test('no plan without recorded sliders', () => {
   assert.equal(TunePlan.of('240SX', infoWith({ sliders: undefined }), RED_LINE), null);
   assert.equal(TunePlan.of('SOMETHING NEW', infoWith(), RED_LINE), null);
+});
+
+const carWith = (sliders: Partial<typeof SLIDERS>, change: Partial<CarInfo> = {}): Run =>
+  ({ id: 'r', car: '240SX', setup: {}, info: infoWith({ sliders: { ...SLIDERS, ...sliders } as CarInfo['sliders'], ...change }) }) as unknown as Run;
+
+test('a change of tune says from which value to which, and only the columns that moved', () => {
+  const before = carWith({});
+  const after = carWith({ rear_springs: -0.2, ecu: SLIDERS.ecu.map((value, i) => (i === 3 ? 0 : value)) });
+  const changes = tuneChanges(before, after);
+  assert.equal(changes.length, 2);
+  assert.match(changes[0], /^Springs \(rear\) 9\.96 → \d\.\d\d$/);
+  assert.match(changes[1], /^ECU 4,000 rpm \d+ → \d+ N·m$/);
+  assert.deepEqual(tuneChanges(before, before), []);
+});
+
+test('a slider past its end is the same tune, as it is for the game', () => {
+  const [a, b] = [carWith({ rear_springs: 0.5 }), carWith({ rear_springs: 0.9 })];
+  assert.deepEqual(tuneChanges(a, b), []);
+  assert.equal(tuneKey(a), tuneKey(b));
+});
+
+test('a recording without the sliders is not compared slider by slider', () => {
+  const changes = tuneChanges(carWith({}, { sliders: undefined }), carWith({}));
+  assert.deepEqual(changes, ['Dyno sliders recorded from here on']);
 });

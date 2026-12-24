@@ -570,6 +570,6 @@ export function createRoad(deps: RoadDeps) {
 
   return {
     ROAD_M, SPREAD_M, roadCols, strokePath, refIdx, refHeading, refFrame, spreadAt, linePoints, roadBand, roadDraw, roadNote,
-    gameRoad, gameSides, edgesAt, directionArrow, sectorLines, barriersDraw, barriersShown, barriersTick, BARRIER_COLOUR,
+    gameRoad, gameTrack: () => deps.centre?.gameTrack() ?? null, gameSides, edgesAt, directionArrow, sectorLines, barriersDraw, barriersShown, barriersTick, BARRIER_COLOUR,
   };
 }
