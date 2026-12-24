@@ -337,7 +337,7 @@ export class ClaudeAsk {
     part('Handling by corner speed', this.deps.handlingTable(few)),
     part('Balance by corner phase', this.deps.phaseTable(few)),
     part('Suspension', this.deps.suspensionTable(few)),
-    part('Tires and brakes (brake force split measured from the game\'s brake torque)', this.deps.brakeTable(few)),
+    part('Tires and brakes (brake balance: how the tune splits the braking between the axles)', this.deps.brakeTable(few)),
     section('The game\'s sector times: consistency', sectorLines(this.deps.sectorReport())),
     part('Setups and notes', this.deps.setupTable()),
     pair ? '\n## Tune comparison\n' + this.deps.groupVerdict(pair).join('\n') + part('Best and average per group', this.deps.groupStatTable(pair)) + part('Group sections', this.deps.groupSectionTable(pair)) + part('Group setups', this.deps.groupSetupTable(pair)) : '',

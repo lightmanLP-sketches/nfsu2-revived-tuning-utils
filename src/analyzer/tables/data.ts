@@ -569,34 +569,22 @@ export function suspensionTableOf(deps: TableDeps, list) {
   };
 }
 
-const peakTorque = (s: Segment, wheels: number[]): number | null => {
-  const values = wheels
-    .flatMap((wheel) => (s.c['wheel_brake_torque_' + wheel] ?? []).filter((v): v is number => typeof v === 'number'));
-  return values.length ? values.reduce((a, b) => Math.max(a, b)) : null;
-};
-
 /**
- * Tires and brakes as the game reports them: peak reported brake torque per axle,
- * the reported brake torque split measured while braking, and the time off the road
- * and in the air.
+ * Tires and brakes: the brake balance of the tune, and the time off the road and in the
+ * air. The game's brake torque itself is not shown: it is the same at every full press of
+ * the pedal (the four wheels add up to 4), so only its split says something.
  */
 export function brakeTableOf(deps: TableDeps, list: Segment[]): TableModel {
   return {
-    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Peak brake torque front / rear', 'Brake torque front / rear', 'Off road (s)', 'In the air (s)'],
+    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Brake balance front / rear', 'Off road (s)', 'In the air (s)'],
     rows: list
       .filter((s) => s.c.wheel_brake_torque_0 || s.c.wheel_surface_0)
       .map((s) => {
         const front = frontBrakeShare([s]);
         const away = offRoadSeconds([s]);
-        const frontPeak = peakTorque(s, [0, 1]);
-        const rearPeak = peakTorque(s, [2, 3]);
-        const peak = frontPeak === null && rearPeak === null
-          ? '–'
-          : (frontPeak === null ? '–' : String(Math.round(frontPeak))) + ' / ' + (rearPeak === null ? '–' : String(Math.round(rearPeak)));
         return {
           cells: [
             who(deps, s),
-            peak,
             front === null ? '–' : Math.round(100 * front) + '% / ' + Math.round(100 * (1 - front)) + '%',
             away ? away.off.toFixed(1) : '–',
             away ? away.air.toFixed(1) : '–',

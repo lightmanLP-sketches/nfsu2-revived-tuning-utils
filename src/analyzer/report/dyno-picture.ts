@@ -3,7 +3,7 @@
 import type { CanvasText } from '../contracts';
 import type { ThemePalette } from '../model';
 import type { DynoCard, SliderReading, SliderRow } from '../features/dyno-card';
-import { MAX_TIER, NOTCHES, horsepower, notchRange } from '../features/dyno-card';
+import { MAX_TIER, horsepower, thousandsOfRevs } from '../features/dyno-card';
 
 export interface DynoPictureTexts {
   route: string;
@@ -174,7 +174,7 @@ export class DynoPicture {
       g.fillStyle = RED_ZONE;
       g.fillRect(x(card.redLine), row, graph.x + graph.w - x(card.redLine), graph.h);
     }
-    for (let notch = 1; notch < NOTCHES; notch++) this.line(graph.x + (graph.w * notch) / NOTCHES, row, graph.x + (graph.w * notch) / NOTCHES, row + graph.h, theme.line);
+    for (const rpm of thousandsOfRevs(revLimit)) this.line(x(rpm), row, x(rpm), row + graph.h, theme.line);
     this.line(graph.x, row + graph.h + 0.5, graph.x + graph.w, row + graph.h + 0.5, theme.line);
     const trace = (key: 'torque' | 'power', peak: { rpm: number; value: number }, colour: string, width: number, dash: number[]): void => {
       g.lineJoin = 'round';
@@ -193,8 +193,7 @@ export class DynoPicture {
     trace('torque', curve.peakTorque, theme.accent, 2.5, []);
     trace('power', curve.peakPower, theme.fg, 2, [6, 4]);
     row += graph.h + 8;
-    for (let notch = 0; notch < NOTCHES; notch++)
-      this.write(notchRange(notch, revLimit), graph.x + (graph.w * (notch + 0.5)) / NOTCHES, row + 12, 11, theme.dim, 400, 'center');
+    for (const rpm of thousandsOfRevs(revLimit)) this.write(String(rpm / 1000), x(rpm), row + 12, 11, theme.dim, 400, 'center');
     this.write('rpm ×1000', MARGIN + PAD, row + 28, 11, theme.dim);
   }
 

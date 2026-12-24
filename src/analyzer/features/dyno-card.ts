@@ -9,13 +9,13 @@
 // See context/history/dyno-slider-findings.md.
 import type { CarInfo } from '../car-info';
 import type { Run, RunColumns } from '../model';
-import { MAX_TIER, NOTCHES, PART_NAMES, SAME_RATIO, typedSetupRows, type TypedSetupRow } from '../analysis/tuning-catalog';
+import { MAX_TIER, PART_NAMES, SAME_RATIO, typedSetupRows, type TypedSetupRow } from '../analysis/tuning-catalog';
 import { med } from '../format';
 import type { GearData } from './gears';
 
 export const DYNO_NOTE =
   'Slider settings are here only when you type them in below (Your own setup values): the game reports them on a scale that does not match its Dyno screen. What the ECU and turbo do is in the torque curve.';
-export { MAX_TIER, NOTCHES };
+export { MAX_TIER };
 
 /** One slider as the game's Dyno shows it, typed in by the driver. */
 export interface SliderReading {
@@ -84,16 +84,14 @@ const TIRE_ROWS: SetupRow[] = typedSetupRows('tires');
 
 export const horsepower = (kilowatts: number): number => Math.round(kilowatts * HP_PER_KW);
 
-/** "0–1", "1–2" …: the nine rev ranges the game's engine screens are drawn in, in thousands. */
-export function notchRange(notch: number, revLimit: number): string {
-  const thousands = (rpm: number): string => {
-    const value = rpm / 1000;
-    return Math.abs(value - Math.round(value)) < 0.05 ? String(Math.round(value)) : value.toFixed(1);
-  };
-  return thousands((notch * revLimit) / NOTCHES) + '–' + thousands(((notch + 1) * revLimit) / NOTCHES);
-}
+/** The full thousands of revs up to the limiter: the game's ECU and turbo screens have a column for each. */
+export const thousandsOfRevs = (revLimit: number): number[] =>
+  Array.from({ length: Math.floor(revLimit / 1000) }, (_, i) => (i + 1) * 1000);
 
-/** The share of the game's reported brake torque on the front axle while braking without the handbrake; null without the data. */
+/**
+ * The tune's brake balance: the front axle's share of the game's brake torque while braking
+ * without the handbrake; null without the data.
+ */
 export function frontBrakeShare(parts: { c: RunColumns; n: number }[]): number | null {
   let front = 0;
   let rear = 0;
@@ -133,7 +131,7 @@ function specsOf(info: CarInfo, speedText: DynoCardContext['speedText'], curve: 
     specs.push(['Turbo', 'fitted', 'the game reports a peak boost of ' + info.boost_max.toFixed(2) + ' on its own 0 to 1 scale']);
   if (info.nitrous_max) specs.push(['Nitrous', 'fitted', '']);
   if (front !== null)
-    specs.push(['Brake torque', Math.round(100 * front) + '% front · ' + Math.round(100 * (1 - front)) + '% rear', "share of the game's reported brake torque while you braked"]);
+    specs.push(['Brake balance', Math.round(100 * front) + '% front · ' + Math.round(100 * (1 - front)) + '% rear', 'how the tune splits the braking between the axles']);
   return specs;
 }
 
