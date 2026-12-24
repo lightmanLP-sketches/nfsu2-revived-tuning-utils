@@ -1,4 +1,4 @@
-# REG-0064 — Telemetry format fields were added without a new version
+# REG-0042 — Telemetry format fields were added without a new version
 
 - **Status:** fixed
 - **Area:** telemetry format / recorder
