@@ -4,8 +4,9 @@
 // The change that goes with a finding comes from two places, named under the advice:
 // what Need for Speed Underground 2's Performance Tuning menu says each setting does,
 // and the usual cause and effect of race-car setup. The game's handling model is not
-// published, so every item says how sure it is, and nothing is suggested without a
-// measured reason.
+// published, so every item says how sure it is (never more than likely), and nothing is
+// suggested without a measured reason. Suspension travel is not used: cars in this game are
+// at the end of it 30 to 90% of the time, so it says nothing about a tune.
 import type { HistoryEntry } from './history';
 import type { BalanceResult, Run, Segment, SegmentStats } from '../model';
 import type { CarInfo } from '../car-info';
@@ -13,12 +14,13 @@ import { mean, num } from '../format';
 import { sliderPart, sliderWords } from '../analysis/tuning-catalog';
 import {
   axleLockSeconds, fullThrottleShares, highestGear, isKeyboardSteering, limiterSeconds, nitrousUse,
-  offRoadSeconds, suspensionAtEnd,
+  offRoadSeconds,
 } from '../analysis/setup-evidence';
 
 export type Area = 'Brakes' | 'Suspension' | 'Traction' | 'Balance' | 'Gearing' | 'Engine' | 'Nitrous' | 'Steering';
-export type Confidence = 'high' | 'medium' | 'low';
-export type AdviceSource = 'race' | 'game' | 'both';
+/** Never more than likely: the game's handling is not published, so no change is certain to help. */
+export type Confidence = 'medium' | 'low';
+export type AdviceSource = 'race' | 'game';
 
 /** One change to try. `slider` and `direction` let two findings be checked against each other. */
 interface Move {
@@ -48,12 +50,12 @@ type AdviceDeps = {
   runHistory: (car: string) => HistoryEntry[];
   balanceOf: (segment: Segment, lo?: number, hi?: number) => BalanceResult | null;
   stats: (segment: Segment) => SegmentStats;
-  /** the measured front share of the reported brake torque */
+  /** the front share of the tune's brake balance */
   frontBrakeShare: (run: Run) => number | null;
 };
 
 const AREA_ORDER: Area[] = ['Brakes', 'Suspension', 'Traction', 'Balance', 'Gearing', 'Engine', 'Nitrous', 'Steering'];
-const CONFIDENCE_RANK: Record<Confidence, number> = { high: 3, medium: 2, low: 1 };
+const CONFIDENCE_RANK: Record<Confidence, number> = { medium: 2, low: 1 };
 type Step = [slider: string, direction: 1 | -1];
 /** What usually answers each imbalance, by corner phase, most direct first. */
 const BALANCE_STEPS: Record<'Oversteer' | 'Understeer', Record<'entry' | 'mid' | 'exit', Step[]>> = {
@@ -105,8 +107,6 @@ class AdviceBuilder {
     this.brakes();
     this.balance();
     this.traction();
-    this.travel('front');
-    this.travel('rear');
     this.offRoad();
     this.steering();
     this.gearing();
@@ -129,12 +129,12 @@ class AdviceBuilder {
     }
     if (locks && front !== null && isRearLocking)
       this.add('Brakes', 'The rear wheels lock more than the fronts',
-        num(locks.rear, 1) + ' s of rear lock-up against ' + num(locks.front, 1) + ' s front' + over + ', with ' + (100 - percent(front)) + '% of the reported brake torque on the rear.',
-        [this.move('brake_bias', -1, 'move the brake bias toward the front' + smallStep, true)], locks.rear > 2 ? 'high' : 'medium', 'race');
+        num(locks.rear, 1) + ' s of rear lock-up against ' + num(locks.front, 1) + ' s front' + over + ' (brake balance ' + percent(front) + '% front).',
+        [this.move('brake_bias', -1, 'move the brake bias toward the front' + smallStep, true)], 'medium', 'race');
     else if (locks && front !== null && isFrontLocking)
       this.add('Brakes', 'The front wheels lock more than the rears',
-        num(locks.front, 1) + ' s of front lock-up against ' + num(locks.rear, 1) + ' s rear' + over + ', with ' + percent(front) + '% of the reported brake torque on the front.',
-        [this.move('brake_bias', 1, 'move the brake bias toward the rear' + smallStep, true)], locks.front > 2 ? 'high' : 'medium', 'race');
+        num(locks.front, 1) + ' s of front lock-up against ' + num(locks.rear, 1) + ' s rear' + over + ' (brake balance ' + percent(front) + '% front).',
+        [this.move('brake_bias', 1, 'move the brake bias toward the rear' + smallStep, true)], 'medium', 'race');
   }
 
   private balance(): void {
@@ -153,7 +153,7 @@ class AdviceBuilder {
     this.add('Balance', balance.word + where,
       balance.word + ' in ' + num(share, 0) + '% of cornering time on the best lap (' + num(balance.over, 0) + '% over, ' + num(balance.under, 0) + '% under)' +
         (balance.where ? ', strongest on ' + balance.where : '') + (isAero ? ', and mostly in fast corners (over 200 km/h)' : '') + '.',
-      steps.map(([slider, direction]) => this.move(slider, direction)), share >= 25 ? 'high' : share >= 15 ? 'medium' : 'low', 'both');
+      steps.map(([slider, direction]) => this.move(slider, direction)), share >= 15 ? 'medium' : 'low', 'race');
   }
 
   private traction(): void {
@@ -164,23 +164,7 @@ class AdviceBuilder {
       ? [this.move('front_springs', -1), this.move('front_tire_grip', 1), gentler]
       : [this.move('rear_springs', -1), this.move('rear_sway_bar', -1), this.move('rear_tire_grip', 1),
           { text: 'less ECU torque low in the revs (pull the first ECU notches down), where the wheels spin as you leave slow corners' }, gentler];
-    this.add('Traction', 'Wheelspin', num(spin, 1) + ' s of wheelspin per lap.', moves, spin > 3 ? 'high' : 'medium', 'race');
-  }
-
-  private travel(axle: 'front' | 'rear'): void {
-    const end = suspensionAtEnd(this.laps, axle);
-    if (!end || end.overall < 0.12) return;
-    const isAtSpeed = end.fast !== null && end.fast >= end.overall * 1.5;
-    this.add('Suspension', 'The ' + axle + ' suspension reaches its maximum recorded compression',
-      'The ' + axle + ' wheels are at the maximum compression this take recorded ' + percent(end.overall) + '% of the time on the road' +
-        (isAtSpeed ? ', rising to ' + percent(end.fast as number) + '% above 200 km/h, where downforce presses the car down' : '') +
-        '. There the springs have nothing left to give, so bumps and weight transfer go straight into the car.',
-      [
-        this.move(axle + '_springs', 1, undefined, true),
-        this.move(axle + '_lowering', 0, 'a little more ' + axle + ' ride height'),
-        isAtSpeed ? this.move(axle + '_downforce', -1, undefined, true) : null,
-      ],
-      end.overall > 0.25 ? 'high' : 'medium', 'race');
+    this.add('Traction', 'Wheelspin', num(spin, 1) + ' s of wheelspin per lap.', moves, 'medium', 'race');
   }
 
   private offRoad(): void {
@@ -209,7 +193,7 @@ class AdviceBuilder {
     if (limiter > 0.8)
       this.add('Gearing', 'On the rev limiter in top gear',
         num(limiter, 1) + ' s per lap at full throttle on the limiter in gear ' + topGear + ': the car could go faster on those straights.',
-        [this.move('final_drive', 0, 'a longer final drive or top gear (toward top speed)')], limiter > 2 ? 'high' : 'medium', 'game');
+        [this.move('final_drive', 0, 'a longer final drive or top gear (toward top speed)')], 'medium', 'game');
     else if (topGear > 2 && used > 0 && used < topGear - 1)
       this.add('Gearing', 'The top gears are never used', 'The highest gear used is ' + used + ' of ' + topGear + '.',
         [this.move('final_drive', 0, 'a shorter final drive (toward acceleration), so every gear is used on this track')], 'low', 'game');
