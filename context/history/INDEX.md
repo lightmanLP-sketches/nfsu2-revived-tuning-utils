@@ -34,4 +34,5 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [dyno-slider-findings.md](dyno-slider-findings.md) | 2026-12-20 | Reported Dyno sliders against the in-game Dyno screens; why values are not converted |
 | [track-outline-findings.md](track-outline-findings.md) | 2026-12-20 | What the game's track outline and surfaces do and do not say |
 | [live-without-blackbox.md](live-without-blackbox.md) | 2026-12-24 | Live telemetry standalone without Blackbox: ownership split, settings button, delta hidden and feed/storage host |
+| [delta-ownership-decision.md](delta-ownership-decision.md) | 2026-12-24 | Delta moved to shared `src/delta`; supersedes old Blackbox ownership note (old kept) |
 | [ci-architecture.md](ci-architecture.md) | 2026-12-24 | CI architecture across `master` and `experimental/main`; fixed channel layout and separate-build proposal |
