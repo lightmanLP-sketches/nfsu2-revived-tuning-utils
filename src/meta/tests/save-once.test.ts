@@ -1,0 +1,59 @@
+// Saving asks for a name once: in the browser's own Save window, or in ours where there is none.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { askTakeName, BrowserDownload, hasSaveDialog, type SaveTakeOptions } from '../../common/io/BrowserDownload';
+import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { recorderAsksName } from '../../blackbox/ui/options';
+
+type Globals = { window?: unknown; showSaveFilePicker?: unknown };
+const globals = globalThis as unknown as Globals;
+
+/** Runs with (or without) a Save window; returns the names our own prompt was asked about. */
+async function withBrowser(picker: unknown, body: () => Promise<void> | void): Promise<string[]> {
+  const before = { window: globals.window, picker: globals.showSaveFilePicker };
+  const asked: string[] = [];
+  globals.window = { prompt: (_question: string, suggested: string) => { asked.push(suggested); return suggested + ' typed'; } };
+  globals.showSaveFilePicker = picker;
+  try {
+    await body();
+  } finally {
+    globals.window = before.window;
+    globals.showSaveFilePicker = before.picker;
+  }
+  return asked;
+}
+
+const take: SaveTakeOptions = { baseName: 'race', format: 'zip', csv: 'a', jsonl: () => 'b', zip: () => new Uint8Array([1, 2]) };
+
+test('a browser with a Save window is the only one to ask', async () => {
+  let suggested = '';
+  const written: Blob[] = [];
+  const picker = async (options: { suggestedName: string }) => {
+    suggested = options.suggestedName;
+    return { name: 'my race.zip', createWritable: async () => ({ write: async (data: Blob) => { written.push(data); }, close: async () => {} }) };
+  };
+  const asked = await withBrowser(picker, async () => {
+    assert.equal(hasSaveDialog(), true);
+    assert.equal(askTakeName('race'), 'race');
+    await new BrowserDownload().saveTake(take);
+  });
+  assert.deepEqual(asked, []);
+  assert.equal(suggested, 'race.zip');
+  assert.equal(written[0].size, 2);
+});
+
+test('without a Save window BLACKBOX asks, once', async () => {
+  const asked = await withBrowser(undefined, () => {
+    assert.equal(hasSaveDialog(), false);
+    assert.equal(askTakeName('race'), 'race typed');
+  });
+  assert.deepEqual(asked, ['race']);
+});
+
+test('the question can be turned off', () => {
+  settingsStorage.removeItem('nfsu2-blackbox-opts');
+  assert.equal(recorderAsksName(), true);
+  settingsStorage.setItem('nfsu2-blackbox-opts', JSON.stringify({ v: 6, askName: false }));
+  assert.equal(recorderAsksName(), false);
+  settingsStorage.removeItem('nfsu2-blackbox-opts');
+});

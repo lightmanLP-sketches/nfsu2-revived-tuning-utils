@@ -6,8 +6,9 @@
 // and the usual cause and effect of race-car setup. How much a setting changes the
 // handling is not known, so every item says how sure it is (never more than likely), and
 // nothing is suggested without a measured reason. Where the recording says how the car is
-// set, the advice names the numbers of the game's Dyno and leaves out what is at its end. Suspension travel is not used: cars in this game are
-// at the end of it 30 to 90% of the time, so it says nothing about a tune.
+// set, the advice names the numbers of the game's Dyno and leaves out what is at its end.
+// Suspension travel is not used: cars in this game are at the end of it 30 to 90% of the
+// time, so it says nothing about a tune.
 import type { HistoryEntry } from './history';
 import type { BalanceResult, Run, Segment, SegmentStats } from '../model';
 import type { CarInfo } from '../car-info';

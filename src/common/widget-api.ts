@@ -12,6 +12,8 @@ export interface WidgetApi {
   openModal?(options: { title: string }): boolean;
   closeModal?(): boolean;
   refreshInteractive?(): void;
+  /** marks an element as clickable and keeps following its size, which the attribute alone does not */
+  observeInteractive?(element: HTMLElement): void;
   releaseFocus?(): void;
 }
 

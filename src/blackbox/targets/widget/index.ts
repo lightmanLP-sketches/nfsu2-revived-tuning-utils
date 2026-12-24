@@ -28,7 +28,11 @@ const ui = startBlackbox({
 }, { live: false, drag: false, optionsMenu: false });
 
 if (ui) {
-  ui.panel.setAttribute('data-widget-interactive', '');
+  // The attribute is only measured again when the style, class or hidden changes. This panel
+  // also grows by itself (its fonts arrive, the stats and the ticks fill in), which left the
+  // site with a box smaller than the panel: observing it follows the size too (REG-90008).
+  if (api?.observeInteractive) api.observeInteractive(ui.panel);
+  else ui.panel.setAttribute('data-widget-interactive', '');
   installWidgetSettings(ui);
   // Recording ticks must not keep keyboard focus away from the game: blur after
   // a click and hand focus back to the host canvas.
@@ -38,4 +42,5 @@ if (ui) {
     input.addEventListener('click', releaseFocus);
   });
   api?.refreshInteractive?.();
+  void document.fonts?.ready.then(() => api?.refreshInteractive?.());
 }

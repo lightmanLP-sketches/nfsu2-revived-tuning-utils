@@ -11,6 +11,17 @@ interface FilePickerHandle {
 
 type SaveFilePicker = (options: unknown) => Promise<FilePickerHandle>;
 
+/** The browser's own Save window (Chrome, Edge), where the player types the name; Firefox has none. */
+const saveDialog = (): SaveFilePicker | null => {
+  const picker = (globalThis as unknown as { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
+  return typeof picker === 'function' ? picker.bind(globalThis) : null;
+};
+export const hasSaveDialog = (): boolean => saveDialog() !== null;
+
+/** The name to save under: asked for only where the browser does not ask by itself. */
+export const askTakeName = (suggested: string): string | null =>
+  hasSaveDialog() ? suggested : window.prompt('Enter a file name:', suggested);
+
 export interface SaveTakeOptions {
   baseName: string;
   format: 'csv' | 'zip' | 'jsonl';
@@ -47,9 +58,9 @@ export class BrowserDownload {
    * pick the format; otherwise download using the configured default format.
    */
   async saveTake(options: SaveTakeOptions): Promise<void> {
-    const picker = (window as unknown as { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
+    const picker = saveDialog();
     const defaultExt = options.format === 'zip' ? '.zip' : options.format === 'jsonl' ? '.jsonl' : '.csv';
-    if (typeof picker === 'function') {
+    if (picker) {
       try {
         const handle = await picker({
           suggestedName: options.baseName + defaultExt,

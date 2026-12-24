@@ -169,6 +169,8 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   assert.deepEqual(theme.options.map((option: any) => option.value), ['ug', 'map', 'min', 'retro', 'digi', 'claude']);
   const index = read('src/blackbox/targets/widget/index.ts');
   assert.match(index, /data-widget-interactive/);
+  // the site measures the panel again when it grows, not only when its style changes (REG-90008)
+  assert.match(index, /observeInteractive\(ui\.panel\)/);
   assert.match(index, /installWidgetSettings\(ui\)/);
   assert.match(index, /\{ live: false, drag: false, optionsMenu: false \}/);
   assert.match(read('src/blackbox/ui/start.ts'), /optionsMenu !== false\) installOptions\(\)/);
