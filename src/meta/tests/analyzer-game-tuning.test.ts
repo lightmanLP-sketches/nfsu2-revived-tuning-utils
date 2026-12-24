@@ -120,3 +120,12 @@ test('a recording without the sliders is not compared slider by slider', () => {
   const changes = tuneChanges(carWith({}, { sliders: undefined }), carWith({}));
   assert.deepEqual(changes, ['Dyno sliders recorded from here on']);
 });
+
+test('the same car saved as CSV and compressed is one tune', () => {
+  const [full, short] = [1081.5302734375, 1081.530273];
+  const ratios = [[3.321000099182129, 1.902000069618225], [3.321, 1.902]];
+  const as = (mass: number, gear_ratios: number[]): Run => carWith({}, { mass, gear_ratios } as Partial<CarInfo>);
+  assert.equal(tuneKey(as(full, ratios[0])), tuneKey(as(short, ratios[1])));
+  assert.deepEqual(tuneChanges(as(full, ratios[0]), as(short, ratios[1])), []);
+  assert.notEqual(tuneKey(as(full, ratios[0])), tuneKey(as(full + 0.01, ratios[0])));
+});
