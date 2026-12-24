@@ -15,6 +15,9 @@ cosmetic cleanup.
   and `@ts-ignore`.
 - Treat `parts`/shared concatenation modules as a priority: split them into real typed
   modules with clear ownership.
+- Use subagents actively for research tasks and work through their review: parallel
+  exploration, source/diff analysis, behavior comparison and focused review are valid
+  delegation; verify their findings and integrate them critically.
 
 ## 2. Preserve and verify behavior
 
