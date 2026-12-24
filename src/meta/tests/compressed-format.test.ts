@@ -2,7 +2,7 @@
 // lossless round-trip of canonical columns and separate car/info metadata.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { unzipSync, strFromU8 } from 'fflate';
+import { unzipSync, zipSync, strFromU8 } from 'fflate';
 import { parquetReadObjects } from 'hyparquet';
 import { isZip, readZip, siteCsvAdapter, writeZip } from '../../common/telemetry/compat';
 import type { CanonicalTake } from '../../common/telemetry/compat';
@@ -91,6 +91,69 @@ test('writeZip writes the requested format version and keeps temporary v4 sector
   assert.throws(() => writeZip(take, 5), /unsupported compressed telemetry version/);
 });
 
+
+test('compressed v4 keeps the track outline in its own track.json', async () => {
+  const take = sampleTake();
+  take.columns['info_route_track'] = ['4062', '', ''];
+  take.columns['info_route_closed'] = ['true', '', ''];
+  take.columns['info_route_points'] = ['0.00 0.00 100.00 5.00', '', ''];
+  take.columns['info_route_sectors'] = ['0.3333 0.6667', '', ''];
+  const zip = writeZip(take, 4);
+  const files = unzipSync(zip);
+  assert.deepEqual(Object.keys(files).sort(), ['meta.json', 'telemetry.parquet', 'track.json']);
+  const meta = JSON.parse(strFromU8(files['meta.json']));
+  assert.equal('info_route_track' in meta.meta_columns, false);
+  assert.equal('info_route_points' in meta.meta_columns, false);
+  const track = JSON.parse(strFromU8(files['track.json']));
+  assert.deepEqual(track, {
+    track: '4062',
+    closed: 'true',
+    points: '0.00 0.00 100.00 5.00',
+    sectors: '0.3333 0.6667',
+  });
+  const parquet = files['telemetry.parquet'];
+  const ab = parquet.buffer.slice(parquet.byteOffset, parquet.byteOffset + parquet.byteLength) as ArrayBuffer;
+  const rows = await parquetReadObjects({ file: ab }) as Record<string, unknown>[];
+  assert.equal('info_route_track' in rows[0], false);
+  const back = await readZip(zip);
+  assert.deepEqual(back.columns['info_route_track'], take.columns['info_route_track']);
+  assert.deepEqual(back.columns['info_route_closed'], take.columns['info_route_closed']);
+  assert.deepEqual(back.columns['info_route_points'], take.columns['info_route_points']);
+  assert.deepEqual(back.columns['info_route_sectors'], take.columns['info_route_sectors']);
+});
+
+test('stable compressed v3 still keeps route facts in meta.json and has no track.json', async () => {
+  const take = sampleTake();
+  take.columns['info_route_track'] = ['4062', '', ''];
+  take.columns['info_route_points'] = ['0.00 0.00 100.00 5.00', '', ''];
+  const zip = writeZip(take, 3);
+  const files = unzipSync(zip);
+  assert.deepEqual(Object.keys(files).sort(), ['meta.json', 'telemetry.parquet']);
+  const meta = JSON.parse(strFromU8(files['meta.json']));
+  assert.deepEqual(meta.meta_columns['info_route_track'], take.columns['info_route_track']);
+  assert.deepEqual(meta.meta_columns['info_route_points'], take.columns['info_route_points']);
+});
+
+test('older v4 compressed files with route columns in meta.json remain readable', async () => {
+  const take = sampleTake();
+  take.columns['info_route_track'] = ['4062', '', ''];
+  take.columns['info_route_points'] = ['0.00 0.00 100.00 5.00', '', ''];
+  const legacy = sampleTake();
+  legacy.columns['info_route_track'] = take.columns['info_route_track'];
+  legacy.columns['info_route_points'] = take.columns['info_route_points'];
+  const legacyZip = writeZip(legacy, 3);
+  const legacyFiles = unzipSync(legacyZip);
+  const meta = JSON.parse(strFromU8(legacyFiles['meta.json']));
+  meta.version = 4;
+  meta.syntax = 'v4-blackbox';
+  const rebuilt = zipSync({
+    'meta.json': new TextEncoder().encode(JSON.stringify(meta)),
+    'telemetry.parquet': legacyFiles['telemetry.parquet'],
+  });
+  const back = await readZip(rebuilt);
+  assert.deepEqual(back.columns['info_route_track'], take.columns['info_route_track']);
+  assert.deepEqual(back.columns['info_route_points'], take.columns['info_route_points']);
+});
 
 test('recorder CSV sector columns survive the v4 compressed round-trip', async () => {
   const csv = 'time_s,speed_mps,pos_x,pos_y,sector_crossings,sector_ms\n0,10,0,0,1,49900\n0.1,11,1,0,1,49900\n';

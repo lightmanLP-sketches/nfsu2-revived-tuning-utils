@@ -51,6 +51,15 @@ normalized to these canonical names; new recordings must not write dots.
 |---|---|---|---|---|---|
 | `upgrades` | `info_upgrades_*` | Parts fitted: tier per part and unique-part list from the game's car-info message. | The game sends the car's fitted parts with car-info. | Tells tunes apart and feeds the Dyno card and setup advice. | `src/analyzer/car-info.ts` `upgradesAtRow` reads `info_upgrades_*`; `src/analyzer/analysis/tuning.ts` `partsFact` and `src/analyzer/features/dyno-card.ts` use `upgrades` to show parts and tune differences. |
 
+## Compressed container (temporary v4)
+
+Compressed `v4-blackbox` ZIP stores `meta.json` and `telemetry.parquet`; when the take
+has the game's track outline (`info_route_*`), that outline is written to a separate
+`track.json` with the string fields `track`, `closed`, `points` and `sectors`, and is not
+duplicated in `meta.meta_columns`. Opening older v4 ZIPs with route columns in
+`meta.json` still works; stable compressed v3 keeps its locked `meta.json` +
+`telemetry.parquet` layout and does not write `track.json`.
+
 ## Added route facts (temporary v4)
 
 | Feed field | Column | Meaning | Why added | What it is for | Why we cannot do without it |

@@ -7,7 +7,8 @@ export class CompressedV4BlackboxZipPipeline extends CompressedTelemetryZipPipel
       format: COMPRESSED_FORMAT,
       version: COMPRESSED_V4_VERSION,
       syntax: COMPRESSED_V4_SYNTAX,
-      label: 'Compressed telemetry v4 temporary (ZIP: meta.json + telemetry.parquet)',
+      label: 'Compressed telemetry v4 temporary (ZIP: meta.json + telemetry.parquet + track.json)',
+      separateTrackFile: true,
     });
   }
 }
