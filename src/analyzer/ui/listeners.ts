@@ -28,6 +28,8 @@ type OptionsApi = DisplayOptions;
 type TablesApi = TablesDisplay;
 type LapsPanelApi = LapsPanel;
 type CreateListenersDeps = {
+  /** the loaded game saves: which car and tune is in view */
+  shelf: import('../features/save-shelf').SaveShelf;
   $: ElementLookup;
   ACT: Record<string, () => unknown>;
   QUESTIONS: [string, string][];
@@ -477,6 +479,11 @@ export class AppListeners {
     if (t.id === 'leader') {
       this.deps.clock.leader = v;
       this.deps.replayFrame();
+    }
+    if (t.dataset.saveCar !== undefined || t.dataset.saveRace !== undefined) {
+      if (t.dataset.saveCar !== undefined) this.deps.shelf.pickCar(v);
+      else this.deps.shelf.pickRace(Number(v));
+      return this.deps.render();
     }
     if (['bestMode', 'bestScope', 'secView', 'lapView', 'lapOrder', 'matrixRows', 'matrixCols', 'avgwho', 'gearCar', 'tuneCar'].includes(t.id)) {
       this.deps.sel.S[t.id] = v;

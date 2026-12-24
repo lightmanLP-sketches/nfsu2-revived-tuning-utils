@@ -77,6 +77,8 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-90008](90008-widget-frame-smaller-than-panel.md) | Arrange overlays drew a frame smaller than the Blackbox panel | to confirm on the site | blackbox / widget target |
 | [REG-90009](90009-save-asked-twice.md) | Saving a take asked for its name twice | fixed | blackbox / recorder save |
 | [REG-90010](90010-line-difference-made-the-road-fat.md) | Line difference made the whole road two or four times as wide | fixed | analyzer / Corners |
+| [REG-90011](90011-ecu-columns-moved-alone.md) | A moved ECU or turbo column left the other columns where they were | fixed | analyzer / Tuning |
+| [REG-90012](90012-save-stays-whole.md) | A changed save must keep its checksums and fingerprints right | guard | analyzer / game saves |
 | [REG-0052](0052-analyzer-features-lost-in-the-port.md) | The port to this tree kept simpler versions of 5.1 analyzer features | fixed | analyzer / export, maps, video, start and finish |
 | [REG-0054](0054-video-camera-lost-its-owner.md) | No video could be made | fixed | analyzer / video |
 | [REG-0055](0055-saved-report-never-opened.md) | A saved interactive report never opened | fixed | analyzer / export |

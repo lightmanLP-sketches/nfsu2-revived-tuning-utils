@@ -1,5 +1,6 @@
 // Help & guide screen: getting started, what each screen is for, glossary, tips
 // and about. Pure screen module; data lives in content.ts.
+import { saveHelpHtml } from '../screens/save-help';
 import type { EscapeHtml, HtmlBuilder, TextBuilder } from '../contracts';
 import { BLACKBOX_VERSION } from '../../blackbox/version';
 import { BRAND_SVG, COLHELP, glossName, TABHELP } from './content';
@@ -57,6 +58,10 @@ export function createGuide(deps: {
     sec(
       'Race sheets',
       "<p>After an online race the game seals a result sheet, signed by nfsu2.xyz: press <b>F9 → Friends &amp; crews</b> in the game, then copy its link (JSON) or save it as a CSV (the site keeps the last five races for a day). Drop it in here like a recording.</p><ul><li><b>Race results</b> shows the finishing order, cars, total times, gaps and DNF/DQ. The signature is shown, not checked here: that needs the site's key, online.</li><li>When one of your recordings is that race (same track and laps, recorded around that time) it is paired: your row is the one whose total time is your recording's race time, and <b>Open my recording</b> takes you to its laps. Without a recording, your name under Settings marks your row.</li><li>A sheet has total times only, so gaps to other drivers are for the whole race, not lap by lap.</li></ul>",
+    );
+    sec(
+      'Your game save (experimental)',
+      '<p>The analyzer can open your save, show the Dyno tune of every car in it, and write a changed tune into a copy that you put back in the game. No recording is needed.</p>' + saveHelpHtml(true),
     );
     sec(
       'About BLACKBOX',

@@ -6,6 +6,7 @@
 import type { Action, AnalyzerElement, Clock, CurrentRoute, ElementLookup, RouteGroup, Scope, Sel, StateFlag, View } from '../contracts';
 import type { Preset } from './presets';
 import { esc } from '../format';
+import { TABS } from '../screens/nav';
 import type { ScreenCache } from './screen-cache';
 
 type CreateFrameDeps = {
@@ -40,7 +41,12 @@ type CreateFrameDeps = {
   afterRender: Action;
   /** race sheets as HTML when no recording is loaded, else nothing */
   looseSheets: () => string;
+  /** a game save is loaded, which some screens can show without a recording */
+  hasSave: StateFlag;
 };
+
+/** The screens that have something to show for a game save alone. */
+const SAVE_TABS = ['tuning', 'settings', 'guide'];
 
 /** Drives refresh, tab switching and full renders over the application state. */
 export class ScreenFrame {
@@ -71,6 +77,7 @@ export class ScreenFrame {
   private readonly rebuild: Action;
   private readonly afterRender: Action;
   private readonly looseSheets: () => string;
+  private readonly hasSave: StateFlag;
 
   constructor(deps: CreateFrameDeps) {
     this.sel = deps.sel;
@@ -99,6 +106,7 @@ export class ScreenFrame {
     this.rebuild = deps.rebuild;
     this.afterRender = deps.afterRender;
     this.looseSheets = deps.looseSheets;
+    this.hasSave = deps.hasSave;
   }
 
   /* ================= screen frame ================= */
@@ -150,6 +158,17 @@ export class ScreenFrame {
   this.scroll.to(0, 0);
   }
 
+  /** The few screens a save can fill by itself. */
+  private drawSaveOnly(): void {
+    const list = TABS.filter(([id]) => SAVE_TABS.includes(id));
+    if (!list.some(([id]) => id === this.viewState.tab)) this.viewState.tab = 'tuning';
+    this.$('nav').innerHTML = this.navHtml(list, this.viewState.tab);
+    this.$('dock').innerHTML = '';
+    this.view().innerHTML = '';
+    this.V[this.viewState.tab]();
+    this.afterRender();
+  }
+
   render() {
   if (this.torn()) return;
   this.stop();
@@ -166,18 +185,26 @@ export class ScreenFrame {
     this.keep();
   }
   this.$('loading').hidden = true;
-  this.$('drop').hidden = have;
-  this.$('layout').hidden = !have;
-  this.$('clearall').hidden = !this.sel.ALL.length && !this.sel.S.raceSheets.length;
+  const isSaveOnly = !have && !this.sel.ALL.length && this.hasSave();
+  this.$('drop').hidden = have || isSaveOnly;
+  this.$('layout').hidden = !have && !isSaveOnly;
+  // the route, the car and the crop belong to recordings
+  this.$('layout').classList.toggle('saveonly', isSaveOnly);
+  this.$('clearall').hidden = !this.sel.ALL.length && !this.sel.S.raceSheets.length && !this.hasSave();
   // race sheets with no recording loaded: shown under the drop zone
   const loose = have ? '' : this.looseSheets();
   this.$('sheetsonly').hidden = !loose;
   this.$('sheetsonly').innerHTML = loose;
-  this.$('add').hidden = !have;
+  this.$('add').hidden = !have && !isSaveOnly;
   this.$('preset').hidden = !have;
   this.$('preset').innerHTML = Object.entries(this.presets())
       .map(([k, p]) => '<option value="' + k + '"' + (this.sel.S.level === k ? ' selected' : '') + '>' + 'View: ' + p.name + '</option>')
       .join('');
+  if (isSaveOnly) {
+    this.drawSaveOnly();
+    this.scroll.to(0, y);
+    return;
+  }
   if (!have) {
     if (this.sel.ALL.length) this.msg('The loaded recordings are too short to analyze (under 200 m). Add a longer one.');
     return;

@@ -548,6 +548,13 @@ html[data-calm] #view h2{margin-bottom:12px}html[data-calm] #view h3{margin-bott
 .plangraph [data-column]{cursor:ns-resize}
 .plangraph [data-column]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .plangraph .dcolumns{height:130px}
+#layout.saveonly main>.bar{display:none}
+.savehelp>div{padding:0 14px 10px;max-width:92ch;line-height:1.55}
+.savehelp ol,.savehelp ul{margin:0;padding-left:20px}.savehelp li{margin:6px 0}
+.savepick select,.planner select{max-width:100%}
+.saveout{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.saveout h4{margin:0 0 4px}
+.savewarn{margin:10px 0;padding:8px 12px;border:1px solid #ffb020;border-radius:8px;background:color-mix(in srgb,#ffb020 10%,transparent)}
+.savedone{margin:10px 0 0;padding:8px 12px;border:1px solid var(--acc);border-radius:8px}
 .planrow{display:grid;grid-template-columns:118px minmax(0,1fr) 46px;gap:10px;align-items:start;font-size:12px;padding:5px 0 3px}
 .planrow>span:first-child{color:var(--dim)}
 .planrow em{font-style:normal;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}

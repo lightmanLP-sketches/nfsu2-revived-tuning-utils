@@ -7,6 +7,7 @@ import type { DynoCard } from './dyno-card';
 import { dynoCardText } from './dyno-text';
 import { dynoCardHtml } from '../screens/dyno-card';
 import { CREDITS } from '../credits';
+import { SAVED_ID } from './saved-car';
 
 const KMH_PER_MPS = 3.6;
 
@@ -34,7 +35,13 @@ export class DynoPresentation {
     return dynoCardHtml(card, (mps) => this.speed(mps), this.deps.unit());
   }
 
+  /** A tune out of a save has a place in it instead of a route and a date. */
+  private isSaved(run: Run): boolean {
+    return run.id.startsWith(SAVED_ID);
+  }
+
   private title(run: Run, card: DynoCard, best: string): string {
+    if (this.isSaved(run)) return run.car + ' in the save ' + run.name;
     return (
       run.car + ' (' + this.deps.tuneName(run) + ') on ' + this.deps.curRoute().name +
       (best ? ', best ' + best : '')
@@ -50,9 +57,9 @@ export class DynoPresentation {
     const word = isCircuit ? ' lap' : ' run';
     const lapText = laps ? laps + word + (laps === 1 ? '' : 's') : '';
     return this.deps.picture.draw(card, {
-      route: this.deps.curRoute().name,
+      route: this.isSaved(run) ? 'From the save' : this.deps.curRoute().name,
       car: run.car,
-      details: [this.deps.tuneName(run), this.deps.dated(run), lapText].filter(Boolean).join('   ·   '),
+      details: this.isSaved(run) ? run.name : [this.deps.tuneName(run), this.deps.dated(run), lapText].filter(Boolean).join('   ·   '),
       best: bestSeconds === null ? '' : 'best ' + this.deps.fmtT(bestSeconds),
       credits: CREDITS,
       unit: this.deps.unit(),
@@ -60,7 +67,7 @@ export class DynoPresentation {
   }
 
   fileName(run: Run): string {
-    const words = ['dyno', run.car, this.deps.tuneName(run), this.deps.dated(run)].join(' ');
+    const words = ['dyno', run.car, ...(this.isSaved(run) ? [run.name] : [this.deps.tuneName(run), this.deps.dated(run)])].join(' ');
     return ('blackbox-' + words).replace(/[^\w .-]+/g, ' ').replace(/\s+/g, ' ').trim() + '.png';
   }
 }

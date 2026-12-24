@@ -5,7 +5,8 @@
     python3 src/meta/docs/screenshots.py recording.csv [more recordings, race sheets…]
 
 The recording should be a race of two laps or more made with BLACKBOX 5, with its race
-sheet if there is one. It is only read; do not commit it. Pictures whose section is not
+sheet if there is one. A backup of a game save (its name has "-saves-") adds the picture of a
+saved car. All of them are only read; do not commit them. Pictures whose section is not
 on the screen (no race sheet, say) are left as they are and named at the end. The
 recorder's and the overlay's pictures (e-*, et-*, bp-*) are taken by hand in the game.
 """
@@ -211,11 +212,22 @@ def looks(pictures: Pictures) -> None:
     page.select_option("#themesel", THEMES[0])
 
 
+def saved_cars(pictures: Pictures, saves: list[str]) -> None:
+    """The save goes in last: it changes what Tuning starts with."""
+    page = pictures.page
+    page.set_input_files("#file", saves)
+    page.wait_for_selector(".savepick")
+    page.wait_for_timeout(1500)
+    page.evaluate("document.querySelector('#toast').hidden = true")
+    pictures.section("a-save", "Your save", 1500)
+
+
 STEPS: list[Callable[[Pictures], None]] = [overview_and_results, laps_and_comparisons, corners, maps_and_replay, car_and_tune, looks]
 
 
 def main() -> None:
-    recordings = sys.argv[1:]
+    saves = [name for name in sys.argv[1:] if "-saves-" in Path(name).name]
+    recordings = [name for name in sys.argv[1:] if name not in saves]
     if not recordings or not ANALYZER.exists():
         raise SystemExit(__doc__)
     with sync_playwright() as playwright:
@@ -232,6 +244,8 @@ def main() -> None:
         pictures = Pictures(page, sum("sheet" not in Path(name).stem for name in recordings))
         for step in STEPS:
             step(pictures)
+        if saves:
+            saved_cars(pictures, saves)
         browser.close()
     print("pictures taken; left as they were:", ", ".join(pictures.missing) or "none")
     if problems:

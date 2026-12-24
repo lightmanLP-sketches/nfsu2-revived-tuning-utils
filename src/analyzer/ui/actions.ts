@@ -77,6 +77,7 @@ export function createFileActions(deps: CreateFileActionsDeps) {
     'csv-compat': () => saveCompatCsv(),
     backup: () => busy('Packing the backup…', saveBackup),
     restore: () => $('file').click(),
+    loadsave: () => $('file').click(),
     'pdf-summary': () => busy('Making the summary PDF…', () => savePdf('summary')),
     'pdf-full': () => busy('Making the full PDF. This can take a little while…', () => savePdf('full')),
     'pngr-summary': () => busy('Drawing the summary picture…', () => saveReportPng('summary')),
