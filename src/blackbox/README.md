@@ -103,7 +103,6 @@ dotted `info.*` columns remain readable through compat; new recordings never wri
 - **Not kept:** `info_name` (the car name comes from the feed's `carModel`),
   and cosmetic labels `info_rating` and `info_stance_*` (`stance` may only
   change looks). `info_dyno_setup`/`info_dyno_custom` are recorded as a tune
-
   label (shown, not counted as a tune change).
 - The analyzer reads the optional block in `src/analyzer/car-info.ts` using
   snake_case canonical names (`drivetrain`, `rear_share`, `mass`, `power`,

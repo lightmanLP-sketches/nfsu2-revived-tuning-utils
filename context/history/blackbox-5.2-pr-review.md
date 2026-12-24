@@ -6,10 +6,10 @@ Per-commit notes are kept in `.tmp/reviewed-commits.md` while a commit is in rev
 
 ## Status
 
-- Reviewed through PR commit **#11 `4328a5b`** — Record your own name from the standings (recorder adds `info.driver` metadata; standings are recorder-only).
-- Next PR commit: **`00c8341` — Add the feature manual and its PDF build**.
+- Reviewed through PR commit **#14 `74b319a`** — Version 5.2.0; READMEs and landing page.
+- Next PR commit: **`fbac8d1` — The game's road for every take of a track**.
 - The working `experimental/main` contains the review commits locally; remote `experimental/main` was reset to `master` (`e46e266`, tree = `v4`) so preview does not publish the unmerged PR review.
-- Checks on the adapted tree: `npm run typecheck` clean, `npm test` 258/258, after REG-0062 and #11 `4328a5b`.
+- Checks on the adapted tree: `npm run typecheck` clean, `npm test` 261/261, after #14 `74b319a`.
 
 ## Main review decisions
 
