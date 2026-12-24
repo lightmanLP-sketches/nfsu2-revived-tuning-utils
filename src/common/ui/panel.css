@@ -1287,7 +1287,8 @@
 #nfsu2-live-host {
   position: fixed;
   top: 12px;
-  right: 12px;
+  left: 12px;
+  right: auto;
   z-index: 2147483645;
   opacity: 0.85;
   transition: opacity 0.15s;
@@ -1296,7 +1297,8 @@
 }
 #nfsu2-live-host:hover { opacity: 1; }
 #nfsu2-live-host .bx-livegrp { display: flex; align-items: center; gap: 2px; }
-#nfsu2-live-host .bx-liveicons { display: flex; align-items: center; gap: 2px; }
+#nfsu2-live-host .bx-liveicons { display: none; align-items: center; gap: 2px; }
+#nfsu2-live-host .bx-livegrp:hover .bx-liveicons { display: flex; }
 #nfsu2-live-host .bx-liveicons [data-l="lock"] { display: none; }
 #nfsu2-live-host .bx-livegrp.bx-lv-open .bx-liveicons [data-l="lock"] { display: inline-flex; }
 #nfsu2-live-host button {
@@ -1311,5 +1313,6 @@
   padding: 4px 8px;
 }
 #nfsu2-live-host button:hover { background: #b6f12a; border-color: #b6f12a; color: #07110a; }
-#nfsu2-live-host .bx-livemini { padding: 4px 6px; }
+#nfsu2-live-host .bx-livemini { padding: 4px 6px; color: #eafff4 !important; }
+#nfsu2-live-host .bx-liveicons .bx-livemini:hover { color: #07110a !important; }
 

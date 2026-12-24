@@ -264,5 +264,7 @@ test('live runs standalone without Blackbox with its own settings host and no de
   assert.match(feed, /querySelector\('\[data-slp-live\]'\)/);
   assert.match(delta, /available: \(\) => true/);
   assert.match(css, /#nfsu2-live-host \{/);
-  assert.match(css, /#nfsu2-live-host \.bx-liveicons \{ display: flex;/);
+  assert.match(css, /#nfsu2-live-host \{\s+position: fixed;\s+top: 12px;\s+left: 12px;\s+right: auto;/);
+  assert.match(css, /#nfsu2-live-host \.bx-livegrp:hover \.bx-liveicons/);
+  assert.match(css, /#nfsu2-live-host \.bx-livegrp\.bx-lv-open \.bx-liveicons/);
 });
