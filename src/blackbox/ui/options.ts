@@ -21,9 +21,10 @@ export const PRESETS: Record<string, { bare: boolean; autoBare?: boolean; show: 
   Standard: { bare: false, show: { csv: true, view: true, live: true, stats: true } },
   Everything: { bare: false, show: { csv: true, view: true, live: true, stats: true, car: true, autos: true } },
 };
+const OPTIONS_VERSION = 6;
 const DEFAULTS = {
   bare: false, autoBare: false, show: PRESETS.Standard.show, alpha: 0.85, scale: 1, locked: false,
-  shrink: false, borderless: false, v: 5, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'zip',
+  shrink: false, borderless: false, v: OPTIONS_VERSION, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'zip',
 };
 
 
@@ -46,7 +47,10 @@ export function migrateRecorderOptions(kept: Record<string, unknown>): void {
     kept.autoBare = true;
   }
   if (kept.saveFormat !== 'csv' && kept.saveFormat !== 'zip' && kept.saveFormat !== 'jsonl') delete kept.saveFormat;
-  kept.v = 5;
+  // Up to version 5 CSV was the default and was saved with everything else, chosen or not:
+  // those panels move to the compressed default once, and a CSV picked after that stays.
+  if (version < 6 && kept.saveFormat === 'csv') delete kept.saveFormat;
+  kept.v = OPTIONS_VERSION;
 }
 
 /** The recorder's chosen save format (default compressed ZIP). */
@@ -55,6 +59,7 @@ export function recorderSaveFormat(): 'csv' | 'zip' | 'jsonl' {
   if (host === 'zip' || host === 'jsonl' || host === 'csv') return host;
   try {
     const kept = JSON.parse(settingsStorage.getItem(STORAGE_KEY) || '{}') || {};
+    migrateRecorderOptions(kept);
     return kept.saveFormat === 'csv' ? 'csv' : kept.saveFormat === 'jsonl' ? 'jsonl' : 'zip';
   } catch (_) {
     return 'zip';
@@ -116,7 +121,7 @@ export class RecorderOptionsMenu {
       delete kept.theme;
       delete kept.analyzerTheme;
       migrateRecorderOptions(kept);
-      Object.assign(options, kept, { v: 5 });
+      Object.assign(options, kept, { v: OPTIONS_VERSION });
     } catch (_) { /* defaults */ }
     return options;
   }
@@ -406,7 +411,7 @@ export class RecorderOptionsMenu {
         delete kept.theme;
         delete kept.analyzerTheme;
         migrateRecorderOptions(kept);
-        Object.assign(this.opts, kept, { v: 5 });
+        Object.assign(this.opts, kept, { v: OPTIONS_VERSION });
         this.apply();
         this.panel.dispatchEvent(new CustomEvent('bx-refit'));
         this.place();

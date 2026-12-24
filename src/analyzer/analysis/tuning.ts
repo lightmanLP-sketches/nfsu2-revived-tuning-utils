@@ -39,6 +39,12 @@ interface Fact {
 
 const SLIDERS = 'Dyno sliders';
 
+/**
+ * A number as it counts for telling tunes apart. A compressed recording keeps six decimals
+ * and a CSV all of them: the same car must not become two tunes over that.
+ */
+const steady = (value: number | null): number => Number((value ?? 0).toPrecision(7));
+
 /** "Engine 3, ECU 2★, …": the tier of every part, a star on a Unique one. */
 function partsFact(upgrades: Upgrades): Fact {
   const text = PART_NAMES.filter(([part]) => upgrades.tiers[part] !== undefined)
@@ -61,10 +67,10 @@ function factEntriesOfInfo(i: CarInfo | null, car: string): Fact[] {
   const n = (x: number | null): number | null => (x == null ? null : x);
   if (n(i.power)) {
     const hp = (n(i.power) as number) / 745.7;
-    out.push({ name: 'Power', text: Math.round(hp) + ' hp', exact: num(hp, 2) + ' hp', key: 'power:' + i.power });
+    out.push({ name: 'Power', text: Math.round(hp) + ' hp', exact: num(hp, 2) + ' hp', key: 'power:' + steady(i.power) });
   }
   if (n(i.mass)) {
-    out.push({ name: 'Weight', text: Math.round(n(i.mass) as number) + ' kg', exact: num(i.mass, 1) + ' kg', key: 'mass:' + i.mass });
+    out.push({ name: 'Weight', text: Math.round(n(i.mass) as number) + ' kg', exact: num(i.mass, 1) + ' kg', key: 'mass:' + steady(i.mass) });
   }
   if (i.drivetrain) {
     const rear = n(i.rear_share);
@@ -73,7 +79,7 @@ function factEntriesOfInfo(i: CarInfo | null, car: string): Fact[] {
       name: 'Drive',
       text,
       exact: i.drivetrain + (rear != null && i.drivetrain === 'AWD' ? ' (' + num(100 * rear, 1) + '% rear)' : ''),
-      key: 'drive:' + i.drivetrain + ':' + (rear ?? ''),
+      key: 'drive:' + i.drivetrain + ':' + (rear === null ? '' : steady(rear)),
     });
   }
   if (i.gear_ratios.length) {
@@ -81,7 +87,7 @@ function factEntriesOfInfo(i: CarInfo | null, car: string): Fact[] {
       name: 'Gear ratios',
       text: i.gear_ratios.map((x) => num(x, 2)).join(' / '),
       exact: i.gear_ratios.map((x) => num(x, 3)).join(' / '),
-      key: 'gears:' + i.gear_ratios.join(','),
+      key: 'gears:' + i.gear_ratios.map(steady).join(','),
     });
   }
   if (i.final_drive.length) {
@@ -93,7 +99,7 @@ function factEntriesOfInfo(i: CarInfo | null, car: string): Fact[] {
       i.final_drive.length < 2 || Math.abs(i.final_drive[0] - i.final_drive[1]) < SAME_RATIO
         ? num(i.final_drive[0], 3)
         : 'front ' + num(i.final_drive[0], 3) + ', rear ' + num(i.final_drive[1], 3);
-    out.push({ name: 'Final drive', text, exact, key: 'final:' + i.final_drive.join(',') });
+    out.push({ name: 'Final drive', text, exact, key: 'final:' + i.final_drive.map(steady).join(',') });
   }
   if (i.nitrous_max != null) {
     const fitted = n(i.nitrous_max) > 0;
@@ -105,7 +111,7 @@ function factEntriesOfInfo(i: CarInfo | null, car: string): Fact[] {
       name: 'Turbo',
       text: Math.round(boost) + '% peak boost',
       exact: num(boost, 2) + '% peak boost',
-      key: 'boost:' + i.boost_max,
+      key: 'boost:' + steady(i.boost_max),
     });
   }
   if (i.curve_torque.length && i.curve_rpm.length === i.curve_torque.length) {
@@ -118,7 +124,7 @@ function factEntriesOfInfo(i: CarInfo | null, car: string): Fact[] {
         name: 'Peak torque',
         text: Math.round(i.curve_torque[k]) + ' Nm at ' + Math.round(i.curve_rpm[k]).toLocaleString('en') + ' rpm',
         exact: num(i.curve_torque[k], 1) + ' Nm at ' + num(i.curve_rpm[k], 0) + ' rpm',
-        key: 'torque:' + i.curve_torque[k] + '@' + i.curve_rpm[k],
+        key: 'torque:' + steady(i.curve_torque[k]) + '@' + steady(i.curve_rpm[k]),
       });
   }
   out.push(...sliderFacts(car, i));
