@@ -16,9 +16,11 @@ delta service. It:
 
 - imports `installDelta()` directly from `src/blackbox/delta/DeltaRuntime`;
 - bundles the Blackbox delta runtime/store/tracker into the widget JS;
-- fabricates a minimal fake Blackbox panel (`#nfsu2-blackbox` with `data-slp-common-ready`
-  and `data-slp-live`) so the live overlay can attach;
 - wires widget settings through the host API but still boots Blackbox's delta service.
+
+The fake Blackbox panel (`#nfsu2-blackbox`) and outer live window were removed from the
+widget host; it now mounts only the content surface (`.bxl-widget`). The Blackbox delta
+import remains and is the open part of this issue.
 
 So a delta widget has no Blackbox installed, yet it carries and starts Blackbox code and
 depends on Blackbox's internal panel contract. That is a boundary/design flaw, not a

@@ -32,7 +32,7 @@ export function installAddonApi(ctx) {
       if (part.styles) STYLES[part.id] = part.styles;
       DRAW[part.id] = (m, W) => part.draw(api(), m, W);
       if (part.alt) ALT[part.id] = Object.fromEntries(Object.entries(part.alt).map(([key, fn]) => [key, (m, W) => fn(api(), m, W)]));
-      if (part.section) {
+      if (part.section && menu) {
         const t = document.createElement('div');
         t.innerHTML = part.section;
         const d = t.firstElementChild;
@@ -43,15 +43,17 @@ export function installAddonApi(ctx) {
         }
       }
       ctx.EXTRA.push(part);
-      renderLists(ctx);
-      menu.querySelectorAll('button,input,summary').forEach((el) => { el.tabIndex = -1; });
+      if (menu) {
+        renderLists(ctx);
+        menu.querySelectorAll('button,input,summary').forEach((el) => { el.tabIndex = -1; });
+      }
       ctx.changed();
     },
     locked(value) {
       if (value === undefined) return state.open && state.locked;
       if (!state.open) return false;
       state.locked = Boolean(value);
-      if (state.locked) menu.hidden = true;
+      if (state.locked && menu) menu.hidden = true;
       ctx.changed();
       return state.locked;
     },

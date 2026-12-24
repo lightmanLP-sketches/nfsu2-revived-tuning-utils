@@ -20,7 +20,7 @@ export function createPainter(ctx) {
   const READY = { delta: (d) => Boolean(d.flash) || d.status === 'ok' || d.status === 'off' || Boolean(ctx.sectors?.flash()) };
   const arranged = (ms = 3000) => { ctx.arrangeUntil = Math.max(ctx.arrangeUntil, performance.now() + ms); };
   const shownIds = () => {
-    if (!ctx.menu.hidden) arranged(1500);
+    if (ctx.menu && !ctx.menu.hidden) arranged(1500);
     const d = ctx.kit.best();
     const hide = (id) => RACES_ONLY.has(id) && performance.now() > ctx.arrangeUntil && (d.status === 'roam' || (READY[id] && !READY[id](d)));
     const ids = ctx.WIDGETS.map((w) => w[0]).filter((id) => state.show.includes(id) && !(state.noSpeedo && ctx.SPEEDO.includes(id)) && !hide(id));

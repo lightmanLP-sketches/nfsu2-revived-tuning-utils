@@ -79,9 +79,18 @@ export function installLive(): void {
 }
 
 export function attachLive(panel: HTMLElement, button: Element): any {
-  // A separately installed live module makes the recorder's Live button visible.
-  panel.setAttribute('data-slp-live', '1');
-  panel.classList.remove('bx-no-live');
+  return mountLive({ panel, button });
+}
+
+export function mountLive(options: { panel?: HTMLElement; button?: Element; container?: HTMLElement; embedded?: boolean }): any {
+  const embedded = Boolean(options.embedded);
+  const panel = options.panel || options.container;
+  const button = options.button as any;
+  if (!embedded) {
+    // A separately installed live module makes the recorder's Live button visible.
+    panel.setAttribute('data-slp-live', '1');
+    panel.classList.remove('bx-no-live');
+  }
 
   const common = commonApi();
   const hasDelta = deltaAvailable();
@@ -123,38 +132,57 @@ export function attachLive(panel: HTMLElement, button: Element): any {
   ctx.save = save;
   ctx.C = lookOf(ctx);
 
-  const box = ctx.box = document.createElement('div');
-  box.id = 'nfsu2-blackbox-live';
-  box.innerHTML = menuHtml(ctx.PRESETS);
-  const canvas = ctx.canvas = box.querySelector('canvas');
-  const menu = ctx.menu = box.querySelector('.bxl-menu');
-  renderLists(ctx);
-  ctx.mainG = ctx.g = canvas.getContext('2d');
-
-  // Free layout: every part is its own floating piece in this full-screen layer.
-  const free = ctx.free = document.createElement('div');
-  free.id = 'nfsu2-blackbox-live-free';
-
-  ctx.placeMenu = () => placeMenu(ctx);
+  let box, canvas, menu, free;
+  if (embedded) {
+    box = ctx.box = options.container;
+    box.setAttribute('data-slp-live', '1');
+    if (!box.parentElement) document.body.appendChild(box);
+    canvas = ctx.canvas = document.createElement('canvas');
+    box.appendChild(canvas);
+    menu = ctx.menu = null;
+    free = ctx.free = null;
+    ctx.mainG = ctx.g = canvas.getContext('2d');
+    ctx.placeMenu = () => {};
+  } else {
+    box = ctx.box = document.createElement('div');
+    box.id = 'nfsu2-blackbox-live';
+    box.innerHTML = menuHtml(ctx.PRESETS);
+    canvas = ctx.canvas = box.querySelector('canvas');
+    menu = ctx.menu = box.querySelector('.bxl-menu');
+    renderLists(ctx);
+    ctx.mainG = ctx.g = canvas.getContext('2d');
+    // Free layout: every part is its own floating piece in this full-screen layer.
+    free = ctx.free = document.createElement('div');
+    free.id = 'nfsu2-blackbox-live-free';
+    ctx.placeMenu = () => placeMenu(ctx);
+  }
   let sectionsReady = false;
 
-  // Nothing here may steal the keyboard from the game.
-  box.querySelectorAll('button,input,summary').forEach((el) => { if (!el.matches('input[type=text]')) el.tabIndex = -1; });
-  button.tabIndex = -1;
-  button.addEventListener('focus', () => button.blur());
-
-  const { grp, setBtn, lockBtn, tint, lockKeyName } = createLiveButton(button, common);
-  Object.assign(ctx, { grp, setBtn, lockBtn, tint, lockKeyName });
+  if (!embedded) {
+    // Nothing here may steal the keyboard from the game.
+    box.querySelectorAll('button,input,summary').forEach((el) => { if (!el.matches('input[type=text]')) el.tabIndex = -1; });
+    button.tabIndex = -1;
+    button.addEventListener('focus', () => button.blur());
+    const { grp, setBtn, lockBtn, tint, lockKeyName } = createLiveButton(button, common);
+    Object.assign(ctx, { grp, setBtn, lockBtn, tint, lockKeyName });
+  } else {
+    Object.assign(ctx, { grp: null, setBtn: null, lockBtn: null, tint: () => {}, lockKeyName: () => 'Shift+L' });
+  }
 
   ctx.place = () => place(ctx);
-  ctx.refreshControls = () => refreshControls(ctx);
+  ctx.refreshControls = embedded ? () => {
+    ctx.themeName = common ? common.base('live') : 'ug';
+    ctx.deltaVersion = (ctx.deltaVersion || 0) + 1;
+    ctx.C = lookOf(ctx);
+    document.documentElement.setAttribute('data-bx-live', ctx.themeName);
+  } : () => refreshControls(ctx);
   const painter = createPainter(ctx);
   Object.assign(ctx, { paint: painter.paint, draw: painter.draw, drawPart: painter.drawPart, arranged: painter.arranged, RACES_ONLY: painter.RACES_ONLY, READY: painter.READY });
-  ctx.drawPieces = createFreeLayout(ctx).drawPieces;
+  ctx.drawPieces = embedded ? () => {} : createFreeLayout(ctx).drawPieces;
   const loop = createLoop(ctx);
   const draw = () => ctx.draw();
   const arranged = (ms) => ctx.arranged(ms);
-  let fitHint = null;   // made further down (it sits above the canvas)
+  let fitHint = embedded ? { start() {}, stop() {}, running() { return false; } } : null;
 
   // --- open, close, settings -------------------------------------------------
 
@@ -214,6 +242,15 @@ export function attachLive(panel: HTMLElement, button: Element): any {
   }
 
   function changed() {
+    // TODO(live-rewrite): embedded mount shares this procedure with the overlay;
+    // split the shell and content lifecycle when live is rewritten.
+    if (embedded) {
+      ctx.dirty = true;
+      ctx.refreshControls();
+      ctx.place();
+      draw();
+      return;
+    }
     panel.setAttribute('data-slp-live-locked', state.locked ? '1' : '0');
     ctx.dirty = true;
     ctx.refreshControls();
@@ -224,6 +261,7 @@ export function attachLive(panel: HTMLElement, button: Element): any {
     ctx.placeMenu();
   }
   ctx.changed = changed;
+  if (!embedded) {
   panel.setAttribute('data-slp-live-locked', state.locked ? '1' : '0');
 
   // Settings saved by another tab or window of the game (the lock, the layout, the looks):
@@ -389,6 +427,7 @@ export function attachLive(panel: HTMLElement, button: Element): any {
     ctx.dirty = true;
     draw();
   });
+  }
 
   // --- the game's messages and the page -------------------------------------------
 
@@ -411,32 +450,46 @@ export function attachLive(panel: HTMLElement, button: Element): any {
 
   window.addEventListener('resize', () => { if (state.open) { ctx.place(); ctx.placeMenu(); ctx.dirty = true; draw(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state.open) { ctx.dirty = true; loop.wake(); draw(); } });
-  // A key pressed while one of the menu's lists still has focus goes to the game, not to the list.
-  window.addEventListener('keydown', (event) => {
-    const a = document.activeElement;
-    if (a && a.tagName === 'SELECT' && box.contains(a)) { event.preventDefault(); a.blur(); }
-    // Enter or Esc in a text box hands the keyboard back to the game
-    else if (a && a.matches && a.matches('input[type=text],input[type=number]') && box.contains(a) && (event.key === 'Enter' || event.key === 'Escape')) { event.preventDefault(); a.blur(); }
-  }, true);
-  document.addEventListener('pointerdown', (event) => {
-    if (!menu.hidden && !box.contains(event.target) && !grp.contains(event.target)) { menu.hidden = true; const a = document.activeElement; if (a && box.contains(a)) a.blur(); ctx.refreshControls(); }
-  }, true);
-  menu.addEventListener('change', (event) => { if (event.target.tagName === 'SELECT' || event.target.matches('input[type=number]')) event.target.blur(); });
-  document.addEventListener('fullscreenchange', () => {
-    setTimeout(() => { if (state.open) { mount(); ctx.dirty = true; ctx.place(); } }, 0);
-  });
+  if (!embedded) {
+    // A key pressed while one of the menu's lists still has focus goes to the game, not to the list.
+    window.addEventListener('keydown', (event) => {
+      const a = document.activeElement;
+      if (a && a.tagName === 'SELECT' && box.contains(a)) { event.preventDefault(); a.blur(); }
+      // Enter or Esc in a text box hands the keyboard back to the game
+      else if (a && a.matches && a.matches('input[type=text],input[type=number]') && box.contains(a) && (event.key === 'Enter' || event.key === 'Escape')) { event.preventDefault(); a.blur(); }
+    }, true);
+    document.addEventListener('pointerdown', (event) => {
+      if (!menu.hidden && !box.contains(event.target) && !grp.contains(event.target)) { menu.hidden = true; const a = document.activeElement; if (a && box.contains(a)) a.blur(); ctx.refreshControls(); }
+    }, true);
+    menu.addEventListener('change', (event) => { if (event.target.tagName === 'SELECT' || event.target.matches('input[type=number]')) event.target.blur(); });
+    document.addEventListener('fullscreenchange', () => {
+      setTimeout(() => { if (state.open) { mount(); ctx.dirty = true; ctx.place(); } }, 0);
+    });
+  }
 
-  if (state.open) setOpen(true);
-  ctx.refreshControls();
   const readSplitSetting = () => { ctx.sectors.enabled = !common || common.get('secFlash') !== false; };
   readSplitSetting();
   if (common) common.on(() => { readSplitSetting(); ctx.dirty = true; ctx.refreshControls(); if (state.open) draw(); });
 
-  installDevTools(ctx, loop, fitHint);
   installAddonApi(ctx);
   installBrakingPoint();
   themeApi().refresh();
-  panel.classList.remove('bx-no-live');
+  if (embedded) {
+    // Widget/content mode: the surface is always on and has no window, menu or button.
+    // TODO(live-rewrite): replace this shared mountLive branch with a dedicated
+    // content component once the live overlay is rebuilt.
+    state.open = true;
+    ctx.refreshControls();
+    ctx.place();
+    loop.start();
+    ctx.dirty = true;
+    draw();
+  } else {
+    if (state.open) setOpen(true);
+    ctx.refreshControls();
+    installDevTools(ctx, loop, fitHint);
+    panel.classList.remove('bx-no-live');
+  }
   document.dispatchEvent(new CustomEvent('SLPTuningUtils_NFSU2LiveReady'));
   return ctx;
 }
