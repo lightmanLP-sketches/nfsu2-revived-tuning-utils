@@ -21,10 +21,11 @@ feed and the analyzer runs entirely in your browser.
 ![Blackbox panel](assets/blackbox.png)
 
 A Chrome/Edge (Manifest V3) extension that records **every** `car` feed message
-as raw CSV - one row per game frame, every field exactly as the game sent it,
-nothing sampled or derived.
+as raw telemetry - one row per game frame, every field exactly as the game sent it,
+nothing sampled or derived. Takes are saved as compressed ZIP (Parquet + metadata) by
+default; CSV and JSONL are selectable in the recorder's ⚙ options.
 
-- **Record / Stop** take a recording; **CSV** downloads the finished take.
+- **Record / Stop** take a recording; **Save** downloads the finished take.
 - The header shows live rows, seconds, Hz and the current car state.
 - **start when the car moves** begins on its own once you are actually rolling
   (not on the grid).
@@ -53,8 +54,8 @@ screen. Source: `src/archived/accel-graph/`.
 ![Analyzer report](assets/analyzer.png)
 
 A standalone single-page telemetry viewer (`src/analyzer/index.html`). Drop one or more
-CSVs or `rig-telemetry` JSONL files - Blackbox takes, or the site's own session
-export - and it shows a
+CSVs, `rig-telemetry` JSONL files or compressed Blackbox ZIP takes - Blackbox takes,
+or the site's own session export - and it shows a
 lap/sprint breakdown: leaderboard, seconds lost per 500 m section, a route map
 coloured by speed, corner-by-corner tables, charts over distance, consistency
 and a theoretical-best pace. It also reads the race sheets of nfsu2.xyz, draws the game's own
