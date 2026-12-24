@@ -1,71 +1,153 @@
-// @ts-nocheck
-// The overlay's own settings (what to show, looks, layout, where it sits), kept in
-// the settings storage under STORE_KEY. The delta settings, keys and themes are in the shared
-// settings (src/blackbox/settings).
+// The overlay's own settings (what to show, looks, layout, position), kept in the
+// shared settings storage under STORE_KEY. Validated against untrusted/old values.
 import { settingsStorage } from '../common/storage/SettingsStorage';
+import type { LivePosition, LiveSettings } from './types';
 
 export const STORE_KEY = 'nfsu2-blackbox-live';
 
-// Settings may come from a file someone else made, or from an older release that kept them on
-// the page: each value is checked, and anything odd goes back to how it came.
-const PART = /^[a-z0-9-]{1,32}$/;
-const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-function checkState(state, presets) {
-  const base = { x: null, y: null, w: 260, alpha: 0.6, columns: 1, fps: 'game', outline: 'normal', plate: 0 };
-  ['open', 'locked', 'noSpeedo', 'borderless', 'bare', 'free', 'reversed'].forEach((k) => { if (typeof state[k] !== 'boolean') state[k] = false; });
-  if (typeof state.fitHint !== 'boolean') state.fitHint = true;
-  ['x', 'y'].forEach((k) => { if (state[k] !== null && !num(state[k], -10000, 100000)) state[k] = null; });
-  if (!num(state.w, 80, 2000)) state.w = base.w;
-  if (!num(state.alpha, 0, 1)) state.alpha = base.alpha;
-  if (state.columns !== 1 && state.columns !== 2) state.columns = 1;
-  if (typeof state.fps !== 'string' || !/^[a-z0-9]{1,8}$/.test(state.fps)) state.fps = base.fps;
-  if (typeof state.outline !== 'string' || !/^[a-z]{1,12}$/.test(state.outline)) state.outline = base.outline;
-  if (!num(state.plate, 0, 1)) state.plate = 0;
-  state.show = Array.isArray(state.show) ? state.show.filter((id) => typeof id === 'string' && PART.test(id)) : presets.Racing.slice();
-  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-  const pos = {};
-  Object.entries(obj(state.pos)).forEach(([id, p]) => { if (PART.test(id) && p && num(p.x, -10000, 100000) && num(p.y, -10000, 100000)) pos[id] = { x: p.x, y: p.y }; });
-  state.pos = pos;
-  const ws = {};
-  Object.entries(obj(state.wscale)).forEach(([id, v]) => { if (PART.test(id) && num(v, 0.1, 10)) ws[id] = v; });
-  state.wscale = ws;
-  const st = {};
-  Object.entries(obj(state.style)).forEach(([id, v]) => { if (PART.test(id) && typeof v === 'string' && PART.test(v)) st[id] = v; });
-  state.style = st;
-  const sec = {};
-  Object.entries(obj(state.sec)).forEach(([id, v]) => { if (PART.test(id)) sec[id] = Boolean(v); });
-  state.sec = sec;
+const PART_ID = /^[a-z0-9-]{1,32}$/;
+const isNumberInRange = (value: unknown, minimum: number, maximum: number): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= minimum && value <= maximum;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+function cleanPositions(value: unknown): Record<string, LivePosition> {
+  const positions: Record<string, LivePosition> = {};
+  if (!isRecord(value)) return positions;
+  for (const [id, position] of Object.entries(value)) {
+    if (!PART_ID.test(id) || !isRecord(position)) continue;
+    if (isNumberInRange(position.x, -10000, 100000) && isNumberInRange(position.y, -10000, 100000)) {
+      positions[id] = { x: position.x, y: position.y };
+    }
+  }
+  return positions;
 }
 
-export function loadState(presets) {
-  const state = { open: false, locked: false, x: null, y: null, w: 260, alpha: 0.6, columns: 1, fps: 'game', noSpeedo: false, v: 3, sec: { parts: true }, show: presets.Racing.slice(),
-    borderless: false, bare: false, outline: 'normal', plate: 0, free: false, reversed: false, pos: {}, wscale: {}, style: {}, fitHint: true };
-  try {
-    const kept = JSON.parse(settingsStorage.getItem(STORE_KEY));
-    if (kept) {
-      // Settings saved before the delta and the braking point existed: switch them on once.
-      if (!kept.v && kept.show) kept.show = ['delta', 'cue', ...kept.show];
-      // Version 3: the theme, keys, runs and delta settings moved to the shared settings; 'game' refresh is the default.
-      if ((kept.v || 0) < 3) { kept.fps = 'game'; ['theme', 'against', 'runKey', 'sizeCheck', 'dTarget', 'dPick', 'dSave', 'lead'].forEach((k) => delete kept[k]); if (kept.show) kept.show = kept.show.filter((id) => id !== 'rec'); }
-      Object.assign(state, kept, { v: 3 });
-    }
-  } catch (_) { /* defaults */ }
-  checkState(state, presets);
-  // (Named "My presets" were removed in 3.0.1: the settings file in the recorder's menu
-  // keeps the whole overlay setup. Presets saved before stay in nfsu2-blackbox-live-presets.)
-  const save = () => { try { settingsStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) { /* session only */ } };
-  // Another tab or window of the game saved its settings: take them (all but whether the
-  // overlay is open here), so this copy never writes older ones back over them, the lock
-  // above all. Answers whether anything was taken.
-  const adopt = (text) => {
+function cleanNumbers(value: unknown, minimum: number, maximum: number): Record<string, number> {
+  const numbers: Record<string, number> = {};
+  if (!isRecord(value)) return numbers;
+  for (const [id, number] of Object.entries(value)) {
+    if (PART_ID.test(id) && isNumberInRange(number, minimum, maximum)) numbers[id] = number;
+  }
+  return numbers;
+}
+
+function cleanStyles(value: unknown): Record<string, string> {
+  const styles: Record<string, string> = {};
+  if (!isRecord(value)) return styles;
+  for (const [id, look] of Object.entries(value)) {
+    if (PART_ID.test(id) && typeof look === 'string' && PART_ID.test(look)) styles[id] = look;
+  }
+  return styles;
+}
+
+function cleanSections(value: unknown): Record<string, boolean> {
+  const sections: Record<string, boolean> = {};
+  if (!isRecord(value)) return sections;
+  for (const [id, open] of Object.entries(value)) {
+    if (PART_ID.test(id)) sections[id] = Boolean(open);
+  }
+  return sections;
+}
+
+function validateState(state: LiveSettings, presets: Record<string, string[]>): void {
+  const defaults = { x: null, y: null, w: 260, columns: 1, fps: 'game', outline: 'normal', plate: 0, alpha: 0.6 } as const;
+  const booleanKeys = ['open', 'locked', 'noSpeedo', 'borderless', 'bare', 'free', 'reversed'] as const;
+  for (const key of booleanKeys) {
+    if (typeof state[key] !== 'boolean') state[key] = false;
+  }
+  if (typeof state.fitHint !== 'boolean') state.fitHint = true;
+  for (const key of ['x', 'y'] as const) {
+    if (state[key] !== null && !isNumberInRange(state[key], -10000, 100000)) state[key] = null;
+  }
+  if (!isNumberInRange(state.w, 80, 2000)) state.w = defaults.w;
+  if (!isNumberInRange(state.alpha, 0, 1)) state.alpha = defaults.alpha;
+  if (state.columns !== 1 && state.columns !== 2) state.columns = 1;
+  if (typeof state.fps !== 'string' || !/^[a-z0-9]{1,8}$/.test(state.fps)) state.fps = defaults.fps;
+  if (typeof state.outline !== 'string' || !/^[a-z]{1,12}$/.test(state.outline)) state.outline = defaults.outline;
+  if (!isNumberInRange(state.plate, 0, 1)) state.plate = 0;
+  state.show = Array.isArray(state.show)
+    ? state.show.filter((id): id is string => typeof id === 'string' && PART_ID.test(id))
+    : presets.Racing.slice();
+  state.pos = cleanPositions(state.pos);
+  state.wscale = cleanNumbers(state.wscale, 0.1, 10);
+  state.style = cleanStyles(state.style);
+  state.sec = cleanSections(state.sec);
+}
+
+export class LiveSettingsStore {
+  readonly state: LiveSettings;
+
+  constructor(private readonly presets: Record<string, string[]>) {
+    this.state = {
+      open: false,
+      locked: false,
+      x: null,
+      y: null,
+      w: 260,
+      alpha: 0.6,
+      columns: 1,
+      fps: 'game',
+      noSpeedo: false,
+      v: 3,
+      sec: { parts: true },
+      show: presets.Racing.slice(),
+      borderless: false,
+      bare: false,
+      outline: 'normal',
+      plate: 0,
+      free: false,
+      reversed: false,
+      pos: {},
+      wscale: {},
+      style: {},
+      fitHint: true,
+    };
+    this.load();
+    validateState(this.state, presets);
+  }
+
+  private load(): void {
     try {
-      const kept = JSON.parse(text);
-      if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return false;
-      const next = Object.assign({}, state, kept, { open: state.open, v: 3 });
-      checkState(next, presets);
-      Object.assign(state, next);
-      return true;
-    } catch (_) { return false; }
+      const parsed: unknown = JSON.parse(settingsStorage.getItem(STORE_KEY) ?? '');
+      if (!isRecord(parsed)) return;
+      const kept = parsed;
+      if (!kept.v && Array.isArray(kept.show)) kept.show = ['delta', 'cue', ...kept.show];
+      if (Number(kept.v ?? 0) < 3) {
+        kept.fps = 'game';
+        ['theme', 'against', 'runKey', 'sizeCheck', 'dTarget', 'dPick', 'dSave', 'lead'].forEach((key) => delete kept[key]);
+        if (Array.isArray(kept.show)) kept.show = kept.show.filter((id) => id !== 'rec');
+      }
+      Object.assign(this.state, kept, { v: 3 });
+    } catch {
+      // Defaults.
+    }
+  }
+
+  save = (): void => {
+    try {
+      settingsStorage.setItem(STORE_KEY, JSON.stringify(this.state));
+    } catch {
+      // Session only.
+    }
   };
-  return { state, save, adopt };
+
+  /** Takes settings saved by another tab/window, keeping whether this overlay is open. */
+  adopt = (text: string): boolean => {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (!isRecord(parsed)) return false;
+      const next = Object.assign({}, this.state, parsed, { open: this.state.open, v: 3 }) as LiveSettings;
+      validateState(next, this.presets);
+      Object.assign(this.state, next);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+}
+
+export function loadState(presets: Record<string, string[]>): LiveSettingsStore {
+  return new LiveSettingsStore(presets);
 }

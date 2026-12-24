@@ -169,10 +169,10 @@ test('live overlay reversed layout option flips the order of parts', () => {
   const controls = read('src/live/controls.ts');
   const index = read('src/live/index.ts');
   const paint = read('src/live/paint.ts');
-  assert.match(store, /'free', 'reversed'/);
-  assert.match(store, /free: false, reversed: false/);
+  assert.match(store, /const booleanKeys = \['open', 'locked', 'noSpeedo', 'borderless', 'bare', 'free', 'reversed'\]/);
+  assert.match(store, /free: false,\s+reversed: false/);
   assert.match(menu, /data-reversed> Reversed layout \(parts in reverse order\)/);
-  assert.match(controls, /menu\.querySelector\('\[data-reversed\]'\)\.checked = Boolean\(state\.reversed\)/);
+  assert.match(controls, /querySelector\('\[data-reversed\]'\) as HTMLInputElement\)\.checked = Boolean\(state\.reversed\)/);
   assert.match(index, /'reversed' in el\.dataset\) state\.reversed = el\.checked/);
   assert.match(paint, /return state\.reversed \? ids\.reverse\(\) : ids;/);
 });
@@ -183,8 +183,8 @@ test('live settings menu stays beside the recorder while the telemetry overlay i
   const menu = read('src/live/menu.ts');
   const live = read('src/live/index.ts');
   assert.match(css, /#nfsu2-blackbox-live \.bxl-menu \{\s+position: absolute;\s+bottom: 100%;\s+left: 0;/);
-  assert.match(menu, /set\('left', \(left - b\.left\) \+ 'px'\);/);
-  assert.match(menu, /set\('top', \(Math\.max\(8, Math\.min\(a\.top, window\.innerHeight - need - 8\)\) - b\.top\) \+ 'px'\);/);
+  assert.match(menu, /set\('left', \(left - boxRect\.left\) \+ 'px'\);/);
+  assert.match(menu, /set\('top', \(Math\.max\(8, Math\.min\(anchor\.top, window\.innerHeight - neededHeight - 8\)\) - boxRect\.top\) \+ 'px'\);/);
   assert.match(live, /ctx\.place\(\);\s+ctx\.placeMenu\(\);/);
 });
 
@@ -225,16 +225,17 @@ test('live loop sleeps while hidden or before the game sends a message', () => {
 test('live telemetry uses the shared bridge without per-frame theme and delta round trips', () => {
   const read = (path: string) => readFileSync(path, 'utf8');
   const live = read('src/live/index.ts');
+  const runtime = read('src/live/runtime.ts');
   const controls = read('src/live/controls.ts');
   const kit = read('src/live/kit.ts');
   const page = read('src/common/bridge/PageBridge.ts');
   const feed = read('src/common/bridge/FeedBridge.ts');
   const delta = read('src/blackbox/delta/DeltaRuntime.ts');
-  assert.match(live, /themeName: common \? common\.base\('live'\) : 'ug'/);
-  assert.match(live, /theme: \(\) => ctx\.themeName/);
+  assert.match(runtime, /this\.themeName = common \? common\.base\('live'\) : 'ug'/);
+  assert.match(runtime, /theme = \(\): string => this\.themeName/);
   assert.match(controls, /ctx\.themeName = ctx\.common \? ctx\.common\.base\('live'\) : 'ug';/);
   assert.match(controls, /ctx\.deltaVersion = \(ctx\.deltaVersion \|\| 0\) \+ 1;/);
-  assert.match(kit, /bestMessage === ctx\.message && bestVersion === version/);
+  assert.match(kit, /this\.bestMessage === this\.ctx\.message && this\.bestVersion === version/);
   assert.match(page, /this\.request<number\[\]\[\]>\('delta', 'points', \{ route \}\)/);
   assert.match(page, /private cacheRoute\(/);
   assert.match(delta, /delete on\.pts/);

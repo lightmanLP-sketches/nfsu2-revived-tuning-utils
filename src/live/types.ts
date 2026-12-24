@@ -1,0 +1,292 @@
+// Typed model shared by the live overlay modules. No Blackbox imports here.
+import type { CommonApi } from '../common/bridge/PageBridge';
+import type { SectorSplits } from './sector-splits';
+import type { DrawingKit } from './kit';
+import type { LiveCatalog } from './catalog';
+import type { LiveSettingsStore } from './store';
+import type { OverlayPainter } from './paint';
+
+export interface LivePosition {
+  x: number;
+  y: number;
+}
+
+export interface LiveSettings {
+  open: boolean;
+  locked: boolean;
+  x: number | null;
+  y: number | null;
+  w: number;
+  alpha: number;
+  columns: 1 | 2;
+  fps: 'game' | number;
+  noSpeedo: boolean;
+  v: number;
+  sec: Record<string, boolean>;
+  show: string[];
+  borderless: boolean;
+  bare: boolean;
+  outline: 'off' | 'normal' | 'strong';
+  plate: number;
+  free: boolean;
+  reversed: boolean;
+  pos: Record<string, LivePosition>;
+  wscale: Record<string, number>;
+  style: Record<string, string>;
+  fitHint: boolean;
+  [key: string]: unknown;
+}
+
+export type TelemetryUnits = 'kmh' | 'mph';
+
+export interface CarWheels {
+  slipLong?: number[];
+  slipLat?: number[];
+}
+
+export interface CarRaceState {
+  kind?: string;
+  name?: string;
+  position?: number;
+  racers?: number;
+  laps?: number;
+  lap?: number;
+  lapTime?: number;
+  raceTime?: number;
+}
+
+export interface CarVehicleState {
+  roam?: boolean;
+  driving?: boolean;
+}
+
+export interface CarMessage {
+  nfsu2?: string;
+  speed?: number;
+  rpm?: number;
+  rpmRedline?: number;
+  rpmMax?: number;
+  gear?: number;
+  throttle?: number;
+  brake?: number;
+  steer?: number;
+  handbrake?: number;
+  boost?: number;
+  nitrous?: number;
+  nitrousOn?: boolean;
+  wheels?: CarWheels;
+  accel?: number[];
+  race?: CarRaceState;
+  units?: TelemetryUnits;
+  district?: string;
+  state?: CarVehicleState;
+  carModel?: string;
+  [key: string]: unknown;
+}
+
+export interface CarCurve {
+  rpm?: number[];
+  torque?: number[];
+}
+
+export interface CarInfo {
+  curve?: CarCurve;
+  gearRatios?: number[];
+  nitrousMax?: number;
+  [key: string]: unknown;
+}
+
+export interface DeltaFlash {
+  at?: number;
+  time?: number;
+  best?: number | null;
+  tag?: string;
+  saved?: boolean;
+  standing?: boolean;
+  replaced?: boolean;
+  note?: string;
+}
+
+export interface DeltaSnapshot {
+  status: 'idle' | 'learning' | 'ok' | 'off' | 'roam';
+  delta?: number;
+  best?: number | null;
+  tag?: string;
+  mode?: string;
+  flash?: DeltaFlash | null;
+  saved?: number;
+  on?: unknown;
+}
+
+export interface HistoryPoint {
+  time: number;
+  speed: number;
+  r: number;
+  t: number;
+  b: number;
+}
+
+export interface LiveColors {
+  fg: string;
+  soft: string;
+  cool: string;
+  go: string;
+  stop: string;
+  needle: string;
+  track: string;
+  ring: string;
+  face: string;
+}
+
+export interface PartStyle {
+  id: string;
+  label: string;
+  height: number;
+}
+
+export interface AddonSectionInput {
+  dataset: Record<string, string | undefined>;
+  value?: string;
+  checked?: boolean;
+  closest(selector: string): Element | null;
+  blur(): void;
+}
+
+export interface AddonPartDefinition {
+  id: string;
+  name: string;
+  height: number;
+  after?: string;
+  styles?: PartStyle[];
+  racesOnly?: boolean;
+  ready?: (delta: DeltaSnapshot) => boolean;
+  fullBox?: boolean;
+  section?: string;
+  draw(kit: AddonDrawingKit, car: CarMessage, width: number): void;
+  alt?: Record<string, (kit: AddonDrawingKit, car: CarMessage, width: number) => void>;
+  input?(element: HTMLElement, state: LiveSettings): boolean;
+  refresh?(menu: HTMLElement): void;
+}
+
+export interface AddonDrawingKit {
+  g: CanvasRenderingContext2D;
+  C: LiveColors;
+  text: DrawingKit['text'];
+  label: DrawingKit['label'];
+  bare(): boolean;
+  arranging(): boolean;
+  bar: DrawingKit['bar'];
+  clamp: DrawingKit['clamp'];
+  num: DrawingKit['num'];
+  lapClock: DrawingKit['lapClock'];
+  kmhShown: DrawingKit['kmhShown'];
+  unitText: DrawingKit['unitText'];
+  best: DrawingKit['best'];
+  styleOf(id: string): string;
+  theme(): string;
+}
+
+export interface LiveExtra extends AddonPartDefinition {
+  refresh?(menu: HTMLElement): void;
+  input?(element: HTMLElement, state: LiveSettings): boolean;
+}
+
+export interface FloatingPiece {
+  el: HTMLDivElement;
+  cv: HTMLCanvasElement;
+  crop: { x: number; y: number; w: number; h: number } | null;
+  key: string;
+  looks: number;
+  lookedAt: number;
+  placed?: string;
+}
+
+export interface LoopStats {
+  draws: number;
+  ms: number;
+  looping: boolean;
+}
+
+export interface LiveLoop {
+  stats: LoopStats;
+  start(): void;
+  stop(): void;
+  wake(): void;
+  running(): boolean;
+}
+
+export interface LiveFitHint {
+  start(): void;
+  stop(): void;
+  running(): boolean;
+}
+
+export interface LiveHostControls {
+  grp: HTMLElement;
+  setBtn: HTMLButtonElement;
+  lockBtn: HTMLButtonElement;
+  tint: () => void;
+  lockKeyName: () => string;
+}
+
+export interface LiveRuntime {
+  panel: HTMLElement;
+  button: HTMLButtonElement;
+  common: CommonApi | null;
+  deltaAvailable: boolean;
+  box: HTMLDivElement;
+  canvas: HTMLCanvasElement;
+  menu: HTMLDivElement | null;
+  free: HTMLDivElement | null;
+  mainG: CanvasRenderingContext2D;
+  g: CanvasRenderingContext2D;
+  state: LiveSettings;
+  save: () => void;
+  C: LiveColors;
+  themeName: string;
+  deltaVersion: number;
+  message: CarMessage | null;
+  carInfo: CarInfo | null;
+  nosSeen: number;
+  sectors: SectorSplits;
+  history: HistoryPoint[];
+  dirty: boolean;
+  arrangeUntil: number;
+  FULL: Set<string>;
+  pieces: Map<string, FloatingPiece>;
+  EXTRA: LiveExtra[];
+  kit: DrawingKit;
+  catalog: LiveCatalog;
+  WIDGETS: LiveCatalog['WIDGETS'];
+  STYLES: LiveCatalog['STYLES'];
+  HEIGHT: LiveCatalog['HEIGHT'];
+  DRAW: LiveCatalog['DRAW'];
+  ALT: LiveCatalog['ALT'];
+  PRESETS: LiveCatalog['PRESETS'];
+  styleOf(id: string): string;
+  heightOf(id: string): number;
+  theme(): string;
+  paint(canvas: HTMLCanvasElement, ids: string[], columns: number, width: number): boolean;
+  draw(): void;
+  drawPart(id: string, car: CarMessage, width: number): void;
+  drawPieces(ids: string[]): void;
+  arranged(ms?: number): void;
+  place(): void;
+  placeMenu(): void;
+  refreshControls(): void;
+  changed(): void;
+  grp: HTMLElement | null;
+  setBtn: HTMLButtonElement | null;
+  lockBtn: HTMLButtonElement | null;
+  tint: () => void;
+  lockKeyName: () => string;
+  painter: OverlayPainter;
+  store: LiveSettingsStore;
+}
+
+export interface LiveSetupOptions {
+  panel?: HTMLElement;
+  button?: Element | null;
+  container?: HTMLElement;
+  embedded?: boolean;
+}

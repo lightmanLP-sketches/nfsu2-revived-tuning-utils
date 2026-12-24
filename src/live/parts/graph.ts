@@ -1,48 +1,71 @@
-// @ts-nocheck
 // The "Last 8 seconds graph" part of the live overlay.
 // Speed and revs over throttle and brake for the last 8 seconds.
-// k: the drawing kit (live/kit.ts); m: the latest car message; W: the part's width.
+import { LivePart } from './part';
+import { HISTORY_MS, type DrawingKit } from '../kit';
+import type { CarMessage, HistoryPoint, PartStyle } from '../types';
 
-export const graphPart = {
-  id: 'graph',
-  name: 'Last 8 seconds graph',
-  height: 96,
-  // its looks: [look, name, height]; the first is the default
-  styles: [['all', 'Speed over pedals', 96], ['pedals', 'Pedals only', 81], ['speed', 'Speed only', 81]],
-  draw(k, m, W) {
-    const { g, C, text, label, clamp, speedOf, unitText, styleOf, history, HISTORY_MS } = k;
-    const look = styleOf('graph');
-    const top = Math.max(100, ...history.map((h) => h.speed));
-    const plot = (y0, h, series) => {
+type SeriesKey = 'v' | 'r' | 't' | 'b';
+type Series = readonly [SeriesKey, string, string];
+
+export class GraphPart extends LivePart {
+  readonly id = 'graph';
+  readonly name = 'Last 8 seconds graph';
+  readonly height = 96;
+  readonly styles: readonly PartStyle[] = [
+    { id: 'all', label: 'Speed over pedals', height: 96 },
+    { id: 'pedals', label: 'Pedals only', height: 81 },
+    { id: 'speed', label: 'Speed only', height: 81 },
+  ];
+
+  protected render(styleId: string, kit: DrawingKit, car: CarMessage, width: number): void {
+    const { g, C, text, label, clamp, speedOf, unitText } = kit;
+    const top = Math.max(100, ...kit.history.map((sample) => sample.speed));
+    const valueOf = (sample: HistoryPoint, key: SeriesKey): number => {
+      if (key === 'v') return sample.speed / top;
+      if (key === 'r') return sample.r;
+      if (key === 't') return sample.t;
+      return sample.b;
+    };
+    const plot = (topY: number, height: number, series: readonly Series[]): void => {
       const now = performance.now();
       g.fillStyle = 'rgba(148,163,184,.10)';
-      g.fillRect(8, y0, W - 16, h);
+      g.fillRect(8, topY, width - 16, height);
       series.forEach(([key, color]) => {
         g.strokeStyle = color;
         g.lineWidth = 1.3;
         g.beginPath();
-        history.forEach((q, i) => {
-          const x = 8 + (W - 16) * (1 - (now - q.time) / HISTORY_MS);
-          const v = key === 'v' ? q.speed / top : q[key];
-          const y = y0 + h - 1 - (h - 3) * clamp(v);
-          if (i) g.lineTo(Math.max(8, x), y); else g.moveTo(Math.max(8, x), y);
+        kit.history.forEach((sample, index) => {
+          const x = 8 + (width - 16) * (1 - (now - sample.time) / HISTORY_MS);
+          const y = topY + height - 1 - (height - 3) * clamp(valueOf(sample, key));
+          if (index) g.lineTo(Math.max(8, x), y);
+          else g.moveTo(Math.max(8, x), y);
         });
         g.stroke();
       });
     };
-    const legend = (y, series, right) => {
+    const legend = (y: number, series: readonly Series[], right?: string): void => {
       let x = 8;
-      series.forEach(([, c, n]) => { label(n, x, y, 8, c); x += 64; });
-      if (right) text(right, W - 8, y, 8, C.fg, 'right', 700);
+      series.forEach(([, color, name]) => {
+        label(name, x, y, 8, color);
+        x += 64;
+      });
+      if (right) text(right, width - 8, y, 8, C.fg, 'right', 700);
     };
-    const speed = [['v', C.fg, 'speed'], ['r', C.cool, 'rpm']];
-    const pedals = [['t', C.go, 'throttle'], ['b', C.stop, 'brake']];
-    if (look === 'pedals') { plot(2, 58, pedals); legend(75, pedals); return; }
-    if (look === 'speed') { plot(2, 58, speed.slice(0, 1)); legend(75, speed.slice(0, 1), `${speedOf(m.speed)} ${unitText()}`); return; }
-    plot(2, 32, speed);
-    legend(47, speed);
-    plot(53, 26, pedals);
-    legend(93, pedals);
-  },
-  // (its looks are drawn by draw itself, from styleOf('graph'))
-};
+    const speedSeries: readonly Series[] = [['v', C.fg, 'speed'], ['r', C.cool, 'rpm']];
+    const pedalSeries: readonly Series[] = [['t', C.go, 'throttle'], ['b', C.stop, 'brake']];
+    if (styleId === 'pedals') {
+      plot(2, 58, pedalSeries);
+      legend(75, pedalSeries);
+      return;
+    }
+    if (styleId === 'speed') {
+      plot(2, 58, speedSeries.slice(0, 1));
+      legend(75, speedSeries.slice(0, 1), `${speedOf(kit.num(car.speed))} ${unitText()}`);
+      return;
+    }
+    plot(2, 32, speedSeries);
+    legend(47, speedSeries);
+    plot(53, 26, pedalSeries);
+    legend(93, pedalSeries);
+  }
+}

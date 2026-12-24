@@ -1,4 +1,3 @@
-// @ts-nocheck
 // The live telemetry overlay. Draws only while open and only when the game has sent
 // something new (or at a capped rate), never takes keyboard focus, and can be locked so
 // clicks pass through. Its parts are one file each (live/parts); add-ons add more through
@@ -25,7 +24,8 @@ import { installAddonApi } from './addons';
 import { installBrakingPoint } from './addons/braking-point';
 import { connectCarFeed, listenCarFeed } from '../common/feed';
 import { commonApi, deltaAvailable, themeApi } from '../common/page-api';
-import { SectorSplits } from './sector-splits';
+import { LiveRuntimeState } from './runtime';
+import type { LiveFitHint, LiveRuntime, LiveSetupOptions } from './types';
 import { openLiveStorage } from './settings-exchange';
 import { STANDALONE_FEED_RELAY, createStandaloneLiveHost } from './standalone';
 
@@ -78,14 +78,14 @@ export function installLive(): void {
   setTimeout(() => { if (standaloneTimer !== null) stopWaiting(); }, 60000);
 }
 
-export function attachLive(panel: HTMLElement, button: Element): any {
+export function attachLive(panel: HTMLElement, button: Element): LiveRuntime {
   return mountLive({ panel, button });
 }
 
-export function mountLive(options: { panel?: HTMLElement; button?: Element; container?: HTMLElement; embedded?: boolean }): any {
+export function mountLive(options: LiveSetupOptions): LiveRuntime {
   const embedded = Boolean(options.embedded);
   const panel = options.panel || options.container;
-  const button = options.button as any;
+  const button = (options.button as HTMLButtonElement | undefined) ?? document.createElement('button');
   if (!embedded) {
     // A separately installed live module makes the recorder's Live button visible.
     panel.setAttribute('data-slp-live', '1');
@@ -94,36 +94,12 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
 
   const common = commonApi();
   const hasDelta = deltaAvailable();
-  const ctx = {
-    panel, button, common, deltaAvailable: hasDelta,
-    SPEEDO,
-    /** parts added by add-ons: { refresh(menu), input(el, state) } */
-    EXTRA: [],
-    /** the latest car message, the car's facts, the most nitrous seen */
-    message: null, carInfo: null, nosSeen: 1,
-    /** the game's sector times, for the delta */
-    sectors: new SectorSplits(),
-    /** the last 8 seconds, for the graph */
-    history: [],
-    /** something changed since the last draw */
-    dirty: false,
-    /** parts that leave free roam still show until then (the overlay is being arranged) */
-    arrangeUntil: 0,
-    /** parts the free layout never trims (their drawing changes size) */
-    FULL: new Set(),
-    /** the floating parts of the free layout, by id */
-    pieces: new Map(),
-    /** cached theme name; refreshed with the controls, never queried per drawn label */
-    themeName: common ? common.base('live') : 'ug',
-    /** bumped whenever settings or delta state may have changed, to invalidate the per-frame delta read */
-    deltaVersion: 0,
-    theme: () => ctx.themeName,
-    styleOf: (id) => { const list = ctx.STYLES[id]; if (!list) return ''; const s = ctx.state.style && ctx.state.style[id]; return list.some((q) => q[0] === s) ? s : list[0][0]; },
-    heightOf: (id) => { const list = ctx.STYLES[id]; return list ? list.find((q) => q[0] === ctx.styleOf(id))[2] : ctx.HEIGHT[id]; },
-  };
+  const ctx: LiveRuntime = new LiveRuntimeState(panel as HTMLElement, button as HTMLButtonElement, common, hasDelta);
   const kit = ctx.kit = createKit(ctx);
-  Object.assign(ctx, createCatalog(kit, hasDelta));
-  const { state, save, adopt } = loadState(ctx.PRESETS);
+  const catalog = ctx.catalog = createCatalog(kit, hasDelta);
+  Object.assign(ctx, { WIDGETS: catalog.WIDGETS, STYLES: catalog.STYLES, HEIGHT: catalog.HEIGHT, DRAW: catalog.DRAW, ALT: catalog.ALT, PRESETS: catalog.PRESETS });
+  const store = ctx.store = loadState(ctx.PRESETS);
+  const { state, save, adopt } = store;
   if (!hasDelta) {
     state.show = state.show.filter((id) => id !== 'delta');
     if (!state.show.length) state.show = ctx.PRESETS.Racing.slice();
@@ -132,25 +108,28 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
   ctx.save = save;
   ctx.C = lookOf(ctx);
 
-  let box, canvas, menu, free;
+  let box: HTMLDivElement;
+  let canvas: HTMLCanvasElement;
+  let menu: HTMLDivElement | null;
+  let free: HTMLDivElement | null;
   if (embedded) {
-    box = ctx.box = options.container;
+    box = ctx.box = options.container as HTMLDivElement;
     box.setAttribute('data-slp-live', '1');
     if (!box.parentElement) document.body.appendChild(box);
     canvas = ctx.canvas = document.createElement('canvas');
     box.appendChild(canvas);
     menu = ctx.menu = null;
     free = ctx.free = null;
-    ctx.mainG = ctx.g = canvas.getContext('2d');
+    ctx.mainG = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
     ctx.placeMenu = () => {};
   } else {
     box = ctx.box = document.createElement('div');
     box.id = 'nfsu2-blackbox-live';
     box.innerHTML = menuHtml(ctx.PRESETS);
-    canvas = ctx.canvas = box.querySelector('canvas');
-    menu = ctx.menu = box.querySelector('.bxl-menu');
+    canvas = ctx.canvas = box.querySelector('canvas') as HTMLCanvasElement;
+    menu = ctx.menu = box.querySelector('.bxl-menu') as HTMLDivElement;
     renderLists(ctx);
-    ctx.mainG = ctx.g = canvas.getContext('2d');
+    ctx.mainG = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
     // Free layout: every part is its own floating piece in this full-screen layer.
     free = ctx.free = document.createElement('div');
     free.id = 'nfsu2-blackbox-live-free';
@@ -160,11 +139,11 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
 
   if (!embedded) {
     // Nothing here may steal the keyboard from the game.
-    box.querySelectorAll('button,input,summary').forEach((el) => { if (!el.matches('input[type=text]')) el.tabIndex = -1; });
+    box.querySelectorAll('button,input,summary').forEach((el) => { if (!el.matches('input[type=text]')) (el as HTMLElement).tabIndex = -1; });
     button.tabIndex = -1;
     button.addEventListener('focus', () => button.blur());
-    const { grp, setBtn, lockBtn, tint, lockKeyName } = createLiveButton(button, common);
-    Object.assign(ctx, { grp, setBtn, lockBtn, tint, lockKeyName });
+    const controls = createLiveButton(button, common);
+    Object.assign(ctx, controls);
   } else {
     Object.assign(ctx, { grp: null, setBtn: null, lockBtn: null, tint: () => {}, lockKeyName: () => 'Shift+L' });
   }
@@ -176,12 +155,13 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
     ctx.C = lookOf(ctx);
     document.documentElement.setAttribute('data-bx-live', ctx.themeName);
   } : () => refreshControls(ctx);
-  const painter = createPainter(ctx);
-  Object.assign(ctx, { paint: painter.paint, draw: painter.draw, drawPart: painter.drawPart, arranged: painter.arranged, RACES_ONLY: painter.RACES_ONLY, READY: painter.READY });
-  ctx.drawPieces = embedded ? () => {} : createFreeLayout(ctx).drawPieces;
+  const painter = ctx.painter = createPainter(ctx);
+  Object.assign(ctx, { paint: painter.paint.bind(painter), draw: painter.draw.bind(painter), drawPart: painter.drawPart.bind(painter), arranged: painter.arranged.bind(painter), RACES_ONLY: painter.racesOnly, READY: painter.ready });
+  const freeLayout = embedded ? null : createFreeLayout(ctx);
+  ctx.drawPieces = freeLayout ? freeLayout.drawPieces.bind(freeLayout) : () => {};
   const loop = createLoop(ctx);
   const draw = () => ctx.draw();
-  const arranged = (ms) => ctx.arranged(ms);
+  const arranged = (ms?: number) => ctx.arranged(ms);
   let fitHint = embedded ? { start() {}, stop() {}, running() { return false; } } : null;
 
   // --- open, close, settings -------------------------------------------------
@@ -313,17 +293,18 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
     }
     changed();
   }
-  setBtn.addEventListener('click', () => {
-    setBtn.blur();
+  ctx.setBtn!.addEventListener('click', () => {
+    ctx.setBtn!.blur();
     if (!state.open) setOpen(true);
     openMenu(menu.hidden);
   });
-  lockBtn.addEventListener('click', () => { lockBtn.blur(); if (!state.open) return; state.locked = !state.locked; if (state.locked) menu.hidden = true; changed(); });
+  ctx.lockBtn!.addEventListener('click', () => { ctx.lockBtn!.blur(); if (!state.open) return; state.locked = !state.locked; if (state.locked) menu.hidden = true; changed(); });
   // Only one menu at a time: the recorder's own menu closes this one, and the other way round.
-  window.addEventListener('nfsu2-blackbox-menu', (event) => { if (event.detail !== 'live' && !menu.hidden) { menu.hidden = true; changed(); } });
+  window.addEventListener('nfsu2-blackbox-menu', (event) => { if ((event as CustomEvent).detail !== 'live' && !menu!.hidden) { menu!.hidden = true; changed(); } });
 
   box.addEventListener('mousedown', (event) => {
-    if (!event.target.closest('input[type=range],input[type=text],input[type=number],select')) event.preventDefault();
+    const target = event.target as Element;
+    if (!target.closest('input[type=range],input[type=text],input[type=number],select')) event.preventDefault();
   });
   // Nothing in the menu keeps the keyboard (Space or Enter in the game would press the
   // last button again), except a text box while you type in it. One listener covers the
@@ -333,20 +314,20 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
     if (el instanceof HTMLElement && !el.matches('input[type=text],input[type=number],select')) el.blur();
   });
   box.addEventListener('click', (event) => {
-    const el = event.target.closest('button');
+    const el = (event.target as Element).closest('button') as HTMLElement | null;
     if (!el) return;
     if (el.closest('.bxc')) return; // the shared settings handle their own buttons
     if (el.dataset.a === 'resetpos') { state.pos = {}; changed(); }
     else if (el.dataset.a === 'resetsize') { state.wscale = {}; changed(); }
     else if (el.dataset.p) { state.show = ctx.PRESETS[el.dataset.p].slice(); state.noSpeedo = el.dataset.p === 'No speedo'; changed(); }
   });
-  menu.addEventListener('input', (event) => {
-    const el = event.target;
+  menu!.addEventListener('input', (event) => {
+    const el = event.target as HTMLInputElement;
     // add-on settings first: an add-on's section can sit inside the shared (.bxc) part of the menu
     if (ctx.EXTRA.some((x) => x.input && x.input(el, state))) { changed(); return; }
     if (el.closest('.bxc')) return;
     if (el.dataset.w) {
-      state.show = ctx.WIDGETS.map((w) => w[0]).filter((id) => menu.querySelector(`[data-w="${id}"]`).checked);
+      state.show = ctx.WIDGETS.map((w) => w[0]).filter((id) => (menu!.querySelector(`[data-w="${id}"]`) as HTMLInputElement).checked);
     } else if ('alpha' in el.dataset) state.alpha = Number(el.value);
     else if ('nospeedo' in el.dataset) state.noSpeedo = el.checked;
     else if ('style' in el.dataset) {
@@ -368,7 +349,7 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
     else if ('borderless' in el.dataset) state.borderless = el.checked;
     else if ('reversed' in el.dataset) state.reversed = el.checked;
     else if ('bare' in el.dataset) state.bare = el.checked;
-    else if ('outline' in el.dataset) { state.outline = el.value; el.blur(); }
+    else if ('outline' in el.dataset) { state.outline = el.value as 'off' | 'normal' | 'strong'; el.blur(); }
     else if ('plate' in el.dataset) state.plate = Number(el.value);
     else if ('fps' in el.dataset) { state.fps = el.value === 'game' ? 'game' : Number(el.value); el.blur(); }
     else if ('two' in el.dataset) {
@@ -380,19 +361,21 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
 
   // --- moving and sizing the stacked overlay ------------------------------------
 
-  function dragger(handle, apply) {
-    let origin = null;
+  function dragger(handle: Element, apply: (origin: { px: number; py: number; x: number; y: number; w: number }, dx: number, dy: number) => void): void {
+    let origin: { px: number; py: number; x: number; y: number; w: number } | null = null;
     handle.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || event.target.closest('button')) return;
+      const pointer = event as PointerEvent;
+      if (pointer.button !== 0 || (pointer.target as Element).closest('button')) return;
       const b = box.getBoundingClientRect();
-      origin = { px: event.clientX, py: event.clientY, x: b.left, y: b.top, w: b.width };
-      handle.setPointerCapture(event.pointerId);
-      event.preventDefault();
-      event.stopPropagation();
+      origin = { px: pointer.clientX, py: pointer.clientY, x: b.left, y: b.top, w: b.width };
+      handle.setPointerCapture(pointer.pointerId);
+      pointer.preventDefault();
+      pointer.stopPropagation();
     });
     handle.addEventListener('pointermove', (event) => {
+      const pointer = event as PointerEvent;
       if (!origin) return;
-      apply(origin, event.clientX - origin.px, event.clientY - origin.py);
+      apply(origin, pointer.clientX - origin.px, pointer.clientY - origin.py);
       arranged();
       ctx.place();
       ctx.placeMenu();
@@ -420,7 +403,7 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
   canvas.addEventListener('dblclick', () => { if (state.locked || state.free) return; state.w = BASE_W * (state.columns === 2 ? 2 : 1); ctx.place(); ctx.placeMenu(); ctx.dirty = true; draw(); save(); });
 
   fitHint = createFitHint(ctx);
-  dragger(box.querySelector('.bxl-grip'), (o, dx) => {
+  dragger(box.querySelector('.bxl-grip') as Element, (o, dx) => {
     state.x = o.x;
     state.y = o.y;
     state.w = Math.max(160, Math.min(900, o.w + dx));
@@ -453,15 +436,15 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
   if (!embedded) {
     // A key pressed while one of the menu's lists still has focus goes to the game, not to the list.
     window.addEventListener('keydown', (event) => {
-      const a = document.activeElement;
+      const a = document.activeElement as HTMLElement | null;
       if (a && a.tagName === 'SELECT' && box.contains(a)) { event.preventDefault(); a.blur(); }
       // Enter or Esc in a text box hands the keyboard back to the game
       else if (a && a.matches && a.matches('input[type=text],input[type=number]') && box.contains(a) && (event.key === 'Enter' || event.key === 'Escape')) { event.preventDefault(); a.blur(); }
     }, true);
     document.addEventListener('pointerdown', (event) => {
-      if (!menu.hidden && !box.contains(event.target) && !grp.contains(event.target)) { menu.hidden = true; const a = document.activeElement; if (a && box.contains(a)) a.blur(); ctx.refreshControls(); }
+      if (menu && !menu.hidden && !box.contains(event.target as Node) && !ctx.grp?.contains(event.target as Node)) { menu.hidden = true; const a = document.activeElement as HTMLElement | null; if (a && box.contains(a)) a.blur(); ctx.refreshControls(); }
     }, true);
-    menu.addEventListener('change', (event) => { if (event.target.tagName === 'SELECT' || event.target.matches('input[type=number]')) event.target.blur(); });
+    menu!.addEventListener('change', (event) => { const target = event.target as HTMLElement; if (target.tagName === 'SELECT' || target.matches('input[type=number]')) target.blur(); });
     document.addEventListener('fullscreenchange', () => {
       setTimeout(() => { if (state.open) { mount(); ctx.dirty = true; ctx.place(); } }, 0);
     });
@@ -487,7 +470,7 @@ export function mountLive(options: { panel?: HTMLElement; button?: Element; cont
   } else {
     if (state.open) setOpen(true);
     ctx.refreshControls();
-    installDevTools(ctx, loop, fitHint);
+    installDevTools(ctx, loop, fitHint as LiveFitHint);
     panel.classList.remove('bx-no-live');
   }
   document.dispatchEvent(new CustomEvent('SLPTuningUtils_NFSU2LiveReady'));

@@ -1,13 +1,12 @@
-// @ts-nocheck
 // The overlay's ⚙ menu: What to show, How each part looks, Layout and look, then the
 // Delta times section from the shared settings, and the sections add-ons bring.
-// The menu opens beside the recorder's Live button, or beside the standalone live host.
+import type { LiveRuntime } from './types';
 
-export function menuHtml(PRESETS) {
+export function menuHtml(presets: Record<string, string[]>): string {
   return `
     <div class="bxl-menu" hidden>
       <details class="bxl-sec" data-sec="parts"><summary>What to show</summary>
-      <div class="bxl-presets">${Object.keys(PRESETS).map((n) => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div>
+      <div class="bxl-presets">${Object.keys(presets).map((name) => `<button type="button" data-p="${name}">${name}</button>`).join('')}</div>
       <label class="bxl-main"><input type="checkbox" data-nospeedo> No speedo (the game already shows one)</label>
       <div data-wlist></div>
       <div class="bxl-note">The delta and the braking point work in races only: in free roam they are left out (they still show while this menu is open, or while you drag or resize parts, so you can place them) and come back by themselves in a race.</div>
@@ -28,7 +27,7 @@ export function menuHtml(PRESETS) {
       <label title="Reverse the order of the parts: the dial moves to the bottom and the delta to the top"><input type="checkbox" data-reversed> Reversed layout (parts in reverse order)</label>
       <label>Refresh <select data-fps title="How often the overlay is drawn"><option value="game">Match the game</option><option value="30">At most 30 a second</option><option value="15">At most 15 a second</option></select></label>
       <div class="bxl-note" data-stacknote>Drag the overlay to move it (unlocked). Scroll over it (or drag the corner) to make it bigger or smaller; double-click it to reset the size. Too tall for your screen? Make it smaller, use Two columns, or the free layout.</div>
-      <div class="bxl-note" data-freenote>Free layout: drag a part to move it, scroll over it to resize, double-click to reset its size. Parts never cover each other: one that grows moves the one below it down. Lock when done (the lock in the recorder\'s Live button, or Shift + the record key).</div>
+      <div class="bxl-note" data-freenote>Free layout: drag a part to move it, scroll over it to resize, double-click to reset its size. Parts never cover each other: one that grows moves the one below it down. Lock when done (the lock in the recorder's Live button, or Shift + the record key).</div>
       <div class="bxl-note bxl-tip"><b>Tip:</b> parts overlapping or cut off? Resize the overlay (or that part) by a tiny bit: one scroll over it is enough, and it lays itself out again.</div>
       </details>
       <div data-extra></div>
@@ -38,23 +37,50 @@ export function menuHtml(PRESETS) {
 }
 
 /** The part lists of What to show and How each part looks (again after an add-on adds a part). */
-export function renderLists(ctx) {
-  const { menu, WIDGETS, STYLES } = ctx;
-  menu.querySelector('[data-wlist]').innerHTML = WIDGETS.map(([id, name]) => `<label><input type="checkbox" data-w="${id}" tabindex="-1"> ${name}</label>`).join('');
-  menu.querySelector('[data-slist]').innerHTML = WIDGETS.filter(([id]) => STYLES[id]).map(([id, name]) => `<div class="bxl-wrow"><span>${name.replace(/:.*|\s*\(.*\)| to your best.*/g, '')}</span><select data-style="${id}" title="How this part looks">${STYLES[id].map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>`).join('');
+export function renderLists(ctx: LiveRuntime): void {
+  const { menu, catalog } = ctx;
+  if (!menu) return;
+  const widgetList = menu.querySelector('[data-wlist]');
+  const styleList = menu.querySelector('[data-slist]');
+  if (!widgetList || !styleList) return;
+  widgetList.innerHTML = catalog.WIDGETS
+    .map(([id, name]) => `<label><input type="checkbox" data-w="${id}" tabindex="-1"> ${name}</label>`)
+    .join('');
+  styleList.innerHTML = catalog.WIDGETS
+    .filter(([id]) => catalog.STYLES[id])
+    .map(([id, name]) => {
+      const options = catalog.STYLES[id]
+        .map((style) => `<option value="${style.id}">${style.label}</option>`)
+        .join('');
+      return `<div class="bxl-wrow"><span>${name.replace(/:.*|\s*\(.*\)| to your best.*/g, '')}</span><select data-style="${id}" title="How this part looks">${options}</select></div>`;
+    })
+    .join('');
 }
 
 /** The shared Delta times section, and which sections are open (remembered). */
-export function setUpSections(ctx) {
+export function setUpSections(ctx: LiveRuntime): void {
   const { menu, common, state } = ctx;
-  if (common && ctx.deltaAvailable) common.mount(menu, { delta: true, sec: 'bxl-sec', sum: '', line: 'bxl-line', note: 'bxl-note', row: 'bxl-presets', sub: 'bxl-sub', divider: 'bxl-divider', credit: 'bxl-credit' }, () => ctx.placeMenu());
-  // Delta times come first among the shared sections, then the add-ons' sections under them.
-  { const ex = menu.querySelector('[data-extra]'); const ds = menu.querySelector('.bxc-delta'); if (ex && ds) ds.after(ex); }
-  // Which menu sections are open is remembered.
-  menu.querySelectorAll('.bxl-sec:not(.bx-common):not(.bxc-delta)').forEach((d) => {
-    d.open = (state.sec || { parts: true })[d.dataset.sec] === true;
-    d.addEventListener('toggle', () => {
-      state.sec = Object.assign({}, state.sec, { [d.dataset.sec]: d.open });
+  if (!menu) return;
+  if (common && ctx.deltaAvailable) {
+    common.mount(menu, {
+      delta: true,
+      sec: 'bxl-sec',
+      sum: '',
+      line: 'bxl-line',
+      note: 'bxl-note',
+      row: 'bxl-presets',
+      sub: 'bxl-sub',
+      divider: 'bxl-divider',
+      credit: 'bxl-credit',
+    }, () => ctx.placeMenu());
+  }
+  const extra = menu.querySelector('[data-extra]');
+  const deltaSection = menu.querySelector('.bxc-delta');
+  if (extra && deltaSection) deltaSection.after(extra);
+  menu.querySelectorAll<HTMLDetailsElement>('.bxl-sec:not(.bx-common):not(.bxc-delta)').forEach((details) => {
+    details.open = (state.sec || { parts: true })[details.dataset.sec ?? ''] === true;
+    details.addEventListener('toggle', () => {
+      state.sec = Object.assign({}, state.sec, { [details.dataset.sec ?? '']: details.open });
       ctx.save();
       common?.refresh();
       ctx.placeMenu();
@@ -62,21 +88,23 @@ export function setUpSections(ctx) {
   });
 }
 
-// The menu opens beside the recorder (where its ⚙ is): to the right when there is room,
-// else to the left. Its offsets are relative to the overlay box and are refreshed when
-// that box is dragged or resized, so the menu stays next to the recorder.
-const MENU_W = 300;
-export function placeMenu(ctx) {
+const MENU_WIDTH = 300;
+
+export function placeMenu(ctx: LiveRuntime): void {
   const { menu, box, panel } = ctx;
-  if (menu.hidden) return;
-  const b = box.getBoundingClientRect();
-  const a = panel.getBoundingClientRect();
-  const set = (n, v) => menu.style.setProperty(n, v, 'important');
-  const need = Math.min(menu.scrollHeight + 4, window.innerHeight - 16);
-  set('max-height', need + 'px');
-  const right = a.right + 6 + MENU_W <= window.innerWidth - 8;
-  const left = right ? a.right + 6 : a.left - 6 - MENU_W >= 8 ? a.left - 6 - MENU_W : window.innerWidth - MENU_W - 8;
-  set('left', (left - b.left) + 'px');
-  set('top', (Math.max(8, Math.min(a.top, window.innerHeight - need - 8)) - b.top) + 'px');
+  if (!menu || menu.hidden) return;
+  const boxRect = box.getBoundingClientRect();
+  const anchor = panel.getBoundingClientRect();
+  const set = (name: string, value: string): void => menu.style.setProperty(name, value, 'important');
+  const neededHeight = Math.min(menu.scrollHeight + 4, window.innerHeight - 16);
+  set('max-height', neededHeight + 'px');
+  const fitsRight = anchor.right + 6 + MENU_WIDTH <= window.innerWidth - 8;
+  const left = fitsRight
+    ? anchor.right + 6
+    : anchor.left - 6 - MENU_WIDTH >= 8
+      ? anchor.left - 6 - MENU_WIDTH
+      : window.innerWidth - MENU_WIDTH - 8;
+  set('left', (left - boxRect.left) + 'px');
+  set('top', (Math.max(8, Math.min(anchor.top, window.innerHeight - neededHeight - 8)) - boxRect.top) + 'px');
   set('bottom', 'auto');
 }
