@@ -1,4 +1,4 @@
-// REG-0042: a section of the Tuning screen was written but never called, so it was
+// REG-0064: a section of the Tuning screen was written but never called, so it was
 // missing from the page while its own tests passed.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

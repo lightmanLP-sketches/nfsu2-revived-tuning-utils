@@ -21,7 +21,7 @@ storage.
   analyzer uses page `localStorage`.
 - Analyzer recordings live in IndexedDB `blackbox-analyzer`, separate per origin.
 - Page `localStorage` settings of old releases are migrated away from the page, not shared
-  with it, and the site contract REG-0049 forbids extension data in the page's `localStorage`.
+  with it, and the site contract REG-0071 forbids extension data in the page's `localStorage`.
 
 ## Resolution
 

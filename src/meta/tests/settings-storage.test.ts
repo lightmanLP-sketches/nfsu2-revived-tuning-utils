@@ -189,7 +189,7 @@ test('every build routes settings and analyzer recordings through the shared sto
   assert.match(readFileSync('src/blackbox/settings/index.ts', 'utf8'), /publishService\(SHARED_STORAGE_SERVICE/);
 });
 
-test("no code on the game page uses the page's storage (REG-0049)", () => {
+test("no code on the game page uses the page's storage (REG-0071)", () => {
   for (const file of ['src/blackbox', 'src/live', 'src/common'].flatMap(sources)) {
     if (file.endsWith('common/storage/SettingsStorage.ts')) continue; // moves old settings away from it
     const code = readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, '');
