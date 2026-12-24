@@ -246,7 +246,7 @@ function nitrousRow(now: Tuned, was: Tuned | null): SliderRow[] {
 }
 
 /** The scale of a torque screen ends at a full fifty above its highest column. */
-const TORQUE_STEP = 50;
+export const TORQUE_STEP = 50;
 
 function torqueScreens(now: Tuned, was: Tuned | null): TorqueScreen[] {
   return (['ecu', 'turbo'] as const).flatMap((slider): TorqueScreen[] => {

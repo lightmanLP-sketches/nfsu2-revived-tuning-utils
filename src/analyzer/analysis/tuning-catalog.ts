@@ -97,7 +97,8 @@ export const SLIDER_DEFINITIONS: readonly SliderDefinition[] = [
   },
   {
     key: 'brake_bias', name: 'brake bias', part: 'brakes',
-    words: ['brake bias toward the front', 'brake bias toward the rear'],
+    // the game's labels are the wrong way round: its positive end, called Front, brakes the rear wheels more
+    words: ['more braking on the front wheels (move Brake Bias toward “Rear”: the game\'s labels are swapped)', 'more braking on the rear wheels (move Brake Bias toward “Front”: the game\'s labels are swapped)'],
     setup: { section: 'tires', field: 'Brake bias', row: 'Brake bias', ends: ['rear', 'front'] },
   },
   {

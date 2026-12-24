@@ -63,6 +63,7 @@ import { TrackCentre } from '../replay/track-centre';
 import { IdealLine } from '../replay/ideal-line';
 import { CornerGeometry } from '../analysis/corner-geometry';
 import { lineScale } from '../display/line-width';
+import { TunePlanner } from '../screens/tune-planner';
 import { DynoCards } from '../features/dyno-cards';
 import { DynoPicture } from '../report/dyno-picture';
 import { TuneEffects } from '../features/tune-effects';
@@ -669,6 +670,11 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     med,
     fastest,
   });
+  const planner = new TunePlanner({
+    runHistory: history.runHistory, tuneName, dated: history.dated, unit,
+    // (speeds are shown from km/h)
+    speed: (metresPerSecond) => spd(3.6 * metresPerSecond), copyText: (title, content) => copyText(title, content),
+  });
   const dynoCards = new DynoCards({
     sel, gearData, history, tuneName, curRoute, fastest, spd, unit, fmtT,
     picture: new DynoPicture({ canvas, text, theme: () => TH, speed: (metresPerSecond) => spd(metresPerSecond * 3.6) }),
@@ -792,6 +798,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     laps,
     sheets,
     dynoCards,
+    planner,
     tuneEffects,
     setupAdvice: adviceFor,
   });

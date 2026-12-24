@@ -163,6 +163,7 @@ type CreateScreensDeps = {
   laps: SessionLibrary;
   sheets: RaceSheetLibrary;
   dynoCards: DynoCards;
+  planner: import('./tune-planner').TunePlanner;
   tuneEffects: TuneEffects;
   setupAdvice: (car: string) => SetupAdvice | null;
 };
@@ -546,6 +547,7 @@ export function createScreens(deps: CreateScreensDeps) {
     effectsTable: (car) => deps.tuneEffects.table(car),
     sectionWords: () => deps.laps.sectionWords(),
     setupAdvice: deps.setupAdvice,
+    planner: deps.planner,
   });
 
   const share = createShare({

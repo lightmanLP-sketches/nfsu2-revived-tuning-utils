@@ -7,6 +7,7 @@ import type { PerfResult, Run } from '../model';
 import type { ThemePalette } from '../model';
 import type { SetupAdvice } from '../features/setup-advice';
 import { EXPERIMENTAL_BADGE, setupAdviceHtml } from './setup-advice';
+import type { TunePlanner } from './tune-planner';
 
 type CreateTuningDeps = {
   sel: Sel;
@@ -43,6 +44,7 @@ type CreateTuningDeps = {
   effectsTable: (car: string) => TableModel | null;
   sectionWords: () => string;
   setupAdvice: (car: string) => SetupAdvice | null;
+  planner: TunePlanner;
 };
 
 export function createTuning(deps: CreateTuningDeps) {
@@ -148,6 +150,25 @@ export function createTuning(deps: CreateTuningDeps) {
         "Experimental. Suggestions for this car's tune, from your newest recording of it (" + esc(advice.run.name) + '). Each one names what was measured and why the change should help.',
       ) + setupAdviceHtml(advice),
     );
+  }
+
+  function plannerSection(car: string) {
+    const { planner } = deps;
+    const html = planner.html(car);
+    if (!html) return;
+    add(
+      h3(
+        'Tune planner ' + EXPERIMENTAL_BADGE('Experimental: the engine, gears and brakes follow the game\'s own arithmetic; how the car then feels does not show here.'),
+        'Experimental. Move the Dyno\'s sliders here and see what the engine, the gears and the brakes become, before you set them in the game.',
+      ),
+    );
+    const holder = add(html);
+    const attach = (): void =>
+      planner.bind(holder.querySelector('.planner') as HTMLElement, () => {
+        holder.innerHTML = planner.html(car);
+        attach();
+      });
+    attach();
   }
 
   function perfSection() {
@@ -345,6 +366,7 @@ export function createTuning(deps: CreateTuningDeps) {
     effectsSection(car);
     add(h3('Tunes tried', 'Every tune of this car on this route, fastest typical time first, with how it handled.') + htmlTable(setupHistory(car)));
     adviceSection(car);
+    plannerSection(car);
     perfSection();
   };
   return { view };
