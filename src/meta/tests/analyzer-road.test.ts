@@ -6,6 +6,7 @@ import { CornerGeometry } from '../../analyzer/analysis/corner-geometry';
 import type { AtQuery, DetailQuery } from '../../analyzer/contracts';
 import type { Corner, RunColumns, Segment } from '../../analyzer/model';
 import { IdealLine } from '../../analyzer/replay/ideal-line';
+import { CAR_HALF_M, drivenRoad, sidewaysOf } from '../../analyzer/replay/driven-road';
 import { createRoad, GAME_HALF_M, ROAD_M, type BandPoint } from '../../analyzer/replay/road';
 import { isOffRoad, offRoadSurfaces } from '../../analyzer/replay/road-surface';
 import { TrackCentre } from '../../analyzer/replay/track-centre';
@@ -52,12 +53,12 @@ const outlinePoints = (): [number, number][] =>
     return [x, y];
   });
 
-function trackOf(laps: Segment[], { track = 'Test', points = outlinePoints() as [number, number][] | null, tracks = ['Test'] } = {}) {
+function trackOf(laps: Segment[], { track = 'Test', points = outlinePoints() as [number, number][] | null, tracks = ['Test'] } = {}, known: Segment[] = laps) {
   const run = { id: 'r', c: { track: tracks }, outline: points && { track, closed: false, points, sectorShares: [] } };
   for (const each of laps) Object.assign(each, { run });
   const reference = laps[0];
   const centre = new TrackCentre({ ref: () => reference, runs: () => [run] as never });
-  const road = createRoad({ ref: () => reference, len: () => LENGTH_M, at, S: () => DEF, theme: () => ({ fg: '#fff' }) as never, centre });
+  const road = createRoad({ ref: () => reference, len: () => LENGTH_M, at, S: () => DEF, theme: () => ({ fg: '#fff' }) as never, centre, laps: () => known });
   return { reference, centre, road };
 }
 
@@ -93,7 +94,7 @@ test('no driven line leaves the road, with and without the outline, at every lin
   for (const points of [outlinePoints(), null]) {
     const { road } = trackOf([middle, wide, tight], { points });
     for (const difference of [1, 2, 4]) {
-      const band = road.roadBand([middle, wide, tight], 0, LENGTH_M, 2, difference);
+      const band = road.roadBand([middle, wide, tight], 0, LENGTH_M, 2, difference).whole;
       for (const each of [middle, wide, tight])
         for (const [x, y] of road.linePoints(each, 0, LENGTH_M, 1, difference))
           assert.ok(outsideOf(band, x, y) <= 0.5, `${each.key} ×${difference} ${points ? 'outline' : 'laps'}: ${outsideOf(band, x, y).toFixed(1)} m outside`);
@@ -105,7 +106,7 @@ test('the road is not widened for a car that left it', () => {
   const isOnGrass = (metres: number): boolean => metres > 60 && metres < 100;
   const cut = lap('cut', (metres) => (isOnGrass(metres) ? 20 : 0), (metres) => (isOnGrass(metres) ? 'GRASS' : 'ASPHALT'));
   const { road } = trackOf([middle, cut]);
-  const widest = Math.max(...road.roadBand([middle, cut], 0, LENGTH_M, 2).map(([, , extra]) => (ROAD_M + extra) / 2));
+  const widest = Math.max(...road.roadBand([middle, cut], 0, LENGTH_M, 2).whole.map(([, , extra]) => (ROAD_M + extra) / 2));
   assert.ok(widest < GAME_HALF_M + 1, `half the road is ${widest.toFixed(1)} m`);
 });
 
@@ -119,21 +120,68 @@ test('grass is off the road only where it is the exception on the route', () => 
   assert.equal(isOffRoad(oneSpot.c, 100, offRoadSurfaces([oneSpot])), false);
 });
 
-test('the ideal line runs wide, cuts to the apex, runs wide again and stays on the road', () => {
+/** The course the game's outline gives, a point every 4 m, as the road uses it. */
+const courseOf = (): [number, number][] =>
+  Array.from({ length: Math.floor(LENGTH_M / 4) }, (_, i) => [roadAt(i * 4).x, roadAt(i * 4).y]);
+
+test('the recordings tell where the road is and where it ends (REG-90006)', () => {
+  const course = courseOf();
+  // on the straight, left of the road's direction is its inside: this lap runs 3 m to it, and
+  // from 60 to 100 m along its left wheels are on the sidewalk
+  const isOnSidewalk = (metres: number): boolean => metres > 60 && metres < 100;
+  const inside = lap('inside', (metres) => (isOnSidewalk(metres) ? 5 : 3));
+  for (const wheel of [0, 2]) (inside.c as Record<string, unknown>)['wheel_surface_' + wheel] = inside.x.map((metres) => (isOnSidewalk(metres) ? 'SIDEWALK' : 'ROAD'));
+  const known = drivenRoad(course, sidewaysOf(course, false), [middle, inside], 0, 4);
+  const place = 20 / 4;
+  assert.ok(Math.abs(known.left[place] - 3) < 0.1 && Math.abs(known.right[place]) < 0.1);
+  assert.equal(known.leftEnd[place], Infinity);
+  assert.ok(Math.abs(known.leftEnd[80 / 4] - (5 + CAR_HALF_M)) < 0.1, `the sidewalk begins at ${known.leftEnd[80 / 4]}`);
+  assert.ok(Math.abs(known.left[80 / 4]) < 0.1, 'a car half on the sidewalk is not a car on the road');
+});
+
+test('the assumed width is cut back where a wheel found the end of the road (REG-90006)', () => {
+  const side = lap('side', () => 5);
+  for (const wheel of [0, 2]) (side.c as Record<string, unknown>)['wheel_surface_' + wheel] = side.x.map((metres) => (metres > 90 && metres < 130 ? 'SIDEWALK' : 'ROAD'));
   const { road } = trackOf([middle]);
+  const plain = road.roadBand([middle], 0, 180, 2).whole;
+  const { road: told } = trackOf([middle], {}, [middle, side]);
+  const cut = told.roadBand([middle], 0, 180, 2).whole;
+  const widthAt = (band: BandPoint[], metres: number): number => ROAD_M + band[metres / 2][2];
+  assert.ok(Math.abs(widthAt(plain, 110) - 2 * GAME_HALF_M) < 0.2);
+  assert.ok(Math.abs(widthAt(cut, 110) - (GAME_HALF_M + 5 + CAR_HALF_M)) < 0.4, `${widthAt(cut, 110).toFixed(1)} m wide`);
+});
+
+test('only what cars drove is drawn as known road', () => {
+  const wide = lap('wide', () => -6);
+  const { road } = trackOf([middle], {}, [middle, wide]);
+  const { driven } = road.roadBand([middle], 0, LENGTH_M, 2);
+  assert.ok(driven);
+  assert.ok(Math.abs(ROAD_M + driven[40][2] - (6 + 2 * CAR_HALF_M)) < 0.5, `${(ROAD_M + driven[40][2]).toFixed(1)} m`);
+  assert.equal(trackOf([middle], { points: null }).road.roadBand([middle], 0, LENGTH_M, 2).driven, null);
+});
+
+test('the ideal line runs wide, cuts to the apex, runs wide again and stays where cars drove', () => {
+  const laps = [middle, lap('inner', () => 6), lap('outer', () => -6)];
+  const { road } = trackOf(laps);
   let isWanted = true;
-  const ideal = new IdealLine({ ref: () => middle, len: () => LENGTH_M, laps: () => [middle], circuit: () => false, at, road, isWanted: () => isWanted, lineScale: () => 1 });
-  const line = ideal.line();
-  assert.ok(line);
-  const insideAt = (metres: number): number => {
+  const idealOf = (used: Segment[]): IdealLine =>
+    new IdealLine({ ref: () => middle, len: () => LENGTH_M, laps: () => used, circuit: () => false, at, road, isWanted: () => isWanted, lineScale: () => 1 });
+  const insideOf = (ideal: IdealLine) => (metres: number): number => {
+    const line = ideal.line();
+    assert.ok(line);
     const { x, y, inX, inY } = roadAt(metres);
     const i = Math.round(metres / 4);
     return (line.c.pos_x[i] - x) * inX + (line.c.pos_y[i] - y) * inY;
   };
+  const ideal = idealOf(laps);
+  const insideAt = insideOf(ideal);
   assert.ok(insideAt(MIDDLE_OF_BEND_M) > 4, `apex ${insideAt(MIDDLE_OF_BEND_M).toFixed(1)} m to the inside`);
   assert.ok(insideAt(STRAIGHT_M - 40) < -2, `entry ${insideAt(STRAIGHT_M - 40).toFixed(1)}`);
   assert.ok(insideAt(STRAIGHT_M + BEND_M + 40) < -2, `exit ${insideAt(STRAIGHT_M + BEND_M + 40).toFixed(1)}`);
-  for (let metres = 0; metres < LENGTH_M - 8; metres += 4) assert.ok(Math.abs(insideAt(metres)) <= GAME_HALF_M, `${metres} m`);
+  const OUTLINE_ERROR_M = 1.6;
+  for (let metres = 0; metres < LENGTH_M - 8; metres += 4) assert.ok(Math.abs(insideAt(metres)) <= 6 + OUTLINE_ERROR_M, `${metres} m`);
+  const alone = insideOf(idealOf([middle]));
+  for (let metres = 0; metres < LENGTH_M - 8; metres += 4) assert.ok(Math.abs(alone(metres)) <= OUTLINE_ERROR_M, 'one lap leaves no room beside it');
   assert.equal(ideal.isShown(), true);
   assert.equal(ideal.among([middle]).length, 2);
   isWanted = false;
