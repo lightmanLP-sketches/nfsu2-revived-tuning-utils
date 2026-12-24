@@ -9,6 +9,7 @@ import { CREDITS } from '../credits';
 import { BRAND_SVG } from '../help/content';
 import type { Action, ElementLookup, Sel, StateFlag, View } from '../contracts';
 import type { Settings, StoredRun } from '../model';
+import type { RecordStore } from '../../common/storage/RecordStore';
 
 type CreateStartDeps = {
   applyLook: Action;
@@ -21,7 +22,7 @@ type CreateStartDeps = {
   embedPost: (message: { type: string; [key: string]: unknown }) => void;
   setEmbedParentOrigin: (origin: string) => void;
   setThemeFromHost: (theme: unknown, custom?: unknown) => void;
-  store: (mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest | void) => Promise<unknown>;
+  records: RecordStore<StoredRun>;
   /** read one take into a run, in slices, pausing between them */
   makeRun: (rec: StoredRun, pause: () => Promise<void>) => Promise<import('../model').Run>;
   /** hand the thread back between slices */
@@ -43,7 +44,7 @@ type CreateStartDeps = {
 export function createStart(deps: CreateStartDeps) {
   const { sel, viewState } = deps;
   const { applyLook, readEmbedded, msg, $, document, EMBED, EMBED_MESSAGE, embedPost } = deps;
-  const { setEmbedParentOrigin, setThemeFromHost, store, makeRun, breathe, refresh, render, REPORT, load, toast, getTorn } = deps;
+  const { setEmbedParentOrigin, setThemeFromHost, records, makeRun, breathe, refresh, render, REPORT, load, toast, getTorn } = deps;
 
   /* ================= start ================= */
   (async () => {
@@ -79,7 +80,7 @@ export function createStart(deps: CreateStartDeps) {
       recs = [];
       viewState.tab = 'overview';
     } else {
-      recs = ((await store('readonly', (s) => s.getAll())) as StoredRun[] | undefined) || [];
+      recs = await records.list();
       if (getTorn()) return;
       viewState.tab = sel.S.tab || 'overview';
     }

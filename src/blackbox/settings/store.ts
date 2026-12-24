@@ -1,10 +1,12 @@
 // The one store for settings shared between modules: keys, themes (including custom
 // ones), delta targets and open menu sections. Kept in the settings storage under STORE_KEY.
 import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { COMMON_STORE_KEY } from '../../common/storage/keys';
+import { isRecord } from '../../common/settings/validation';
 import { cleanTheme } from './themes';
 import type { SettingsStore } from './contracts';
 
-export const STORE_KEY = 'nfsu2-blackbox-common';
+export const STORE_KEY = COMMON_STORE_KEY;
 
 export const DEFAULTS: SettingsStore = {
   hotkey: 'KeyY',
@@ -38,7 +40,7 @@ function readJson(key: string): any {
 /** Validates every value read from page storage or a shared settings file. */
 export function checkStore(store: SettingsStore): SettingsStore {
   const own: SettingsStore['customThemes'] = {};
-  if (store.customThemes && typeof store.customThemes === 'object') {
+  if (isRecord(store.customThemes)) {
     Object.entries(store.customThemes).forEach(([id, theme]) => {
       if (!CUSTOM_ID.test(id)) return;
       try {
@@ -64,7 +66,7 @@ export function checkStore(store: SettingsStore): SettingsStore {
   BOOLEAN_KEYS.forEach((key) => {
     if (typeof store[key] !== 'boolean') store[key] = DEFAULTS[key] as boolean;
   });
-  if (!store.sec || typeof store.sec !== 'object' || Array.isArray(store.sec)) store.sec = {};
+  if (!isRecord(store.sec)) store.sec = {};
   else Object.keys(store.sec).forEach((key) => {
     if (!SECTION_KEY.test(key)) delete store.sec[key];
     else store.sec[key] = Boolean(store.sec[key]);

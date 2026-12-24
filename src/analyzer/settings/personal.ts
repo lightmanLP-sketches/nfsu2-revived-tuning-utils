@@ -3,6 +3,7 @@
 // applied to settings arriving from a file someone else made.
 import type { Settings } from '../model';
 import { underPresentNames } from './compat/versions/v1/FormerSettingNamesV1';
+import { SAFE_SETTING_TEXT } from '../../common/settings/validation';
 
 export const PERSONAL = [
   'units',
@@ -71,8 +72,6 @@ export const personalOf = (S: Settings): Partial<Settings> =>
     ),
   ) as Partial<Settings>;
 
-const SAFE_TEXT = /^[\w .#:,%-]{0,64}$/;
-
 /** Copy known, type-checked settings from a file into S. */
 export function takeSettings(S: Settings, source: unknown, defaults: Settings): void {
   if (!source || typeof source !== 'object') return;
@@ -93,7 +92,7 @@ export function takeSettings(S: Settings, source: unknown, defaults: Settings): 
       continue;
     }
     if (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d)) continue;
-    if (typeof v === 'string' && !SAFE_TEXT.test(v)) continue;
+    if (typeof v === 'string' && !SAFE_SETTING_TEXT.test(v)) continue;
     if (typeof v === 'number' && !isFinite(v)) continue;
     target[k] = typeof v === 'object' && v ? JSON.parse(JSON.stringify(v)) : v;
   }

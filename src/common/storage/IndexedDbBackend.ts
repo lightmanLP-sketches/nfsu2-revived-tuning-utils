@@ -3,11 +3,11 @@
 // settings and the saved recordings live in the same database with the same
 // "kv:" keys as every other host. The old recordings object store is migrated once.
 import type { Changes, SettingsBackend, Values } from './backends';
+import { RUN_RECORD_PREFIX } from './RecordStore';
 
 const DATABASE = 'blackbox-analyzer';
 const DATABASE_VERSION = 2;
 const PREFIX = 'kv:';
-const RUN_PREFIX = 'record:run:';
 const OPEN_TIMEOUT_MS = 4000;
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -115,7 +115,7 @@ export class IndexedDbBackend implements SettingsBackend {
   async migrateLegacyRuns(): Promise<void> {
     const db = await this.db();
     const read = db.transaction(['kv', 'runs'], 'readonly');
-    const existing = await requestResult(read.objectStore('kv').count(IDBKeyRange.bound(RUN_PREFIX, RUN_PREFIX + '\uffff')));
+    const existing = await requestResult(read.objectStore('kv').count(IDBKeyRange.bound(RUN_RECORD_PREFIX, RUN_RECORD_PREFIX + '\uffff')));
     if (existing > 0) return;
     const runs = await requestResult(read.objectStore('runs').getAll());
     if (!runs.length) return;
@@ -123,7 +123,7 @@ export class IndexedDbBackend implements SettingsBackend {
     const kv = write.objectStore('kv');
     for (const run of runs) {
       if (!run || typeof (run as { id?: unknown }).id !== 'string') continue;
-      kv.put(JSON.stringify(run), RUN_PREFIX + encodeURIComponent((run as { id: string }).id));
+      kv.put(JSON.stringify(run), RUN_RECORD_PREFIX + encodeURIComponent((run as { id: string }).id));
     }
     write.objectStore('runs').clear();
     await transactionDone(write);

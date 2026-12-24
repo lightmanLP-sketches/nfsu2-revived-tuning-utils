@@ -2,15 +2,12 @@
 // shared settings storage under STORE_KEY. Validated against untrusted/old values.
 import { settingsStorage } from '../common/storage/SettingsStorage';
 import type { LivePosition, LiveSettings } from './types';
+import { isNumberInRange, isRecord } from '../common/settings/validation';
+import { LIVE_STORE_KEY } from '../common/storage/keys';
 
-export const STORE_KEY = 'nfsu2-blackbox-live';
+export const STORE_KEY = LIVE_STORE_KEY;
 
 const PART_ID = /^[a-z0-9-]{1,32}$/;
-const isNumberInRange = (value: unknown, minimum: number, maximum: number): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= minimum && value <= maximum;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 function cleanPositions(value: unknown): Record<string, LivePosition> {
   const positions: Record<string, LivePosition> = {};
