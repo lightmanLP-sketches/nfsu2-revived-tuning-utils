@@ -180,6 +180,7 @@ test('analyzer recordings use the same shared storage when the host provides one
 test('every build routes settings and analyzer recordings through the shared store (ISSUE-0001)', () => {
   const standalone = readFileSync('src/analyzer/standalone.ts', 'utf8');
   assert.match(standalone, /settings:\s*storage,\s*sharedStorage:\s*storage/);
+  assert.doesNotMatch(standalone, /open\(\['bbx-settings'\],\s*(?:host|backend),\s*null\)/, 'old page settings are migrated');
   const scriptViewer = readFileSync('src/blackbox/targets/script/viewer.ts', 'utf8');
   assert.match(scriptViewer, /sharedStorage:\s*settingsStorage/);
   assert.doesNotMatch(readFileSync('src/blackbox/targets/script/index.ts', 'utf8'), /NO_STORE\s*=\s*true/);

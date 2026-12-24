@@ -11,7 +11,7 @@ async function boot(): Promise<void> {
   const host = hostBackend();
   if (host) {
     const storage = new SettingsStorage();
-    await storage.open(['bbx-settings'], host, null);
+    await storage.open(['bbx-settings'], host);
     createAnalyzer({ settings: storage, sharedStorage: storage });
     return;
   }
@@ -19,7 +19,7 @@ async function boot(): Promise<void> {
     const backend = new IndexedDbBackend();
     await backend.migrateLegacyRuns();
     const storage = new SettingsStorage();
-    await storage.open(['bbx-settings'], backend, null);
+    await storage.open(['bbx-settings'], backend);
     createAnalyzer({ settings: storage, sharedStorage: storage });
   } catch {
     // No IndexedDB (private mode, file://): the analyzer still boots with its session copy.
