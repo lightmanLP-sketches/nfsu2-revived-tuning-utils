@@ -1,6 +1,8 @@
 // The per-wheel charts of Driving & car: suspension travel,
 // the game's grip multiplier, and the surface under each axle. Every wheel has its own
 // line; the right wheels are dashed, so a pair that overlaps still shows both colours.
+import { PAST_EDGE } from '../tables/data';
+import { EXPERIMENTAL_BADGE } from './setup-advice';
 import type { AtQuery, CanvasFit, CanvasText, ChartSeries, EscapeHtml, HtmlBuilder, Sel, TableBuilder, TableModel, TextBuilder, View } from '../contracts';
 import type { Segment, ThemePalette } from '../model';
 import { ROAD, surfaceColour, surfaceName, surfaceUnder } from '../display/surfaces';
@@ -76,7 +78,12 @@ export class WheelCharts {
       nitrous ? [{ color: NITROUS_COLOUR, dash: [4, 3], f: (x) => ((at(lap, nitrous, x) ?? 0) > 0.5 ? NITROUS_LEVEL : null) }] : [],
     );
     this.surfaceStrip(lap);
-    add(htmlTable(brakeTable(sel.SEGS)));
+    const table = brakeTable(sel.SEGS);
+    const edgeNote = table.cols.some((column) => column === PAST_EDGE)
+      ? '<p class="dim note">' + EXPERIMENTAL_BADGE('Experimental: worked out from the road widths in the game\'s files.') +
+        ' <b>Past the edge</b>: seconds with the middle of the car outside the road\'s real width, and how many times. <b>Off road</b> is what the wheels stood on: grass, dirt, a sidewalk.</p>'
+      : '';
+    add(htmlTable(table) + edgeNote);
   }
 
   private lapFor(key: string | null, fallback: Segment): Segment {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { brakeTableOf } from '../../analyzer/tables/data';
 
-const deps = { isCircuit: true, label: () => 'L1' } as any;
+const deps = { isCircuit: true, label: () => 'L1', pastEdge: () => null } as any;
 
 const segment = (columns: Record<string, any[]>) =>
   ({
@@ -40,4 +40,12 @@ test('the brake table shows the split of the brake torque, not its constant numb
 test('brake temperature alone no longer creates a brake table row', () => {
   const table = brakeTableOf(deps, [{ c: { brake_temp_fl: [800, 850] }, t: [0, 1], n: 2 } as any]);
   assert.equal(table.rows.length, 0);
+});
+
+test('time past the edge has a column only where the road is known', () => {
+  const lap = segment({});
+  assert.ok(!brakeTableOf(deps, [lap]).cols.includes('Past the edge (s)'));
+  const table = brakeTableOf({ ...deps, pastEdge: () => ({ seconds: 3.04, times: 2 }) }, [lap]);
+  assert.equal(table.rows[0].cells[table.cols.indexOf('Past the edge (s)')], '3.0 (2×)');
+  assert.equal(table.cols.length, table.rows[0].cells.length);
 });

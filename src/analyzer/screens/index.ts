@@ -148,6 +148,7 @@ type CreateScreensDeps = {
   road: () => RoadApi;
   idealLine: IdealLine;
   cornerGeometry: CornerGeometry;
+  roadEdges: import('../analysis/road-edges').RoadEdges;
   sectorCuts: () => number[] | null;
   /** the replay's drawing, for the corner player */
   replay: () => Pick<ReplayApi, 'carTags' | 'dashboard' | 'tireLegend'>;
@@ -412,6 +413,7 @@ export function createScreens(deps: CreateScreensDeps) {
     road: deps.road,
     idealLine: deps.idealLine,
     cornerGeometry: deps.cornerGeometry,
+    roadEdges: deps.roadEdges,
     sectorCuts: deps.sectorCuts,
     tireLegend: () => deps.replay().tireLegend(),
     replay: deps.replay,

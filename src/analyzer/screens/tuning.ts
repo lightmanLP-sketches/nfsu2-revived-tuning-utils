@@ -8,6 +8,7 @@ import type { ThemePalette } from '../model';
 import type { SetupAdvice } from '../features/setup-advice';
 import { EXPERIMENTAL_BADGE, setupAdviceHtml } from './setup-advice';
 import type { TunePlanner } from './tune-planner';
+import { shownSliders } from '../analysis/tune-sliders';
 
 type CreateTuningDeps = {
   sel: Sel;
@@ -220,11 +221,25 @@ export function createTuning(deps: CreateTuningDeps) {
     );
   }
 
+  /** The fields for the Dyno's numbers, for a recording that does not carry them (or that has some typed in already). */
+  function setupFields(run: Run): string {
+    const typed = typedFacts(run).length;
+    if (!typed && run.info && shownSliders(run.car, run.info).length) return '';
+    const field = (name: string): string =>
+      '<label>' + name + '<input data-setup="' + run.id + '" data-k="' + name + '" value="' + esc(run.setup[name] || '') + '" inputmode="decimal"></label>';
+    return (
+      '<details class="tunemore"><summary>Your own setup values' + (typed ? ' (' + typed + ')' : '') +
+      '</summary><p class="dim">Copy the numbers from the game\'s Dyno screens: the Dyno card shows them, and they count as part of the tune. Optional.</p><div class="setup">' +
+      SETUP.map(field).join('') +
+      '</div><div class="row"><button data-copy="' + run.id + '" title="Copy these values to every recording that has none">Copy to recordings with none</button></div></details>'
+    );
+  }
+
   const view = () => {
     add(
       h(
         'Tuning ' + EXPERIMENTAL_BADGE('Experimental: the whole Tuning screen. It shows what the game reports and what was measured; how a tune feels and what to change still needs checking in the game.'),
-        'Experimental. Every tune in every recording of this route in order: what the car data the game reported says, what changed since the one before, and whether it got faster. Power, torque, gearing, the Dyno sliders and the parts fitted tell tunes apart (the sliders and parts are in recordings made with BLACKBOX 5 or later); the Dyno slot is shown as a label only. A recording that covers a tune change shows each tune episode separately. Car data is optional: a recording made without a matching car-info message has none. How the slider numbers map onto the in-game Dyno is not known: type what you see on the game\'s Dyno under Your own setup values if you want it on record.',
+        'Experimental. Every tune in every recording of this route in order: what the car data the game reported says, what changed since the one before, and whether it got faster. Power, torque, gearing, the Dyno sliders and the parts fitted tell tunes apart (the sliders and parts are in recordings made with BLACKBOX 5 or later); the Dyno slot is shown as a label only. A recording that covers a tune change shows each tune episode separately. Car data is optional: a recording made without a matching car-info message has none. The sliders read as on the game\'s Dyno; a recording that lacks them has fields to type them in.',
       ),
     );
     const cars = [...new Set(sel.VALID.map((s) => s.car))];
@@ -331,24 +346,8 @@ export function createTuning(deps: CreateTuningDeps) {
           '<details class="tunemore"><summary>Numbers against the one before</summary>' +
           (prev ? htmlTable({ cols: ['Measure', 'This', 'Before', 'Difference'], rows }) : '<p class="dim">Nothing before this one.</p>') +
           '</details>' +
-          '<details class="tunemore"><summary>Your own setup values' +
-          (typedFacts(r).length ? ' (' + typedFacts(r).length + ')' : '') +
-          '</summary><p class="dim">Copy the numbers from the game\'s Dyno screens: the Dyno card shows them, and they count as part of the tune. Optional.</p><div class="setup">' +
-          SETUP.map(
-            (k) =>
-              '<label>' +
-              k +
-              '<input data-setup="' +
-              r.id +
-              '" data-k="' +
-              k +
-              '" value="' +
-              esc(r.setup[k] || '') +
-              '" inputmode="decimal"></label>',
-          ).join('') +
-          '</div><div class="row"><button data-copy="' +
-          r.id +
-          '" title="Copy these values to every recording that has none">Copy to recordings with none</button></div></details></div>',
+          setupFields(r) +
+          '</div>',
       );
     }
     if (cards.length <= 4) add(cards.join(''));

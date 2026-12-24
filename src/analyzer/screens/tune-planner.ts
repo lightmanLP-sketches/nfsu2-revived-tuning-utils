@@ -202,7 +202,7 @@ export class TunePlanner {
     const columns = SCREENS.flatMap(([slider, name]) =>
       Array.from({ length: COLUMNS }, (_, i) => i).flatMap((i): [string, string, string][] => {
         const [planned, now] = [plan.sliders.get(columnKey(slider, i)), moved.get(columnKey(slider, i))];
-        return planned && now !== undefined ? [[name + ' ' + i + '–' + (i + 1) + ',000 rpm', planned.was.toFixed(0) + ' N·m', now.toFixed(0) + ' N·m']] : [];
+        return planned && now !== undefined ? [[name + ' ' + (i + 1) + ',000 rpm', planned.was.toFixed(0) + ' N·m', now.toFixed(0) + ' N·m']] : [];
       }));
     return [...single, ...columns];
   }

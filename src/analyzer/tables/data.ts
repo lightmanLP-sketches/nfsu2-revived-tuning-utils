@@ -9,6 +9,7 @@ import { esc, fmtT, mean, med, num, pctl } from '../format';
 
 import type { MatrixData, Seg, TableDeps, TuneComparison, TunePair } from '../contracts';
 import type { BalanceResult, Segment, TableModel, TableRow, Run } from '../model';
+import type { PastEdge } from '../analysis/road-edges';
 import { offRoadSeconds } from '../analysis/setup-evidence';
 import { frontBrakeShare } from '../features/dyno-card';
 
@@ -569,16 +570,21 @@ export function suspensionTableOf(deps: TableDeps, list) {
   };
 }
 
+export const PAST_EDGE = 'Past the edge (s)';
+const pastEdgeText = (past: PastEdge | null): string =>
+  past === null ? '–' : past.seconds.toFixed(1) + (past.times ? ' (' + past.times + '×)' : '');
+
 /**
  * Tires and brakes: the brake balance of the tune, and the time off the road and in the
  * air. The game's brake torque itself is not shown: it is the same at every full press of
  * the pedal (the four wheels add up to 4), so only its split says something.
  */
 export function brakeTableOf(deps: TableDeps, list: Segment[]): TableModel {
+  const isEdgeKnown = list.some((lap) => deps.pastEdge(lap) !== null);
   return {
-    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Brake balance front / rear', 'Off road (s)', 'In the air (s)'],
+    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Brake balance front / rear', 'Off road (s)', ...(isEdgeKnown ? [PAST_EDGE] : []), 'In the air (s)'],
     rows: list
-      .filter((s) => s.c.wheel_brake_torque_0 || s.c.wheel_surface_0)
+      .filter((s) => s.c.wheel_brake_torque_0 || s.c.wheel_surface_0 || deps.pastEdge(s))
       .map((s) => {
         const front = frontBrakeShare([s]);
         const away = offRoadSeconds([s]);
@@ -587,6 +593,7 @@ export function brakeTableOf(deps: TableDeps, list: Segment[]): TableModel {
             who(deps, s),
             front === null ? '–' : Math.round(100 * front) + '% / ' + Math.round(100 * (1 - front)) + '%',
             away ? away.off.toFixed(1) : '–',
+            ...(isEdgeKnown ? [pastEdgeText(deps.pastEdge(s))] : []),
             away ? away.air.toFixed(1) : '–',
           ],
         };

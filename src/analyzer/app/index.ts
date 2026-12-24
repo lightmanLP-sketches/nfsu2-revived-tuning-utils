@@ -61,6 +61,7 @@ import { copyOrSave } from '../ui/copy-text';
 import { createRoad } from '../replay/road';
 import { TrackCentre } from '../replay/track-centre';
 import { IdealLine } from '../replay/ideal-line';
+import { RoadEdges } from '../analysis/road-edges';
 import { CornerGeometry } from '../analysis/corner-geometry';
 import { lineScale } from '../display/line-width';
 import { TunePlanner } from '../screens/tune-planner';
@@ -458,6 +459,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     isWanted: () => S.idealLine, lineScale: () => lineScale(S),
   });
   const cornerGeometry = new CornerGeometry({ ref: () => REF, len: () => LEN, road, at, detail });
+  const roadEdges = new RoadEdges({ ref: () => REF, at, road, tightest: (corner) => cornerGeometry.tightest(corner) });
   const draw = createDraw({
     document,
     theme: () => TH,
@@ -571,6 +573,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     aggregate,
     average,
     at,
+    pastEdge: (lap) => roadEdges.past(lap),
   });
   const who = (s) => tables.who(TD(), s);
   const startAffected = (s, c) => tables.startAffected(TD(), s, c);
@@ -784,6 +787,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     road: () => road,
     idealLine,
     cornerGeometry,
+    roadEdges,
     MODE_NEEDS: draw.MODE_NEEDS,
     sectorCuts,
     replay: () => replay,

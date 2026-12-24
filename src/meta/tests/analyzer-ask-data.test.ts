@@ -27,6 +27,7 @@ test('setup advice goes along with its certainty and what was left out, as plain
   assert.equal(adviceLines({ items: [] } as unknown as SetupAdvice), 'Nothing stands out.');
 });
 
-test('the data says that the slider numbers are not the values of the in-game Dyno', () => {
-  assert.match(tuneDataNote(['Springs front']), /is not known.*Springs front\.$/);
+test('the data says how the game uses its sliders, and what the player may have typed', () => {
+  const note = tuneDataNote(['Springs front']);
+  assert.match(note, /values the player sees on the game's Dyno.*labels are swapped.*Springs front\.$/);
 });
