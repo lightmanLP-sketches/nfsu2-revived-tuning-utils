@@ -89,7 +89,7 @@ export function crossingsOf(c: RunColumns, samples: number): SectorCrossing[] {
       sectorCount: numberAt(c, 'sector_count', sample) ?? DEFAULT_SECTOR_COUNT,
       timeMs: numberAt(c, 'sector_ms', sample) ?? 0,
       isSessionBest: numberAt(c, 'sector_pb', sample) === 1,
-      isClean: numberAt(c, 'sector_valid', sample) !== 0,
+      isClean: numberAt(c, 'sector_valid', sample) === 1,
     });
   }
   return out;
@@ -164,9 +164,11 @@ export class GameSectors {
     const isWholeLap = window.a <= FULL_LAP_SLACK_M && window.b >= this.context.LEN - FULL_LAP_SLACK_M;
     if (segment.avg || !segment.run || !isWholeLap || !this.cuts(window)) return null;
     const lap = numberAt(segment.c, 'lap', segment.n >> 1);
-    const crossing = this.crossings(segment.run).find((entry) => entry.lap === lap && entry.sector === sector + 1);
-    if (!crossing || !(crossing.timeMs > 0)) return null;
-    return { time: crossing.timeMs / 1000, isSessionBest: crossing.isSessionBest, isClean: crossing.isClean };
+    const crossings = this.crossings(segment.run);
+    const crossing = crossings.find((entry) => entry.lap === lap && entry.sector === sector + 1);
+    const isLapClean = crossing?.isClean && crossings.filter((entry) => entry.lap === lap).every((entry) => entry.isClean);
+    if (!crossing || !(crossing.timeMs > 0) || !isLapClean) return null;
+    return { time: crossing.timeMs / 1000, isSessionBest: crossing.isSessionBest, isClean: true };
   }
 
   /** Best, typical and spread per sector; null until every sector has two clean times. */

@@ -47,7 +47,7 @@ type AdviceDeps = {
   runHistory: (car: string) => HistoryEntry[];
   balanceOf: (segment: Segment, lo?: number, hi?: number) => BalanceResult | null;
   stats: (segment: Segment) => SegmentStats;
-  /** the measured front share of the brake force */
+  /** the measured front share of the reported brake torque */
   frontBrakeShare: (run: Run) => number | null;
 };
 
@@ -146,11 +146,11 @@ class AdviceBuilder {
     }
     if (locks && front !== null && isRearLocking)
       this.add('Brakes', 'The rear wheels lock more than the fronts',
-        num(locks.rear, 1) + ' s of rear lock-up against ' + num(locks.front, 1) + ' s front' + over + ', with ' + (100 - percent(front)) + '% of the brake force on the rear.',
+        num(locks.rear, 1) + ' s of rear lock-up against ' + num(locks.front, 1) + ' s front' + over + ', with ' + (100 - percent(front)) + '% of the reported brake torque on the rear.',
         [this.move('brake_bias', -1, 'move the brake bias toward the front' + smallStep, true)], locks.rear > 2 ? 'high' : 'medium', 'race');
     else if (locks && front !== null && isFrontLocking)
       this.add('Brakes', 'The front wheels lock more than the rears',
-        num(locks.front, 1) + ' s of front lock-up against ' + num(locks.rear, 1) + ' s rear' + over + ', with ' + percent(front) + '% of the brake force on the front.',
+        num(locks.front, 1) + ' s of front lock-up against ' + num(locks.rear, 1) + ' s rear' + over + ', with ' + percent(front) + '% of the reported brake torque on the front.',
         [this.move('brake_bias', 1, 'move the brake bias toward the rear' + smallStep, true)], locks.front > 2 ? 'high' : 'medium', 'race');
     const fade = brakeFade(this.laps);
     if (!fade || fade.drop <= 0.06) return;
@@ -197,8 +197,8 @@ class AdviceBuilder {
     const end = suspensionAtEnd(this.laps, axle);
     if (!end || end.overall < 0.12) return;
     const isAtSpeed = end.fast !== null && end.fast >= end.overall * 1.5;
-    this.add('Suspension', 'The ' + axle + ' suspension sits at the end of its travel',
-      'The ' + axle + ' wheels are fully compressed ' + percent(end.overall) + '% of the time on the road' +
+    this.add('Suspension', 'The ' + axle + ' suspension reaches its maximum recorded compression',
+      'The ' + axle + ' wheels are at the maximum compression this take recorded ' + percent(end.overall) + '% of the time on the road' +
         (isAtSpeed ? ', rising to ' + percent(end.fast as number) + '% above 200 km/h, where downforce presses the car down' : '') +
         '. There the springs have nothing left to give, so bumps and weight transfer go straight into the car.',
       [
@@ -212,10 +212,10 @@ class AdviceBuilder {
   private offRoad(): void {
     const off = this.perLap(offRoadSeconds(this.laps)?.off ?? 0);
     if (off <= 3) return;
-    this.add('Suspension', 'Time off the road', num(off, 1) + ' s per lap with a wheel on dirt, grass or kerb.',
-      [this.move('front_lowering', 0, 'a little more ride height (the game: raising the car adds stability off the road)'),
+    this.add('Suspension', 'Time off the road', num(off, 1) + ' s per lap with a wheel on a non-road surface.',
+      [this.move('front_lowering', 0, 'a little more ride height (more clearance for bumps and kerbs)'),
         { text: 'or, if those are shortcuts you mean to take, keep it and enjoy them' }],
-      'low', 'game');
+      'low', 'race');
   }
 
   private steering(): void {

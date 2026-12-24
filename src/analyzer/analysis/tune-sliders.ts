@@ -29,7 +29,7 @@ function sliderValues(info: CarInfo): [string, string][] {
     const value = sliders[slider];
     if (value === undefined || !isFitted(slider)) return [];
     const list = Array.isArray(value) ? value.slice(0, slider === 'gears' ? gears || NOTCHES : NOTCHES) : [value];
-    return [[name, list.map((entry) => entry.toFixed(2)).join(' ')]];
+    return [[name, list.map((entry) => String(entry)).join(' ')]];
   });
 }
 
@@ -39,7 +39,7 @@ export function sliderSetName(info: CarInfo): string | null {
   if (!values.length) return null;
   let hash = FNV_OFFSET;
   for (const character of JSON.stringify(values)) hash = Math.imul(hash ^ character.charCodeAt(0), FNV_PRIME) >>> 0;
-  return 'set ' + hash.toString(16).toUpperCase().padStart(8, '0').slice(0, 6);
+  return 'set ' + hash.toString(16).toUpperCase().padStart(8, '0');
 }
 
 /** The names of the sliders whose values differ. */

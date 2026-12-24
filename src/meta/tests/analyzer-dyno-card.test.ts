@@ -63,7 +63,7 @@ test("the game's raw slider numbers are not shown, and the card says how to add 
   const shown = dynoCardHtml(card, KMH, 'km/h') + dynoCardText('x', card, String);
   for (const raw of ['0.54', '0.19', '0.40', 'ECU <', 'class="dyk']) assert.ok(!shown.includes(raw), raw);
   assert.match(shown, /Your own setup values/);
-  assert.ok(card.specs.some(([name, value]) => name === 'Brake force' && value === '25% front · 75% rear'));
+  assert.ok(card.specs.some(([name, value]) => name === 'Brake torque' && value === '25% front · 75% rear'));
   assert.deepEqual(card.parts.map((part) => [part.name, part.tier, part.isUnique]), [['Engine', 3, true], ['Tires', 0, false]]);
 });
 
@@ -89,6 +89,9 @@ test('what moved since the recording before is marked', () => {
   assert.deepEqual(springs?.map((reading) => [reading?.isMoved, reading?.before]), [[false, null], [true, 0.5]]);
   assert.equal(card.isFinalDriveMoved, true);
   assert.equal(cardOf(before, before).isFinalDriveMoved, false);
+  const tinyBefore = take({ info_final_drive_0: 4, info_final_drive_1: 4 });
+  const tinyAfter = take({ info_final_drive_0: 4.004, info_final_drive_1: 4.004 });
+  assert.equal(cardOf(tinyAfter, tinyBefore).isFinalDriveMoved, true, 'moves below 2-decimal display precision still count');
   assert.equal(card.parts.find((part) => part.name === 'Tires')?.before, 0);
   assert.notEqual(tuneKey(before), tuneKey(after));
   assert.ok(tuneChanges(before, after).includes('Dyno sliders changed: springs (rear)'));

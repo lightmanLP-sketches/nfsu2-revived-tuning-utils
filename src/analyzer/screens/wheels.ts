@@ -68,7 +68,7 @@ export class WheelCharts {
     add(
       h3(
         'Tires and brakes',
-        "What the game reports per wheel. Brake temperature: hot brakes fade, so where they peak is a corner to brake a little earlier or lighter for. Traction: the game's grip multiplier (1 is normal; it rises while nitrous burns: the pink dashes along the bottom). The surface strip shows where each axle left the road.",
+        "What the game reports per wheel. Brake temperature is zeroed when the game's Hot Glowing Brakes option is off; Setup advice estimates fade from these readings as a race heuristic. Traction: the game's grip multiplier (1 is normal; it rises while nitrous burns: the pink dashes along the bottom). The surface strip shows where each axle left the road.",
       ) + this.controls('brk', lap) + PAIR_NOTE,
     );
     this.chart('Brake temperature (°C)', lap, BRAKE_TEMPERATURE, [0, 1, 2, 3], 170);

@@ -572,7 +572,7 @@ export function suspensionTableOf(deps: TableDeps, list) {
 const degrees = (value: number | null) => (value === null ? '–' : String(Math.round(value)));
 
 /**
- * Tires and brakes as the game reports them: the hottest brakes, the brake force
+ * Tires and brakes as the game reports them: the hottest brakes, the reported brake torque
  * split measured while braking, and the time off the road and in the air.
  */
 export function brakeTableOf(deps: TableDeps, list: Segment[]): TableModel {
@@ -581,7 +581,7 @@ export function brakeTableOf(deps: TableDeps, list: Segment[]): TableModel {
     return values.length ? values.reduce((a, b) => Math.max(a, b)) : null;
   };
   return {
-    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Hottest front brake °C', 'Hottest rear brake °C', 'Brake force front / rear', 'Off road (s)', 'In the air (s)'],
+    cols: [deps.isCircuit ? 'Lap' : 'Run', 'Hottest front brake °C', 'Hottest rear brake °C', 'Brake torque front / rear', 'Off road (s)', 'In the air (s)'],
     rows: list
       .filter((s) => s.c.brake_temp_fl || s.c.wheel_surface_0)
       .map((s) => {

@@ -16,7 +16,7 @@ const STEP_S = 0.05;
 const SPEEDS = [40, 42, 41];
 
 /** The take as the recorder writes it: crossings latched on every row. */
-function take({ uncleanLap = 0 } = {}): string {
+function take({ uncleanLap = 0, uncleanFrom = 1 } = {}): string {
   const head = 'recorded_at,time_s,speed_mps,pos_x,pos_y,car_model,race_kind,lap,sector_crossings,sector_lap,sector_n,sector_count,sector_ms,sector_pb,sector_valid';
   const rows: string[] = [];
   let metres = 0;
@@ -33,7 +33,8 @@ function take({ uncleanLap = 0 } = {}): string {
     if (after > before && crossings < LAPS * 3) {
       crossings++;
       const time = (i + 1) * STEP_S;
-      latched = [crossings, lap, before % 3 + 1, 3, Math.round((time - sectorStart) * 1000), crossings <= 3, lap !== uncleanLap].join(',');
+      const sector = before % 3 + 1;
+      latched = [crossings, lap, sector, 3, Math.round((time - sectorStart) * 1000), crossings <= 3, lap !== uncleanLap || sector < uncleanFrom].join(',');
       sectorStart = time;
     }
   }
@@ -78,6 +79,8 @@ test('consistency leaves out what the game called not clean', () => {
   assert.ok(clean && clean.possible < clean.typical);
   const unclean = libraryOf(take({ uncleanLap: 2 })).library.sectorConsistency();
   assert.deepEqual(unclean?.sectors.map((entry) => entry.laps), [2, 2, 2]);
+  const partial = libraryOf(take({ uncleanLap: 2, uncleanFrom: 3 })).library.sectorConsistency();
+  assert.deepEqual(partial?.sectors.map((entry) => entry.laps), [2, 2, 2], 'one invalid crossing invalidates the whole lap');
 });
 
 test('a route without sector lines keeps its fixed sections', () => {
