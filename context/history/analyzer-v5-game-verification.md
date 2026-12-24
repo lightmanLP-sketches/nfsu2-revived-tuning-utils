@@ -33,3 +33,19 @@ Checked analyzer calculations against the latest site docs (`context/game-docs/s
 Decision: remove all `brake_temp_*`-dependent output from the analyzer (wheels chart, table columns, heat map mode, brake fade evidence/advice, related help and notes). Keep the raw recorded fields in the recorder format/compat unchanged; this is an analyzer feature removal, not a recording format change.
 
 Implemented: the Tires and brakes chart/table now uses raw `wheels.brakeTorque` (`wheel_brake_torque_0..3`) per wheel / peak front-rear (no unit assumed; feed says service + handbrake torque `>= 0`). Brake-temperature chart, hottest-brake columns, `Brake heat` map mode, brake-fade advice and Hot Glowing Brakes help/text were removed.
+
+## 2026-12-24 second check: public game sources, feed docs and about 35 recordings
+
+Sources read: `th0mk/nfsu2-web` (the site's own source, archived 9 November 2026),
+`codepdbh/nfsu2-recompiled`, `yugecin/nfsu2-re`, the feed docs snapshot of 21 December and the
+game's `language_english.txt`. The recompile itself was not run: it needs the original
+`SPEED2.EXE`, which no repository contains. Nothing below rests on lifted code.
+
+| Claim | Evidence | Decision |
+|---|---|---|
+| `wheels.brakeTorque` is a brake force | Recordings: at a full pedal the four wheels add up to exactly 4.000 in every recording and the split never changes (0.62 / 1.38 on one car, 0.94 / 1.06 on another). The field joined the feed on 16 December, after the public source was archived. | It is the tune's balance. Shown once, as a percentage. No chart, no peak. |
+| The road is 16 m wide | Recordings: 12.4% of wheel samples on ROAD are more than 8 m from the centre line, up to 21 m; SIDEWALK begins at 4.7 to 5 m. `runtime/walls.c`: its walls are career barrier lines, not road edges. No width in any public file. | Solid where driven, faint where assumed. |
+| Suspension at the end of its travel | Recordings: `wheels.susp` stops at one fixed value per car and axle (0.100 / 0.110, 0.125 / 0.050, 0.125 / 0.0755 m), reached 30 to 90% of a race. | No advice from it. |
+| ECU and turbo steps are `revLimit / 9` | `runtime/tunegraph.c`: a column per 1,000 rpm. `mprace.c`: the torque curve has 9 points from idle to the limit, turbo included. | Lines per 1,000 rpm; the curve keeps its 9 points. |
+| Sliders of -1 to 1 are places on the Dyno | `runtime/dyno.c`: five setups of 41 bytes, 100 = untouched. The feed sends (byte - 100) / 100, a distance from the car's own default. | Never shown as a Dyno value. |
+| The game says what under- and oversteer need | `language_english.txt`: only the shocks tip mentions them. Springs: stiff for smooth courses, soft for bumps. Downforce adds grip. Brake bias changes how much the car turns while braking. | Only these are credited to the game. |

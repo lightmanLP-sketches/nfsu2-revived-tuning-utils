@@ -30,13 +30,21 @@ The recording at hand (19 December) was another tune: its final drive was 3.99.
 
 - Gear speeds on the game's screen are counted at the **red line** (8,500 rpm on this
   car), not at the limiter. The Dyno card counts them the same way.
-- Brake bias runs from **Rear** to **Front**. The measured brake force split
-  (`wheel_brake_torque_*`) is independent of the slider and is shown on its own.
+- Brake bias runs from **Rear** to **Front**. The front axle's share of `wheel_brake_torque_*`
+  is shown on its own as the brake balance: a constant of the tune, not a measured force.
 - No reported slider value is shown anywhere. The Dyno card (experimental) shows the values the
   driver typed from the game's Dyno; elsewhere only *which* sliders changed is named.
 - On those screens springs, shocks, sway bars, tire grip and downforce run from 0 to 10, so typed
   values get a slider. The ranges of lowering, steering ratio and brake bias are not known: number only.
 - The Ask Claude data leaves the values out and says why.
+
+## What the public source says (checked 24 December 2026)
+
+`runtime/dyno.c` of `th0mk/nfsu2-web`: a car has five setups of 41 bytes, one byte per slider,
+and 100 means untouched. The feed's -1 to 1 is (byte - 100) / 100, so it is a distance from
+that car's own default. That fits a slider at its end reading 0. How the byte becomes the
+number on the Dyno screen is in the game itself and not in the public code.
+`runtime/tunegraph.c`: the ECU and turbo graph has a column per 1,000 rpm.
 
 ## To settle it
 
