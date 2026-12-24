@@ -6,6 +6,7 @@
 // its sliders the game's torque curve, final drive and brake balance come out exactly.
 import { inflateSync } from 'fflate';
 import type { CarInfo } from '../car-info';
+import type { FittedParts } from './game-parts';
 import { TUNED_CARS, TUNING_NUMBERS } from './game-tuning-data';
 
 /** A slider on one car at one part level, in the unit and scale of the game's Dyno (metric). */
@@ -46,12 +47,21 @@ const isLevel = (level: number | undefined): level is number => level !== undefi
 
 /** The sliders of one car with the parts it has. */
 export class CarTuning {
-  private constructor(private readonly at: number, private readonly levels: Readonly<Record<string, number>>) {}
+  private constructor(
+    private readonly at: number,
+    private readonly levels: Readonly<Record<string, number>>,
+    private readonly fitted: FittedParts | undefined,
+  ) {}
 
   /** Null for a car or a recording the tables cannot be used for. */
   static of(car: string, info: CarInfo | null | undefined): CarTuning | null {
     const index = TUNED_CARS.indexOf(car);
-    return index < 0 || !info?.upgrades ? null : new CarTuning(index * PER_CAR, info.upgrades.tiers);
+    return index < 0 || !info?.upgrades ? null : new CarTuning(index * PER_CAR, info.upgrades.tiers, info.fitted);
+  }
+
+  /** The stage whose numbers a slider has. A save tells it from the parts themselves, a recording from the upgrade alone. */
+  private stage(slider: string, part: string): number | undefined {
+    return this.fitted ? (this.fitted.stageOf(slider) ?? undefined) : this.levels[part];
   }
 
   private rule(offset: number, scale: number): SliderRule | null {
@@ -61,27 +71,29 @@ export class CarTuning {
 
   /** `part` is the part the slider comes with; null when that is not fitted. */
   slider(name: string, part: string): SliderRule | null {
+    const own = this.fitted?.ownRule(name);
+    if (own) return own;
     const place = SLIDERS.indexOf(name);
-    const level = this.levels[part];
+    const level = this.stage(name, part);
     return place < 0 || !isLevel(level) ? null : this.rule((level - 1) * PER_LEVEL + place * RULE, SCALE);
   }
 
   /** The ratio of a gear, from 0 for first. */
   gear(gear: number): SliderRule | null {
-    const level = this.levels.transmission;
+    const level = this.stage('gears', 'transmission');
     return isLevel(level) && gear < GEARS ? this.rule((level - 1) * PER_LEVEL + (SLIDERS.length + gear) * RULE, SCALE) : null;
   }
 
   /** The torque (N·m) the ECU screen shows for each thousand revs. */
   ecu(): SliderRule[] | null {
-    const { ecu, engine } = this.levels;
+    const [ecu, engine] = [this.stage('ecu', 'ecu'), this.stage('engine', 'engine')];
     if (!isLevel(ecu) || engine === undefined || engine >= ENGINE_LEVELS) return null;
     return this.columns(ECU_AT + (engine * LEVELS + ecu - 1) * COLUMNS * RULE);
   }
 
   /** The torque (N·m) the turbo screen shows for each thousand revs. */
   turbo(): SliderRule[] | null {
-    const level = this.levels.turbo;
+    const level = this.stage('turbo', 'turbo');
     return isLevel(level) ? this.columns(TURBO_AT + (level - 1) * COLUMNS * RULE) : null;
   }
 

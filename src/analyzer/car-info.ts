@@ -47,6 +47,7 @@
 
 import { isInfoColumn } from './feed-columns';
 import { infoColumnName } from '../common/telemetry/compat/format/blackbox/InfoColumns';
+import type { FittedParts } from './analysis/game-parts';
 import type { CellValue, Run, RunColumns } from './model';
 
 export interface CarInfo {
@@ -69,6 +70,8 @@ export interface CarInfo {
   sliders: DynoSliders | null;
   /** parts fitted, tier 0 to 3 per part; null when the take has none */
   upgrades: Upgrades | null;
+  /** the parts one by one: only a car from a save has them */
+  fitted?: FittedParts;
 }
 
 /** One slider, or one per gear / rpm notch. */
