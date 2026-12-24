@@ -1,10 +1,34 @@
 // Public delta-times service for Blackbox and the live overlay bridge. It owns the
 // lap store, the ideal-lap builder and the live tracker, and publishes the page API.
-import { publishService } from '../common/page-api';
-import { DeltaLapStore } from './DeltaLapStore';
+import { publishDeltaService } from '../common/page-api';
+import type { DeltaRouteSelector } from '../common/bridge/PageBridge';
+import { DeltaLapStore, type DeltaListItem, type DeltaTarget } from './DeltaLapStore';
 import { DeltaTracker } from './DeltaTracker';
 
 const FEED_EVENT = 'nfsu2-blackbox-feed';
+
+export interface DeltaPageApi {
+  read(): DeltaState;
+  inRace(message: unknown): boolean;
+  list(): DeltaListItem[];
+  get(id: string): ReturnType<DeltaLapStore['get']>;
+  setTarget(mode: string, pick: string): void;
+  target(): DeltaTarget;
+  setSave(on: boolean): void;
+  saving(): boolean;
+  remove(id: string): boolean;
+  forget(id: string): boolean;
+  rename(id: string, title: string): boolean;
+  removeRun(runId: string): boolean;
+  keepFastest(count: number, keepIds?: string[]): number;
+  bytes(): Promise<number>;
+  backup(): Promise<LapRecord[]>;
+  restore(list: unknown[]): Promise<{ added: number; skipped: number; bad: number }>;
+  clear(): void;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 export class DeltaService {
   readonly store = new DeltaLapStore();
@@ -14,11 +38,11 @@ export class DeltaService {
     return this.tracker.readState();
   }
 
-  list(): any[] {
+  list(): DeltaListItem[] {
     return this.store.list();
   }
 
-  inRace(message: any): boolean {
+  inRace(message: unknown): boolean {
     return this.tracker.inRace(message);
   }
 
@@ -30,33 +54,32 @@ export class DeltaService {
   install(options: { publish?: boolean } = {}): void {
     const publish = options.publish !== false;
     if (publish && window.SLPTuningUtils_NFSU2Delta) return;
-    const target = (mode: string, pick: string): void => this.store.setTarget(mode, pick);
-    const api = {
+    const api: DeltaPageApi = {
       read: () => this.read(),
-      inRace: (message: any) => this.inRace(message),
+      inRace: (message) => this.inRace(message),
       list: () => this.store.list(),
-      get: (id: string) => this.store.get(id),
-      setTarget: (mode: string, pick: string) => target(mode, pick),
+      get: (id) => this.store.get(id),
+      setTarget: (mode, pick) => this.store.setTarget(mode, pick),
       target: () => this.store.getTarget(),
-      setSave: (on: boolean) => this.store.setSave(on),
+      setSave: (on) => this.store.setSave(on),
       saving: () => this.store.saving,
-      remove: (id: string) => this.store.remove(id),
-      forget: (id: string) => this.store.forget(id),
-      rename: (id: string, title: string) => this.store.rename(id, title),
-      removeRun: (runId: string) => this.store.removeRun(runId),
-      keepFastest: (count: number, keepIds?: string[]) => this.store.keepFastest(count, keepIds),
+      remove: (id) => this.store.remove(id),
+      forget: (id) => this.store.forget(id),
+      rename: (id, title) => this.store.rename(id, title),
+      removeRun: (runId) => this.store.removeRun(runId),
+      keepFastest: (count, keepIds) => this.store.keepFastest(count, keepIds),
       bytes: () => this.store.bytes(),
       backup: () => this.store.backup(),
-      restore: (list: any[]) => this.store.restore(list),
+      restore: (list) => this.store.restore(list),
       clear: () => this.store.clear(),
     };
     if (publish) window.SLPTuningUtils_NFSU2Delta = api;
     window.addEventListener(FEED_EVENT, (event) => {
-      const message = (event as CustomEvent).detail;
-      if (message && message.nfsu2 === 'car') this.tracker.handleCarMessage(message);
+      const message: unknown = (event as CustomEvent<unknown>).detail;
+      if (isRecord(message) && message.nfsu2 === 'car') this.tracker.handleCarMessage(message);
     });
     if (!publish) return;
-    publishService('delta', {
+    publishDeltaService({
       available: () => true,
       read: () => {
         const state = this.read();
@@ -65,10 +88,10 @@ export class DeltaService {
         delete on.pts;
         return Object.assign({}, state, { on });
       },
-      points: (payload: any) => {
+      points: (payload: DeltaRouteSelector) => {
         const state = this.read();
         const on = state && state.on;
-        return on && payload && on.route === payload.route && Array.isArray(on.pts) ? on.pts : null;
+        return on && payload.route && on.route === payload.route && Array.isArray(on.pts) ? on.pts : null;
       },
     });
   }

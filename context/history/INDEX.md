@@ -37,4 +37,5 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [delta-ownership-decision.md](delta-ownership-decision.md) | 2026-12-24 | Delta moved to shared `src/delta`; supersedes old Blackbox ownership note (old kept) |
 | [compat-pipeline-consolidation.md](compat-pipeline-consolidation.md) | 2026-12-24 | Legacy adapter delegates canonical pipelines; descriptor-driven formats; shared registry; recorder/compat source dedupe |
 | [storage-record-boundary.md](storage-record-boundary.md) | 2026-12-24 | Typed RecordStore boundary, shared key/reset ownership and validation helpers |
+| [delta-recorder-split.md](delta-recorder-split.md) | 2026-12-24 | Delta repository/ranking/backup + RaceTracker split; recorder collaborators and typed PageBridge delta service |
 | [ci-architecture.md](ci-architecture.md) | 2026-12-24 | CI architecture across `master` and `experimental/main`; fixed channel layout and separate-build proposal |

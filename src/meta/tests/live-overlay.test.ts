@@ -254,7 +254,7 @@ test('live telemetry uses the shared bridge without per-frame theme and delta ro
   assert.match(page, /this\.request<number\[\]\[\]>\('delta', 'points', \{ route \}\)/);
   assert.match(page, /private cacheRoute\(/);
   assert.match(delta, /delete on\.pts/);
-  assert.match(delta, /points: \(payload: any\) =>/);
+  assert.match(delta, /points: \(payload: DeltaRouteSelector\) =>/);
   assert.match(feed, /private liveListening\(\): boolean/);
   assert.match(feed, /if \(!this\.liveListening\(\)\) return;/);
 });

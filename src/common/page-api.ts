@@ -4,12 +4,17 @@ import {
   pageBridge,
   type CommonApi,
   type DeltaApi,
+  type DeltaServiceHandlers,
   type ServiceHandler,
   type ThemeApi,
 } from './bridge/PageBridge';
 
 export function publishService(service: string, handlers: Record<string, ServiceHandler>): void {
   pageBridge.publishService(service, handlers);
+}
+
+export function publishDeltaService(handlers: DeltaServiceHandlers): void {
+  pageBridge.publishDeltaService(handlers);
 }
 
 export function notifyCommon(): void {

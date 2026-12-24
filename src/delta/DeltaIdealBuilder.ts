@@ -2,6 +2,7 @@
 // track from all kept laps, stitched into one lap for delta comparison.
 import { distance, nearestPoint } from './DeltaGeometry';
 import type { DeltaLapStore } from './DeltaLapStore';
+import type { DeltaRouteQuery } from './DeltaTypes';
 
 export interface DeltaIdeal {
   key: string;
@@ -21,7 +22,7 @@ export class DeltaIdealBuilder {
     return this.ideal;
   }
 
-  signatureFor(source: any): string {
+  signatureFor(source: DeltaRouteQuery): string {
     const records = this.store.refs;
     const best = records
       .filter((item) => item.kind !== 'lap' && this.store.sameRoute(item, source) && !item.name)
@@ -98,7 +99,7 @@ export class DeltaIdealBuilder {
     });
   }
 
-  build(source: any, then: (ideal: LapRecord | null) => void): void {
+  build(source: DeltaRouteQuery, then: (ideal: LapRecord | null) => void): void {
     const records = this.store.refs;
     const best = records
       .filter((item) => item.kind !== 'lap' && this.store.sameRoute(item, source) && !item.name)
@@ -120,7 +121,7 @@ export class DeltaIdealBuilder {
     this.store.readStoredPoints(cold, finish);
   }
 
-  async ensure(source: any, onReady: () => void): Promise<void> {
+  async ensure(source: DeltaRouteQuery, onReady: () => void): Promise<void> {
     const key = source.car + '\u0001' + source.race;
     const signature = this.signatureFor(source);
     const current = this.ideal;
