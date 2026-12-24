@@ -1,9 +1,11 @@
 // What the recordings measure that a setup change could answer: which axle locks,
-// brake fade, suspension at the end of its travel, time off the road, the limiter in
-// top gear, where the engine works, and the nitrous left. Plain measurements; what to
-// do about them is features/setup-advice.ts.
+// brake fade, suspension at its maximum recorded compression, time off the road, the
+// limiter in top gear, where the engine works, and the nitrous left. Plain measurements;
+// what to do about them is features/setup-advice.ts.
 import type { Run, RunColumns, Segment } from '../model';
 import { med } from '../format';
+import { isAirSurface, isOffRoadSurface } from './surfaces';
+import { offRoadSurfaces } from '../replay/road-surface';
 
 /** a pause in the recording does not count as driving */
 const LONGEST_SAMPLE_S = 0.25;
@@ -45,7 +47,9 @@ export interface BrakeFade {
   hotFrom: number;
 }
 
-/** How hard the car slows on full brakes with cool and with hot front brakes. */
+/** How hard the car slows on full brakes with cool and with hot front brakes.
+ * Heuristic from recorded deceleration and brake temperature; not a game formula.
+ * The game zeroes brake temperature when Hot Glowing Brakes is off, so that yields null. */
 export function brakeFade(laps: Segment[]): BrakeFade | null {
   const measured = laps.filter((lap) => lap.c.brake_temp_fl && lap.c.accel_x && lap.c.brake);
   const hottest = Math.max(0, ...measured.map((lap) => lap.kmh.reduce((top, _, i) => Math.max(top, valueAt(lap.c, 'brake_temp_fl', i)), 0)));
@@ -67,7 +71,7 @@ export function brakeFade(laps: Segment[]): BrakeFade | null {
 }
 
 export interface TravelEnd {
-  /** share of the time on the road spent fully compressed */
+  /** share of the time on the road at the maximum compression recorded for this take */
   overall: number;
   /** the same above 200 km/h, where downforce presses the car down; null with too little data */
   fast: number | null;
@@ -89,17 +93,16 @@ export function suspensionAtEnd(laps: Segment[], axle: 'front' | 'rear'): Travel
   };
 }
 
-const AIR = 'AIR';
-const ROAD = 'ROAD';
 const surfacesAt = (lap: Segment, i: number): string[] => [0, 1, 2, 3].map((wheel) => String(lap.c['wheel_surface_' + wheel]?.[i] ?? ''));
 
 /** Seconds with a wheel on anything but road, jumps left out; and seconds in the air. */
 export function offRoadSeconds(laps: Segment[]): { off: number; air: number } | null {
   const measured = laps.filter((lap) => lap.c.wheel_surface_0);
   if (!measured.length) return null;
-  const isAir = (lap: Segment, i: number): boolean => surfacesAt(lap, i).every((surface) => surface === AIR);
+  const isAir = (lap: Segment, i: number): boolean => surfacesAt(lap, i).every((surface) => isAirSurface(surface));
+  const offSurfaces = offRoadSurfaces(measured);
   return {
-    off: secondsOf(measured, (lap, i) => !isAir(lap, i) && surfacesAt(lap, i).some((surface) => surface !== '' && surface !== ROAD && surface !== AIR)),
+    off: secondsOf(measured, (lap, i) => !isAir(lap, i) && surfacesAt(lap, i).some((surface) => offSurfaces.has(surface))),
     air: secondsOf(measured, isAir),
   };
 }

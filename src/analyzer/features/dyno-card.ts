@@ -75,8 +75,8 @@ export interface DynoCard {
   isCompared: boolean;
 }
 
-const HP_PER_KW = 1.341;
 const WATTS_PER_HP = 745.7;
+const HP_PER_KW = 1000 / WATTS_PER_HP;
 const SAME_RATIO = 1e-3;
 const RPM_TO_RAD_S = (2 * Math.PI) / 60;
 /** The rows of the game's Suspension, Tires & Brakes and Aerodynamics screens, by the names in SETUP. */
@@ -112,7 +112,7 @@ export function notchRange(notch: number, revLimit: number): string {
   return thousands((notch * revLimit) / NOTCHES) + '–' + thousands(((notch + 1) * revLimit) / NOTCHES);
 }
 
-/** The share of the brake force on the front axle, measured while braking without the handbrake; null without the data. */
+/** The share of the game's reported brake torque on the front axle while braking without the handbrake; null without the data. */
 export function frontBrakeShare(parts: { c: RunColumns; n: number }[]): number | null {
   let front = 0;
   let rear = 0;
@@ -152,7 +152,7 @@ function specsOf(info: CarInfo, speedText: DynoCardContext['speedText'], curve: 
     specs.push(['Turbo', 'fitted', 'the game reports a peak boost of ' + info.boost_max.toFixed(2) + ' on its own 0 to 1 scale']);
   if (info.nitrous_max) specs.push(['Nitrous', 'fitted', '']);
   if (front !== null)
-    specs.push(['Brake force', Math.round(100 * front) + '% front · ' + Math.round(100 * (1 - front)) + '% rear', 'measured from the brakes while you braked']);
+    specs.push(['Brake torque', Math.round(100 * front) + '% front · ' + Math.round(100 * (1 - front)) + '% rear', "share of the game's reported brake torque while you braked"]);
   return specs;
 }
 
@@ -207,6 +207,9 @@ function gearTopSpeeds(run: Run, ratios: number[], revs: number, gearData: DynoC
   return ratios.map((ratio) => (constant && revs && ratio > 0 ? revs / (constant * ratio) : null));
 }
 
+const sameRatios = (a: number[], b: number[]): boolean =>
+  a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= SAME_RATIO);
+
 const finalDriveText = (ratios: number[]): string => {
   if (!ratios.length) return '';
   const isOne = ratios.length < 2 || Math.abs(ratios[0] - ratios[1]) < SAME_RATIO;
@@ -249,7 +252,7 @@ export function buildDynoCard(run: Run, before: Run | null, context: DynoCardCon
     })),
     gearRevs,
     finalDrive: finalDriveText(info.final_drive),
-    isFinalDriveMoved: Boolean(old?.final_drive.length) && finalDriveText(old?.final_drive ?? []) !== finalDriveText(info.final_drive),
+    isFinalDriveMoved: Boolean(old?.final_drive.length) && !sameRatios(old?.final_drive ?? [], info.final_drive),
     suspension,
     tires,
     parts,
