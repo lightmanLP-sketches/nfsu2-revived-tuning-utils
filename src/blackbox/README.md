@@ -1,8 +1,10 @@
 # NFSU2 Blackbox
 
-Records the game page's read-only `car` feed as a plain CSV: **every message,
-every car field, exactly as sent**. No sampling, no calculations, no derived
-columns. One CSV row per car message (one per game frame, about 60 a second).
+Records the game page's read-only `car` feed: **every message, every car field,
+exactly as sent**. No sampling, no calculations, no derived columns. One row per
+car message (one per game frame, about 60 a second). By default a take is saved as
+a compressed ZIP (`meta.json` + `telemetry.parquet`); CSV and JSONL can be selected
+in the recorder's ⚙ options.
 
 Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
 `throttle`, `brake`, `clutch`, `accel.0` (forward acceleration, m/s²),
@@ -15,21 +17,21 @@ Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
 3. Turn on **Developer mode**.
 4. **Load unpacked** → pick `build/blackbox/extension`.
 5. Reload the game page (`https://nfsu2.xyz/...`).
-5. Wait for Play, then press **Record**. Press **Stop** to save the CSV.
+5. Wait for Play, then press **Record**. Press **Stop** to finish the take, then **Save** to download it.
 
-When you click the CSV button, Blackbox asks for a file name. The suggestion
+When you click the **Save** button, Blackbox asks for a file name. The suggestion
 says where and what you drove: the race (and whether it runs in reverse) or the
 district in free roam, then the car and the time, for example
 `Olympic Square reverse - 240SX 2026-12-14_23-30-05`. With nothing known it is
-`nfsu2-blackbox-<time>` as before. The saved file uses the name you confirm and
-a `.csv` extension.
+`nfsu2-blackbox-<time>` as before. The saved file uses the name you confirm and the
+extension of the selected format (`.zip` by default, `.csv` or `.jsonl` otherwise).
 
-The CSV does **not** download on Stop. Stop finishes the take and the CSV
+The take does **not** download on Stop. Stop finishes the take and the Save
 button downloads it when you want it (one take is kept at a time: the next
-Stop replaces it). While a new take is recording, the CSV button still holds the
-**previous** take: the CSV button then reads **CSV (last)** (amber), its tooltip
+Stop replaces it). While a new take is recording, the Save button still holds the
+**previous** take: the Save button then reads **Save (last)** (amber), its tooltip
 names it as the previous take, and its file name says so:
-`<name> - previous.csv` (or `nfsu2-blackbox-<time>-prev.csv`).
+`<name> - previous` (or `nfsu2-blackbox-<time>-prev`) with the selected extension.
 The feed only runs while a
 game is loaded; the panel shows `no feed` until the page answers.
 
@@ -40,7 +42,12 @@ soon as a take exists
 (the previous one while a new take records). Close returns to the game, Escape
 closes it too.
 
-## The CSV
+## Output formats
+
+Each take can be saved in three formats, chosen in the recorder's ⚙ options:
+compressed ZIP (default), CSV or JSONL. The compressed ZIP stores the metadata in
+`meta.json` and the rows in `telemetry.parquet`; CSV and JSONL carry the same
+columns and rows as below.
 
 Columns are the feed message's own fields, flattened:
 
@@ -74,8 +81,8 @@ Everything else is left out: the feed envelope (`nfsu2`,
 in `events`, and any other `race.*` field. A field the game adds later is ignored until it is
 added to the whitelist.
 
-Every column is written on every row, at the full precision the feed sends. The
-file is plain CSV, not a compressed format: unchanged values are not blanked and
+Every column is written on every row, at the full precision the feed sends. In
+CSV the file is plain text, not compressed: unchanged values are not blanked and
 there is no `~` sentinel.
 
 ## Optional car data (sparse snapshots)
@@ -205,5 +212,5 @@ Each piece is its own module; the folders say what a module is about.
 | `settings/settings-file.ts`, `util.ts` | export/import/reset all and helpers |
 | **analyzer/** | modular analyzer loaded by the View hosts (see `src/analyzer/README.md`) |
 | **common/** and **resources/blackbox** | project-bound shared pieces: telemetry compatibility (`common/telemetry/compat-in.ts`, `compat-out.ts`, `reverse-tracks.ts`), feed relay/page bridge (`common/feed.ts`, `common/bridge/`), browser helpers (`common/io/`, `common/ui/`) and LFS fonts/icons |
-| **lib/** | generic helpers only (`lib/csv.ts`): column flattening and plain CSV export |
+| **lib/** | generic helpers only (`lib/csv.ts`): column flattening and CSV export |
 | **live/** | separate live telemetry module built from `src/live/targets/` (see `src/live/README.md`) |
