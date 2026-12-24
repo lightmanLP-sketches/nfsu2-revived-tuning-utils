@@ -15,7 +15,7 @@ const CORNER_PLAYER_OPTIONS: Record<string, string> = {
   tight: 'tightestPoints', sectors: 'sectorLines', arrow: 'directionArrow', slow: 'slowMotion',
 };
 
-const isRecord = (value: unknown): value is SavedSettings => typeof value === 'object' && value !== null && !Array.isArray(value);
+import { isRecord } from '../../../../../common/settings/validation';
 
 function cornerPlayerOf(former: SavedSettings): SavedSettings {
   const options = Object.entries(CORNER_PLAYER_OPTIONS).filter(([name]) => typeof former[name] === 'boolean').map(([name, now]) => [now, former[name]]);

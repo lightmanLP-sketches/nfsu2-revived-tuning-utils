@@ -3,29 +3,24 @@
 // standalone page's IndexedDB kv store); otherwise it falls back to the local
 // IndexedDB object store. A report or a sandboxed widget keeps the library off
 // with SLPTuningUtils_NFSU2_NO_STORE so viewing a take never rewrites it.
-import type { Run } from './model';
+import type { Run, StoredRun } from './model';
 import { record } from './parse';
 import type { SettingsStorage } from '../common/storage/SettingsStorage';
-
-interface RequestBox<T> {
-  result?: T;
-}
-
-export interface RecordingStorage {
-  store<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined>;
-  saveRun(run: Run): Promise<unknown>;
-}
+import { RecordStore, RUN_RECORD_PREFIX, SettingsRecordStore } from '../common/storage/RecordStore';
 
 /** IndexedDB-backed library of recorded takes. */
-export class AnalyzerStorage implements RecordingStorage {
+export class AnalyzerStorage implements RecordStore<StoredRun> {
   private dbp: Promise<IDBDatabase> | null = null;
   private reported = false;
+  private readonly sharedStore: SettingsRecordStore<StoredRun> | null;
 
   constructor(
     private readonly off: () => boolean,
     private readonly onError: (message: string) => void,
-    private readonly shared: SettingsStorage | null = null,
-  ) {}
+    shared: SettingsStorage | null = null,
+  ) {
+    this.sharedStore = shared ? new SettingsRecordStore<StoredRun>(shared, RUN_RECORD_PREFIX) : null;
+  }
 
   // A blocked or disabled database (private mode, a file:// page, a stuck onblocked)
   // used to leave the request pending forever, which hung the boot behind the busy
@@ -69,88 +64,44 @@ export class AnalyzerStorage implements RecordingStorage {
     );
   }
 
-  private readonly sharedPrefix = 'record:run:';
-
-  private async sharedStore<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
-    const shared = this.shared;
-    if (!shared) return Promise.resolve(undefined);
-    const operations: Array<() => Promise<void>> = [];
-    let lastRequest: { result?: unknown } | undefined;
-    const request = <R>(): RequestBox<R> => {
-      const req: RequestBox<R> = {};
-      lastRequest = req;
-      return req;
-    };
-    const area = {
-      getAll: () => {
-        const req = request<unknown[]>();
-        operations.push(async () => {
-          const stored = await shared.readRecords(this.sharedPrefix);
-          const runs: unknown[] = [];
-          for (const text of Object.values(stored)) {
-            try { runs.push(JSON.parse(text)); } catch { /* damaged record is skipped */ }
-          }
-          req.result = runs;
-        });
-        return req as unknown as IDBRequest<unknown[]>;
-      },
-      put: (value: { id?: unknown }) => {
-        const req = request();
-        operations.push(async () => {
-          if (!value || typeof value.id !== 'string') return;
-          await shared.writeRecord(this.sharedPrefix + encodeURIComponent(value.id), JSON.stringify(value));
-        });
-        return req as unknown as IDBRequest<undefined>;
-      },
-      delete: (id: unknown) => {
-        const req = request();
-        operations.push(async () => {
-          if (typeof id !== 'string') return;
-          await shared.removeRecord(this.sharedPrefix + encodeURIComponent(id));
-        });
-        return req as unknown as IDBRequest<undefined>;
-      },
-      clear: () => {
-        const req = request();
-        operations.push(() => shared.clearRecords(this.sharedPrefix));
-        return req as unknown as IDBRequest<undefined>;
-      },
-    };
+  private async direct<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+    if (this.off()) return undefined;
     try {
-      fn(area as unknown as IDBObjectStore);
-    } catch {
-      return Promise.resolve(undefined);
-    }
-    // Keep the order of operations, like one IndexedDB transaction does.
-    for (const operation of operations) {
-      try {
-        await operation();
-      } catch {
-        return undefined;
-      }
-    }
-    return lastRequest?.result as T | undefined;
-  }
-
-  async store<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
-    if (this.off()) return;
-    if (this.shared) return this.sharedStore(mode, fn);
-    try {
-      const d = await this.db();
-      return await new Promise<T | undefined>((ok, no) => {
-        const tx = d.transaction('runs', mode);
-        const q = fn(tx.objectStore('runs'));
-        tx.oncomplete = () => ok(q && q.result);
-        tx.onerror = tx.onabort = () => no(tx.error);
+      const db = await this.db();
+      return await new Promise<T | undefined>((resolve, reject) => {
+        const transaction = db.transaction('runs', mode);
+        const request = run(transaction.objectStore('runs'));
+        transaction.oncomplete = () => resolve(request && request.result);
+        transaction.onerror = transaction.onabort = () => reject(transaction.error);
       });
     } catch {
       // db() already reported the reason once; a failure here is not fatal, the
-      // library just lives in memory for this session
+      // library just lives in memory for this session.
+      return undefined;
     }
-    return undefined;
   }
 
-  saveRun(run: Run): Promise<unknown> {
-    return this.store('readwrite', (s) => s.put(record(run)));
+  async list(): Promise<StoredRun[]> {
+    if (this.sharedStore) return this.sharedStore.list();
+    return (await this.direct<StoredRun[]>('readonly', (store) => store.getAll())) ?? [];
+  }
+
+  async save(run: StoredRun): Promise<void> {
+    if (this.sharedStore) return this.sharedStore.save(run);
+    await this.direct('readwrite', (store) => store.put(run));
+  }
+
+  saveRun(run: Run): Promise<void> {
+    return this.save(record(run));
+  }
+
+  async remove(id: string): Promise<void> {
+    if (this.sharedStore) return this.sharedStore.remove(id);
+    await this.direct('readwrite', (store) => store.delete(id));
+  }
+
+  async clear(): Promise<void> {
+    if (this.sharedStore) return this.sharedStore.clear();
+    await this.direct('readwrite', (store) => store.clear());
   }
 }

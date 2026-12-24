@@ -74,7 +74,6 @@ type CreateListenersDeps = {
   showTab: (tab: string) => void;
   span: (list: import('../model').Segment[]) => number;
   stop: Action;
-  store: (mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest | void) => Promise<unknown>;
   toast: (text: string, undo?: Action) => void;
   visibleTabs: () => TabSpec[];
   watch: (key: string, other: string, a: number, b: number, title: string) => void;

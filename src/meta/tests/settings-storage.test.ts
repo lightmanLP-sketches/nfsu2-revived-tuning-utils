@@ -164,16 +164,16 @@ test('analyzer recordings use the same shared storage when the host provides one
   const shared = new SettingsStorage();
   await shared.open(KEYS, host.backend(), null);
   const analyzer = new AnalyzerStorage(() => false, (message) => { throw new Error(message); }, shared);
-  await analyzer.store('readwrite', (area) => area.put({ id: 'run-1', name: 'one' } as any));
-  await analyzer.store('readwrite', (area) => area.put({ id: 'run-2', name: 'two' } as any));
-  assert.deepEqual(await analyzer.store('readonly', (area) => area.getAll()), [
-    { id: 'run-1', name: 'one' }, { id: 'run-2', name: 'two' },
-  ] as any);
+  await analyzer.save({ id: 'run-1', name: 'one', text: 'a' });
+  await analyzer.save({ id: 'run-2', name: 'two', text: 'b' });
+  assert.deepEqual(await analyzer.list(), [
+    { id: 'run-1', name: 'one', text: 'a' }, { id: 'run-2', name: 'two', text: 'b' },
+  ]);
   assert.deepEqual(Object.keys(host.kept).sort(), ['kv:record:run:run-1', 'kv:record:run:run-2'].sort(), 'records live beside settings');
-  await analyzer.store('readwrite', (area) => area.delete('run-1'));
-  assert.deepEqual(await analyzer.store('readonly', (area) => area.getAll()), [{ id: 'run-2', name: 'two' }] as any);
-  await analyzer.store('readwrite', (area) => area.clear());
-  assert.deepEqual(await analyzer.store('readonly', (area) => area.getAll()), [] as any);
+  await analyzer.remove('run-1');
+  assert.deepEqual(await analyzer.list(), [{ id: 'run-2', name: 'two', text: 'b' }]);
+  await analyzer.clear();
+  assert.deepEqual(await analyzer.list(), []);
   assert.deepEqual(host.kept, {}, 'records are removed from the shared store');
 });
 

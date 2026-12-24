@@ -124,7 +124,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     (message) => toast(message),
     scope.sharedStorage ?? null,
   );
-  const store = storage.store.bind(storage);
+  const records = storage;
   const saveRun = storage.saveRun.bind(storage);
 
   /* ================= routes and laps ================= */
@@ -1361,7 +1361,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const runs = new RecordingRuns({
     sel,
     curRoute,
-    store,
+    records,
     keep,
     refresh: (reset?: boolean) => refresh(reset),
     render: () => render(),
@@ -1489,7 +1489,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     DEF,
     getAnswers,
     setAnswers,
-    emptyStore: () => store('readwrite', (s) => s.clear()),
+    emptyStore: () => records.clear(),
     saveRun,
     applyLook,
     keep,
@@ -1568,7 +1568,6 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     showTab,
     span,
     stop,
-    store,
     toast,
     view: viewState,
     sel,
@@ -1608,7 +1607,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     embedPost,
     setThemeFromHost,
     setEmbedParentOrigin,
-    store,
+    records,
     makeRun: (rec: StoredRun, pause: () => Promise<void>) => makeRunInSlices(rec, pause, S),
     breathe,
     refresh: (reset?: boolean) => refresh(reset),

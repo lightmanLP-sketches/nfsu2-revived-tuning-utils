@@ -4,16 +4,14 @@
 // were. ALL, S and routeId travel in the sel struct; the answers list stays owned
 // by app.ts, so it comes in as an accessor pair.
 import type { Action, Sel } from '../contracts';
-import type { RouteGroup, Run, TuneGroup } from '../model';
+import type { RouteGroup, Run, StoredRun, TuneGroup } from '../model';
+import type { RecordStore } from '../../common/storage/RecordStore';
 
 type StoredAnswer = { q: string; a: string };
 
-interface RunsStore {
-  (mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest | void): Promise<unknown>;
-}
 type RunsDeps = {
   curRoute: () => RouteGroup;
-  store: RunsStore;
+  records: RecordStore<StoredRun>;
   keep: Action;
   refresh: (reset?: boolean) => void;
   render: Action;
@@ -48,13 +46,13 @@ export class RecordingRuns {
   }
 
   async removeRecording(id: string): Promise<void> {
-    const { sel, curRoute, store, keep, refresh, render, toast, getAnswers } = this.deps;
+    const { sel, curRoute, records, keep, refresh, render, toast, getAnswers } = this.deps;
     const r = this.run(id);
     const groups: TuneGroup[] = sel.S.groups.map((g) => ({ ...g, keys: [...g.keys] }));
     const back = sel.routeId;
     sel.routeId = curRoute().runs.find((x) => x !== r)?.id ?? sel.routeId;
     sel.ALL = sel.ALL.filter((x) => x !== r);
-    await store('readwrite', (s) => s.delete(r!.id));
+    await records.remove(r!.id);
     for (const g of sel.S.groups) g.keys = g.keys.filter((k) => !k.startsWith(r!.id + ':'));
     keep();
     refresh(true);

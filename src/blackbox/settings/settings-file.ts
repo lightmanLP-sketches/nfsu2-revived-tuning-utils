@@ -6,13 +6,9 @@ import { isLiveKey, liveSettings, setLiveSetting } from './live-settings';
 import { STORE_KEY } from './store';
 import { say, pickJson } from './util';
 import { lapOk } from '../recorder/LapRecordGuard';
+import { RESET_KEYS, isExportableSettingKey, isImportableSettingKey } from '../../common/storage/keys';
 
-// Settings kept under their own keys that Reset all puts back as they came.
-export const RESET_KEYS = [
-  'nfsu2-blackbox-opts', 'nfsu2-blackbox-live', 'nfsu2-blackbox-panel',
-  'nfsu2-blackbox-view', 'nfsu2-blackbox-autostop', 'nfsu2-blackbox-hello',
-  'nfsu2-blackbox-braking', 'bbx-settings', STORE_KEY,
-];
+export { RESET_KEYS } from '../../common/storage/keys';
 
 /** A setting goes to the tool it belongs to; null removes it. */
 function setSetting(key: string, value: string | null): void {
@@ -33,7 +29,7 @@ export class SettingsFileSection {
   async exportFile(): Promise<void> {
     const all: Record<string, string | null> = liveSettings();
     for (const key of settingsStorage.keys()) {
-      if ((key.startsWith('nfsu2-blackbox') || key === 'bbx-settings') && !key.startsWith('nfsu2-blackbox-sizecheck')) all[key] = settingsStorage.getItem(key);
+      if (isExportableSettingKey(key)) all[key] = settingsStorage.getItem(key);
     }
     const bests = await new Promise<any[]>((resolve) => {
       try {
@@ -63,9 +59,8 @@ export class SettingsFileSection {
         }
         // A file from before the shared settings store: rebuild it from the tools' own settings.
         if (!data.data[STORE_KEY]) settingsStorage.removeItem(STORE_KEY);
-        const allowed = new Set([...RESET_KEYS, 'nfsu2-blackbox-delta-save', 'nfsu2-blackbox-best']);
         Object.entries(data.data).forEach(([key, value]) => {
-          if (!allowed.has(key) || typeof value !== 'string' || value.length > 20e6) return;
+          if (!isImportableSettingKey(key) || typeof value !== 'string' || value.length > 20e6) return;
           try { JSON.parse(value); } catch (_) { return; }
           setSetting(key, value);
         });
