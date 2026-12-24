@@ -1,16 +1,14 @@
 // Site rig-telemetry JSONL v9.
-import { JsonlFormatDescriptor } from '../../../../FormatDescriptor';
+import { defineJsonlFormat } from '../../../../FormatFactory';
 import { SITE_JSONL_V9 } from '../SiteTelemetryJsonlFields';
 
-export class SiteTelemetryJsonlV9Format extends JsonlFormatDescriptor {
-  readonly id = 'site-telemetry-jsonl-v9';
-  readonly format = 'site-telemetry-jsonl';
-  readonly version = 9;
-  readonly label = 'Site rig-telemetry JSONL v9';
-  readonly syntax = 'site-telemetry-jsonl-v9';
-  readonly fields = SITE_JSONL_V9;
-  readonly writeFields = SITE_JSONL_V9;
-  readonly jsonVersion = 9;
-}
-
-export const siteTelemetryJsonlV9Format = new SiteTelemetryJsonlV9Format();
+export const siteTelemetryJsonlV9Format = defineJsonlFormat({
+  id: 'site-telemetry-jsonl-v9',
+  format: 'site-telemetry-jsonl',
+  version: 9,
+  label: 'Site rig-telemetry JSONL v9',
+  syntax: 'site-telemetry-jsonl-v9',
+  fields: SITE_JSONL_V9,
+  writeFields: SITE_JSONL_V9,
+  jsonVersion: 9,
+});

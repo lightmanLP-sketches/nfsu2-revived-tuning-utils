@@ -1,5 +1,6 @@
 // Pipeline registry and dispatcher: selects a pipeline by content signature
 // and delegates read/write to the matching format-version + container pair.
+import { PipelineRegistry } from './PipelineRegistry';
 import type { TelemetryPipeline, PipelineInput, PipelineOutput } from './TelemetryPipeline';
 import type { TelemetryTake } from '../format/schema/TelemetrySchema';
 import { blackboxV1CsvPipeline } from './blackbox/v1/BlackboxV1CsvPipeline';
@@ -19,27 +20,9 @@ import { siteLapRecorderCsvV1Pipeline } from './site/lap-recorder/csv/v1/SiteLap
 import { compressedV3BlackboxZipPipeline } from './compressed/v3-blackbox/CompressedV3BlackboxZipPipeline';
 import { compressedV4BlackboxZipPipeline } from './compressed/v4-blackbox/CompressedV4BlackboxZipPipeline';
 
-export class TelemetryPipelineRegistry {
-  private readonly byId = new Map<string, TelemetryPipeline>();
-
-  constructor(readonly pipelines: TelemetryPipeline[]) {
-    for (const pipeline of pipelines) this.byId.set(pipeline.descriptor.id, pipeline);
-  }
-
-  register(pipeline: TelemetryPipeline): void {
-    this.pipelines.push(pipeline);
-    this.byId.set(pipeline.descriptor.id, pipeline);
-  }
-
-  get(id: string): TelemetryPipeline | undefined {
-    return this.byId.get(id);
-  }
-
-  detect(input: PipelineInput): TelemetryPipeline | null {
-    for (const pipeline of this.pipelines) {
-      if (pipeline.detect(input)) return pipeline;
-    }
-    return null;
+export class TelemetryPipelineRegistry extends PipelineRegistry<PipelineInput, TelemetryPipeline> {
+  constructor(pipelines: TelemetryPipeline[]) {
+    super(pipelines);
   }
 
   async read(input: PipelineInput, sourceName?: string, pipelineId?: string): Promise<TelemetryTake> {
