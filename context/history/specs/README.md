@@ -7,7 +7,6 @@ generated build and outside `src/`.
 |---|---|
 | `BLACKBOX-2.0-feature-documentation.pdf` | BLACKBOX 2.0 feature documentation (recovered from `.tmp/BLACKBOX-2.0/1-try-it/`) |
 | `BLACKBOX-4.2-feature-documentation.pdf` | BLACKBOX 4.2 feature documentation (recovered from `.tmp/BLACKBOX-4.2-feature-documentation.pdf`) |
-| `BLACKBOX-4.2-feature-documentation.txt` | text extraction of the 4.2 PDF for grep/diff (`blackbox-4.2-feature-doc.txt`) |
 | `BLACKBOX-5.1.3-feature-documentation.pdf` | BLACKBOX 5.1.3 feature documentation (from `.local/private/`) |
 | `BLACKBOX-5.2.0-feature-documentation.pdf` | BLACKBOX 5.2.0 feature documentation (from the project desktop archive) |
 
