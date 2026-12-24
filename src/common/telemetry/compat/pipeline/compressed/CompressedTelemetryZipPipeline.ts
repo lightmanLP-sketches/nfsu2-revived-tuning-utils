@@ -7,10 +7,12 @@ import {
   isMetaColumn,
   parseContainerMetadata,
   serializeContainerMetadata,
+  serializeContainerMetadataAsync,
   type CompressedMeta,
 } from '../../container/zip/ContainerMetadata';
 import { ParquetFrameTable } from '../../container/zip/ParquetFrameTable';
 import { canonicalInfoColumn } from '../../format/blackbox/InfoColumns';
+import { CooperativeWork, encodeUtf8Async } from '../../../../async/CooperativeWork';
 import {
   REQUIRED_COLUMNS,
   TELEMETRY_COLUMNS,
@@ -106,6 +108,26 @@ export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
       ...this.extraEntriesFor(take),
     };
     return this.container.serialize({ files });
+  }
+
+  async writeAsync(take: TelemetryTake, work: CooperativeWork = new CooperativeWork()): Promise<Uint8Array> {
+    const meta: CompressedMeta = {
+      format: this.format.format,
+      version: this.format.version,
+      syntax: this.format.syntax,
+      rows: take.n,
+      meta_columns: this.metaColumnsFor(take),
+    };
+    const metaText = await serializeContainerMetadataAsync(meta, work);
+    const metaBytes = await encodeUtf8Async(metaText, work);
+    const parquetBytes = new Uint8Array(await this.table.writeAsync(take.columns, undefined, work));
+    await work.checkpoint();
+    const files: Record<string, Uint8Array> = {
+      [META_ENTRY]: metaBytes,
+      [PARQUET_ENTRY]: parquetBytes,
+      ...this.extraEntriesFor(take),
+    };
+    return this.container.serializeAsync({ files }, work);
   }
 
   /** Columns this version's pipeline keeps in meta.json rather than the frame table. */

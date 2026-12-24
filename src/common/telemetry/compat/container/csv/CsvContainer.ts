@@ -1,6 +1,7 @@
 // CSV container: RFC-4180 quote-aware row parsing and writing. It knows nothing
 // about telemetry columns.
 import { TelemetryContainer } from '../TelemetryContainer';
+import { CooperativeWork } from '../../../../async/CooperativeWork';
 
 export interface CsvTable {
   header: string[];
@@ -47,7 +48,7 @@ export function numberText(value: number): string {
 }
 
 /** RFC-4180 table parsing: quoted cells may hold commas, doubled quotes and line breaks. */
-export function parseCsvTable(input: string): CsvTable {
+function* parseCsvTableSteps(input: string): Generator<void, CsvTable, void> {
   const text = String(input).replace(/^\uFEFF/, '');
   const records: string[][] = [];
   let row: string[] = [];
@@ -62,6 +63,7 @@ export function parseCsvTable(input: string): CsvTable {
     row = [];
   };
   for (let index = 0; index < text.length; index++) {
+    if ((index & 0xFFFF) === 0) yield;
     const character = text[index];
     if (quoted) {
       if (character === '"' && text[index + 1] === '"') {
@@ -96,11 +98,32 @@ export function parseCsvTable(input: string): CsvTable {
   return { header, rows: records.slice(1) };
 }
 
+export function parseCsvTable(input: string): CsvTable {
+  const steps = parseCsvTableSteps(input);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+export async function parseCsvTableAsync(input: string, work: CooperativeWork = new CooperativeWork()): Promise<CsvTable> {
+  const steps = parseCsvTableSteps(input);
+  let step = steps.next();
+  while (!step.done) {
+    await work.checkpoint();
+    step = steps.next();
+  }
+  return step.value;
+}
+
 export class CsvContainer extends TelemetryContainer<CsvTable, string> {
   readonly id = 'csv';
 
   parse(input: string): CsvTable {
     return parseCsvTable(input);
+  }
+
+  parseAsync(input: string, work: CooperativeWork = new CooperativeWork()): Promise<CsvTable> {
+    return parseCsvTableAsync(input, work);
   }
 
   serialize(payload: CsvTable): string {

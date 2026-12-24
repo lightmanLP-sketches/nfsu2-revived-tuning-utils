@@ -10,7 +10,8 @@ import {
   type TelemetryColumns,
   type TelemetryTake,
 } from '../../format/schema/TelemetrySchema';
-import { resolveJsonFields, type JsonlHeader } from '../../format/FieldMapping';
+import { JSONL_TRACE, resolveJsonFields, type JsonlHeader } from '../../format/FieldMapping';
+import { CooperativeWork } from '../../../../async/CooperativeWork';
 import { canonicalInfoColumn, isInfoColumn } from '../../format/blackbox/InfoColumns';
 
 export interface JsonlFormatSpec {
@@ -117,7 +118,7 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
     return { columns, n: doc.samples.length, sourceName };
   }
 
-  write(take: TelemetryTake): string {
+  private writePlan(take: TelemetryTake): { header: JsonlHeader; fields: JsonField[] } {
     const names = this.columnNames(take);
     const fields: JsonField[] = names.map((name) => {
       const field = this.format.writeFields.find((item) => item.name === name && item.axis === undefined)
@@ -130,29 +131,49 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
       fields: [...new Set(fields.map((field) => field.key))],
     };
     if (this.format.writeSyntax) header.syntax = this.format.syntax;
+    return { header, fields };
+  }
+
+  private sampleForRow(take: TelemetryTake, fields: JsonField[], rowIndex: number): Record<string, unknown> {
+    const sample: Record<string, unknown> = {};
+    const arrays = new Map<string, { axis: number; value: unknown }[]>();
+    for (const field of fields) {
+      const raw = take.columns[field.name]?.[rowIndex];
+      const value = typeof raw === 'number' && field.scale !== 1 ? raw / field.scale : raw;
+      if (field.axis !== undefined) {
+        const values = arrays.get(field.key) ?? [];
+        values.push({ axis: field.axis, value });
+        arrays.set(field.key, values);
+      } else {
+        sample[field.key] = value;
+      }
+    }
+    for (const [key, values] of arrays) {
+      const array = new Array(Math.max(...values.map((item) => item.axis)) + 1).fill(null);
+      for (const item of values) array[item.axis] = item.value;
+      sample[key] = array;
+    }
+    return sample;
+  }
+
+  write(take: TelemetryTake): string {
+    const { header, fields } = this.writePlan(take);
     const samples: Record<string, unknown>[] = [];
     for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
-      const sample: Record<string, unknown> = {};
-      const arrays = new Map<string, { axis: number; value: unknown }[]>();
-      for (const field of fields) {
-        const raw = take.columns[field.name]?.[rowIndex];
-        const value = typeof raw === 'number' && field.scale !== 1 ? raw / field.scale : raw;
-        if (field.axis !== undefined) {
-          const values = arrays.get(field.key) ?? [];
-          values.push({ axis: field.axis, value });
-          arrays.set(field.key, values);
-        } else {
-          sample[field.key] = value;
-        }
-      }
-      for (const [key, values] of arrays) {
-        const array = new Array(Math.max(...values.map((item) => item.axis)) + 1).fill(null);
-        for (const item of values) array[item.axis] = item.value;
-        sample[key] = array;
-      }
-      samples.push(sample);
+      samples.push(this.sampleForRow(take, fields, rowIndex));
     }
     return this.container.serialize({ header, samples });
+  }
+
+  async writeAsync(take: TelemetryTake, work: CooperativeWork = new CooperativeWork()): Promise<string> {
+    const { header, fields } = this.writePlan(take);
+    const lines: string[] = [JSON.stringify({ trace: JSONL_TRACE, ...header })];
+    for (let rowIndex = 0; rowIndex < take.n; rowIndex++) {
+      lines.push(JSON.stringify(this.sampleForRow(take, fields, rowIndex)));
+      if ((rowIndex & 0xFF) === 0) await work.checkpoint();
+    }
+    await work.checkpoint(true);
+    return lines.join('\n') + '\n';
   }
 
   private columnNames(take: TelemetryTake): string[] {

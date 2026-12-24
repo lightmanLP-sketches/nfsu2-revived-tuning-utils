@@ -1,9 +1,10 @@
 // Parquet frame table inside the compressed telemetry container. Only frame
 // columns live here; metadata columns stay in meta.json.
 import { parquetReadObjects } from 'hyparquet';
-import { parquetWriteBuffer } from 'hyparquet-writer';
+import { ByteWriter, parquetWrite, type ColumnSource } from 'hyparquet-writer';
 import type { TelemetryCell, TelemetryColumns } from '../../format/schema/TelemetrySchema';
 import { isMetaColumn } from './ContainerMetadata';
+import { CooperativeWork } from '../../../../async/CooperativeWork';
 
 function toParquetCell(value: TelemetryCell | null | undefined): number | string | null {
   if (value === undefined || value === null || value === '') return null;
@@ -31,27 +32,55 @@ function columnType(data: (TelemetryCell | null)[]): 'DOUBLE' | 'STRING' {
   return sawNumber ? 'DOUBLE' : 'STRING';
 }
 
+const COLUMN_CHUNK = 65536;
+
+class YieldingByteWriter extends ByteWriter {
+  constructor(private readonly work: CooperativeWork) {
+    super();
+  }
+
+  flush(): void | Promise<void> {
+    return this.work.flush();
+  }
+}
+
 export class ParquetFrameTable {
   constructor(
     private readonly format: string,
     private readonly version: number,
   ) {}
 
+  private frameNames(columns: TelemetryColumns, names?: string[]): string[] {
+    return (names ?? Object.keys(columns)).filter((name) => columns[name] && !isMetaColumn(name));
+  }
+
+  private columnSource(name: string, data: (number | string | null)[], type: 'DOUBLE' | 'STRING'): ColumnSource {
+    return {
+      name,
+      data: type === 'DOUBLE'
+        ? data.map((value) => (value === null ? null : Number(value)))
+        : data.map((value) => (value === null ? null : String(value))),
+      type,
+    };
+  }
+
   write(columns: TelemetryColumns, names?: string[]): ArrayBuffer {
-    const cols = (names ?? Object.keys(columns)).filter((name) => columns[name] && !isMetaColumn(name));
+    const cols = this.frameNames(columns, names);
     const columnData = cols.map((name) => {
       const data = columns[name].map(toParquetCell);
       const type = columnType(data);
-      return {
-        name,
-        data: type === 'DOUBLE'
-          ? data.map((value) => (value === null ? null : Number(value)))
-          : data.map((value) => (value === null ? null : String(value))),
-        type,
-      };
+      return this.columnSource(name, data, type);
     });
     if (!columnData.length) throw new Error('compressed take has no frame columns');
-    return parquetWriteBuffer({
+    const writer = new ByteWriter();
+    const written = this.writeParquet(writer, columnData);
+    if (written) throw new Error('sync parquet write unexpectedly yielded');
+    return writer.getBuffer() as ArrayBuffer;
+  }
+
+  private writeParquet(writer: ByteWriter, columnData: ColumnSource[]): void | Promise<void> {
+    return parquetWrite({
+      writer,
       columnData,
       kvMetadata: [
         { key: 'nfsu2.format', value: this.format },
@@ -59,6 +88,47 @@ export class ParquetFrameTable {
       ],
       rowGroupSize: [1000, 100000],
     });
+  }
+
+  private async columnTypeAsync(values: TelemetryCell[], work: CooperativeWork): Promise<'DOUBLE' | 'STRING'> {
+    let sawNumber = false;
+    for (let index = 0; index < values.length; index++) {
+      const value = toParquetCell(values[index]);
+      if (value !== null && value !== '') {
+        if (typeof value === 'number' && Number.isFinite(value)) {
+          sawNumber = true;
+        } else {
+          return 'STRING';
+        }
+      }
+      if ((index & (COLUMN_CHUNK - 1)) === 0) await work.checkpoint();
+    }
+    return sawNumber ? 'DOUBLE' : 'STRING';
+  }
+
+  private async columnSourceAsync(name: string, values: TelemetryCell[], work: CooperativeWork): Promise<ColumnSource> {
+    const type = await this.columnTypeAsync(values, work);
+    const data = new Array<number | string | null>(values.length);
+    for (let index = 0; index < values.length; index++) {
+      const cell = toParquetCell(values[index]);
+      data[index] = cell === null ? null : type === 'DOUBLE' ? Number(cell) : String(cell);
+      if ((index & (COLUMN_CHUNK - 1)) === 0) await work.checkpoint();
+    }
+    await work.checkpoint();
+    return { name, data, type };
+  }
+
+  async writeAsync(columns: TelemetryColumns, names?: string[], work: CooperativeWork = new CooperativeWork()): Promise<ArrayBuffer> {
+    const cols = this.frameNames(columns, names);
+    if (!cols.length) throw new Error('compressed take has no frame columns');
+    const columnData: ColumnSource[] = [];
+    for (const name of cols) {
+      columnData.push(await this.columnSourceAsync(name, columns[name], work));
+    }
+    await work.checkpoint();
+    const writer = new YieldingByteWriter(work);
+    await this.writeParquet(writer, columnData);
+    return writer.getBuffer() as ArrayBuffer;
   }
 
   async read(bytes: ArrayBuffer): Promise<TelemetryColumns> {

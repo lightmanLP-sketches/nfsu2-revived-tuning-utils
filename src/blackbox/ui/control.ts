@@ -8,7 +8,7 @@ import { buttonColumns } from './panel-layout';
 import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
 import { recorderSaveFormat } from './options';
 import { RECORDER_FORMAT } from '../recorder/RecorderFields';
-import { blackboxV4JsonlAdapter, siteCsvAdapter, writeZip } from '../../common/telemetry/compat';
+import { blackboxV4JsonlAdapter, CooperativeWork, siteCsvAdapter, writeZipAsync } from '../../common/telemetry/compat';
 import type { SaveTakeOptions } from '../../common/io/BrowserDownload';
 
 export interface BlackboxActions {
@@ -248,18 +248,21 @@ export class BlackboxUiController implements BlackboxUi {
   private async saveTakeWith(baseName: string): Promise<void> {
     const format = recorderSaveFormat();
     const csv = this.state.csv;
-    const take = () => siteCsvAdapter.read(csv, 'take.csv');
-    const zip = () => writeZip(take(), RECORDER_FORMAT.version);
-    const jsonl = () => blackboxV4JsonlAdapter.write(take(), 'jsonl');
+    const work = new CooperativeWork();
+    let loadedTake: ReturnType<typeof siteCsvAdapter.readAsync> | null = null;
+    const loadTake = (): ReturnType<typeof siteCsvAdapter.readAsync> =>
+      loadedTake ?? (loadedTake = siteCsvAdapter.readAsync(csv, 'take.csv', work));
+    const zip = async (): Promise<Uint8Array> => writeZipAsync(await loadTake(), RECORDER_FORMAT.version, work);
+    const jsonl = async (): Promise<string> => blackboxV4JsonlAdapter.writeAsync(await loadTake(), 'jsonl', work);
     if (this.actions.saveTakeFile) {
       await this.actions.saveTakeFile({ baseName, format, csv, jsonl, zip });
       return;
     }
     if (format === 'zip') {
-      if (this.actions.downloadZip) this.actions.downloadZip(zip(), baseName + '.zip');
+      if (this.actions.downloadZip) this.actions.downloadZip(await zip(), baseName + '.zip');
       else this.actions.downloadCsv(csv, baseName + '.csv');
     } else if (format === 'jsonl') {
-      if (this.actions.downloadJsonl) this.actions.downloadJsonl(jsonl(), baseName + '.jsonl');
+      if (this.actions.downloadJsonl) this.actions.downloadJsonl(await jsonl(), baseName + '.jsonl');
       else this.actions.downloadCsv(csv, baseName + '.csv');
     } else {
       this.actions.downloadCsv(csv, baseName + '.csv');
