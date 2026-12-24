@@ -24,9 +24,17 @@ So a delta widget has no Blackbox installed, yet it carries and starts Blackbox 
 depends on Blackbox's internal panel contract. That is a boundary/design flaw, not a
 separate standalone delta implementation.
 
-## Desired direction
+## No normal solution yet
 
-Live widgets must not drag Blackbox along. Delta for widgets needs an explicit standalone
-owner/service (or a deliberate, typed shared delta module) with no fake Blackbox panel and
-no `live -> blackbox` imports. This is part of the broader live parts/delta refactor tracked
-in REG-90001.
+There is no proper solution in place right now. Both current directions are bad:
+
+- **Dragging Blackbox code with the widget is bad.** A widget must not bundle and boot
+  Blackbox's delta runtime/store/tracker or depend on its internal contracts just to show
+  delta times.
+- **Making the widget build its own fake/mini Blackbox is also bad.** Fabricating a fake
+  Blackbox panel and pretending to be the recorder just to satisfy the live overlay is the
+  same boundary violation hidden behind a stub, not a widget solution.
+
+A real solution needs an explicit standalone delta owner/service (or a deliberate, typed
+shared delta module) with no fake Blackbox panel and no `live -> blackbox` imports. This is
+part of the broader live parts/delta refactor tracked in REG-90001.
