@@ -112,7 +112,7 @@ export class IndexedDbBackend implements SettingsBackend {
   }
 
   /** Moves takes from the old object store into the shared kv store, once. */
-  async migrateLegacyRuns(): Promise<void> {
+  async migrateCompatRuns(): Promise<void> {
     const db = await this.db();
     const read = db.transaction(['kv', 'runs'], 'readonly');
     const existing = await requestResult(read.objectStore('kv').count(IDBKeyRange.bound(RUN_RECORD_PREFIX, RUN_RECORD_PREFIX + '\uffff')));

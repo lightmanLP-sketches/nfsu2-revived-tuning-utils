@@ -78,7 +78,7 @@ export function checkStore(store: SettingsStore): SettingsStore {
 }
 
 /** Migrates legacy keys into the current store shape. */
-function migrateLegacy(store: SettingsStore): void {
+function migrateCompatSettings(store: SettingsStore): void {
   const options = readJson('nfsu2-blackbox-opts') || {};
   const live = readJson('nfsu2-blackbox-live') || {};
   if (typeof options.hotkey === 'string') {
@@ -103,7 +103,7 @@ export class SettingsRepository {
       // Free-roam runs were removed in 3.0; their settings go with them.
       ['runKey', 'against', 'runCsv'].forEach((key) => delete store[key]);
     } else {
-      migrateLegacy(store);
+      migrateCompatSettings(store);
     }
     this.store = checkStore(store);
     this.save();

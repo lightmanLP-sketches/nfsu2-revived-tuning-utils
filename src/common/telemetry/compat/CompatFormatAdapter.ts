@@ -14,14 +14,14 @@ import type {
   TelemetryTake,
 } from './format/schema/TelemetrySchema';
 
-export interface LegacyAdapterOptions {
+export interface CompatAdapterOptions {
   id: string;
   version: number;
   label: string;
   /** Canonical pipelines to which reading/writing is delegated. */
   csvPipeline?: CsvTelemetryPipeline;
   jsonlPipeline?: JsonlTelemetryPipeline;
-  /** Legacy construction fallback for temporary/performance adapters. */
+  /** Compat construction fallback for temporary/performance adapters. */
   writeCsvSource?: SourceTable;
   writeJsonFields?: JsonField[];
   csvSignature?: string[];
@@ -39,7 +39,7 @@ export class FormatAdapter {
   private readonly csvSignatureOverride?: string[];
   private readonly jsonVersionOverride?: number;
 
-  constructor(options: LegacyAdapterOptions) {
+  constructor(options: CompatAdapterOptions) {
     this.id = options.id;
     this.version = options.version;
     this.label = options.label;
@@ -49,7 +49,7 @@ export class FormatAdapter {
     this.jsonVersionOverride = options.jsonVersion;
   }
 
-  private csvSpec(options: LegacyAdapterOptions): CsvFormatSpec {
+  private csvSpec(options: CompatAdapterOptions): CsvFormatSpec {
     return {
       id: options.id,
       format: options.id,
@@ -63,7 +63,7 @@ export class FormatAdapter {
     };
   }
 
-  private jsonlSpec(options: LegacyAdapterOptions): JsonlFormatSpec {
+  private jsonlSpec(options: CompatAdapterOptions): JsonlFormatSpec {
     return {
       id: options.id,
       format: options.id,

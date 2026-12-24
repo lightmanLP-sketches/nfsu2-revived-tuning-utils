@@ -1,11 +1,11 @@
-// Persistence boundary for delta laps: extension storage, legacy local fallback,
+// Persistence boundary for delta laps: extension storage, compat local fallback,
 // hot/cold point handling and idle writes. Ranking rules stay in DeltaRanking.
 import { settingsStorage } from '../common/storage/SettingsStorage';
 import { lapOk } from '../blackbox/recorder/LapRecordGuard';
-import { DELTA_SAVE_KEY, BEST_KEY } from '../common/storage/keys';
+import { DELTA_SAVE_KEY } from '../common/storage/keys';
+import { DeltaBestRecordsCompatV1 } from './compat/DeltaBestRecordsCompatV1';
 import type { DeltaStorageArea, DeltaTarget } from './DeltaTypes';
 
-const LEGACY_KEY = BEST_KEY;
 const SAVE_KEY = DELTA_SAVE_KEY;
 
 export interface DeltaRepositoryHost {
@@ -22,19 +22,15 @@ export interface DeltaRepositoryHost {
 
 export class DeltaRepository {
   readonly extension: DeltaStorageArea | null;
-  private legacy: LapRecord[] = [];
+  private readonly bestRecordsCompat = new DeltaBestRecordsCompatV1();
+  private compatRecords: LapRecord[] = [];
 
   constructor(private readonly host: DeltaRepositoryHost) {
     this.extension = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
       ? chrome.storage.local as DeltaStorageArea
       : null;
     try { host.saving = settingsStorage.getItem(SAVE_KEY) !== '0'; } catch (_) { host.saving = true; }
-    try {
-      const stored: unknown = JSON.parse(settingsStorage.getItem(LEGACY_KEY)!);
-      this.legacy = Array.isArray(stored) ? stored.filter((record) => lapOk(record)) : [];
-    } catch (_) {
-      this.legacy = [];
-    }
+    this.compatRecords = this.bestRecordsCompat.read();
   }
 
   private idle(callback: () => void): void {
@@ -66,7 +62,7 @@ export class DeltaRepository {
 
   keepLocal(refs: LapRecord[]): void {
     if (this.extension || !this.host.saving) return;
-    try { settingsStorage.setItem(LEGACY_KEY, JSON.stringify(refs)); } catch (_) { /* Session only. */ }
+    this.bestRecordsCompat.write(refs);
   }
 
   cool(record: LapRecord): void {
@@ -136,7 +132,7 @@ export class DeltaRepository {
           const stored = Object.entries(all || {})
             .filter(([key, value]) => key.startsWith('b:') && lapOk(value))
             .map(([, value]) => value as LapRecord);
-          const moved = this.legacy.map((record) => Object.assign({}, record, { id: this.host.newId() }));
+          const moved = this.compatRecords.map((record) => Object.assign({}, record, { id: this.host.newId() }));
           const fromPage = new Set(moved);
           const have = new Set(this.host.refs.map((record) => record.id));
           this.host.refs = [
@@ -175,19 +171,19 @@ export class DeltaRepository {
             record.bytes = record.bytes || this.host.estimate(record);
           });
           this.coolOld();
-          if (this.legacy.length) {
-            this.legacy = [];
-            try { settingsStorage.removeItem(LEGACY_KEY); } catch (_) { /* Fine. */ }
+          if (this.compatRecords.length) {
+            this.compatRecords = [];
+            this.bestRecordsCompat.clear();
           }
           then?.();
         });
       } catch (_) {
-        this.host.refs = this.host.refs.concat(this.legacy.map((record) => Object.assign({}, record, { id: this.host.newId() })));
-        this.legacy = [];
+        this.host.refs = this.host.refs.concat(this.compatRecords.map((record) => Object.assign({}, record, { id: this.host.newId() })));
+        this.compatRecords = [];
       }
     } else {
-      this.host.refs = this.host.refs.concat(this.legacy);
-      this.legacy = [];
+      this.host.refs = this.host.refs.concat(this.compatRecords);
+      this.compatRecords = [];
     }
   }
 

@@ -1,6 +1,6 @@
 // Compat facade: every supported telemetry shape through container, format and
 // pipeline layers. Old adapter exports are kept as thin compatibility wrappers.
-import { FormatAdapter } from './LegacyFormatAdapter';
+import { FormatAdapter } from './CompatFormatAdapter';
 import { blackboxV1CsvPipeline } from './pipeline/blackbox/v1/BlackboxV1CsvPipeline';
 import { blackboxV1JsonlPipeline } from './pipeline/blackbox/v1/BlackboxV1JsonlPipeline';
 import { blackboxV2CsvPipeline } from './pipeline/blackbox/v2/BlackboxV2CsvPipeline';
@@ -69,7 +69,7 @@ export * from './pipeline/RaceSheetPipeline';
 export * from './pipeline/site/race-sheet/json/v1/SiteRaceSheetJsonV1Pipeline';
 export * from './pipeline/site/race-sheet/csv/v1/SiteRaceSheetCsvV1Pipeline';
 export * from './pipeline/site/race-sheet/RaceSheetPipelineRegistry';
-export * from './LegacyFormatAdapter';
+export * from './CompatFormatAdapter';
 
 // Compatibility aliases for callers still using the old schema names.
 export { TELEMETRY_COLUMNS as CANONICAL_COLUMNS, TELEMETRY_COLUMN_SET as CANONICAL_SET } from './format/schema/TelemetrySchema';
