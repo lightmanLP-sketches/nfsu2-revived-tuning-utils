@@ -265,11 +265,30 @@ test('converter detects both v4 ZIP and v4 JSONL inputs', async () => {
   assert.doesNotMatch(converter, /const pipeline = compressedV3BlackboxZipPipeline;/);
 });
 
-test('converter page offers every version and both encodings for output', async () => {
-  const html = (await import('node:fs')).readFileSync('src/converter/index.html', 'utf8');
-  for (const value of ['site-csv', 'site-jsonl', 'v1-csv', 'v1-jsonl', 'v2-csv', 'v2-jsonl', 'v3-csv', 'v3-jsonl', 'zip']) {
-    assert.match(html, new RegExp('value="' + value + '"'), value);
+test('converter page selects container and format independently from the pipeline registry', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync('src/converter/index.html', 'utf8');
+  assert.match(html, /<select id="container"><\/select>/);
+  assert.match(html, /<select id="format"><\/select>/);
+  assert.doesNotMatch(html, /id="target"/);
+  const { telemetryPipelines } = await import('../../common/telemetry/compat');
+  const { ExportCatalog } = await import('../../converter/ExportCatalog');
+  const catalog = new ExportCatalog(telemetryPipelines.pipelines);
+  assert.deepEqual(catalog.containers().sort(), [...new Set(telemetryPipelines.pipelines.map((pipeline) => pipeline.descriptor.container))].sort());
+  const csvFormats = catalog.formatOptions('csv').map((option) => option.key);
+  for (const key of ['v1-blackbox@1', 'v2-blackbox@2', 'v3-blackbox@3', 'v4-blackbox@4', 'site-telemetry-csv@1', 'site-lap-recorder-csv@1']) {
+    assert.ok(csvFormats.includes(key), key);
   }
+  const jsonlFormats = catalog.formatOptions('jsonl').map((option) => option.key);
+  for (const key of ['v4-blackbox@4', 'site-telemetry-jsonl@7', 'site-telemetry-jsonl@8', 'site-telemetry-jsonl@9', 'site-telemetry-jsonl@10', 'site-telemetry-jsonl@11']) {
+    assert.ok(jsonlFormats.includes(key), key);
+  }
+  const zipFormats = catalog.formatOptions('zip').map((option) => option.key);
+  assert.deepEqual(zipFormats.sort(), ['nfsu2-telemetry@3', 'nfsu2-telemetry@4']);
+  for (const option of catalog.formatOptions('csv')) {
+    assert.ok(catalog.find('csv', option.key), option.key);
+  }
+  assert.match(readFileSync('src/converter/converter.ts', 'utf8'), /telemetryPipelines\.pipelines/);
 });
 
 

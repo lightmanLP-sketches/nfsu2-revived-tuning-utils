@@ -1,21 +1,15 @@
 // Standalone telemetry converter page: all reads and writes go through the
 // container/format/pipeline registry; no ad-hoc parsing in the page.
 import {
-  blackboxV1CsvPipeline,
-  blackboxV1JsonlPipeline,
-  blackboxV2CsvPipeline,
-  blackboxV2JsonlPipeline,
-  blackboxV3CsvPipeline,
-  blackboxV3JsonlPipeline,
   compressedV3BlackboxZipPipeline,
   compressedV4BlackboxZipPipeline,
   isZip,
   siteTelemetryCsvV1Pipeline,
-  siteTelemetryJsonlV7Pipeline,
   telemetryPipelines,
   type TelemetryPipeline,
   type TelemetryTake,
 } from '../common/telemetry/compat';
+import { ExportCatalog, type FormatOption } from './ExportCatalog';
 
 interface LoadedTake {
   name: string;
@@ -23,29 +17,36 @@ interface LoadedTake {
   sourceId: string;
 }
 
-const WRITERS: Record<string, TelemetryPipeline> = {
-  'site-csv': siteTelemetryCsvV1Pipeline,
-  'site-jsonl': siteTelemetryJsonlV7Pipeline,
-  'v1-csv': blackboxV1CsvPipeline,
-  'v1-jsonl': blackboxV1JsonlPipeline,
-  'v2-csv': blackboxV2CsvPipeline,
-  'v2-jsonl': blackboxV2JsonlPipeline,
-  'v3-csv': blackboxV3CsvPipeline,
-  'v3-jsonl': blackboxV3JsonlPipeline,
-  'zip': compressedV3BlackboxZipPipeline,
+const MIME_BY_CONTAINER: Record<string, string> = {
+  csv: 'text/csv',
+  jsonl: 'application/x-ndjson',
+  json: 'application/json',
+  zip: 'application/zip',
+};
+
+const EXTENSION_BY_CONTAINER: Record<string, string> = {
+  csv: '.csv',
+  jsonl: '.jsonl',
+  json: '.json',
+  zip: '.zip',
 };
 
 class TelemetryConverterPage {
   private readonly fileInput = document.getElementById('file') as HTMLInputElement;
   private readonly dropZone = document.getElementById('drop') as HTMLElement;
-  private readonly target = document.getElementById('target') as HTMLSelectElement;
+  private readonly containerSelect = document.getElementById('container') as HTMLSelectElement;
+  private readonly formatSelect = document.getElementById('format') as HTMLSelectElement;
   private readonly convertButton = document.getElementById('convert') as HTMLButtonElement;
   private readonly resetButton = document.getElementById('reset') as HTMLButtonElement;
   private readonly status = document.getElementById('status') as HTMLElement;
   private readonly download = document.getElementById('download') as HTMLElement;
+  private readonly catalog = new ExportCatalog(telemetryPipelines.pipelines);
   private loaded: LoadedTake | null = null;
 
   install(): void {
+    this.populateContainers();
+    this.populateFormats('v3-blackbox@3');
+    this.containerSelect.addEventListener('change', () => this.populateFormats());
     this.fileInput.addEventListener('change', () => {
       const file = this.fileInput.files?.[0];
       if (file) void this.loadFile(file);
@@ -70,6 +71,38 @@ class TelemetryConverterPage {
       void this.convert();
     });
     this.resetButton.addEventListener('click', () => this.reset());
+  }
+
+  private populateContainers(): void {
+    this.containerSelect.textContent = '';
+    for (const container of this.catalog.containers()) {
+      const option = document.createElement('option');
+      option.value = container;
+      option.textContent = this.catalog.containerLabel(container);
+      this.containerSelect.appendChild(option);
+    }
+    this.containerSelect.value = this.catalog.containers().includes('csv')
+      ? 'csv'
+      : this.catalog.containers()[0] ?? '';
+  }
+
+  private populateFormats(preferredKey?: string): void {
+    const container = this.containerSelect.value;
+    const previousKey = preferredKey ?? this.formatSelect.value;
+    const options = this.catalog.formatOptions(container);
+    this.formatSelect.textContent = '';
+    for (const item of options) this.formatSelect.appendChild(this.formatOption(item));
+    const selected = options.some((item) => item.key === previousKey)
+      ? previousKey
+      : options[0]?.key ?? '';
+    this.formatSelect.value = selected;
+  }
+
+  private formatOption(item: FormatOption): HTMLOptionElement {
+    const option = document.createElement('option');
+    option.value = item.key;
+    option.textContent = item.label;
+    return option;
   }
 
   private setStatus(text: string, error = false): void {
@@ -110,20 +143,22 @@ class TelemetryConverterPage {
     }
   }
 
+  private selectedPipeline(): TelemetryPipeline {
+    const container = this.containerSelect.value;
+    const format = this.formatSelect.value;
+    const pipeline = this.catalog.find(container, format);
+    if (!pipeline) throw new Error('unknown target format: ' + container + ' / ' + format);
+    return pipeline;
+  }
+
   private async convert(): Promise<void> {
     if (!this.loaded) return;
     try {
-      const kind = this.target.value;
-      const pipeline = WRITERS[kind];
-      if (!pipeline) throw new Error('unknown target format: ' + kind);
+      const pipeline = this.selectedPipeline();
       const data = await pipeline.write(this.loaded.take);
-      const { container } = pipeline.descriptor;
-      const mime = container === 'csv' ? 'text/csv'
-        : container === 'jsonl' ? 'application/x-ndjson'
-          : 'application/zip';
-      const extension = container === 'csv' ? '.csv'
-        : container === 'jsonl' ? '.jsonl'
-          : '.zip';
+      const { container, label } = pipeline.descriptor;
+      const mime = MIME_BY_CONTAINER[container] ?? 'application/octet-stream';
+      const extension = EXTENSION_BY_CONTAINER[container] ?? '.' + container;
       const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
       const blob = new Blob([bytes as BlobPart], { type: mime });
       const url = URL.createObjectURL(blob);
@@ -135,7 +170,7 @@ class TelemetryConverterPage {
       link.download = name;
       link.textContent = 'Download ' + name;
       this.download.appendChild(link);
-      this.setStatus(`Converted to ${kind} (${(bytes.byteLength / 1024).toFixed(1)} kB).`);
+      this.setStatus(`Converted to ${label} (${(bytes.byteLength / 1024).toFixed(1)} kB).`);
     } catch (error) {
       this.setStatus(error instanceof Error ? error.message : String(error), true);
     }
