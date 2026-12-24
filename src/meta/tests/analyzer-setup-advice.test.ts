@@ -49,6 +49,11 @@ test('rear lock-up asks for front brake bias, and keeps it when understeer wants
   assert.match(feel?.dropped.join() ?? '', /points the other way/);
 });
 
+test('a suspension at the end of its travel is no advice: in this game nearly every car is', () => {
+  const bottomed = lapWith({ wheel_susp_0: column(0.1), wheel_susp_2: column(0.11), wheel_ground_0: column(1), wheel_ground_2: column(1) });
+  assert.deepEqual(adviceFor([entry(bottomed)]), []);
+});
+
 test('a setting whose part is stock says which upgrade it needs', () => {
   const stock = run({ upgrades: { tiers: { brakes: 0 }, uniques: [] } });
   const [item] = adviceFor([entry(lapWith(rearLocks), stock)], { front: 0.3 });
@@ -64,7 +69,8 @@ test('wheelspin advice fits the driven axle', () => {
 
 test('the advice reads as HTML with its method and confidence', () => {
   const html = setupAdviceHtml({ run: run(), items: adviceFor([entry(lapWith(rearLocks))], { front: 0.3 }) });
-  assert.match(html, /Strong/);
+  assert.match(html, /Likely/);
+  assert.doesNotMatch(html, /Strong/, 'nothing is certain: the game does not publish its handling');
   assert.match(html, /How this advice is made/);
 });
 

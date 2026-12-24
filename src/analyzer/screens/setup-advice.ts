@@ -4,21 +4,19 @@ import { esc } from '../format';
 import type { Advice, AdviceSource, Confidence, SetupAdvice } from '../features/setup-advice';
 
 export const CONFIDENCE_WORDS: Record<Confidence, [word: string, meaning: string]> = {
-  high: ['Strong', 'Strong, repeated evidence and a direct, well-known fix'],
   medium: ['Likely', 'Clear evidence; the fix is the usual one but the game may weigh it differently'],
   low: ['Worth a try', 'Some evidence; check it with a recording before and after'],
 };
 const SOURCE_WORDS: Record<AdviceSource, string> = {
   race: 'race-car setup practice',
   game: "the game's own description of the setting",
-  both: "race-car setup practice, the game's description of the settings",
 };
 const HOW_IT_IS_MADE = `<details class="advhow note"><summary>How this advice is made</summary>
-<p><b>Setup advice is experimental.</b> Every suggestion starts from something your recordings measured, named under it: lock-ups per axle and the reported brake torque split, under- and oversteer by corner phase and speed, wheelspin, how often the suspension reaches its maximum recorded compression, time off the road, full steering lock (not with keyboard steering, where every press is full lock), the rev limiter in top gear, where the engine spends its full-throttle time, and the nitrous left.</p>
-<p>The change that goes with each finding comes from two places. <b>The game</b>: what Need for Speed Underground 2's tuning menu says each setting does (softer suspension slides more, stiffer grips with more understeer; more front tire grip gives more oversteer; lowering and downforce help cornering, raising the car helps off the road; nitrous trades power against duration; ECU and turbo set the torque at each rpm; gear ratios trade acceleration against top speed; each kind of tuning needs its upgrade). <b>Race-car setup practice</b>: the usual cause and effect of sway bars, springs, brake bias and downforce on under- and oversteer at corner entry, mid-corner and exit, and of brake bias on lock-ups.</p>
-<p>The game does not publish its handling model, so these are rules of thumb, not certainties. Each item says how sure it is (Strong, Likely, Worth a try). Suggestions never contradict each other: where two findings pull one setting in opposite directions, the more certain one keeps it and the other says what was left out and why. A setting that needs an upgrade you do not have says so. Change one thing at a time, record again, and check <b>What each change did</b>.</p></details>`;
+<p><b>Setup advice is experimental.</b> Every suggestion starts from something your recordings measured, named under it: lock-ups per axle and the brake balance, under- and oversteer by corner phase and speed, wheelspin, time off the road, full steering lock (not with keyboard steering, where every press is full lock), the rev limiter in top gear, where the engine spends its full-throttle time, and the nitrous left.</p>
+<p>The change that goes with each finding comes from two places. <b>The game</b>: what Need for Speed Underground 2's tuning menu says each setting does (stiff springs suit smooth courses, soft ones curbs and jumps; shocks influence under- and oversteer on the way into a corner; soft sway bars let the car roll; a lower car usually handles better; downforce adds grip, too much makes the car react hard to bumps; brake bias changes how much the car turns while braking; nitrous trades power against duration; ECU and turbo move the torque to the revs you use; the final drive trades acceleration against top speed). It does not say how much, or which setting cures under- or oversteer. <b>Race-car setup practice</b>: the usual cause and effect of sway bars, springs, brake bias and downforce on under- and oversteer at corner entry, mid-corner and exit, and of brake bias on lock-ups.</p>
+<p>The game does not publish its handling model, so these are rules of thumb, not certainties. Each item says how sure it is (Likely or Worth a try, never certain). Suggestions never contradict each other: where two findings pull one setting in opposite directions, the more certain one keeps it and the other says what was left out and why. A setting that needs an upgrade you do not have says so. Change one thing at a time, record again, and check <b>What each change did</b>.</p></details>`;
 const NOTHING_FOUND =
-  '<p>Nothing stands out: no axle locks more than the other, the balance is within normal, little wheelspin, the suspension has travel left and the gearing fits the track. Leave the setup and work on the driving.</p>';
+  '<p>Nothing stands out: no axle locks more than the other, the balance is within normal, little wheelspin and the gearing fits the track. Leave the setup and work on the driving.</p>';
 
 export const EXPERIMENTAL_BADGE = (tip: string): string => '<span class="xbadge" title="' + esc(tip) + '">Experimental</span>';
 

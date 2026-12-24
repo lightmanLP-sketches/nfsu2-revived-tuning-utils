@@ -1,6 +1,5 @@
 // What the recordings measure that a setup change could answer: which axle locks,
-// suspension at its maximum recorded compression, time off the road, the
-// limiter in top gear, where the engine works, and the nitrous left. Plain measurements;
+// time off the road, the limiter in top gear, where the engine works, and the nitrous left. Plain measurements;
 // what to do about them is features/setup-advice.ts.
 import type { Run, RunColumns, Segment } from '../model';
 import { med } from '../format';
@@ -10,7 +9,6 @@ import { offRoadSurfaces } from '../replay/road-surface';
 /** a pause in the recording does not count as driving */
 const LONGEST_SAMPLE_S = 0.25;
 const LOCKED_SLIP_MPS = -1.5;
-const FAST_KMH = 200;
 const LIMITER_SHARE = 0.985;
 
 const sampleSeconds = (lap: Segment, i: number): number =>
@@ -34,29 +32,6 @@ export function axleLockSeconds(laps: Segment[]): { front: number; rear: number 
     secondsOf(measured, (lap, i) => isBraking(lap, i)
       && Math.min(valueAt(lap.c, 'wheel_slip_long_' + left, i), valueAt(lap.c, 'wheel_slip_long_' + right, i)) < LOCKED_SLIP_MPS);
   return { front: locked(0, 1), rear: locked(2, 3) };
-}
-
-export interface TravelEnd {
-  /** share of the time on the road at the maximum compression recorded for this take */
-  overall: number;
-  /** the same above 200 km/h, where downforce presses the car down; null with too little data */
-  fast: number | null;
-}
-
-export function suspensionAtEnd(laps: Segment[], axle: 'front' | 'rear'): TravelEnd | null {
-  const wheel = axle === 'front' ? 0 : 2;
-  const travel = 'wheel_susp_' + wheel;
-  if (!laps.length || laps.some((lap) => !lap.c[travel])) return null;
-  const end = Math.max(...laps.map((lap) => lap.kmh.reduce((top, _, i) => Math.max(top, valueAt(lap.c, travel, i)), -Infinity)));
-  const isOnRoad = (lap: Segment, i: number): boolean => lap.c['wheel_ground_' + wheel]?.[i] !== 0;
-  const isAtEnd = (lap: Segment, i: number): boolean => valueAt(lap.c, travel, i) >= end - 0.001;
-  const road = secondsOf(laps, isOnRoad);
-  if (!road) return null;
-  const fastRoad = secondsOf(laps, (lap, i) => isOnRoad(lap, i) && lap.kmh[i] >= FAST_KMH);
-  return {
-    overall: secondsOf(laps, (lap, i) => isOnRoad(lap, i) && isAtEnd(lap, i)) / road,
-    fast: fastRoad > 5 ? secondsOf(laps, (lap, i) => isOnRoad(lap, i) && isAtEnd(lap, i) && lap.kmh[i] >= FAST_KMH) / fastRoad : null,
-  };
 }
 
 const surfacesAt = (lap: Segment, i: number): string[] => [0, 1, 2, 3].map((wheel) => String(lap.c['wheel_surface_' + wheel]?.[i] ?? ''));
