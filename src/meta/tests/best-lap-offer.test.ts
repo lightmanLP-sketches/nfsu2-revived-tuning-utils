@@ -42,8 +42,8 @@ test('a new best lap is captured with best_lap and its offer metadata', () => {
     assert.match(p.name, /Track 1 best lap 0m30\.12s/);
     assert.ok(p.csv.includes('best_lap'));
     assert.ok(p.csv.includes('30.123'));
-    // like any take: without the outline there is no game road and no ideal line (REG-0050)
-    assert.match(p.csv, /info\.route\.points/);
+    // like any take: without the outline there is no game road and no ideal line (REG-0072)
+    assert.match(p.csv, /info_route_points/);
     assert.match(p.csv, /sector_crossings/);
     assert.equal(p.saved, false);
 

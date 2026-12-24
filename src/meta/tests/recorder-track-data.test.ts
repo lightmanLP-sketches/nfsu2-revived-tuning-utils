@@ -78,7 +78,7 @@ test('an outline of another track is not recorded with the take', () => {
   assert.ok(!recorder.state.csv.includes('info_route'));
 });
 
-test('the outline stays with a take that goes on after the race (REG-0050)', () => {
+test('the outline stays with a take that goes on after the race (REG-0072)', () => {
   const recorder = createRecorder({ mode: 'off' });
   recorder.start();
   recorder.handleRoute({ track: 4062, closed: true, points: [[0, 0], [1, 1]] });
