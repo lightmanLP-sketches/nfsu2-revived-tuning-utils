@@ -84,7 +84,7 @@ export function createCornerStage(deps: StageDeps) {
     while (lo < hi) { const m = (lo + hi) >> 1; if (s.t[m] < t) lo = m + 1; else hi = m; }
     return lo;
   };
-  const cview: CornerViewState = { c: -1, zoom: 1, px: 0, py: 0, mult: 2, solo: null, follow: null, t: 0, playing: false, last: 0, autoplay: false };
+  const cview: CornerViewState = { c: -1, zoom: 1, px: 0, py: 0, mult: 1, solo: null, follow: null, t: 0, playing: false, last: 0, autoplay: false };
 
   const TH = (): ThemePalette => deps.getTheme?.() || ({ fg: '#fff', dim: '#bbb' } as ThemePalette);
   const pedalOn = () => Math.max(0.015, sel.S.pedalOn / 100);
@@ -206,9 +206,11 @@ export function createCornerStage(deps: StageDeps) {
       // identical lines are nudged apart by a few pixels, so the road has to hold the outermost
       const nudgeStep = (S.clines === 'pedal' ? 12 : 5) * scale;
       const widestLine = 2.25 * scale + ((list.length - 1) / 2) * nudgeStep;
-      getRoad().roadDraw(g, getRoad().roadBand(idealLine.among(roadLaps), from, to, 3, cview.mult), P, k, widestLine);
-      getRoad().barriersDraw(g, P, from, to, cview.mult, 3.5);
-      if (options.sectorLines) getRoad().sectorLines(g, P, text, deps.sectorCuts(), from, to, cview.mult);
+      // spread apart, only the lines on the screen have to fit: others would widen the road for nothing
+      const roadLines = idealLine.among(cview.mult > 1 && getRoad().gameRoad() ? list : roadLaps);
+      getRoad().roadDraw(g, getRoad().roadBand(roadLines, from, to, 3, cview.mult), P, k, widestLine);
+      getRoad().barriersDraw(g, P, from, to, cview.mult, 3.5, roadLines);
+      if (options.sectorLines) getRoad().sectorLines(g, P, text, deps.sectorCuts(), from, to, cview.mult, 0, roadLines);
       if (options.directionArrow) getRoad().directionArrow(g, P, Math.max(0, a - 28), 9);
       if (idealLine.isShown()) idealLine.draw(g, P, from, to, cview.mult);
       const labels = new Labels(W, H, TH().bg, [
@@ -283,7 +285,7 @@ export function createCornerStage(deps: StageDeps) {
       // (drawn after the lines, so no line covers them)
       if (options.tightestPoints)
         drawTightestPoints(g, deps.cornerGeometry.tightest(c), {
-          road: getRoad(), P, mult: cview.mult, colour: TH().accent, labels,
+          road: getRoad(), P, mult: cview.mult, lines: roadLines, colour: TH().accent, labels,
         });
       const now: { s: Segment; n: number }[] = [];
       const placed: { c: { s: Segment; i: number }; u: number; v: number }[] = [];

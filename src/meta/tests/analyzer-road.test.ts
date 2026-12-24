@@ -7,7 +7,7 @@ import type { AtQuery, DetailQuery } from '../../analyzer/contracts';
 import type { Corner, RunColumns, Segment } from '../../analyzer/model';
 import { IdealLine } from '../../analyzer/replay/ideal-line';
 import { CAR_HALF_M, drivenRoad, sidewaysOf } from '../../analyzer/replay/driven-road';
-import { createRoad, GAME_HALF_M, ROAD_M, type BandPoint } from '../../analyzer/replay/road';
+import { createRoad, GAME_HALF_M, ROAD_M, SPREAD_M, type BandPoint } from '../../analyzer/replay/road';
 import { isOffRoad, offRoadSurfaces } from '../../analyzer/replay/road-surface';
 import { TrackCentre } from '../../analyzer/replay/track-centre';
 import { DEF } from '../../analyzer/settings/defaults';
@@ -229,4 +229,40 @@ test('every corner has a tightest point, inside its turn and on the right side',
     assert.equal(point.side, 'left');
     assert.ok(point.at >= STRAIGHT_M && point.at <= STRAIGHT_M + BEND_M);
   }
+});
+
+/** The road's width over the bend, on average (m). */
+const widthOf = (band: BandPoint[]): number => band.reduce((sum, [, , extra]) => sum + ROAD_M + extra, 0) / band.length;
+
+test('a line difference widens the road only where the lines need it (REG-90010)', () => {
+  const near = lap('near', (metres) => (metres > STRAIGHT_M ? 1.5 : 0));
+  const { road } = trackOf([middle, near]);
+  const bandAt = (lines: Segment[], mult: number): BandPoint[] => road.roadBand(lines, 0, LENGTH_M, 3, mult).whole;
+  const real = widthOf(bandAt([middle, near], 1));
+  // lines that agree leave the road as it is, at any difference
+  for (const mult of [2, 4]) assert.ok(Math.abs(widthOf(bandAt([middle], mult)) - real) < 0.5);
+  // and one that is 1.5 m beside the other still fits
+  assert.ok(widthOf(bandAt([middle, near], 4)) < real * 1.2);
+});
+
+test('lines spread by a difference stay on the road, and never move further than the limit', () => {
+  const wide = lap('wide', (metres) => 6 * Math.sin(metres / 25));
+  const { road } = trackOf([middle, wide]);
+  for (const mult of [2, 4]) {
+    const band = road.roadBand([middle, wide], 0, LENGTH_M, 3, mult).whole;
+    for (const [x, y, metres] of road.linePoints(wide, 0, LENGTH_M, 5, mult)) {
+      assert.ok(outsideOf(band, x, y) <= 0.1, `x${mult} at ${metres} m`);
+      const own = road.linePoints(wide, metres, metres, 1, 1)[0];
+      assert.ok(Math.hypot(x - own[0], y - own[1]) <= SPREAD_M + 0.01);
+    }
+  }
+});
+
+test('marks across the road and barriers follow the road as it is drawn', () => {
+  const wide = lap('wide', () => 6);
+  const { road } = trackOf([middle, wide]);
+  const { left, right } = road.edgesAt(100, 4, [middle, wide]);
+  const [x, y] = road.linePoints(wide, 100, 100, 1, 4)[0];
+  const across = Math.hypot(left[0] - right[0], left[1] - right[1]);
+  assert.ok(Math.hypot(x - left[0], y - left[1]) < across && Math.hypot(x - right[0], y - right[1]) < across);
 });
