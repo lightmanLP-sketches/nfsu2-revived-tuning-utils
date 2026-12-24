@@ -61,6 +61,7 @@ import { copyOrSave } from '../ui/copy-text';
 import { createRoad } from '../replay/road';
 import { TrackCentre } from '../replay/track-centre';
 import { IdealLine } from '../replay/ideal-line';
+import { StartTable } from '../features/race-starts';
 import { RoadEdges } from '../analysis/road-edges';
 import { CornerGeometry } from '../analysis/corner-geometry';
 import { lineScale } from '../display/line-width';
@@ -459,6 +460,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     isWanted: () => S.idealLine, lineScale: () => lineScale(S),
   });
   const cornerGeometry = new CornerGeometry({ ref: () => REF, len: () => LEN, road, at, detail });
+  const starts = new StartTable({ runs: curRouteRuns, tuneName, spd, unit });
   const roadEdges = new RoadEdges({ ref: () => REF, at, road, tightest: (corner) => cornerGeometry.tightest(corner) });
   const draw = createDraw({
     document,
@@ -788,6 +790,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     idealLine,
     cornerGeometry,
     roadEdges,
+    starts,
     MODE_NEEDS: draw.MODE_NEEDS,
     sectorCuts,
     replay: () => replay,
@@ -1046,6 +1049,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       bestShift,
       notebookTable: history.notebookTable,
       brakeTable,
+      startTable: () => starts.compared()?.table ?? null,
       sectorReport: () => laps.sectorConsistency(),
       adviceFor,
       sheets,

@@ -32,6 +32,8 @@ type CreateDrivingDeps = {
   text: CanvasText;
   getTheme: () => ThemePalette;
   curRoute: CurrentRoute;
+  /** the race starts of this route; draws nothing without any */
+  raceStarts: import('./race-starts').RaceStarts;
 };
 
 export function createDriving(deps: CreateDrivingDeps) {
@@ -284,7 +286,9 @@ export function createDriving(deps: CreateDrivingDeps) {
     add(
       h(
         'Driving & car',
-        'Everything the recordings say about your driving, the gearing and the car itself. Jump to <button class="link" data-part="part-gears-shifting">Gears &amp; shifting</button> · <button class="link" data-part="part-car-grip">Car &amp; grip</button>',
+        'Everything the recordings say about your driving, the gearing and the car itself. Jump to ' +
+          (deps.raceStarts.isRecorded() ? '<button class="link" data-part="part-start">Start</button> · ' : '') +
+          '<button class="link" data-part="part-gears-shifting">Gears &amp; shifting</button> · <button class="link" data-part="part-car-grip">Car &amp; grip</button>',
       ),
     );
     part('Technique', 'Technique numbers for every ' + (circuit() ? 'lap' : 'run') + '.');
@@ -340,6 +344,7 @@ export function createDriving(deps: CreateDrivingDeps) {
           '</details>',
       );
     }
+    deps.raceStarts.view();
     gearSection();
     carView();
   };

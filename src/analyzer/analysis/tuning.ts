@@ -43,7 +43,7 @@ const SLIDERS = 'Dyno sliders';
  * A number as it counts for telling tunes apart. A compressed recording keeps six decimals
  * and a CSV all of them: the same car must not become two tunes over that.
  */
-const steady = (value: number | null): number => Number((value ?? 0).toPrecision(7));
+const steady = (value: number | null): number => Number((value ?? 0).toFixed(3));
 
 /** "Engine 3, ECU 2★, …": the tier of every part, a star on a Unique one. */
 function partsFact(upgrades: Upgrades): Fact {

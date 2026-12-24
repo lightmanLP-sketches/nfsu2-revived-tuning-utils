@@ -113,6 +113,8 @@ export interface ClaudeDeps {
   lossRows: (list: Segment[]) => LossRow[];
   history: ClaudeHistory;
   brakeTable: TableBuilder;
+  /** the race starts of the route; null without any */
+  startTable: () => TableModel | null;
   sectorReport: () => ConsistencyReport | null;
   adviceFor: (car: string) => SetupAdvice | null;
   sheets: RaceSheetLibrary;
@@ -305,6 +307,7 @@ export class ClaudeAsk {
       : '';
   })();
   const pair = this.deps.groupPair();
+  const starts = this.deps.startTable();
   const cars = this.deps.getALL().filter((r) => this.deps.getSEGS().some((s) => s.run === r));
   return [
     'Telemetry from the browser game NFSU2.XYZ (a Need for Speed Underground 2 style racer), recorded at about 60 samples per second.',
@@ -337,6 +340,7 @@ export class ClaudeAsk {
     part('Handling by corner speed', this.deps.handlingTable(few)),
     part('Balance by corner phase', this.deps.phaseTable(few)),
     part('Suspension', this.deps.suspensionTable(few)),
+    starts ? part('Race starts (from the start of the race clock; ★ best to 100 m)', starts) : '',
     part('Tires and brakes (brake balance: how the tune splits the braking between the axles)', this.deps.brakeTable(few)),
     section('The game\'s sector times: consistency', sectorLines(this.deps.sectorReport())),
     part('Setups and notes', this.deps.setupTable()),
