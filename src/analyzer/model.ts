@@ -459,6 +459,7 @@ export type StatColumn = [keyof SegmentStats, string, (value: number) => string,
 /** What the player on Corners shows (its Customize panel). */
 export interface CornerPlayerOptions {
   carTags: boolean;
+  offRoadLabels: boolean;
   cornerPanels: boolean;
   /** the second car's own small dash */
   rivalDash: boolean;
@@ -554,6 +555,10 @@ export interface Settings {
   pdf: unknown;
   perfNos: boolean;
   perfFlat: boolean;
+  /** Replay: a label by a car with wheels off the road */
+  offRoadLabels: boolean;
+  /** Tuning without the Dyno cards, the tune planner first */
+  plannerOnly: boolean;
   seen: string;
   tracksHint: number;
   tab: string | null;
@@ -631,6 +636,8 @@ export interface ReplayFrameOptions {
   tags?: boolean;
   names?: boolean;
   dash?: boolean;
+  /** a label by a car that has wheels off the road */
+  offRoad?: boolean;
   minimap?: boolean;
   splits?: boolean;
   valid?: Segment[];

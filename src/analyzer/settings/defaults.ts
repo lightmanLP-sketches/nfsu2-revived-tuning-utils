@@ -107,7 +107,7 @@ export const DEF: Settings = {
   idealLine: false,
   showBarriers: false,
   cornerPlayer: {
-    carTags: false, cornerPanels: true, rivalDash: false, linesDrawn: 'whole', brakeMarks: true, slowestPoint: true,
+    carTags: false, offRoadLabels: true, cornerPanels: true, rivalDash: false, linesDrawn: 'whole', brakeMarks: true, slowestPoint: true,
     throttleMarks: true, tightestPoints: true, sectorLines: true, directionArrow: true, slowMotion: false,
   },
   cornerPlayerOpen: false,
@@ -124,6 +124,8 @@ export const DEF: Settings = {
   pdf: null,
   perfNos: false,
   perfFlat: false,
+  offRoadLabels: true,
+  plannerOnly: false,
   // race sheets dropped in, and the name that marks your row
   raceSheets: [],
   driverName: '',

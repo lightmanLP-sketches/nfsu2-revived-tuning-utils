@@ -61,7 +61,7 @@ type StageDeps = {
   /** the game's sector limits when those are the sections in use */
   sectorCuts: () => number[] | null;
   /** the car tags and the dashboard, drawn as in Replay */
-  replay: () => Pick<ReplayGfx, 'carTags' | 'dashboard'>;
+  replay: () => Pick<ReplayGfx, 'carTags' | 'offRoadLabels' | 'dashboard'>;
 };
 
 /** slow motion runs this close to the slowest point */
@@ -327,6 +327,7 @@ export function createCornerStage(deps: StageDeps) {
       const focus = now.find(({ s }) => s.key === (cview.follow || cview.solo)) ?? now[0];
       if (options.rivalDash && focus) deps.replay().dashboard(g, 0, 0, W, H, focus.s, focus.n, taken);
       if (options.carTags && focus) deps.replay().carTags(g, 0, 0, W, H, placed, focus.s, { names: list.length <= 6 }, taken);
+      if (options.offRoadLabels) deps.replay().offRoadLabels(g, [0, 0, W, H], placed, taken);
       /* scale bar */
       const m_ = [5, 10, 20, 50, 100].find((mm) => mm * k > 50) || 100;
       g.strokeStyle = TH().fg; g.lineWidth = 2; g.beginPath(); g.moveTo(14, H - 14); g.lineTo(14 + m_ * k, H - 14); g.stroke();

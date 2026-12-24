@@ -490,7 +490,7 @@ export class AppListeners {
       this.deps.keep();
       return this.deps.render();
     }
-    if (['bestJoin', 'perfNos', 'perfFlat', 'slowmo', 'marks', 'tyres', 'vslow'].includes(t.id)) {
+    if (['bestJoin', 'perfNos', 'perfFlat', 'plannerOnly', 'offRoadLabels', 'slowmo', 'marks', 'tyres', 'vslow'].includes(t.id)) {
       this.deps.sel.S[t.id] = t.checked;
       this.deps.keep();
       return this.deps.render();

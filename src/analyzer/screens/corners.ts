@@ -56,7 +56,7 @@ type CreateCornersDeps = {
   roadEdges: import('../analysis/road-edges').RoadEdges;
   sectorCuts: () => number[] | null;
   tireLegend: () => string;
-  replay: () => Pick<ReplayApi, 'carTags' | 'dashboard'>;
+  replay: () => Pick<ReplayApi, 'carTags' | 'offRoadLabels' | 'dashboard'>;
   pedalCol: () => ReplayApi['pedalCol'];
   drawCar: () => ReplayApi['drawCar'];
   drawNos: () => ReplayApi['drawNos'];

@@ -153,7 +153,7 @@ type CreateScreensDeps = {
   starts: import('../features/race-starts').StartTable;
   sectorCuts: () => number[] | null;
   /** the replay's drawing, for the corner player */
-  replay: () => Pick<ReplayApi, 'carTags' | 'dashboard' | 'tireLegend'>;
+  replay: () => Pick<ReplayApi, 'carTags' | 'offRoadLabels' | 'dashboard' | 'tireLegend'>;
   pedalCol: () => ReplayApi['pedalCol'];
   drawCar: () => ReplayApi['drawCar'];
   drawNos: () => ReplayApi['drawNos'];

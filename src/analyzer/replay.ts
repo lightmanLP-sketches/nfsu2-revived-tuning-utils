@@ -28,6 +28,7 @@ export function createReplayGraphics(deps: {
   road?: ReturnType<typeof createRoad>;
   idealLine?: IdealLine;
   sectorCuts?: () => number[] | null;
+  routeLaps?: () => Segment[];
 }) {
   const { text, label, spd, unit, ref, refState, fastest } = {
     ...deps,
@@ -207,6 +208,7 @@ export function createReplayGraphics(deps: {
       tags: o.tags ?? o.names ?? true,
       names: o.names ?? true,
       dash: o.dash ?? true,
+      offRoad: o.offRoad ?? true,
       minimap: o.minimap ?? true,
       splits: o.splits ?? true,
       valid: o.valid,
@@ -243,6 +245,7 @@ export function createReplayGraphics(deps: {
     brakeGlow: drawer.brakeGlow,
     pedalBars: drawer.pedalBars,
     carTags: drawer.carTags,
+    offRoadLabels: drawer.offRoadLabels,
     dashboard: drawer.dashboard,
     PEDAL: drawer.PEDAL,
   };
