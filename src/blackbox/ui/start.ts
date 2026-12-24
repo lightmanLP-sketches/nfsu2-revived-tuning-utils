@@ -4,7 +4,7 @@
 // module is present. Hosts that cannot draw it pass { live: false } and keep no button.
 import { connectCarFeed } from '../../common/feed';
 import { pageMount } from '../../common/ui/page-mount';
-import { installDelta } from '../delta/DeltaRuntime';
+import { installDelta } from '../../delta/DeltaRuntime';
 import { installBestLap } from '../recorder/BestLapRecorder';
 import { installBestOffer } from './best-offer';
 import { installUpdater } from './updater';

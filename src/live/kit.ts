@@ -33,13 +33,14 @@ export interface KitContext {
 }
 
 const AMBER = '#f59e0b';
+export type DeltaReader = () => DeltaSnapshot;
 
 export class DrawingKit {
   private bestMessage: CarMessage | null = null;
   private bestVersion = -1;
   private bestValue: DeltaSnapshot | null = null;
 
-  constructor(private readonly ctx: KitContext) {}
+  constructor(private readonly ctx: KitContext, private readonly readDelta: DeltaReader = () => deltaApi().read() as unknown as DeltaSnapshot) {}
 
   readonly num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
@@ -133,7 +134,7 @@ export class DrawingKit {
     if (this.bestValue && this.bestMessage === this.ctx.message && this.bestVersion === version) return this.bestValue;
     this.bestMessage = this.ctx.message;
     this.bestVersion = version;
-    this.bestValue = deltaApi().read() as unknown as DeltaSnapshot;
+    this.bestValue = this.readDelta();
     return this.bestValue;
   };
 
@@ -199,6 +200,6 @@ export class DrawingKit {
   }
 }
 
-export function createKit(ctx: KitContext): DrawingKit {
-  return new DrawingKit(ctx);
+export function createKit(ctx: KitContext, readDelta?: DeltaReader): DrawingKit {
+  return new DrawingKit(ctx, readDelta);
 }

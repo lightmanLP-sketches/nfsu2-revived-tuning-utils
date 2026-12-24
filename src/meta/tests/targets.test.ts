@@ -203,7 +203,9 @@ test('live widgets are independent overlay builds: one full and one per individu
   const index = read('src/live/targets/widget/index.ts');
   assert.match(index, /installLiveWidget\(\)/);
   const host = read('src/live/targets/widget/host.ts');
-  assert.match(host, /attachLiveContent\(root\)/);
+  assert.match(host, /attachLiveContent\(root,/);
+  assert.doesNotMatch(host, /from ['"][^'"]*blackbox/);
+  assert.doesNotMatch(host, /SLPTuningUtils_NFSU2(Common|Theme|BrakingOpts)/);
   assert.doesNotMatch(host, /id\s*=\s*['"]nfsu2-blackbox['"]/);
   assert.doesNotMatch(host, /nfsu2-blackbox-live/);
   assert.doesNotMatch(host, /bx-livebtn/);

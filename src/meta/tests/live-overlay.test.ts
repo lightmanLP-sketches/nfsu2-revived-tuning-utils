@@ -85,7 +85,7 @@ test('live telemetry lives outside Blackbox and Blackbox only borrows its Live b
   assert.match(main, /export function installLive/);
   assert.match(main, /window\.SLPTuningUtils_NFSU2Live/);
   assert.match(main, /panel\.classList\.remove\('bx-no-live'\)/);
-  assert.match(main, /installBrakingPoint\(\)/);
+  assert.match(main, /installBrakingPoint\(addonApi,/);
   assert.doesNotMatch(main, /from ['"][^'"]*blackbox/, 'live module has no Blackbox source imports');
 
   for (const target of ['src/blackbox/targets/extension/index.ts', 'src/blackbox/targets/script/index.ts', 'src/blackbox/targets/widget/index.ts']) {
@@ -245,7 +245,7 @@ test('live telemetry uses the shared bridge without per-frame theme and delta ro
   const kit = read('src/live/kit.ts');
   const page = read('src/common/bridge/PageBridge.ts');
   const feed = read('src/common/bridge/FeedBridge.ts');
-  const delta = read('src/blackbox/delta/DeltaRuntime.ts');
+  const delta = read('src/delta/DeltaRuntime.ts');
   assert.match(runtime, /this\.themeName = common \? common\.base\('live'\) : 'ug'/);
   assert.match(runtime, /theme = \(\): string => this\.themeName/);
   assert.match(controls, /ctx\.themeName = ctx\.common \? ctx\.common\.base\('live'\) : 'ug';/);
@@ -265,7 +265,7 @@ test('live runs standalone without Blackbox with its own settings host and no de
   const standalone = read('src/live/standalone.ts');
   const menu = read('src/live/menu.ts');
   const feed = read('src/common/bridge/FeedBridge.ts');
-  const delta = read('src/blackbox/delta/DeltaRuntime.ts');
+  const delta = read('src/delta/DeltaRuntime.ts');
   const css = read('src/common/ui/panel.css');
   assert.match(live, /createStandaloneLiveHost/);
   assert.match(live, /STANDALONE_FEED_RELAY/);

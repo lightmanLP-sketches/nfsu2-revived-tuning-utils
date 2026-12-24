@@ -4,7 +4,7 @@
 // @ts-nocheck
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { installDelta } from '../../blackbox/delta/DeltaRuntime';
+import { installDelta } from '../../delta/DeltaRuntime';
 
 const R = 100;
 const lapTime = (v) => (2 * Math.PI * R) / v;
