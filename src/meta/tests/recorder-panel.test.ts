@@ -193,6 +193,8 @@ test('no feed is muted and the Live settings icons sit on the button right edge'
   const control = read('src/blackbox/ui/control.ts');
   const css = read('src/common/ui/panel.css');
   assert.match(panel, /class="bx-stats bx-nofeed">no feed<\/div>/);
+  assert.match(control, /stats \+= '\\n' \+ \(autoMode === 'once' \? 'starts once the car moves' : 'starts every time the car moves'\)/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stats \{[^}]*white-space: pre-line;/);
   assert.match(control, /elements\.stats\.classList\.toggle\('bx-nofeed', !state\.feedReady\)/);
   assert.match(css, /#nfsu2-blackbox \.bx-stats\.bx-nofeed \{ color: #7f9d97; \}/);
   assert.match(css, /#nfsu2-blackbox \.bx-livegrp\.bx-lv-open > \.bx-livebtn \{ padding-right: 48px !important; \}/);
