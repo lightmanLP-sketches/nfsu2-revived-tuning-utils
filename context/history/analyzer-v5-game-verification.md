@@ -25,3 +25,9 @@ Checked analyzer calculations against the latest site docs (`context/game-docs/s
 | Game sectors | `feeds.txt`: sector fields 1-based; `valid` means clean lap; missing field is not a clean flag. | Missing `sector_valid` is not clean; all crossings of a lap must be clean before its sector times enter consistency. |
 | Braking/setup advice and geometry heuristics | Game language gives qualitative directions (springs, shocks, sway bars, downforce, tire grip, brake bias, final drive, nitrous, ride height) but not the analyzer's numeric thresholds, ideal-line, road-width or corner constants. | Removed unsupported "game says raising the car adds stability off road" attribution (now race heuristic). Remaining thresholds/geometry are documented as analyzer/race heuristics, not game formulas. |
 | Race sheet pairing / race story | Site race-sheet schemas verify fields; pairing tolerances and flicker/story sampling are analyzer heuristics. | Left unchanged and noted as heuristics; no game-source claim. |
+
+## 2026-12-24 follow-up decision: remove brake-temperature analyzer output
+
+`wheels.hotBrakes` is the game's visual Hot Glowing Brakes option; when it is off, the game zeroes `wheels.brakeTemp` and `wheels.brakeGlow`. Brake temperature therefore is not reliable physics telemetry: it is gated by a graphics/effect setting and has no confirmed practical effect on grip or braking. Keeping a note explaining that the analyzer's brake-temperature chart, hottest-brake columns, heat map mode and fade advice may be empty is not enough: those outputs would show misleading numbers or nothing for many recordings.
+
+Decision: remove all `brake_temp_*`-dependent output from the analyzer (wheels chart, table columns, heat map mode, brake fade evidence/advice, related help and notes). Keep the raw recorded fields in the recorder format/compat unchanged; this is an analyzer feature removal, not a recording format change.

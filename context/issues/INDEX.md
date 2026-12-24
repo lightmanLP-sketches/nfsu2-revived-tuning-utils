@@ -16,3 +16,4 @@ when verified they go to `context/regressions/`.
 |---|---|---|---|---|
 | [ISSUE-0001](0001-one-shared-settings-and-recordings-storage.md) | Settings and recordings must share one storage across all builds | developer | fixed | storage / settings / recordings |
 | [ISSUE-0002](0002-widget-deltas-bundle-blackbox.md) | Experimental live widgets drag Blackbox delta code with them | developer | fixed | live telemetry / experimental widgets / delta architecture |
+| [ISSUE-0003](0003-analyzer-invented-calculations-not-game-grounded.md) | Analyzer displays invented calculations and values not grounded in the game | developer | open | analyzer / game verification / heuristics |
