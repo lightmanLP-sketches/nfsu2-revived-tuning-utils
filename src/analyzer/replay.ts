@@ -184,6 +184,7 @@ export function createReplayGraphics(deps: {
     fastest,
     refState,
     ref,
+    routeLaps: deps.routeLaps,
   });
 
   function drawRace(

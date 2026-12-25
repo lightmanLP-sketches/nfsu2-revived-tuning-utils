@@ -65,3 +65,42 @@ test('a recording without surfaces says nothing', () => {
   const lap = lapOn('ROAD');
   assert.equal(offRoadMoment({ ...lap, c: {} } as Segment, 100, new Set(['GRASS'])), null);
 });
+
+test('the replay caches the route surfaces between frames', async () => {
+  const { createReplayGraphics } = await import('../../analyzer/replay');
+  let reads = 0;
+  const routeLap = {
+    t: [0, 1],
+    n: 2,
+    c: Object.defineProperties(
+      {},
+      Object.fromEntries(
+        [0, 1, 2, 3].map((wheel) => ['wheel_surface_' + wheel, { get: () => (reads++, []), enumerable: true }]),
+      ),
+    ),
+  } as unknown as Segment;
+  const routeLaps = [routeLap];
+  const shown = { t: [0, 1], n: 2, c: {} } as unknown as Segment;
+  const graphics = createReplayGraphics({
+    getTheme: () => ({}) as never,
+    text: (() => 0) as never,
+    label: (() => 'x') as never,
+    spd: (() => '') as never,
+    unit: () => '',
+    getClip: () => null,
+    getLen: () => 1,
+    getRef: () => shown,
+    refState: () => '',
+    fastest: () => shown,
+    getClock: () => 0,
+    road: {} as never,
+    routeLaps: () => routeLaps,
+  });
+  const cars = [{ c: { s: shown, i: 0 }, u: 0, v: 0 }];
+  const g = {} as never;
+  graphics.offRoadLabels(g, [0, 0, 10, 10], cars, []);
+  const first = reads;
+  assert.ok(first > 0, 'the route laps are the ones read for the surfaces');
+  graphics.offRoadLabels(g, [0, 0, 10, 10], cars, []);
+  assert.equal(reads, first, 'the surfaces are read once, not every frame');
+});
