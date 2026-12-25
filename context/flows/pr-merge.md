@@ -85,6 +85,8 @@ For each PR commit:
    describe features and architecture.
 2. **Check the full PR context.** Compare the current commit with later PR commits that
    touch the same files, so a later change is not accidentally reverted or duplicated.
+   Record what later commits add, replace or override in the notes' **Future commits**
+   section (omit that section when there is none).
 3. **Cherry-pick the PR commit as its own commit.** Keep the original PR commit; apply
    review changes on top as separate numbered review commit(s).
 4. **Adapt immediately in numbered review commit(s)** (`Review 1: ...`, `Review 2: ...`),
@@ -139,6 +141,9 @@ language the user speaks.
     - ...
 
     **Other**
+    - ...
+
+    **Future commits**
     - ...
 
     **Review adaptation on experimental/main**
