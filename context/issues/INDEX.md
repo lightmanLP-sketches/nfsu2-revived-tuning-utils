@@ -11,6 +11,7 @@ when verified they go to `context/regressions/`.
 - Record `Source: developer` or `Source: user`, the original complaint in their words,
   area, status (`open`/`fixed`/`wontfix`) and a short reproduction or note.
 - Add every issue as a row in the table below.
+- Issue files are append-only history: keep the original complaint and every earlier conclusion in place, and append each new conclusion after the previous one in chronological order (issue -> conclusion -> next conclusion ...). Never replace or delete earlier information; losing issue history is a regression (REG-90014). Preserve the author's wording of conclusions.
 
 | ID | Issue | Source | Status | Area |
 |---|---|---|---|---|
