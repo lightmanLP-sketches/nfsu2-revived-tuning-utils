@@ -11,7 +11,7 @@ laws: {
   "items": [
     {
       "kind": "law",
-      "text": "During PR review, handle one PR commit at a time: first describe the current commit in .tmp/reviewed-commits.md using the commit review template, count remaining commits, then cherry-pick and adapt it immediately without waiting for confirmation; make the review commits yourself, but wait for the user's permission before moving to the next original PR commit."
+      "text": "During PR review, handle one PR commit at a time: first describe the current commit in .tmp/reviewed-commits.md using the commit review template, count remaining commits, then cherry-pick and adapt it immediately; wait for the user's full review of this commit changelog and primary adaptation before moving to the next original PR commit."
     },
     {
       "kind": "law",
@@ -31,11 +31,7 @@ laws: {
     },
     {
       "kind": "law",
-      "text": "PR review/adaptation commits are explicitly allowed to the agent: make them yourself without asking for confirmation."
-    },
-    {
-      "kind": "law",
-      "text": "Number PR review commits sequentially (Review 1: ..., Review 2: ...)."
+      "text": "Number the review commits yourself sequentially (Review 1: ..., Review 2: ...)."
     },
     {
       "kind": "law",
@@ -89,9 +85,10 @@ For each PR commit:
    section (omit that section when there is none).
 3. **Cherry-pick the PR commit as its own commit.** Keep the original PR commit; apply
    review changes on top as separate numbered review commit(s).
-4. **Adapt immediately in numbered review commit(s)** (`Review 1: ...`, `Review 2: ...`),
-   including the first adaptation pass; do not wait for confirmation and make the review
-   commits yourself. Moving to the next original PR commit waits for the user's permission.
+4. **Adapt immediately in numbered review commit(s)** (`Review 1: ...`,
+   `Review 2: ...`), including the first adaptation pass. Number the review commits
+   yourself. Moving to the next original PR commit waits for the user's full review of
+   this commit changelog and primary adaptation.
    Resolve conflicts against the current architecture and check during adaptation:
    1. Classify changes: recording fields/format, format version/standard/manifest,
       analyzer-only reading, documentation/tooling.
