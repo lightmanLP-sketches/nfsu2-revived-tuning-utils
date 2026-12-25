@@ -22,3 +22,4 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0005](0005-widget-alignment-top-left-drift.md) | Arrange overlay anchors do not move the widget to the anchor (only relative to itself); top-left inset drift; hotkey toast appeared in the widget | user | open | blackbox / widget target placement, hotkey notice |
 | [ISSUE-0006](0006-dyno-research-affects-analysis.md) | Dyno research findings that may affect the analyzer need a decision | agent-sourced by dev | open | analyzer / Dyno / research follow-ups |
 | [ISSUE-0007](0007-in-game-dyno-vs-in-race-dyno.md) | Decide: in-game Dyno screen vs game-accurate in-race Dyno | developer | open | analyzer / Dyno modelling / tune analysis |
+| [ISSUE-0008](0008-race-starts-vs-performance-tests-relationship.md) | Evaluate the relationship and usefulness of race starts, performance tests and common/full segments | developer | open | analyzer / race starts vs performance tests vs common/full segments |
