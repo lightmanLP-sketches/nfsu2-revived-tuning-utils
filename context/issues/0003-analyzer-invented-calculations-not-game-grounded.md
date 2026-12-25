@@ -1,7 +1,7 @@
 # ISSUE-0003 — Analyzer displays invented calculations and values not grounded in the game
 
 - **Source:** developer
-- **Status:** open
+- **Status:** open (all items answered below; waiting for the developer's review)
 - **Area:** analyzer / game verification / heuristics
 
 ## Complaint
@@ -87,3 +87,39 @@ Checked against `context/game-docs/snapshots/2026-12-21/feeds.txt` (official fee
 For every open item: either verify it against the game/feed/lifted sources and
 record the source, or remove/hide the analyzer output so no invented number or
 claim is shown as game data.
+
+## Conclusions appended after review (24 December 2026)
+
+- **Brake torque — corrected**: at a full pedal the four wheels always add up to 4.000 and
+  never change during a recording, so it is the tune's brake balance and not a force that was
+  measured. The per-wheel chart and the "peak brake torque" column (which rounded to "1 / 1" on
+  every lap) are gone; one value stays, "Brake balance 31% / 69%". Its unit is still unknown:
+  the field is newer than the public source. Lock-up advice stays, marked as race practice.
+- **Road geometry / ideal line — replaced by the game's own**: the road's width now comes from the
+  game's track files (left and right of every road point), and so do the race's barriers (a tick,
+  off by default). The assumed 8 m remains only for a track that is not in the files, drawn faint.
+  The ideal line stays inside the road's edges, is opt-in and says it is generated. See
+  [track-outline-findings.md](../history/track-outline-findings.md).
+- **Dyno screen scales — corrected**: the engine chart now has a line per 1,000 rpm, as the
+  game's ECU and turbo graph has (`runtime/tunegraph.c`), instead of `revLimit / 9`. Every
+  slider is shown with the number of the game's own screen.
+- **Suspension compression — advice removed**: `wheels.susp` stops at the same value on every
+  lap of a car (for example 0.100 / 0.110 m) and race recordings sit there 30 to 90% of the
+  time, so it says nothing about the tune.
+- **Setup advice — corrected**: nothing is marked "Strong" any more, and the text credits the
+  game only with what its own Dyno tips say (`language_english.txt`). Only the shocks tip
+  mentions under- and oversteer; the rest is named as race-car setup practice.
+- **Corner geometry / apex verdicts, sector placement, race-sheet pairing — kept**: worked out
+  from recorded game data. The help and the manual say that these are the analyzer's own
+  reading and that the game names no corners or apexes.
+
+Measurements and sources for all of these are in
+[analyzer-v5-game-verification.md](../history/analyzer-v5-game-verification.md).
+
+## Answered from the game's code (24 December 2026)
+
+- `wheels.brakeTorque` is pedal × 2 × (1 - bias) at the front and × 2 × bias at the rear, a share without
+  a unit; the handbrake adds to the rear wheels.
+- A slider's byte becomes the Dyno's number through the car's own default, span, least and most:
+  [dyno-slider-findings.md](../history/dyno-slider-findings.md). The card and the advice show it.
+- The road points carry the road's width: [track-outline-findings.md](../history/track-outline-findings.md).
