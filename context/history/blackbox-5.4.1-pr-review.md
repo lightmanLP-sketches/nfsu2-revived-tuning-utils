@@ -86,6 +86,7 @@ PR base is `239d35c`; `experimental/main` already contains 5 commits not in the 
 
 ## Status
 
-- Overall overview written; commit-by-commit review started at #1 `4e0149c`.
-- Reviewed through PR commit #1 `4e0149c`: cherry-picked clean, no code adaptation; recorded road from wheel data (`driven-road.ts`, `road.ts`, `ideal-line.ts`) keeps ideal line inside driven corridor; checks typecheck + 314/314 tests.
-- Next PR commit: #2 `bddd0a9` — setup advice without suspension tip and without 'Strong'.
+- Reviewed through PR commit #2 `bddd0a9`: cherry-picked clean, no code adaptation; removed suspension-travel advice (`suspensionAtEnd`, `travel`) and `Strong`/`high`/`both` confidence, updated setup-advice copy and tests; typecheck clean, 315/315 tests. Commit `740b63f`.
+- Review-side context fix mandated by the user during #2: issue records are append-only history (original complaint and every earlier conclusion stay; new conclusions append chronologically; preserve Claude wording). Recorded `REG-90014` (`context/regressions/90014-issue-history-rewritten.md`), convention in `context/issues/INDEX.md`, and appended Claude's conclusions to `ISSUE-0003` after its existing history (commits `fc83487`, `c54fa42`).
+- User question checked during #2: the "third check: the original exe and track files" (reading `SPEED2.EXE`, suspension/tire code) lives in a later PR commit, #11 `e4d5750`; at #2 the wording "game does not publish its handling model" has no history contradiction yet. Recheck at #11.
+- Next PR commit: #3 `bdde291` — brake torque shown as tune brake balance, rpm axis per 1000.
