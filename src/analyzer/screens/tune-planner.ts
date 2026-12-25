@@ -11,7 +11,7 @@ import { moveColumn } from '../analysis/torque-columns';
 import { movedSliders } from '../analysis/tune-sliders';
 import type { SavedChoice } from '../features/save-shelf';
 import { SAVED_ID, slidersOf, tuneOf } from '../features/saved-car';
-import { RACE_TYPES, TUNE_ORDER, type Tune, byteOf } from '../save/game-save';
+import { RACE_TYPES, TUNE_ORDER, type Tune, byteOf } from '../game-save';
 import { SAVE_WARNING } from './save-help';
 import type { Run } from '../model';
 import { esc } from '../format';

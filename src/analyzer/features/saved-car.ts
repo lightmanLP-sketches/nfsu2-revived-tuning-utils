@@ -6,7 +6,7 @@ import type { Run } from '../model';
 import { FittedParts } from '../analysis/game-parts';
 import { CarTuning, type SliderRule, shownValue } from '../analysis/game-tuning';
 import { TunePlan } from '../analysis/tune-plan';
-import { type GameSave, RACE_TYPES, type SavedCar, TUNE_ORDER, type Tune, byteOf, sliderOf } from '../save/game-save';
+import { type GameSave, RACE_TYPES, type SavedCar, TUNE_ORDER, type Tune, byteOf, sliderOf } from '../game-save';
 
 const mean = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
 

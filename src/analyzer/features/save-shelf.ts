@@ -2,7 +2,7 @@
 // They are kept in memory only: a save goes out of date with the next race, and an old one put
 // back in the game would undo everything since. A fresh one is loaded each time instead.
 import type { Run } from '../model';
-import { GameSave, type SavedCar } from '../save/game-save';
+import { GameSave, type SavedCar } from '../game-save';
 import { savedRun } from './saved-car';
 
 export interface SavedChoice {

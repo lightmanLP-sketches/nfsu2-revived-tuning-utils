@@ -6,7 +6,7 @@
 import type { Sel } from '../contracts';
 import type { JobOptions } from './busy';
 import type { Run, StoredRun, TrimRange } from '../model';
-import { SaveError, isSaveFile } from '../save/game-save';
+import { SaveError, isSaveFile } from '../game-save';
 import type { SaveShelf } from '../features/save-shelf';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
 import { isRaceSheet, readRaceSheets, readZipIfCompressed, telemetryRecorderCsvAdapter } from '../../common/telemetry/compat';

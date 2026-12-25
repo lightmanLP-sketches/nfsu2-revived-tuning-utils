@@ -9,9 +9,9 @@
 // The site sets slots 6 to 10 aside when the fingerprint is not the profile's, so it is made
 // again along with the checksums. Anything not recognised is refused, never repaired.
 import { unzipSync, zipSync } from 'fflate';
-import { columnKey, type SliderKey } from '../analysis/tune-plan';
-import { COLUMNS } from '../analysis/game-tuning';
-import { TUNED_CARS } from '../analysis/game-tuning-data';
+import { columnKey, type SliderKey } from './analysis/tune-plan';
+import { COLUMNS } from './analysis/game-tuning';
+import { TUNED_CARS } from './analysis/game-tuning-data';
 
 /** The Dyno keeps one tune for each of these, in this order. */
 export const RACE_TYPES = ['Circuit and Sprint', 'Drag', 'Drift', 'Street X', 'URL'] as const;
