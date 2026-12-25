@@ -64,6 +64,8 @@ function validateState(state: LiveSettings, presets: Record<string, string[]>): 
   if (typeof state.fps !== 'string' || !/^[a-z0-9]{1,8}$/.test(state.fps)) state.fps = defaults.fps;
   if (typeof state.outline !== 'string' || !/^[a-z]{1,12}$/.test(state.outline)) state.outline = defaults.outline;
   if (!isNumberInRange(state.plate, 0, 1)) state.plate = 0;
+  if (!isNumberInRange(state.rpmYellow, 0, 13000)) state.rpmYellow = 0;
+  if (!isNumberInRange(state.rpmRed, 0, 13000)) state.rpmRed = 0;
   state.show = Array.isArray(state.show)
     ? state.show.filter((id): id is string => typeof id === 'string' && PART_ID.test(id))
     : presets.Racing.slice();
@@ -96,6 +98,8 @@ export class LiveSettingsStore {
       plate: 0,
       free: false,
       reversed: false,
+      rpmYellow: 0,
+      rpmRed: 0,
       pos: {},
       wscale: {},
       style: {},

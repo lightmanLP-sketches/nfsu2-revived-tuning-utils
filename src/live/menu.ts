@@ -30,6 +30,12 @@ export function menuHtml(presets: Record<string, string[]>): string {
       <div class="bxl-note" data-freenote>Free layout: drag a part to move it, scroll over it to resize, double-click to reset its size. Parts never cover each other: one that grows moves the one below it down. Lock when done (the lock in the recorder's Live button, or Shift + the record key).</div>
       <div class="bxl-note bxl-tip"><b>Tip:</b> parts overlapping or cut off? Resize the overlay (or that part) by a tiny bit: one scroll over it is enough, and it lays itself out again.</div>
       </details>
+      <details class="bxl-sec" data-sec="zones"><summary>RPM zones</summary>
+      <label>Yellow zone from <input type="number" data-rpm-yellow min="0" max="13000" step="100" placeholder="Auto"> rpm</label>
+      <label>Red zone from <input type="number" data-rpm-red min="0" max="13000" step="100" placeholder="Auto"> rpm</label>
+      <div class="bxl-presets"><button type="button" data-a="rpmzones" title="Yellow from the car's power band, red at its shift point">Reset to default</button></div>
+      <div class="bxl-note">0 means automatic: yellow starts at the car's power band, red at its shift point. Set your own RPMs for the dial, RPM bar and shift lights to follow your tune.</div>
+      </details>
       <div data-extra></div>
     </div>
     <canvas></canvas>

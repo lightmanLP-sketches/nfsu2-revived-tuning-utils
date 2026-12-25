@@ -321,8 +321,13 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     if (el.closest('.bxc')) return; // the shared settings handle their own buttons
     if (el.dataset.a === 'resetpos') { state.pos = {}; changed(); }
     else if (el.dataset.a === 'resetsize') { state.wscale = {}; changed(); }
+    else if (el.dataset.a === 'rpmzones') { state.rpmYellow = 0; state.rpmRed = 0; changed(); }
     else if (el.dataset.p) { state.show = ctx.PRESETS[el.dataset.p].slice(); state.noSpeedo = el.dataset.p === 'No speedo'; changed(); }
   });
+  const zoneRpm = (value: string): number => {
+    const rpm = Number(value);
+    return Number.isFinite(rpm) && rpm > 0 ? Math.min(13000, Math.round(rpm)) : 0;
+  };
   menu!.addEventListener('input', (event) => {
     const el = event.target as HTMLInputElement;
     // add-on settings first: an add-on's section can sit inside the shared (.bxc) part of the menu
@@ -350,6 +355,8 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     }
     else if ('borderless' in el.dataset) state.borderless = el.checked;
     else if ('reversed' in el.dataset) state.reversed = el.checked;
+    else if ('rpmYellow' in el.dataset) state.rpmYellow = zoneRpm(el.value);
+    else if ('rpmRed' in el.dataset) state.rpmRed = zoneRpm(el.value);
     else if ('bare' in el.dataset) state.bare = el.checked;
     else if ('outline' in el.dataset) { state.outline = el.value as 'off' | 'normal' | 'strong'; el.blur(); }
     else if ('plate' in el.dataset) state.plate = Number(el.value);

@@ -30,6 +30,10 @@ export interface LiveSettings {
   plate: number;
   free: boolean;
   reversed: boolean;
+  /** RPM where the dial's yellow zone starts; 0 = automatic (the power band). */
+  rpmYellow: number;
+  /** RPM where the dial's red zone starts; 0 = automatic (the shift point). */
+  rpmRed: number;
   pos: Record<string, LivePosition>;
   wscale: Record<string, number>;
   style: Record<string, string>;

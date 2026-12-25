@@ -615,6 +615,18 @@ function liveWidgetSpecs(widgetDir) {
     },
     { key: 'plate', label: 'Backing', type: 'number', min: 0, max: 0.85, step: 0.05, default: 0.15, group: 'Look' },
   ];
+  const rpmZoneSettings = [
+    {
+      key: 'rpm_yellow', label: 'Yellow zone from (0 = auto)', type: 'number', min: 0, max: 13000,
+      step: 100, unit: 'rpm', display: 'input', default: 0, group: 'RPM zones',
+      help: '0 = automatic: yellow starts at the car\'s power band.',
+    },
+    {
+      key: 'rpm_red', label: 'Red zone from (0 = auto)', type: 'number', min: 0, max: 13000,
+      step: 100, unit: 'rpm', display: 'input', default: 0, group: 'RPM zones',
+      help: '0 = automatic: red starts at the car\'s shift point.',
+    },
+  ];
   const cueSettings = [
     { key: 'cue_lead', label: 'Corner guide lead', type: 'number', min: 1, max: 6, step: 1, unit: 's', default: 3, group: 'Corner guide' },
     { key: 'cue_lift', label: 'Show LIFT cues', type: 'bool', default: true, group: 'Corner guide' },
@@ -642,6 +654,7 @@ function liveWidgetSpecs(widgetDir) {
       options: p.styles.map(([value, label]) => ({ value, label })),
       default: p.styles[0][0],
     })),
+    ...rpmZoneSettings,
     ...cueSettings,
     deltaSetting,
   ];
@@ -666,6 +679,7 @@ function liveWidgetSpecs(widgetDir) {
         default: part.styles[0][0],
       });
     }
+    if (part.id === 'dial' || part.id === 'rpm' || part.id === 'speed') settings.push(...rpmZoneSettings);
     if (part.id === 'cue') settings.push(...cueSettings);
     if (part.id === 'delta') settings.push(deltaSetting);
     specs.push({

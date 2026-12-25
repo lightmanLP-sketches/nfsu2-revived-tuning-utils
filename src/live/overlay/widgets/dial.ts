@@ -22,10 +22,11 @@ export class DialWidget implements LiveWidget {
     const from = Math.PI * 0.75;
     const sweep = Math.PI * 1.5;
     const bands = telemetry.revs(car);
-    const top = Math.max(bands.limit, 1000);
+    const zones = telemetry.revZones(car);
+    const top = Math.max(bands.limit, zones.yellow, zones.red, 1000);
     const zone = telemetry.revZone(car);
-    const band = telemetry.clamp(bands.peak / top);
-    const red = telemetry.clamp((bands.shift - bands.limit * 0.03) / top);
+    const band = telemetry.clamp(zones.yellow / top);
+    const red = telemetry.clamp(zones.red / top);
     const value = telemetry.clamp(telemetry.number(car.rpm) / top);
     const arc = (radius: number, start: number, end: number, color: string, lineWidth: number): void => {
       g.strokeStyle = color;
@@ -92,10 +93,11 @@ export class DialWidget implements LiveWidget {
     const cx = width / 2;
     const cy = 92;
     const bands = telemetry.revs(car);
-    const top = Math.max(bands.limit, 1000);
+    const zones = telemetry.revZones(car);
+    const top = Math.max(bands.limit, zones.yellow, zones.red, 1000);
     const zone = telemetry.revZone(car);
-    const band = telemetry.clamp(bands.peak / top);
-    const red = telemetry.clamp((bands.shift - bands.limit * 0.03) / top);
+    const band = telemetry.clamp(zones.yellow / top);
+    const red = telemetry.clamp(zones.red / top);
     const value = telemetry.clamp(telemetry.number(car.rpm) / top);
     const arc = (start: number, end: number, color: string, lineWidth: number): void => {
       g.strokeStyle = color;
