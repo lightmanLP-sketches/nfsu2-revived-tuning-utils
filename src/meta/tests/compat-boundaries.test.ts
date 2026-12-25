@@ -31,3 +31,17 @@ test('telemetry compat adapter and migration names are explicit compat, not lega
   assert.match(backend, /migrateCompatRuns/);
   assert.match(readFileSync('src/analyzer/standalone.ts', 'utf8'), /migrateCompatRuns/);
 });
+
+test('recorder options migrations are versioned compat, not raw branches in the UI options module', () => {
+  const options = readFileSync('src/blackbox/ui/options.ts', 'utf8');
+  assert.match(options, /recorderOptionsCompat/);
+  assert.doesNotMatch(options, /function migrateRecorderOptions/);
+  assert.doesNotMatch(options, /version\s*<\s*6/);
+  const compatPath = 'src/blackbox/ui/compat/RecorderOptionsCompat.ts';
+  assert.ok(existsSync(compatPath), 'recorder options compat lives in the owning module');
+  const compat = readFileSync(compatPath, 'utf8');
+  assert.match(compat, /id:\s*'recorder-options'/);
+  assert.match(compat, /version:\s*6/);
+  assert.match(compat, /RecorderOptionsCompatPipeline/);
+  assert.ok(existsSync('src/blackbox/ui/compat/versions/v6/CsvDefaultCompatV6.ts'));
+});

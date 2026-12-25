@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { migrateRecorderOptions, PRESETS, recorderSaveFormat } from '../../blackbox/ui/options';
+import { PRESETS, recorderSaveFormat } from '../../blackbox/ui/options';
+import { recorderOptionsCompat } from '../../blackbox/ui/compat/RecorderOptionsCompat';
 import { buttonColumns, shouldUseBareLayout, visibleButtonCount } from '../../blackbox/ui/panel-layout';
 import { settingsStorage } from '../../common/storage/SettingsStorage';
 
@@ -87,23 +88,24 @@ test('recorder presets keep the title on three buttons and drop it only on four'
 });
 
 test('saved Buttons preset states adopt auto bare but manual bare stays', () => {
-  const oldButtons = { v: 3, bare: true, show: { csv: true, view: true, live: true } };
-  migrateRecorderOptions(oldButtons);
+  const migrated = (options: Record<string, unknown>): Record<string, unknown> => {
+    const result = recorderOptionsCompat.migrate(options);
+    assert.ok(result);
+    return result.options;
+  };
+  const oldButtons = migrated({ v: 3, bare: true, show: { csv: true, view: true, live: true } });
   assert.equal(oldButtons.bare, false);
   assert.equal(oldButtons.autoBare, true);
   assert.equal(oldButtons.v, 6);
-  const v4Buttons = { v: 4, bare: false, show: { csv: true, view: true, live: true } };
-  migrateRecorderOptions(v4Buttons);
+  const v4Buttons = migrated({ v: 4, bare: false, show: { csv: true, view: true, live: true } });
   assert.equal(v4Buttons.bare, false);
   assert.equal(v4Buttons.autoBare, true);
   assert.equal(v4Buttons.v, 6);
-  const manual = { v: 3, bare: true, show: { csv: true, view: true, live: true, stats: true } };
-  migrateRecorderOptions(manual);
+  const manual = migrated({ v: 3, bare: true, show: { csv: true, view: true, live: true, stats: true } });
   assert.equal(manual.bare, true);
   assert.equal(manual.autoBare, undefined);
   assert.equal(manual.v, 6);
-  const v4Manual = { v: 4, bare: true, show: { csv: true, view: true, live: true } };
-  migrateRecorderOptions(v4Manual);
+  const v4Manual = migrated({ v: 4, bare: true, show: { csv: true, view: true, live: true } });
   assert.equal(v4Manual.bare, true);
   assert.equal(v4Manual.autoBare, undefined);
 });
@@ -345,8 +347,10 @@ test('recorder saves compressed ZIP by default unless another format was chosen'
     // before version 6 CSV was the default and was saved without anyone choosing it
     settingsStorage.setItem('nfsu2-blackbox-opts', JSON.stringify({ v: 5, saveFormat: 'csv' }));
     assert.equal(recorderSaveFormat(), 'zip');
+    assert.deepEqual(JSON.parse(settingsStorage.getItem('nfsu2-blackbox-opts') || '{}'), { v: 6 });
     settingsStorage.setItem('nfsu2-blackbox-opts', JSON.stringify({ v: 5, saveFormat: 'jsonl' }));
     assert.equal(recorderSaveFormat(), 'jsonl');
+    assert.deepEqual(JSON.parse(settingsStorage.getItem('nfsu2-blackbox-opts') || '{}'), { v: 6, saveFormat: 'jsonl' });
     (globalThis as Record<string, unknown>).window = { SLPTuningUtils_NFSU2Opts: { saveFormat: 'jsonl' } };
     assert.equal(recorderSaveFormat(), 'jsonl');
     const manifest = JSON.parse(read('src/blackbox/targets/widget/widget.json'));
