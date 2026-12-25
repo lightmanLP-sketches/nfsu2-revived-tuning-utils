@@ -6,9 +6,8 @@
 
 ## Complaint
 
-> when saving telemetry in zip format, game hangs and I wait here without any way to control.
-
-Follow-up question: can all telemetry files be written asynchronously?
+Saving telemetry in ZIP format freezes the game while the user waits with no way to
+control it. Follow-up question: can all telemetry files be written asynchronously?
 
 ## Cause
 

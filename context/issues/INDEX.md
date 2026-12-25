@@ -23,4 +23,4 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0006](0006-dyno-research-affects-analysis.md) | Dyno research findings that may affect the analyzer need a decision | agent-sourced by dev | open | analyzer / Dyno / research follow-ups |
 | [ISSUE-0007](0007-in-game-dyno-vs-in-race-dyno.md) | Decide: in-game Dyno screen vs game-accurate in-race Dyno | developer | open | analyzer / Dyno modelling / tune analysis |
 | [ISSUE-0008](0008-race-starts-vs-performance-tests-relationship.md) | Evaluate the relationship and usefulness of race starts, performance tests and common/full segments | developer | open | analyzer / race starts vs performance tests vs common/full segments |
-| [ISSUE-0009](0009-junction-map-blob-and-real-road-geometry.md) | Junction map blob comes from reset telemetry instead of the game's road geometry | user | open | analyzer / track map / road geometry / resets |
+| [ISSUE-0009](0009-junction-map-blob-and-real-road-geometry.md) | Exclude resets and jumps from the track by a heuristic | user | open | analyzer / track map / outline / road band / jumps and resets |

@@ -6,7 +6,8 @@
 
 ## Complaint
 
-> с вот этим ресерчем, что мы нашли что может влиять на анализ, что об этом надо подумать
+The Dyno research uncovered findings that may affect the analyzer, so they need to be
+thought through and decided on.
 
 Review the Dyno research (web/changelog findings compared with the current analyzer model) and decide what affects the analyzer and should be handled or explicitly scoped out.
 
