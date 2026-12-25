@@ -11,7 +11,7 @@ laws: {
   "items": [
     {
       "kind": "law",
-      "text": "During PR review, handle one PR commit at a time: first describe the current commit in .tmp/reviewed-commits.md using the commit review template, count remaining commits, then cherry-pick and adapt it immediately without waiting for confirmation; make the review commit yourself."
+      "text": "During PR review, handle one PR commit at a time: first describe the current commit in .tmp/reviewed-commits.md using the commit review template, count remaining commits, then cherry-pick and adapt it immediately without waiting for confirmation; make the review commits yourself, but wait for the user's permission before moving to the next original PR commit."
     },
     {
       "kind": "law",
@@ -89,8 +89,8 @@ For each PR commit:
    review changes on top as separate numbered review commit(s).
 4. **Adapt immediately in numbered review commit(s)** (`Review 1: ...`, `Review 2: ...`),
    including the first adaptation pass; do not wait for confirmation and make the review
-   commits yourself. Resolve conflicts against the current architecture and check during
-   adaptation:
+   commits yourself. Moving to the next original PR commit waits for the user's permission.
+   Resolve conflicts against the current architecture and check during adaptation:
    1. Classify changes: recording fields/format, format version/standard/manifest,
       analyzer-only reading, documentation/tooling.
    2. Check locked format versions and manifests against actual code behavior.
