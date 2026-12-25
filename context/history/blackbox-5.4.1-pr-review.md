@@ -5,7 +5,7 @@ PR: **BLACKBOX 5.4.1** (`pr/blackbox-5.4.1`, bundle branch `blackbox-5.4.1`), 19
 feature PDF (`BLACKBOX-5.4.1-feature-documentation.pdf`) accompany the bundle.
 
 Review runs commit by commit: cherry-pick each PR commit onto `experimental/main`, adapt in numbered
-`Review N:` commits, keep `.tmp/reviewed-commits.md` for the current commit. Checks after each step:
+`Review N:` commits, keep `.tmp/review-current-commit.md` for the current commit. Checks after each step:
 `npm run typecheck`, `npm test`, affected builds.
 
 ## Initial whole-PR overview (before commit-by-commit review)
