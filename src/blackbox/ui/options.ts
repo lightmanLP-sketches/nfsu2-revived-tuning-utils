@@ -25,7 +25,7 @@ export const PRESETS: Record<string, { bare: boolean; autoBare?: boolean; show: 
 };
 const DEFAULTS = {
   bare: false, autoBare: false, show: PRESETS.Standard.show, alpha: 0.85, scale: 1, locked: false,
-  shrink: false, borderless: false, v: RECORDER_OPTIONS_COMPAT.version, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'zip', askName: true,
+  shrink: false, borderless: false, v: RECORDER_OPTIONS_COMPAT.version, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'zip', askName: false,
 };
 
 /** Runs the versioned options compat and writes the migrated shape back through this owner. */
@@ -38,12 +38,12 @@ function migrateStoredOptions(saved: unknown, writeBack: boolean): Record<string
   return migrated.options;
 }
 
-/** Whether Save asks for a file name first; only matters where the browser has no Save window of its own. */
+/** Whether BLACKBOX asks for a file name first; only useful where the browser has no Save window of its own. */
 export function recorderAsksName(): boolean {
   try {
-    return (JSON.parse(settingsStorage.getItem(STORAGE_KEY) || '{}') || {}).askName !== false;
+    return (JSON.parse(settingsStorage.getItem(STORAGE_KEY) || '{}') || {}).askName === true;
   } catch (_) {
-    return true;
+    return false;
   }
 }
 
@@ -74,6 +74,7 @@ interface RecorderOptionsState extends Record<string, any> {
   promptSeconds: number;
   autoStart: string;
   saveFormat: 'csv' | 'zip' | 'jsonl';
+  askName?: boolean;
   sec?: Record<string, boolean>;
 }
 
@@ -161,7 +162,7 @@ export class RecorderOptionsMenu {
     <label class="bxm-line">Stop after <input type="number" class="bxm-spin" data-n="idleSeconds" min="1" max="60" step="1" value="5"> s</label>
     <label class="bxm-line">Save pop-up closes after <input type="number" class="bxm-spin" data-n="promptSeconds" min="1" max="60" step="1" value="6"> s</label>
     <label class="bxm-line">Save as <select data-f="saveFormat"><option value="csv">CSV</option><option value="zip">Compressed (ZIP + Parquet)</option><option value="jsonl">JSONL</option></select></label>
-    ${hasSaveDialog() ? '' : '<label class="bxm-line"><input type="checkbox" data-b="askName"> Ask for a file name</label>'}
+    ${hasSaveDialog() ? '' : '<label class="bxm-line" title="Turn on when your browser saves files without asking where"><input type="checkbox" data-b="askName"> Ask for a file name</label>'}
     <div class="bxm-note" data-keynote></div>`;
     return menu;
   }

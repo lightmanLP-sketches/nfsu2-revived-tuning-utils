@@ -1,4 +1,4 @@
-// Saving asks for a name once: in the browser's own Save window, or in ours where there is none.
+// Saving asks for a name once: in the browser's own Save window, or in ours only when asked for.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { askTakeName, BrowserDownload, hasSaveDialog, type SaveTakeOptions } from '../../common/io/BrowserDownload';
@@ -50,8 +50,31 @@ test('without a Save window BLACKBOX asks, once', async () => {
   assert.deepEqual(asked, ['race']);
 });
 
-test('the question can be turned off', () => {
+test('without a Save window BLACKBOX stays quiet by default, so a browser prompt is not doubled', async () => {
   settingsStorage.removeItem('nfsu2-blackbox-opts');
+  const asked = await withBrowser(undefined, () => {
+    assert.equal(hasSaveDialog(), false);
+    assert.equal(recorderAsksName(), false);
+  });
+  assert.deepEqual(asked, []);
+  settingsStorage.removeItem('nfsu2-blackbox-opts');
+});
+
+test('a browser without a Save window is left to ask or autosave by default (REG-90009)', async () => {
+  settingsStorage.removeItem('nfsu2-blackbox-opts');
+  const asked = await withBrowser(undefined, () => {
+    assert.equal(hasSaveDialog(), false);
+    // BLACKBOX stays quiet by default, so a browser with its own Save As asks only once.
+    assert.equal(recorderAsksName(), false);
+  });
+  assert.deepEqual(asked, []);
+  settingsStorage.removeItem('nfsu2-blackbox-opts');
+});
+
+test('the question is off by default and can be turned on', () => {
+  settingsStorage.removeItem('nfsu2-blackbox-opts');
+  assert.equal(recorderAsksName(), false);
+  settingsStorage.setItem('nfsu2-blackbox-opts', JSON.stringify({ v: 6, askName: true }));
   assert.equal(recorderAsksName(), true);
   settingsStorage.setItem('nfsu2-blackbox-opts', JSON.stringify({ v: 6, askName: false }));
   assert.equal(recorderAsksName(), false);
