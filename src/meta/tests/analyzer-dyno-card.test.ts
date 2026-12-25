@@ -57,7 +57,10 @@ const TYPED = { 'Front spring': '3.65', 'Rear spring': '9.96', 'Front lowering':
 const typedIn = (run: Run, setup: Record<string, string>): Run => Object.assign(run, { setup });
 
 test("the game's raw slider numbers are not shown, and the card says how to add the real ones", () => {
-  const card = cardOf(take({ ...SLIDERS, ...PARTS }));
+  // a car the game's tables do not have: what its sliders mean is not known
+  const run = take({ ...SLIDERS, ...PARTS });
+  run.car = 'SOMETHING NEW';
+  const card = cardOf(run);
   assert.deepEqual([card.suspension, card.tires], [[], []]);
   assert.equal(card.isIncomplete, true);
   const shown = dynoCardHtml(card, KMH, 'km/h') + dynoCardText('x', card, String);
@@ -65,6 +68,15 @@ test("the game's raw slider numbers are not shown, and the card says how to add 
   assert.match(shown, /Your own setup values/);
   assert.ok(card.specs.some(([name, value]) => name === 'Brake balance' && value === '25% front · 75% rear'));
   assert.deepEqual(card.parts.map((part) => [part.name, part.tier, part.isUnique]), [['Engine', 3, true], ['Tires', 0, false]]);
+});
+
+test('with the parts recorded, the card shows the values of the Dyno screens by itself', () => {
+  const card = cardOf(take({ ...SLIDERS, ...PARTS, 'info_upgrades_suspension': 3, 'info_upgrades_brakes': 3, 'info_upgrades_ecu': 3 }));
+  const springs = card.suspension.find((row) => row.name === 'Springs')?.readings;
+  assert.equal(springs?.length, 2);
+  for (const reading of springs ?? []) assert.match(reading?.text ?? '', /^\d+\.\d\d$/);
+  assert.ok(card.tires.some((row) => row.name === 'Brake bias'));
+  assert.doesNotMatch(dynoCardHtml(card, KMH, 'km/h'), /-0\.54|−0\.54/);
 });
 
 test('typed Dyno values are shown at the place they have in the game', () => {
