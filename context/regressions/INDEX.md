@@ -65,6 +65,7 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0051](0051-delta-times-in-two-menus.md) | Delta times were in two settings menus | fixed | blackbox, live / settings menus |
 | [REG-0073](0073-compat-not-legacy-and-versioned.md) | Compat was treated as legacy and parsed ad hoc inside a core service | fixed | architecture / compat, storage, formats |
 | [REG-0077](0077-blackbox-widget-still-self-pinned.md) | Blackbox widget stayed pinned top-right after removing its own corner CSS | fixed | blackbox / widget target placement |
+| [REG-0078](0078-blackbox-widget-arrange-inset-drift.md) | Blackbox widget panel sat 16px up-left of the Arrange top-left box | fixed | blackbox / widget target placement |
 | [REG-90000](90000-delta-times-in-two-menus.md) | Delta times were in two settings menus | fixed | blackbox, live / settings menus |
 | [REG-90001](90001-live-parts-not-oop.md) | Live overlay parts were loose shared-context callbacks; replaced by typed overlay widgets (REG-0075) | fixed | architecture / live widgets, delta ownership |
 | [REG-90002](90002-s-bends-dropped.md) | S-bends, chicanes and esses were not found | fixed | analyzer / corners |

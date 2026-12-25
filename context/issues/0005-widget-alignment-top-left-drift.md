@@ -1,0 +1,68 @@
+# ISSUE-0005 — Widget placement in Arrange overlays was only right at top-right; hotkey toast appeared in the widget
+
+- **Source:** user
+- **Status:** fixed (top-left drift; other anchor translation remains host-side)
+- **Area:** blackbox / widget target placement, hotkey notice
+
+## Complaint
+
+> оно как-то странно выравнивается
+
+> только TR (top right) нормально
+
+With screenshots: in the game's **Arrange overlays** editor the preview box sits at a
+different position than the actual Blackbox panel at anchors other than top-right (the
+"NFSU2 Blackbox" box showing offsets `+37%, +28% · 100%` does not cover the panel below
+it). Separately, the Blackbox widget shows the recorder's hotkey notice
+`PRESS Y TO RECORD · ⚙ FOR OPTIONS · LIVE FOR TELEMETRY` pinned at the top-center of
+the overlay.
+
+Follow-up note: the hotkey notice in the widget is suspected to be related to the
+placement/alignment failure.
+
+## Reproduction
+
+1. Install the built `lightmanlp.nfsu2-blackbox` widget in the game.
+2. Open **Arrange overlays** and try the anchors other than top-right.
+3. Observe the preview box vs the drawn panel, and the `PRESS Y TO RECORD …` notice on
+   the overlay.
+
+## Probe findings (2026-12-25)
+
+The live two-link assembly (`src/meta/scripts/widget-arrange-live-preview.py`) loads the
+latest Playground fake stage plus the live site's real Arrange overlays editor, uploads
+and enables `lightmanlp.nfsu2-blackbox`, and records each anchor's preview box against
+the real sandbox panel. Results are documented in
+`context/game-docs/widget-host-layout.md`:
+
+- The widget panel initially sat at the iframe origin (`position: static`, `inset: auto`,
+  rect `0, 0, 250.45, 144.5`), while the real Arrange top-left preview box starts at
+  `16, 16` (`Ua=16`). That was the reported top-left drift.
+- Host `anchor` only sets the CSS `transform-origin` for `scale`; with `scale: 1` and
+  zero offsets every anchor produces `transform: none` and the iframe does not move.
+  Offsets translate the iframe; Arrange previews are fixed `240x112` proxies placed at
+  anchor corners. So non-top-left anchor translation is host behavior, not widget CSS.
+- The `PRESS Y TO RECORD · ⚙ FOR OPTIONS · LIVE FOR TELEMETRY` toast appeared inside
+  the sandbox before the fix (`position: fixed`, top 14px, left 414px in the 828px
+  Playground viewport). It is not `data-widget-interactive` and did not enter the
+  interactive rects. Cause: the widget target ran `installOptions()`, whose `announce()`
+  fired because the sandbox does not persist `nfsu2-blackbox-hello`. Fixed by passing
+  `optionsMenu: false` from the widget target; the Playground now reports no toast.
+
+## Status
+
+- **Hotkey notice:** fixed in the widget target (`src/blackbox/ui/start.ts`,
+  `src/blackbox/targets/widget/index.ts`), guards in `src/meta/tests/targets.test.ts` and
+  `src/meta/tests/recorder-panel.test.ts`.
+- **Top-left drift:** fixed with `margin: 16px !important` in
+  `src/blackbox/targets/widget/page.css`, matching the Arrange stage inset; guard in
+  `src/meta/tests/targets.test.ts` (REG-0078). Live assembly report now shows preview
+  box `left 16, top 16` and panel `left 16, top 16`, with screenshots under
+  `.tmp/visuals/arrange-live-*.png` during verification.
+- **All anchors in the live preview assembly:** the nested live-site frame gets a
+  runtime adapter that reads the real Arrange box anchor/scale/offsets and translates
+  the full-stage widget iframe so the actual Blackbox panel sits under the preview at
+  TL, TR, BL, BR and C. No site file is patched. The production host page itself still
+  does not translate by anchor (site `applyOverlayLayout` only sets transform-origin),
+  documented in `context/game-docs/widget-host-layout.md`; the adapter is part of the
+  two-link preview harness.

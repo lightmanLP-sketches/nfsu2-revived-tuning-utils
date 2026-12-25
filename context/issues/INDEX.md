@@ -18,3 +18,4 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0002](0002-widget-deltas-bundle-blackbox.md) | Experimental live widgets drag Blackbox delta code with them | developer | fixed | live telemetry / experimental widgets / delta architecture |
 | [ISSUE-0003](0003-analyzer-invented-calculations-not-game-grounded.md) | Analyzer displays invented calculations and values not grounded in the game | developer | open | analyzer / game verification / heuristics |
 | [ISSUE-0004](0004-async-telemetry-save-freezes-game.md) | Saving telemetry as ZIP hung the game; all telemetry writers need async paths | user | fixed | blackbox / recorder save, telemetry export |
+| [ISSUE-0005](0005-widget-alignment-top-left-drift.md) | Widget alignment drift at top-left in Arrange overlays; hotkey toast appeared in the widget | user | fixed | blackbox / widget target placement, hotkey notice |

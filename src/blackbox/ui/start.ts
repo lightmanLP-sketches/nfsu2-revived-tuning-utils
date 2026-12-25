@@ -20,6 +20,8 @@ export interface StartOptions {
   live?: boolean;
   /** the panel can be dragged and minimized (not in the widget dock) */
   drag?: boolean;
+  /** the recorder options cog, its hotkeys and announce toast (the sandboxed widget owns settings through the host) */
+  optionsMenu?: boolean;
 }
 
 export class BlackboxApplication {
@@ -53,7 +55,7 @@ export class BlackboxApplication {
       ui.panel.classList.add('bx-no-live');
     }
     installBestOffer();
-    installOptions();
+    if (this.options.optionsMenu !== false) installOptions();
     installUpdater();
     ui.updatePanel();
     return ui;
