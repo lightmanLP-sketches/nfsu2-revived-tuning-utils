@@ -3,6 +3,7 @@
 // src/blackbox/settings). Also the recorder's toast (window.SLPTuningUtils_NFSU2Say) and its keys.
 import { settingsStorage } from '../../common/storage/SettingsStorage';
 import { shouldUseBareLayout, visibleButtonCount } from './panel-layout';
+import { RECORDER_OPTIONS_COMPAT, recorderOptionsCompat } from './compat/RecorderOptionsCompat';
 import { BLACKBOX_VERSION } from '../version';
 
 const STORAGE_KEY = 'nfsu2-blackbox-opts';
@@ -21,36 +22,19 @@ export const PRESETS: Record<string, { bare: boolean; autoBare?: boolean; show: 
   Standard: { bare: false, show: { csv: true, view: true, live: true, stats: true } },
   Everything: { bare: false, show: { csv: true, view: true, live: true, stats: true, car: true, autos: true } },
 };
-const OPTIONS_VERSION = 6;
 const DEFAULTS = {
   bare: false, autoBare: false, show: PRESETS.Standard.show, alpha: 0.85, scale: 1, locked: false,
-  shrink: false, borderless: false, v: OPTIONS_VERSION, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'zip',
+  shrink: false, borderless: false, v: RECORDER_OPTIONS_COMPAT.version, idleSeconds: 5, promptSeconds: 6, autoStart: 'off', saveFormat: 'zip',
 };
 
-
-/** Options migrations: older saves are brought to the current shape before use. */
-export function migrateRecorderOptions(kept: Record<string, unknown>): void {
-  const version = Number(kept.v) || 0;
-  const show = kept.show && typeof kept.show === 'object' && !Array.isArray(kept.show)
-    ? kept.show as Record<string, unknown>
-    : null;
-  const buttonsShow = Boolean(show)
-    && show!.csv === true && show!.view === true && show!.live === true
-    && !show!.stats && !show!.car && !show!.autos;
-  // Version 3's Buttons preset forced bare true unconditionally. The preset now
-  // owns the automatic 3-vs-4 button rule via autoBare; old preset saves are moved
-  // to that rule, while an explicit manual bare stays manual.
-  if (version < 4 && kept.bare === true && buttonsShow) {
-    kept.bare = false;
-    kept.autoBare = true;
-  } else if (version < 5 && buttonsShow && kept.bare === false && typeof kept.autoBare !== 'boolean') {
-    kept.autoBare = true;
+/** Runs the versioned options compat and writes the migrated shape back through this owner. */
+function migrateStoredOptions(saved: unknown, writeBack: boolean): Record<string, unknown> | null {
+  const migrated = recorderOptionsCompat.migrate(saved);
+  if (!migrated) return null;
+  if (writeBack && migrated.changed) {
+    try { settingsStorage.setItem(STORAGE_KEY, JSON.stringify(migrated.options)); } catch (_) { /* session only */ }
   }
-  if (kept.saveFormat !== 'csv' && kept.saveFormat !== 'zip' && kept.saveFormat !== 'jsonl') delete kept.saveFormat;
-  // Up to version 5 CSV was the default and was saved with everything else, chosen or not:
-  // those panels move to the compressed default once, and a CSV picked after that stays.
-  if (version < 6 && kept.saveFormat === 'csv') delete kept.saveFormat;
-  kept.v = OPTIONS_VERSION;
+  return migrated.options;
 }
 
 /** The recorder's chosen save format (default compressed ZIP). */
@@ -58,9 +42,10 @@ export function recorderSaveFormat(): 'csv' | 'zip' | 'jsonl' {
   const host = window.SLPTuningUtils_NFSU2Opts && window.SLPTuningUtils_NFSU2Opts.saveFormat;
   if (host === 'zip' || host === 'jsonl' || host === 'csv') return host;
   try {
-    const kept = JSON.parse(settingsStorage.getItem(STORAGE_KEY) || '{}') || {};
-    migrateRecorderOptions(kept);
-    return kept.saveFormat === 'csv' ? 'csv' : kept.saveFormat === 'jsonl' ? 'jsonl' : 'zip';
+    const raw = settingsStorage.getItem(STORAGE_KEY);
+    if (!raw) return 'zip';
+    const kept = migrateStoredOptions(JSON.parse(raw), true);
+    return kept?.saveFormat === 'csv' ? 'csv' : kept?.saveFormat === 'jsonl' ? 'jsonl' : 'zip';
   } catch (_) {
     return 'zip';
   }
@@ -114,14 +99,17 @@ export class RecorderOptionsMenu {
   private loadOptions(): RecorderOptionsState {
     const options: RecorderOptionsState = Object.assign({}, DEFAULTS, { show: Object.assign({}, DEFAULTS.show) }) as RecorderOptionsState;
     try {
-      const kept = JSON.parse(settingsStorage.getItem(STORAGE_KEY) || '{}') || {};
+      const raw = settingsStorage.getItem(STORAGE_KEY);
+      if (!raw) return options;
+      const kept = JSON.parse(raw);
+      if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return options;
       // Before version 2 the record key was T; it is Y now (Shift+Y locks and unlocks).
       // (the record key, the themes and the runs moved to the shared settings)
       delete kept.hotkey;
       delete kept.theme;
       delete kept.analyzerTheme;
-      migrateRecorderOptions(kept);
-      Object.assign(options, kept, { v: OPTIONS_VERSION });
+      const migrated = migrateStoredOptions(kept, true);
+      if (migrated) Object.assign(options, migrated);
     } catch (_) { /* defaults */ }
     return options;
   }
@@ -410,8 +398,9 @@ export class RecorderOptionsMenu {
         delete kept.hotkey;
         delete kept.theme;
         delete kept.analyzerTheme;
-        migrateRecorderOptions(kept);
-        Object.assign(this.opts, kept, { v: OPTIONS_VERSION });
+        const migrated = recorderOptionsCompat.migrate(kept);
+        if (!migrated) return;
+        Object.assign(this.opts, migrated.options);
         this.apply();
         this.panel.dispatchEvent(new CustomEvent('bx-refit'));
         this.place();
