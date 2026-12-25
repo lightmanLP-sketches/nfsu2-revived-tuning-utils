@@ -9,6 +9,9 @@ import { TunePlan } from '../analysis/tune-plan';
 import { type GameSave, RACE_TYPES, type SavedCar, TUNE_ORDER, type Tune, byteOf, sliderOf } from '../game-save';
 
 const mean = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
+/** a level within this fraction below a whole tier still counts as that tier */
+const STAGE_TOLERANCE = 0.05;
+const positionsOf = (value: number | number[] | undefined): number[] => (Array.isArray(value) ? value : typeof value === 'number' ? [value] : []);
 
 /** The sliders as a recording has them: one number, or one per gear or per thousand revs. */
 export function slidersOf(tune: Tune): DynoSliders {
@@ -16,7 +19,10 @@ export function slidersOf(tune: Tune): DynoSliders {
   TUNE_ORDER.forEach((key, i) => {
     const [slider, column] = key.split('.');
     if (column === undefined) sliders[slider] = sliderOf(tune[i]);
-    else sliders[slider] = [...((sliders[slider] as number[] | undefined) ?? []), sliderOf(tune[i])];
+    else {
+      const existing = sliders[slider];
+      sliders[slider] = [...(Array.isArray(existing) ? existing : []), sliderOf(tune[i])];
+    }
   });
   return sliders;
 }
@@ -35,11 +41,11 @@ export function tuneOf(sliders: DynoSliders, otherwise: Tune): Tune {
 function tunedTorque(parts: FittedParts, tuning: CarTuning, sliders: DynoSliders, torque: number[]): number[] {
   const gains = torque.map(() => 0);
   for (const screen of ['ecu', 'turbo'] as const) {
-    const positions = sliders[screen] as number[];
+    const positions = positionsOf(sliders[screen]);
     const rules: SliderRule[] | null = tuning[screen]();
     // parts of two stages: how far a column goes is not known
     if (!rules && parts.stageOf(screen) === null && positions.some((position) => position !== 0)) return [];
-    rules?.forEach((rule, i) => (gains[i] += shownValue(rule, positions[i]) - rule.middle));
+    rules?.forEach((rule, i) => (gains[i] += shownValue(rule, positions[i] ?? 0) - rule.middle));
   }
   const shared = mean(gains);
   return torque.map((value, i) => value + gains[i] - shared);
@@ -53,7 +59,7 @@ function gearRatios(tuning: CarTuning, stock: number[], positions: number[]): nu
   const ratios = stock.map((ratio, gear) => {
     const rule = tuning.gear(gear);
     if (!rule) return ratio;
-    const set = rule.middle + positions[gear] * rule.span;
+    const set = rule.middle + (positions[gear] ?? 0) * rule.span;
     // only first gear has nothing before it to run into
     return gear ? set : Math.min(rule.most, set);
   });
@@ -75,14 +81,14 @@ export function savedCarInfo(car: SavedCar, tune: Tune): CarInfo | null {
     nitrous_max: car.levels.nitrous > 0 ? 1 : null, boost_max: null, dyno_setup: null, dyno_custom: null,
     sliders,
     // a stage counts once some of it is fitted, as the game reports it
-    upgrades: { tiers: Object.fromEntries(Object.entries(car.levels).map(([part, level]) => [part, Math.ceil(level - 0.05)])), uniques: car.uniques },
+    upgrades: { tiers: Object.fromEntries(Object.entries(car.levels).map(([part, level]) => [part, Math.ceil(level - STAGE_TOLERANCE)])), uniques: car.uniques },
     fitted: parts,
   };
   const tuning = CarTuning.of(car.model, info);
   if (!tuning) return null;
-  info.gear_ratios = gearRatios(tuning, gears.stock.slice(0, gears.count), sliders.gears as number[]);
+  info.gear_ratios = gearRatios(tuning, gears.stock.slice(0, gears.count), positionsOf(sliders.gears));
   const finalDrive = tuning.slider('final_drive', 'transmission');
-  info.final_drive = [finalDrive ? shownValue(finalDrive, sliders.final_drive as number) : gears.stockFinalDrive];
+  info.final_drive = [finalDrive ? shownValue(finalDrive, positionsOf(sliders.final_drive)[0] ?? 0) : gears.stockFinalDrive];
   const torque = engine ? tunedTorque(parts, tuning, sliders, engine.torque) : [];
   if (engine && torque.length) {
     info.curve_rpm = engine.revs;

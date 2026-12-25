@@ -54,7 +54,9 @@ export interface ShownSlider {
 /** The gears and the final drive have rows of their own, from the ratios the game reports. */
 const SHOWN_ELSEWHERE = ['final_drive', 'gears', 'nos_torque'];
 /** a torque column moved by less than this is the same column (N·m); one step of the slider is more */
-const SAME_TORQUE = 0.5;
+export const SAME_TORQUE = 0.5;
+/** one end of a slider moved less than this shows the same number in the game */
+export const SAME_VALUE = 0.005;
 const capital = (name: string): string => name[0].toUpperCase() + name.slice(1);
 
 /** The sliders as on the game's Dyno, for the parts that are fitted; empty when they cannot be known. */
