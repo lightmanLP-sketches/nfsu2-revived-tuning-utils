@@ -100,13 +100,14 @@ export function savedRun(save: GameSave, car: SavedCar, race: number): Run | nul
   const info = savedCarInfo(car, save.tune(car, race));
   if (!info) return null;
   const redLine = info.fitted?.engine()?.redLine ?? 0;
-  const run = {
+  return {
     id: SAVED_ID + save.name + ':' + car.id + ':' + race,
     name: save.name + ' · ' + car.place + ' · ' + RACE_TYPES[race],
     text: '', setup: {}, notes: '', routeName: '', fin: null, excl: [], why: '', date: null, trim: null,
     info, info_snapshots: [{ at: 0, info }], outline: null, recorded_at: null, best_lap: null, driver: '',
-    c: { rpm_redline: redLine ? [redLine] : [], rpm_max: info.curve_rpm.slice(-1) }, n: 0, car: car.model, when: null, d: [],
+    seen: {}, input: { pedals: false, steer: false },
+    c: { time_s: [], pos_x: [], pos_y: [], speed_mps: [], rpm_redline: redLine ? [redLine] : [], rpm_max: info.curve_rpm.slice(-1) }, n: 0, car: car.model, when: null, d: [],
+    i0: 0, restSamples: 0, partialStart: false, standing: false,
   };
-  return run as unknown as Run;
 }
 
