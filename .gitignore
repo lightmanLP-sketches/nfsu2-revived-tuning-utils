@@ -388,11 +388,14 @@ vite.config.ts.timestamp-*
 
 # build/ is a CI artifact (`npm run build`); the whole folder is ignored.
 /build/
-!/src/lib/
-!/src/lib/**
+/build.next/
 
 # Scratch output from scripts/test.mjs
 /.tmp/
 
 # Local-only research sources and extracted game data (not for the repo)
 /.local/
+
+# Basic access
+!/src/lib/
+!/src/lib/**
