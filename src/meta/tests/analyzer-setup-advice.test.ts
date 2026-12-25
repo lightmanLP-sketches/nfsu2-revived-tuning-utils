@@ -44,7 +44,8 @@ test('rear lock-up asks for front brake bias, and keeps it when understeer wants
   const brakes = items.find((item) => item.area === 'Brakes');
   const feel = items.find((item) => item.area === 'Balance');
   assert.equal(brakes?.title, 'The rear wheels lock more than the fronts');
-  assert.match(brakes?.moves[0].text ?? '', /toward the front/);
+  // the game's slider is the other way round: toward its “Rear” is more braking on the front
+  assert.match(brakes?.moves[0].text ?? '', /more braking on the front wheels.*toward “Rear”/);
   assert.ok(!feel?.moves.some((move) => move.slider === 'brake_bias'));
   assert.match(feel?.dropped.join() ?? '', /points the other way/);
 });
