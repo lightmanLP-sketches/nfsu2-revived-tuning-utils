@@ -3,7 +3,7 @@
 - **Status:** fixed
 - **Area:** context / issues history
 - **Source:** BLACKBOX 5.4.1 PR edit to `context/issues/0003-analyzer-invented-calculations-not-game-grounded.md` (`b10b79a`) replaced the original open-items list with new conclusions.
-- **Guard:** none (documentation/process rule; recorded in `context/issues/INDEX.md` conventions and checked during PR review).
+- **Guard:** `src/meta/tests/issue-history.test.ts` (checks changed issue files in the working tree or the last commit against the previous version; only appending and status-line edits are allowed).
 
 ## What regressed
 
@@ -18,3 +18,11 @@ complaint, audit source, open items, feed reconciliation, earlier resolutions an
 outcome unchanged, and appends the new conclusions afterwards in chronological order, preserving
 the author's wording. Issue files must remain append-only history: each new conclusion comes
 after the previous one; losing information from an issue is a regression.
+
+## Repeated during BLACKBOX 5.4.1 PR review (5.3.0 commit)
+
+Cherry-picking `e4d5750` changed ISSUE-0003's earlier "Answers after public-source check" and
+replaced "Needs the lifted game code" in place, duplicating conclusions already appended below.
+The earlier text was restored; the 5.3.0 conclusions were already present as appended history.
+The append-only guard above now checks the working changes or the last commit against the previous
+version.
