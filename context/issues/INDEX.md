@@ -20,3 +20,5 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0003](0003-analyzer-invented-calculations-not-game-grounded.md) | Analyzer displays invented calculations and values not grounded in the game | developer | open | analyzer / game verification / heuristics |
 | [ISSUE-0004](0004-async-telemetry-save-freezes-game.md) | Saving telemetry as ZIP hung the game; all telemetry writers need async paths | user | fixed | blackbox / recorder save, telemetry export |
 | [ISSUE-0005](0005-widget-alignment-top-left-drift.md) | Arrange overlay anchors do not move the widget to the anchor (only relative to itself); top-left inset drift; hotkey toast appeared in the widget | user | open | blackbox / widget target placement, hotkey notice |
+| [ISSUE-0006](0006-dyno-research-affects-analysis.md) | Dyno research findings that may affect the analyzer need a decision | agent-sourced by dev | open | analyzer / Dyno / research follow-ups |
+| [ISSUE-0007](0007-in-game-dyno-vs-in-race-dyno.md) | Decide: in-game Dyno screen vs game-accurate in-race Dyno | developer | open | analyzer / Dyno modelling / tune analysis |
