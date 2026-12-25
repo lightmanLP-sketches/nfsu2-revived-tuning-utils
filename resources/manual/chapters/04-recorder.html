@@ -1,3 +1,60 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:ff8dd9727be00718d81e5443dd108035415b28985d40e79c2cfdd11f55f9a357
-size 9728
+<section id="rec"><div class="chap"><div class="cn">03</div><div><div class="ck">Every frame the game publishes, in one file</div><h2>The recorder</h2></div></div>
+<figure class=""><img src="images/e-panel.jpg" style="width:34%"><figcaption>The recorder panel while recording</figcaption></figure>
+<h3>Recording</h3>
+<ul>
+<li><b>Record</b> (or the hotkey, <b>Y</b> by default) starts a take; <b>Stop</b> ends it. The panel shows rows, seconds and frame rate as it goes. The panel lays its buttons out in rows of up to three and is as wide as they need.</li>
+<li><b>Save</b> saves the finished take. The browser's Save window opens (Chrome, Edge), or BLACKBOX asks for a name where there is none (Firefox; <b>Ask for a file name</b> in the ⚙ turns that off). The suggestion already says where and what you drove, for example <i>Olympic Square reverse - 240SX 2026-12-14_23-30-05</i>, or the district in free roam. Change it if you like. <b>Save as</b> (⚙ → Recording) picks the format: <b>Compressed</b> (the default: a .zip about eight times smaller, with everything in it), CSV or JSONL. The analyzer opens all of them, and the game keeps running while a long take is being saved.</li>
+<li><b>Another format later</b>: the <b>Converter</b> page of the BLACKBOX site turns a recording into any of these formats, in your browser.</li>
+<li>Only one take is held at a time. While a new take records, Save still offers the previous one: the button reads <b>Save (last)</b> and the suggested name ends in <i>previous</i>.</li>
+<li><b>View</b> opens the analyzer in a window over the game, with the take in it, or empty before your first take: drop any recordings into it (drag it by its title, resize it from the corner, Escape closes it).</li>
+<li><b>Live</b> turns the live telemetry on and off, however you have set it up. While it is on, two small buttons sit inside the Live button: <b>⚙</b> opens the overlay's settings and the <b>lock</b> locks or unlocks it (gold when locked).</li>
+<li>A take stops by itself after 300,000 rows (about 83 minutes at 60 frames a second).</li>
+</ul>
+<figure class=""><img src="images/e-panel-live.jpg" style="width:34%"><figcaption>Live on: the overlay&#x27;s ⚙ and lock sit inside the Live button</figcaption></figure>
+<h3>A new best lap, saved as a CSV</h3>
+<div class="two"><figure class=""><img src="images/e-bestrow.jpg" style="width:74%"><figcaption>Three bests waiting: the newest in full, two older ones below</figcaption></figure>
+<div>
+<ul>
+<li>In a race, the recorder quietly keeps each lap in the background, whether or not you are recording.</li>
+<li>When a lap is a <b>new best</b> for that race and car, a row appears on the panel: <b>★ New best</b>, the time, the race and the car, and <b>Save CSV</b>, <b>View</b> and <b>✕</b>, with <b>Not a real lap</b> under them. A lap timed from a standstill says <i>standing start</i>. Nothing pops up over the race and the row never runs out: it waits until you get to it.</li>
+<li><b>Save CSV</b> (or the save key, <b>U</b> by default) saves just that lap, named after the race, the time and the car, ready for the analyzer, and the offer goes; a message on the recorder says the file name. <b>View</b> opens it in the analyzer straight away. <b>✕</b> lets it go (the best stays in your delta times).</li>
+<li><b>Not a real lap</b> (⚠ on the shorter lines) is for a best that came from a glitch, such as someone leaving the lobby: it deletes that best, and the lap with it, from your delta times, and your next fastest lap there is the best again. Most such laps never get that far: a lap much shorter than your other laps in that race is not counted at all (the delta says <i>lap not counted</i>).</li>
+<li>If BLACKBOX started watching in the middle of the lap, the row still shows the best (so Not a real lap works) but says its CSV was not caught.</li>
+<li>The last <b>three</b> bests you have not dismissed are kept: the newest in full, the two before it as one short line each, with their own <b>CSV</b>, <b>View</b>, <b>⚠</b> and <b>✕</b>, and <b>Clear popup</b> closes the whole row (it deletes nothing you have saved). A fourth best pushes the oldest out; pressing U again saves the next one. While the menu or a slim panel hides the row, a ★ beside the title says one is waiting.</li>
+<li>The CSV notes that it is a best lap; the analyzer marks it with a <b>★</b> and names it after the race and the lap time.</li>
+<li>Switch it off with <b>Offer a new best lap as a CSV</b> in the overlay's ⚙ → Delta times. With <b>Save each new best lap's CSV by itself</b> on (same place), the CSV goes to your downloads the moment the lap ends, and the row just says <i>saved ✓</i>; View and Not a real lap stay on it.</li>
+</ul>
+</div></div>
+<h3>Starting and stopping by themselves</h3>
+<ul>
+<li><b>Start when the car moves</b> (⚙ → Recording): <b>Off</b>, <b>Once</b> or <b>Always</b>. It starts as soon as the car rolls off, never while it waits on the grid. <b>Once</b> fires one take, then switches itself off; <b>Always</b> starts a new take every time the car has stood still and moves off again.</li>
+<li><b>Stop when off the throttle</b>: ends the take after a few seconds (5 by default) without throttle, then shows a small pop-up asking whether to save it. The pop-up closes on its own after a few seconds (6 by default); both times are settings. </li>
+</ul>
+<h3>The recorder menu (⚙)</h3>
+<div class="two"><figure class=""><img src="images/e-menu-top.jpg" style="width:56%"><figcaption>The recorder&#x27;s menu: its own settings, then keys, themes and the settings file</figcaption></figure>
+<div>
+<ul>
+<li><b>Presets</b>: Buttons, Standard, Everything.</li>
+<li><b>Show</b>: which buttons and readouts the panel has, a slim one-row mode, and shrinking while recording.</li>
+<li><b>Look</b>: see-through, size, borderless (no frame, buttons only), lock (clicks go through to the game), reset position.</li>
+<li><b>Recording</b>: start when the car moves (off, once, always), stop when off the throttle, and their timings.</li>
+<li><b>Keys</b>: the record key (Y by default) and the key that saves a new best lap (U by default). Press a button, then any key; Backspace turns a key off.</li>
+<li><b>Themes</b> for all three tools and the <b>Settings file</b> (section 9).</li>
+</ul>
+<p class="note"><b>Locked windows:</b> Shift + the record key (Shift+Y) locks and unlocks the recorder and the overlay together, so a locked window never has to be reached with the mouse.</p>
+</div></div>
+<h3>What is in a recording</h3>
+<p>The same columns are in every format; a CSV shows them as text.</p>
+<ul>
+<li>The header row has the column names; then one row per car message, separated by commas. The names follow the site's built-in Telemetry recorder export (<code>speed_mps</code>, <code>pos_x</code>, <code>slip_deg</code>); wheels are numbered front left 0, front right 1, rear left 2, rear right 3: <code>wheel_slip_lat_2</code> is the rear-left tire's sideways slip.</li>
+<li>Only the car's own fields are kept (speed, revs, gear, pedals, steering, position, velocity, acceleration, angles, wheels, damage, events like shifts, impacts and landings), plus the race (name, kind, laps, length, position, lap times, the gaps to the cars around you), track, map and district.</li>
+<li>Every column is written on every row, so any tool can read the file.</li>
+<li>Facts about the car are the exception: <code>info_*</code> columns filled on the first row, and again on a row where one of them changed. They hold the drivetrain, weight, power, torque curve, gear ratios, final drive, nitrous, peak boost, the Dyno slot and whether it is custom, the <b>Dyno sliders</b> (from −1 to 1, as the game keeps them; the analyzer shows the numbers of the Dyno screen: springs, shocks, sway bars, lowering, steering, final drive, gears, nitrous, brake bias, tire grip, downforce, ECU, turbo), and the <b>parts fitted</b> (level 0 to 3 each).</li>
+<li>Per wheel there are also <b>grip</b> (<code>wheel_grip_0</code> to <code>3</code>; 1 is full grip on dry tarmac), <b>brake torque</b> and <b>brake temperature</b> (<code>brake_temp_fl</code> and so on, °C); per lap whether it is clean, the standing start, a quit race and the game's route key (<code>race_lap_valid</code>, <code>race_standing_start</code>, <code>race_aborted</code>, <code>race_route_key</code>).</li>
+<li>The game's <b>sector crossings</b>: how many so far (<code>sector_crossings</code>) and the newest one, <code>sector_lap</code>, <code>sector_n</code>, <code>sector_ms</code> (that sector's time), <code>sector_pb</code> and <code>sector_valid</code>, kept until the next line.</li>
+<li>The game's <b>outline of the track</b> on the first row: <code>info_route_points</code> (up to 256 points, x y in metres, the same frame as <code>pos_x</code> and <code>pos_y</code>), whether it is closed, and where its sector lines are.</li>
+<li><b>Your own name</b>, as the game's standings show it (<code>info_driver</code>), so that a race sheet's row is found for certain. It is in every recording of a race, so whoever you send the file to can read it. Nobody else's name is kept.</li>
+<li>Numbers are written at the full precision the feed sends (six decimals for the car's facts in a compressed file).</li>
+</ul>
+<p class="note">The game reports the Dyno tune itself: the analyzer tells tunes apart by the sliders and the parts fitted as well as by power, torque and gearing (the Dyno slot stays a label). For older recordings without them, type suspension values in the analyzer's Tuning screen. The sector times and the track outline come with the game's standings feed, which BLACKBOX asks for; they are there in races.</p>
+</section>
