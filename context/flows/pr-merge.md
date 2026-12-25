@@ -11,7 +11,7 @@ laws: {
   "items": [
     {
       "kind": "law",
-      "text": "During PR review, handle one PR commit at a time: first describe the current commit in .tmp/reviewed-commits.md using the commit review template, count remaining commits, then cherry-pick and adapt it immediately; wait for the user's full review of this commit changelog and primary adaptation before moving to the next original PR commit."
+      "text": "During PR review, handle one PR commit at a time: first describe the current commit in .tmp/review-current-commit.md using the commit review template, count remaining commits, then cherry-pick and adapt it immediately; wait for the user's full review of this commit changelog and primary adaptation before moving to the next original PR commit."
     },
     {
       "kind": "law",
@@ -76,7 +76,7 @@ Before reviewing any individual commit:
 For each PR commit:
 
 1. **Describe the commit first, before adapting.** Update
-   `.tmp/reviewed-commits.md` for the current commit only, using the template below.
+   `.tmp/review-current-commit.md` for the current commit only, using the template below.
    Count the commits left in the PR. Do not paste diffs or long line-by-line code lists;
    describe features and architecture.
 2. **Check the full PR context.** Compare the current commit with later PR commits that
@@ -105,7 +105,7 @@ For each PR commit:
       `.local/game-sources/` (lifted `SPEED2.EXE`, revived-web runtime notes, nfsu2-re
       docs) and record the verification in history/tests.
    9. Run `npm run typecheck`, `npm test` and affected builds before the review commit.
-5. **Update records:** `.tmp/reviewed-commits.md` adaptation notes, the numbered PR
+5. **Update records:** `.tmp/review-current-commit.md` adaptation notes, the numbered PR
    summary in `context/history/<pr>-review.md`, and any new `context/regressions/`.
 6. **Compact context** before moving to the next commit when the user's compact threshold
    is reached; the most convenient compaction point is right before moving to the next
@@ -114,7 +114,7 @@ For each PR commit:
 
 ### Commit review template
 
-Template categories (the live file is `.tmp/reviewed-commits.md`). Write the notes in the
+Template categories (the live file is `.tmp/review-current-commit.md`). Write the notes in the
 language the user speaks.
 
     # PR review notes — current commit

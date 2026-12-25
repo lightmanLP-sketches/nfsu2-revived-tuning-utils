@@ -2,7 +2,7 @@
 
 PR: **BLACKBOX 5.2** (`pr/blackbox-5.2`), based on `experimental/main` (4.3.0).
 Review runs commit by commit, cherry-picking/adapting each commit onto `experimental/main`.
-Per-commit notes are kept in `.tmp/reviewed-commits.md` while a commit is in review; this file is the running PR-level summary.
+Per-commit notes are kept in `.tmp/review-current-commit.md` while a commit is in review; this file is the running PR-level summary.
 
 ## Status
 
