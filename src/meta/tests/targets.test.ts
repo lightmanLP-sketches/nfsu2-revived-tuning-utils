@@ -76,6 +76,13 @@ test('analyzer viewer sends takes only to the extension frame origin', () => {
   assert.match(script, /if \(!csv\)/);
 });
 
+test('script analyzer modal contains busy overlays inside its own window', () => {
+  const css = read('src/common/ui/panel.css');
+  const frame = css.slice(css.indexOf('#nfsu2-blackbox-view .bxv-frame {'));
+  assert.match(frame, /contain:\s*layout paint/);
+  assert.match(read('src/analyzer/ui/busy.ts'), /\$\('veil'\)\.hidden/);
+});
+
 test('script analyzer close clears its teardown hook without deleting from window', () => {
   const script = read('src/blackbox/targets/script/viewer.ts');
   assert.doesNotMatch(script, /delete\(?\s*window/);

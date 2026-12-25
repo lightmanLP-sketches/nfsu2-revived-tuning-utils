@@ -31,3 +31,15 @@ ramps, leaving the road and landing far away) and breaks/excludes those stretche
 the track path used by the map outline, road band and related drawings, so a reset or
 jump does not create a bridge or a blob. Cover it with a regression test using a
 telemetry path with a reset and with a big jump.
+
+## Conclusion (2026-12-26)
+
+Per the user's decision, the analyzer geometry and jumps/resets work is recorded here and left for later; no behavior is changed now.
+
+### Junction geometry finding
+
+The Deadfall Junction recordings carry no `track`/`map` metadata, so `TrackCentre.trackOf()` does not try any game map and the map falls back to telemetry. A probe over the existing Junction recording (`dataset/junction/blackbox-20261212_104342-278-mikk-corolla-deadfall-junction-uphill.csv`, 20,202 rows) checked its `pos_x`/`pos_y` against all game maps: track `7007` matched 37 of 40 sampled places on game roads, and no other map reached even 8 of 40. So the real game geometry for this modded map is present and can be matched by coordinates; selecting it is left as a future task.
+
+### Jumps and resets finding
+
+The same recording has a cumulative `events.resets` change from `1` to `2` at sample 3716 (`t ≈ 294.22 s`). There the car jumps about 34 m and then 46 m in the next sample; existing distance building ignores steps over 25 m in `d`, but the raw points still take part in trail/map smoothing. A heuristic for resets and large jumps (including canyon/ramp jumps) still needs to be defined and tested later; nothing is implemented here by request.
