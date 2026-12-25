@@ -1,7 +1,7 @@
 # ISSUE-0005 — Widget placement in Arrange overlays was only right at top-right; hotkey toast appeared in the widget
 
 - **Source:** user
-- **Status:** fixed (top-left drift; other anchor translation remains host-side)
+- **Status:** open (reopened: alignment still not solved)
 - **Area:** blackbox / widget target placement, hotkey notice
 
 ## Complaint
@@ -51,6 +51,8 @@ the real sandbox panel. Results are documented in
 
 ## Status
 
+- **Reopened:** the developer reports the alignment is still not solved; the fix
+  below does not close the issue.
 - **Hotkey notice:** fixed in the widget target (`src/blackbox/ui/start.ts`,
   `src/blackbox/targets/widget/index.ts`), guards in `src/meta/tests/targets.test.ts` and
   `src/meta/tests/recorder-panel.test.ts`.
