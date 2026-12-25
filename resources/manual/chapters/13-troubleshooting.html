@@ -1,27 +1,3 @@
-<section id="trouble"><div class="chap"><div class="cn">12</div><div><div class="ck">When something looks off</div><h2>Troubleshooting</h2></div></div>
-<table class="">
-<tr><th>Problem</th><th>What to do</th></tr>
-<tr><td>The panel says "no feed"</td><td>The feed only runs while a game is loaded: wait for Play, or reload the page.</td></tr>
-<tr><td>Live parts overlap or look cut off</td><td>Resize the overlay (or that part, in the free layout) by a tiny bit: one scroll over it is enough, and it lays itself out again.</td></tr>
-<tr><td>Something looks wrong (a look stuck, a window drawn oddly)</td><td>Press <b>Reload BLACKBOX</b> at the bottom of the recorder's ⚙ menu (or <b>Something looks wrong?</b> in the analyzer's Settings). It redraws the recorder, the live telemetry and the analyzer; the game keeps running and nothing is lost.</td></tr>
-<tr><td>A window is locked and the mouse cannot reach it</td><td>Press Shift+Y (Shift + your record key), or the lock in the recorder's Live button for the live telemetry.</td></tr>
-<tr><td>A lap time differs from the game</td><td>Use Start &amp; finish in the analyzer's top bar to set the timed stretch to the metre.</td></tr>
-<tr><td>Laps are not found on a circuit</td><td>Record from the start line and drive whole laps; set Circuit mode to On.</td></tr>
-<tr><td>A recording is "too short"</td><td>At least 200 m of driving is needed.</td></tr>
-<tr><td>No car data on Tuning</td><td>The recording was made before recorder 2.0 (the car data came with it); newer recordings carry it.</td></tr>
-<tr><td>The delta and the braking point are gone from the overlay</td><td>You are in free roam: they show in races only and come back when a race starts.</td></tr>
-<tr><td>No ★ New best row after a fast lap</td><td>It shows for a new best in a race with enough of the lap recorded; check Offer a new best lap as a CSV in the overlay's ⚙ → Delta times.</td></tr>
-<tr><td>The look of a part does not change</td><td>Make sure the part is shown (picking a look switches it on); "No speedo" hides dial, speed, RPM and boost.</td></tr>
-<tr><td>The delta compares with the wrong lap</td><td>Check ⚙ → Delta times → Race against in the overlay. A picked lap only applies in its own race and car; elsewhere your best is used.</td></tr>
-<tr><td>Delta times are gone after a restart</td><td>Save delta times is off (the overlay's ⚙ → Delta times): switch it on to keep them.</td></tr>
-<tr><td>An imported theme is refused</td><td>The message says what is wrong (a colour that is not #rrggbb, a missing colour): give it to the AI that wrote the theme, or fix it in Make one by hand.</td></tr>
-<tr><td>A floating part will not go right to the edge</td><td>Its box hugs what it draws after a moment of driving; change its look or size and it trims again.</td></tr>
-<tr><td>A race sheet shows no "you"</td><td>Load your recording of that race (recorded from before the start to the finish), or put your name as in the game under Settings → Your name in race sheets.</td></tr>
-<tr><td>Settings are not remembered</td><td>They are kept in the extensions' own storage: check that the browser does not clear extension data on exit, and that the extension was updated, not removed and added again.</td></tr>
-<tr><td>Ideal line cannot be ticked</td><td>It needs the game's own road, which the game sends in races only: load a race recording of that track made with BLACKBOX 4.3 or later. One is enough for all your recordings of that track.</td></tr>
-<tr><td>A file is not read</td><td>The message says what it is: a recording, a race sheet, a backup, or the recorder's own settings or delta times file (load those in the recorder or the live overlay). A race sheet comes from F9 → Friends &amp; crews in the game.</td></tr>
-<tr><td>No sector splits on the delta</td><td>They flash in races at each of the game's sector lines (recordings and the overlay need the game's standings feed, which BLACKBOX asks for). Check Flash the game's sector times under the overlay's ⚙ → Delta times.</td></tr>
-<tr><td>No apex verdict for a corner</td><td>Only one-way corners of 40° or more get one, and only within 40 m of the tightest point: S-bends, long sweepers and lines far off the bend's apex are left out.</td></tr>
-<tr><td>Replay cars wait at the start</td><td>Their recordings began later: set Start to Common in the analyzer's top bar to start the clock where every recording is present.</td></tr>
-</table>
-</section>
+version https://git-lfs.github.com/spec/v1
+oid sha256:86a5d5152f1a09fb82d678a14ca354865704a3e62ca439e6ca4a62b950d2a50e
+size 4898
