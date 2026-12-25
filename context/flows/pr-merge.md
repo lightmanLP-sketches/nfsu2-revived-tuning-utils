@@ -120,7 +120,7 @@ language the user speaks.
     # PR review notes — current commit
 
     **Change categories**
-    - **Recording** — fields/facts the recorder actually writes to the saved file.
+    - **Blackbox recording** — fields/facts the recorder actually writes to the saved file.
     - **Standard / versions** — formats, manifests, compat tables, ZIP and format versions.
     - **Analyzer understands** — reading/parsing existing/old data only; recording unchanged.
 
@@ -128,7 +128,7 @@ language the user speaks.
 
     **Commits left in PR after current:** K
 
-    **Recording**
+    **Blackbox recording**
     - ...
 
     **Standard / versions**
