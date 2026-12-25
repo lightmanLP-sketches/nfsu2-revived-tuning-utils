@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { unzipSync, zipSync } from 'fflate';
-import { GameSave, SaveError, TUNE_ORDER, byteOf, isSaveFile, nameHash } from '../../analyzer/save/game-save';
+import { GameSave, SaveError, TUNE_ORDER, byteOf, isSaveFile, nameHash } from '../../analyzer/game-save';
 import { savedCarInfo, slidersOf, tuneOf } from '../../analyzer/features/saved-car';
 import { SaveShelf } from '../../analyzer/features/save-shelf';
 import { CarTuning, shownValue } from '../../analyzer/analysis/game-tuning';

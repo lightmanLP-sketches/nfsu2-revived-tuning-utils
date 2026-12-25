@@ -2,7 +2,7 @@
 
 - **Status:** guard
 - **Area:** analyzer / Tuning, game saves
-- **Source:** `src/analyzer/save/game-save.ts`
+- **Source:** `src/analyzer/game-save.ts`
 - **Guard:** `src/meta/tests/analyzer-game-save.test.ts` — "one changed tune changes nothing else, and the save stays whole (REG-90012)"
 
 ## Why

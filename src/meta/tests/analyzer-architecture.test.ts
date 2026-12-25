@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { createReportPage } from '../../analyzer/save/report-page';
+import { createReportPage } from '../../analyzer/export/report-page';
 import { PAGE_PARTS } from '../../analyzer/app/environment';
 import { LEVELS } from '../../analyzer/settings/levels';
 import { createToolbar } from '../../analyzer/ui/toolbar';
@@ -82,7 +82,7 @@ test('analyzer tables and analysis do not reach into the app composition root', 
 });
 
 test('a settings backup restores personal settings through the shared validator', async () => {
-  const { createBackup } = await import('../../analyzer/save/backup');
+  const { createBackup } = await import('../../analyzer/export/backup');
   const { DEF } = await import('../../analyzer/settings/defaults');
   const S: any = { units: 'kmh', theme: 'ug', thrDead: 1 };
   let kept = false;

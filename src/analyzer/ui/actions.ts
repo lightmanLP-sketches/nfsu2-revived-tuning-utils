@@ -7,7 +7,7 @@
 // app.ts still owns arrive as the `sel`, `viewState` and `clockState` structs.
 import type { Action, Clock, Corner, ElementLookup, LinkedChart, Sel, View } from '../contracts';
 import type { ManualCorner, Segment, Settings } from '../model';
-import type { ReplayVideo } from '../save/video';
+import type { ReplayVideo } from '../export/video';
 
 /* ---------- files: save, export, pack ---------- */
 type AsyncAction = (which?: string) => Promise<unknown> | unknown;

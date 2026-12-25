@@ -9,7 +9,7 @@ import type { SetupAdvice } from '../features/setup-advice';
 import { EXPERIMENTAL_BADGE, setupAdviceHtml } from './setup-advice';
 import type { TunePlanner } from './tune-planner';
 import type { SaveShelf } from '../features/save-shelf';
-import { RACE_TYPES } from '../save/game-save';
+import { RACE_TYPES } from '../game-save';
 import { saveHelpHtml } from './save-help';
 import { shownSliders } from '../analysis/tune-sliders';
 
