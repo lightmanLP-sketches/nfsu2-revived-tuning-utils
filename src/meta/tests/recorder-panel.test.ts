@@ -34,7 +34,7 @@ test('Live is hidden without live telemetry and removed for the widget', () => {
   assert.match(start, /classList\.add\('bx-no-live'\)/);
   assert.match(start, /installOptions\(\)/);
   assert.match(read('src/blackbox/ui/options.ts'), /SLPTuningUtils_NFSU2_NO_LIVE/);
-  assert.match(read('src/blackbox/targets/widget/index.ts'), /\{ live: false, drag: false \}/);
+  assert.match(read('src/blackbox/targets/widget/index.ts'), /\{\s*live: false,\s*drag: false,\s*optionsMenu: false\s*\}/);
   assert.match(read('src/common/ui/panel.css'), /\.bx-no-live \.bx-livebtn/);
 });
 

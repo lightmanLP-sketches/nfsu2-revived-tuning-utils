@@ -9,6 +9,8 @@ over time:
 - [`widget-playground.md`](widget-playground.md) — how to run built widgets in the site's
   Widget Playground and original `widget-sandbox.html` with browser automation, what it
   covers and its caveats.
+- [`widget-host-layout.md`](widget-host-layout.md) — probed host layout / Arrange overlays
+  behavior (anchors, offsets, scale, preview boxes) and the two-link live preview assembly.
 
 Only these public documentation texts are stored. The game's JavaScript module
 and generated HTML pages are not copied into this repository.

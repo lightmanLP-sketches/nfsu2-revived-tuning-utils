@@ -170,7 +170,8 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   const index = read('src/blackbox/targets/widget/index.ts');
   assert.match(index, /data-widget-interactive/);
   assert.match(index, /installWidgetSettings\(ui\)/);
-  assert.match(index, /\{ live: false, drag: false \}/);
+  assert.match(index, /\{ live: false, drag: false, optionsMenu: false \}/);
+  assert.match(read('src/blackbox/ui/start.ts'), /optionsMenu !== false\) installOptions\(\)/);
   const host = read('src/blackbox/targets/widget/analyzer-host.ts');
   assert.match(host, /openModal\(\{ title: 'Analyzer' \}\)/);
   assert.match(host, /closeModal\(\)/);
@@ -179,11 +180,13 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   const css = read('src/blackbox/targets/widget/page.css');
   assert.match(css, /\.bx-no-autos \.bx-auto \{ display: flex !important; \}/);
   // The host positions overlay iframes by its Arrange overlays anchors; the widget
-  // must strip the panel's own corner pinning from the shared panel.css.
+  // must strip the panel's own corner pinning from the shared panel.css, while
+  // matching the Arrange stage's 16px top-left inset.
   assert.doesNotMatch(css, /#nfsu2-blackbox\s*\{[^}]*position:\s*fixed/);
   assert.doesNotMatch(css, /#nfsu2-blackbox\s*\{[^}]*(top|right):/);
   assert.match(css, /#nfsu2-blackbox\s*\{[^}]*position:\s*static\s*!important/);
   assert.match(css, /#nfsu2-blackbox\s*\{[^}]*inset:\s*auto\s*!important/);
+  assert.match(css, /#nfsu2-blackbox\s*\{[^}]*margin:\s*16px\s*!important/);
   assert.match(index, /releaseFocus/);
   assert.match(index, /\.bx-auto input/);
   const settings = read('src/blackbox/targets/widget/settings.ts');

@@ -72,6 +72,24 @@ layout changes can be asserted numerically. For example, with `rpmMax` 8000, `rp
 amber to red at 0.625; resetting both settings to 0 restores the automatic power-band and
 shift-point boundaries.
 
+## Host layout and Arrange overlays live preview
+
+The reusable two-link integration
+[`src/meta/scripts/widget-arrange-live-preview.py`](../../src/meta/scripts/widget-arrange-live-preview.py)
+assembles the live Widget Playground fake stage with the live site's own Arrange
+overlays editor in an iframe. It does not copy or patch either site bundle; it drives
+the real Widgets manager and Arrange overlays UI, then reports each anchor's preview
+box, iframe style and real sandbox panel rect. Findings (anchor only sets scale origin,
+offsets translate the iframe, Arrange previews are fixed `240x112` proxies, and the
+Blackbox top-left 16px inset fix) are recorded in
+[`widget-host-layout.md`](widget-host-layout.md).
+
+```sh
+npm run build
+python src/meta/scripts/widget-arrange-live-preview.py --screenshots .tmp/visuals \
+  build/blackbox/widget/lightmanlp.nfsu2-blackbox.zip
+```
+
 ## What this catches
 
 Running in the real sandbox instead of a stub exercises the things a mock page cannot:

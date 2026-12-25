@@ -25,7 +25,7 @@ const ui = startBlackbox({
   },
   askFileName: (suggested) => suggested,
   openAnalyzer: (csv, name) => analyzerHost.open(csv, name),
-}, { live: false, drag: false });
+}, { live: false, drag: false, optionsMenu: false });
 
 if (ui) {
   ui.panel.setAttribute('data-widget-interactive', '');
