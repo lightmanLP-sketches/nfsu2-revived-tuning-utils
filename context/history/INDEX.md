@@ -44,3 +44,4 @@ short, per-defect entries live in [../regressions/INDEX.md](../regressions/INDEX
 | [v4-blackbox-approval.md](v4-blackbox-approval.md) | 2026-12-24 | v4-blackbox promoted from temporary to locked stable version (todo #20) |
 | [playwright-pages-check.md](playwright-pages-check.md) | 2026-12-24 | Playwright Firefox check of built landing, converter and analyzer pages (todo #19) |
 | [live-overlay-oop-refactor.md](live-overlay-oop-refactor.md) | 2026-12-24 | Live parts/kit burned; typed overlay widgets, surface, telemetry frame, catalog and add-on adapter (REG-0075) |
+| [save-dialog-browser-research.md](save-dialog-browser-research.md) | 2026-12-26 | `showSaveFilePicker` and browser download prompts vs PR #13 save-once behavior (Chrome/Edge/Firefox/Safari) |

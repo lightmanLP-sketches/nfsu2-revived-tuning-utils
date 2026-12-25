@@ -12,6 +12,10 @@ again. The window came with the choice of formats; the prompt before it stayed.
 
 ## Fix
 
-Where the browser has a Save window (Chrome, Edge) only that one asks. Elsewhere (Firefox) BLACKBOX
-asks, and "Ask for a file name" in the recorder's options turns it off, for a browser that is set to
-ask where to save every download: a page cannot see that setting.
+Where the browser has a File System Access Save window (`showSaveFilePicker`, Chrome/Edge) only that
+one asks. Where it does not (Firefox, Safari, shells without the API), BLACKBOX no longer asks by
+default: the `<a download>` name is suggested, so the browser either autosaves under that name or
+opens its own Save As — never two prompts. "Ask for a file name" in the recorder's options can turn
+BLACKBOX's own prompt on when the browser saves without asking. A page cannot see the browser's
+"ask where to save" download setting, so asking by default would double-prompt Firefox/Safari users
+who enabled it.
