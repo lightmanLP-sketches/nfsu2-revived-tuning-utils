@@ -258,6 +258,22 @@ test('lines spread by a difference stay on the road, and never move further than
   }
 });
 
+test('the road fill leaves open subpaths for fill() to close, not closePath per point', () => {
+  const calls: string[] = [];
+  const g = {
+    beginPath: () => calls.push('beginPath'),
+    moveTo: () => calls.push('moveTo'),
+    arc: () => calls.push('arc'),
+    lineTo: () => calls.push('lineTo'),
+    closePath: () => calls.push('closePath'),
+    fill: () => calls.push('fill'),
+  } as unknown as CanvasRenderingContext2D;
+  const { road } = trackOf([middle]);
+  road.roadDraw(g, { whole: [[0, 0, 5], [30, 0, 5], [60, 0, 5]], driven: null }, (x, y) => [x * 2, y * 2], 1);
+  assert.equal(calls.filter((call) => call === 'closePath').length, 0);
+  assert.equal(calls.filter((call) => call === 'fill').length, 2);
+});
+
 test('marks across the road and barriers follow the road as it is drawn', () => {
   const wide = lap('wide', () => 6);
   const { road } = trackOf([middle, wide]);

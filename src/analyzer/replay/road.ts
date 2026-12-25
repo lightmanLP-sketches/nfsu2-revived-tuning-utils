@@ -71,6 +71,8 @@ const MOSTLY = 0.9;
 /** the road's outline has a point about this often on the screen */
 const PIECE_PX = 5;
 const MOST_PIECES = 12;
+/** closer than this on screen, band points are skipped before smoothing: at a whole-track zoom 5 m is under a pixel */
+const SCREEN_STEP_PX = 3;
 /** the most sideways step (m) between a car and the barrier that closes the road beside it */
 const BARRIER_ROOM_M = 1;
 const BARRIER_COLOUR = '#ff5a36';
@@ -424,7 +426,14 @@ export function createRoad(deps: RoadDeps) {
   /** The band as [x, y, half its width] in pixels, with enough points for a smooth edge. */
   function bandOnScreen(band: BandPoint[], P: ToScreen, k: number, linePx: number, minPx: number): BandPoint[] {
     const pad = Math.max(0, linePx - HOLD_M * k);
-    const points = band.map(([x, y, width]): BandPoint => [...P(x, y), Math.max(minPx, (ROAD_M + width) * k + 2 * pad) / 2]);
+    const mapped = band.map(([x, y, width]): BandPoint => [...P(x, y), Math.max(minPx, (ROAD_M + width) * k + 2 * pad) / 2]);
+    const points: BandPoint[] = [];
+    for (let i = 0; i < mapped.length; i++) {
+      const point = mapped[i];
+      const last = points[points.length - 1];
+      if (last && i < mapped.length - 1 && Math.hypot(point[0] - last[0], point[1] - last[1]) < SCREEN_STEP_PX) continue;
+      points.push(point);
+    }
     const out: BandPoint[] = [];
     for (let i = 0; i < points.length - 1; i++) {
       const [p0, p1, p2, p3] = [points[Math.max(0, i - 1)], points[i], points[i + 1], points[Math.min(points.length - 1, i + 2)]];
@@ -462,7 +471,7 @@ export function createRoad(deps: RoadDeps) {
       g.lineTo(x + nx * radius, y + ny * radius);
       g.lineTo(x - nx * radius, y - ny * radius);
       g.lineTo(px - nx * from, py - ny * from);
-      g.closePath();
+      // fill() closes each open subpath itself; closing every one here made a whole-track replay spend most of its frame in closePath
     });
     g.fillStyle = colour;
     g.fill();
