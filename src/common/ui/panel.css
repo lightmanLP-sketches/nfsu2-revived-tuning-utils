@@ -215,6 +215,9 @@
   border: 0;
   background: #141517;
   display: block;
+  /* The analyzer uses fixed overlays for its busy veil and job pill. Containing
+     them here keeps the userscript loading blocker inside the analyzer window. */
+  contain: layout paint;
 }
 
 /* ---------- Readability --------------------------------------------------- */

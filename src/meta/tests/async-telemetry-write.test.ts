@@ -46,6 +46,24 @@ test('async CSV write and read match the synchronous path', async () => {
   assert.deepEqual(asyncRead.columns, syncRead.columns);
 });
 
+test('cooperative work yields through animation frames in a visible browser', async () => {
+  const globals = globalThis as Record<string, unknown>;
+  const previous = globals.requestAnimationFrame;
+  let frames = 0;
+  globals.requestAnimationFrame = ((callback: (now: number) => void) => {
+    frames++;
+    setTimeout(() => callback(0), 0);
+    return frames;
+  }) as typeof requestAnimationFrame;
+  try {
+    await new CooperativeWork({ budgetMs: 0 }).checkpoint(true);
+    assert.ok(frames > 0, 'the export must hand the frame back to the browser');
+  } finally {
+    if (previous === undefined) delete globals.requestAnimationFrame;
+    else globals.requestAnimationFrame = previous;
+  }
+});
+
 test('async JSONL write matches the synchronous path', async () => {
   const take = sampleTake();
   const jsonl = blackboxV4JsonlAdapter.write(take, 'jsonl');

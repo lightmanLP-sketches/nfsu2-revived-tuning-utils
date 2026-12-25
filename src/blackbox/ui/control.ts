@@ -283,7 +283,14 @@ export class BlackboxUiController implements BlackboxUi {
       window.alert('Please enter a valid file name.');
       return;
     }
-    void this.saveTakeWith(safeName);
+    this.saveTakeInBackground(safeName);
+  }
+
+  private saveTakeInBackground(baseName: string): void {
+    void this.saveTakeWith(baseName).catch((error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      window.SLPTuningUtils_NFSU2Say?.('SAVE FAILED: ' + message.toUpperCase());
+    });
   }
 
   private saveTakeAs(name?: string): boolean {
@@ -291,7 +298,7 @@ export class BlackboxUiController implements BlackboxUi {
     const safe = String(name || '').replace(/[\\/:*?\"<>|\x00-\x1f]/g, '-').replace(/[. ]+$/g, '').trim();
     const stamp = this.state.fileName.replace(/\.(csv|zip|jsonl)$/i, '').match(/\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/);
     const base = safe ? safe + (stamp ? ' ' + stamp[0] : '') : this.state.fileName.replace(/\.(csv|zip|jsonl)$/i, '');
-    void this.saveTakeWith(base);
+    this.saveTakeInBackground(base);
     return true;
   }
 

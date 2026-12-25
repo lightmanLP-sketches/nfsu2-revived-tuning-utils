@@ -12,9 +12,16 @@ export interface CooperativeWorkOptions {
 const DEFAULT_BUDGET_MS = 8;
 
 function createYield(): () => Promise<void> {
-  // A timer task lets the browser run its timers, input and rendering.
-  // scheduler.yield()/MessageChannel continuations can starve pending timers.
-  return () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+  // In a visible browser, hand the next turn to requestAnimationFrame so the
+  // page and the recorder/live overlays still draw smoothly during a big save.
+  // Hidden tabs and non-browser hosts fall back to a timer task; scheduler.yield
+  // and MessageChannel continuations can starve pending timers.
+  return () => new Promise<void>((resolve) => {
+    const raf = globalThis.requestAnimationFrame;
+    const hidden = typeof document !== 'undefined' && document.hidden;
+    if (typeof raf === 'function' && !hidden) raf(() => resolve());
+    else setTimeout(resolve, 0);
+  });
 }
 
 const yieldToEventLoop = createYield();
