@@ -35,6 +35,7 @@ These apply to every new or refactored file, not only to code reviewed in a spec
 ## Context and records
 
 - Start at [`context/INDEX.md`](context/INDEX.md).
+- Task flows live in [`context/flows/INDEX.md`](context/flows/INDEX.md) (`pr-merge.md`, `refactoring.md`, `visuals.md`); follow the matching flow for that kind of work.
 - History and long-form write-ups live under `context/history/`; index at `context/history/INDEX.md`.
 - Regressions live under `context/regressions/`, one file per regression, indexed at `context/regressions/INDEX.md`.
 - Developer and user complaints live under `context/issues/`, one file per issue, indexed at `context/issues/INDEX.md`. Source is `developer` or `user`; never record agent complaints there.

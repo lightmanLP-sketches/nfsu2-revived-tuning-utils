@@ -42,6 +42,8 @@ export function refreshControls(ctx: LiveRuntime): void {
     (menu.querySelector('[data-alpha]') as HTMLInputElement).value = String(state.alpha);
     (menu.querySelector('[data-two]') as HTMLInputElement).checked = state.columns === 2;
     (menu.querySelector('[data-reversed]') as HTMLInputElement).checked = Boolean(state.reversed);
+    (menu.querySelector('[data-rpm-yellow]') as HTMLInputElement).value = state.rpmYellow ? String(state.rpmYellow) : '';
+    (menu.querySelector('[data-rpm-red]') as HTMLInputElement).value = state.rpmRed ? String(state.rpmRed) : '';
     (menu.querySelector('[data-fps]') as HTMLSelectElement).value = String(state.fps);
     menu.querySelectorAll<HTMLSelectElement>('[data-style]').forEach((element) => {
       element.value = ctx.styleOf(element.dataset.style ?? '');

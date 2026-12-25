@@ -6,6 +6,9 @@ over time:
 - `llms.txt` — the game page's notice and supported-interface summary.
 - `feeds.txt` — View and car feeds guide for browser extensions.
 - `widgets.txt` — In-App Sandboxed Widgets guide.
+- [`widget-playground.md`](widget-playground.md) — how to run built widgets in the site's
+  Widget Playground and original `widget-sandbox.html` with browser automation, what it
+  covers and its caveats.
 
 Only these public documentation texts are stored. The game's JavaScript module
 and generated HTML pages are not copied into this repository.

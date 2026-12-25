@@ -6,6 +6,7 @@ import test from 'node:test';
 import { createCatalog, SPEEDO } from '../../live/catalog';
 import type { DeltaSnapshot } from '../../live/types';
 import { loadState } from '../../live/store';
+import { TelemetryFrame } from '../../live/overlay/TelemetryFrame';
 import { commonApi, deltaAvailable, menuEvent, publishService } from '../../common/page-api';
 import { createLoop } from '../../live/loop';
 import { settingsStorage } from '../../common/storage/SettingsStorage';
@@ -73,6 +74,51 @@ test('live overlay store validates values and keeps per-part layout', () => {
   } finally {
     settingsStorage.removeItem('nfsu2-blackbox-live');
   }
+});
+
+test('live overlay rpm zone settings override the dial yellow and red thresholds', () => {
+  try {
+    const presets = { Minimal: ['dial'], Racing: ['dial'], Everything: ['dial'], 'No speedo': ['dial'] };
+    settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({ v: 3, rpmYellow: 5200, rpmRed: 8600 }));
+    const { state } = loadState(presets);
+    assert.equal(state.rpmYellow, 5200);
+    assert.equal(state.rpmRed, 8600);
+    settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({ v: 3, rpmYellow: -5, rpmRed: 99999 }));
+    const clamped = loadState(presets).state;
+    assert.equal(clamped.rpmYellow, 0);
+    assert.equal(clamped.rpmRed, 0);
+  } finally {
+    settingsStorage.removeItem('nfsu2-blackbox-live');
+  }
+  const presets = { Minimal: ['dial'], Racing: ['dial'], Everything: ['dial'], 'No speedo': ['dial'] };
+  settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({ v: 3, rpmYellow: 5200, rpmRed: 8600 }));
+  const state = loadState(presets).state;
+  settingsStorage.removeItem('nfsu2-blackbox-live');
+  const make = (rpm: number) => new TelemetryFrame({
+    car: { rpm, rpmMax: 9000, gear: 3 },
+    carInfo: null,
+    nosSeen: 0,
+    history: [],
+    sectors: {} as any,
+    delta: {} as any,
+    settings: state,
+    now: 0,
+    arrangeUntil: 0,
+  });
+  assert.deepEqual(make(5100).revZones({ rpm: 5100, rpmMax: 9000 }), { yellow: 5200, red: 8600 });
+  assert.equal(make(5100).revZone({ rpm: 5100, rpmMax: 9000 }), 0);
+  assert.equal(make(6000).revZone({ rpm: 6000, rpmMax: 9000 }), 1);
+  assert.equal(make(8700).revZone({ rpm: 8700, rpmMax: 9000 }), 2);
+  const auto = make(5100);
+  auto.settings = { ...state, rpmYellow: 0, rpmRed: 0 };
+  assert.deepEqual(auto.revZones({ rpm: 5100, rpmMax: 9000 }), { yellow: 6750, red: 8460 });
+  const read = (path: string) => readFileSync(path, 'utf8');
+  assert.match(read('src/live/menu.ts'), /data-rpm-yellow/);
+  assert.match(read('src/live/menu.ts'), /data-rpm-red/);
+  assert.match(read('src/live/controls.ts'), /querySelector\('\[data-rpm-yellow\]'\)/);
+  assert.match(read('src/live/index.ts'), /'rpmYellow' in el\.dataset/);
+  assert.match(read('src/live/menu.ts'), /data-a="rpmzones"[^>]*>Reset to default/);
+  assert.match(read('src/live/index.ts'), /el\.dataset\.a === 'rpmzones'\) \{ state\.rpmYellow = 0; state\.rpmRed = 0; changed\(\); \}/);
 });
 
 test('live telemetry lives outside Blackbox and Blackbox only borrows its Live button', () => {

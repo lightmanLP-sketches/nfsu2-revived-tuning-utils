@@ -210,6 +210,10 @@ test('live widgets are independent overlay builds: one full and one per individu
   assert.doesNotMatch(host, /nfsu2-blackbox-live/);
   assert.doesNotMatch(host, /bx-livebtn/);
   assert.match(host, /api\.on\('settings'/);
+  assert.match(build, /key: 'rpm_yellow', label: 'Yellow zone from \(0 = auto\)'/);
+  assert.match(build, /key: 'rpm_red', label: 'Red zone from \(0 = auto\)'/);
+  assert.match(host, /state\.rpmYellow = zoneRpm\(settings\.rpm_yellow\)/);
+  assert.match(host, /state\.rpmRed = zoneRpm\(settings\.rpm_red\)/);
   assert.match(host, /state\.show = /);
   assert.match(host, /state\.x = null;\s+state\.y = null;/);
   assert.doesNotMatch(host, /state\.x = 0;\s+state\.y = 0;/);

@@ -6,6 +6,8 @@ Central place for durable project knowledge.
 - [Regressions](regressions/INDEX.md) — one file per regression, with stable `REG-NNNN` IDs.
 - [Issues](issues/INDEX.md) — developer and user complaints, with their source (`developer`/`user`).
 - [Formats](formats/README.md) — one locked manifest per telemetry format version, the pending change list (`formats/CHANGES.md`), and the reasoning for every added field.
+- [Flows](flows/INDEX.md) — task flows to follow for matching kinds of work (PR merge, refactoring, visual changes).
+- [Game docs](game-docs/INDEX.md) — nfsu2.xyz documentation snapshots and practical notes (widget Playground/original sandbox testing, map data export).
 
 ## Conventions
 

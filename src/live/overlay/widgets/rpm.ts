@@ -26,18 +26,21 @@ export class RpmWidget implements LiveWidget {
     const g = surface.context;
     const { colors: C } = surface;
     const bands = telemetry.revs(car);
+    const zones = telemetry.revZones(car);
     const rpm = telemetry.number(car.rpm);
     const now = telemetry.revZone(car) === 2;
-    const hot = bands.shift - bands.limit * 0.03;
-    const start = bands.peak * 0.6;
+    const hot = zones.yellow;
+    const red = zones.red;
+    const end = Math.max(red, bands.shift);
+    const start = hot * 0.6;
     const lightCount = 12;
     const lightWidth = (width - 16 - (lightCount - 1) * 3) / lightCount;
     const threshold = (index: number): number => (
       index < 6
-        ? start + ((bands.peak - start) * (index + 1)) / 6
+        ? start + ((hot - start) * (index + 1)) / 6
         : index < 9
-          ? bands.peak + ((hot - bands.peak) * (index - 5)) / 4
-          : hot + ((bands.shift - hot) * (index - 9)) / 3
+          ? hot + ((red - hot) * (index - 5)) / 4
+          : red + ((end - red) * (index - 9)) / 3
     );
     for (let index = 0; index < lightCount; index++) {
       const on = rpm >= threshold(index);

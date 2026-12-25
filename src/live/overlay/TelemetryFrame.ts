@@ -73,12 +73,22 @@ export class TelemetryFrame {
     return this.revs(car).limit;
   }
 
-  /** 0 below the power band, 1 in it, 2 at "shift now". */
+  /** Where the yellow and red rev zones start, in RPM: the panel's own settings,
+   *  or the car's power band and shift point when left at 0 (automatic). */
+  revZones(car: CarMessage = this.car): { yellow: number; red: number } {
+    const bands = this.revs(car);
+    const autoRed = bands.shift - bands.limit * 0.03;
+    const red = this.settings.rpmRed > 0 ? this.settings.rpmRed : autoRed;
+    const yellow = this.settings.rpmYellow > 0 ? Math.min(this.settings.rpmYellow, red) : Math.min(bands.peak, red);
+    return { yellow, red };
+  }
+
+  /** 0 below the yellow zone, 1 in it, 2 at the red zone ("shift now"). */
   revZone(car: CarMessage = this.car): 0 | 1 | 2 {
     const rpm = this.number(car.rpm);
-    const bands = this.revs(car);
-    if (rpm >= bands.shift - bands.limit * 0.03) return 2;
-    if (rpm >= bands.peak) return 1;
+    const zones = this.revZones(car);
+    if (rpm >= zones.red) return 2;
+    if (rpm >= zones.yellow) return 1;
     return 0;
   }
 

@@ -459,6 +459,8 @@
 #nfsu2-blackbox-live .bxl-menu input[type=number]::-webkit-inner-spin-button { opacity: 1; margin-left: auto; }
 #nfsu2-blackbox-menu input[type=number],
 #nfsu2-blackbox-live .bxl-menu input[type=number] { width: 48px; height: 22px; padding: 0 1px 0 4px; font-size: 12px; line-height: 20px; }
+#nfsu2-blackbox-live .bxl-menu input[data-rpm-yellow],
+#nfsu2-blackbox-live .bxl-menu input[data-rpm-red] { width: 68px; }
 #nfsu2-blackbox-menu input[type=number]:focus,
 #nfsu2-blackbox-live .bxl-menu input[type=number]:focus { outline: none; }
 /* theme-specific spinner fields follow the same skins as selects */
