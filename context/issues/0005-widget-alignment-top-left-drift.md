@@ -10,6 +10,10 @@
 
 > только TR (top right) нормально
 
+Follow-up from the developer after the first fix:
+
+> я переключаю режим, и виджет не тянется за алайнментом якорем. он остается где был, и если подвинуть якорь, будет двигаться вместе с якорем (но понятно, что относительно своей позиции. на якорь он не полетит)
+
 With screenshots: in the game's **Arrange overlays** editor the preview box sits at a
 different position than the actual Blackbox panel at anchors other than top-right (the
 "NFSU2 Blackbox" box showing offsets `+37%, +28% · 100%` does not cover the panel below
@@ -68,3 +72,44 @@ the real sandbox panel. Results are documented in
   does not translate by anchor (site `applyOverlayLayout` only sets transform-origin),
   documented in `context/game-docs/widget-host-layout.md`; the adapter is part of the
   two-link preview harness.
+
+### Verification against the live host (2026-12-25, adapter disabled)
+
+Re-ran the two-link live assembly without the preview alignment adapter. Switching
+anchors moves only the Arrange preview box; the widget iframe keeps `transform: none`
+at every anchor (TL/TR/BL/BR/C) and the panel stays at `(16, 16)` on the stage.
+Moving the anchor or offsets only shifts the panel relative to its own position, never
+to the chosen anchor. Confirmed in the live site's `applyOverlayLayout`: `anchor` is
+mapped only to `transform-origin` for `scale`, and the host never translates by anchor.
+The preview adapter in `widget-arrange-live-preview.py` simulates that missing host
+behavior and must not be taken as proof that the real host aligns the widget.
+
+## What is still broken
+
+- **Expected:** switching the Arrange anchor moves the Blackbox panel to that anchor's
+  preview position; moving the anchor/offsets moves the panel to the new anchor plus
+  offset. The panel should sit under the preview box at TL, TR, BL, BR and C.
+- **Actual:** the panel stays at the iframe origin `(16, 16)` on every anchor switch.
+  Only offsets and scale change the iframe; anchor selection alone does nothing to the
+  panel. TR/BL/BR/C preview boxes sit far from the panel; only TL matches by accident
+  (both happen to be at the stage inset).
+- **Host math:** live `applyOverlayLayout` sets
+  `transform: translate(offsetX, offsetY) scale(scale)` with `anchor` only selecting
+  `transform-origin` (`0 0` TL, `100% 0` TR, `0 100%` BL, `100% 100%` BR, `50% 50%` C).
+  With `scale: 1` and zero offsets the transform is `none`, so anchor is a no-op.
+  `getOverlayTransform` (interactive rects) uses the same anchor-as-pivot math, so
+  clicks would track the mispositioned panel rather than the preview.
+- **Sandbox facts:** the host mounts the widget in a sandboxed `allow-scripts` iframe,
+  sends the viewport `layout` feed (width/height/rect) but not the overlay
+  `anchor`/offsets/scale, and the sandbox cannot read parent styles.
+- **Scope of the earlier fix:** `margin: 16px !important` (REG-0078) and the
+  `targets.test.ts` guard only pin the default TL inset. They do not cover anchor
+  switching, and the `widget-arrange-live-preview.py` alignment adapter manufactures
+  the missing translation, so an "all anchors align" preview report does not mean the
+  production host aligns them.
+
+## Next step
+
+A new PR from Claude is expected (not provided in this workspace yet). Review and test
+it against this issue: it either fixes the anchor placement or it does not. If it does
+not, fix the issue ourselves right after reviewing that PR.
