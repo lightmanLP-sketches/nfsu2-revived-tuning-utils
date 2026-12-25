@@ -3,7 +3,7 @@
 - **Status:** fixed
 - **Area:** context / issues history
 - **Source:** BLACKBOX 5.4.1 PR edit to `context/issues/0003-analyzer-invented-calculations-not-game-grounded.md` (`b10b79a`) replaced the original open-items list with new conclusions.
-- **Guard:** `src/meta/tests/issue-history.test.ts` (checks changed issue files in the working tree or the last commit against the previous version; only appending and status-line edits are allowed).
+- **Guard:** `src/meta/tests/issue-history.test.ts` (generic for any `context/issues/NNNN-*.md`: checks changed issue files in the working tree or the last commit against the previous version; only appending and status-line edits are allowed).
 
 ## What regressed
 
