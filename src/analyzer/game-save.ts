@@ -164,12 +164,10 @@ export class GameSave {
     }
     const profiles = Object.keys(files).filter((path) => isOwnFile(path) && isProfile(files[path]));
     if (!profiles.length) throw new SaveError('No game profile in this zip. On nfsu2.xyz open Saves, press Download backup, and load that file here.');
-    const refused = profiles.flatMap((path) => {
-      const why = whyRefused(files[path]);
-      return why ? [path.split('/').pop() + ': ' + why + '.'] : [];
-    });
+    const reasons = profiles.map((path) => ({ path, why: whyRefused(files[path]) }));
+    const refused = reasons.flatMap(({ path, why }) => (why ? [path.split('/').pop() + ': ' + why + '.'] : []));
     if (refused.length === profiles.length) throw new SaveError(refused.join(' '));
-    return profiles.filter((path) => !whyRefused(files[path])).map((path) => new GameSave(files, path));
+    return reasons.filter(({ why }) => !why).map(({ path }) => new GameSave(files, path));
   }
 
   get name(): string {

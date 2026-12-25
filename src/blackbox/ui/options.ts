@@ -410,9 +410,9 @@ export class RecorderOptionsMenu {
         delete kept.hotkey;
         delete kept.theme;
         delete kept.analyzerTheme;
-        const migrated = recorderOptionsCompat.migrate(kept);
+        const migrated = migrateStoredOptions(kept, false);
         if (!migrated) return;
-        Object.assign(this.opts, migrated.options);
+        Object.assign(this.opts, migrated);
         this.apply();
         this.panel.dispatchEvent(new CustomEvent('bx-refit'));
         this.place();

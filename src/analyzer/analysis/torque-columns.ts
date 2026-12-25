@@ -16,17 +16,18 @@ const within = (value: number, { least, most }: SliderRule): number => Math.min(
 
 /** All the columns once `column` is moved to `target`, in the order given. */
 export function moveColumn(rules: readonly SliderRule[], values: readonly number[], column: number, target: number): number[] {
+  if (!Number.isInteger(column) || column < 0 || column >= values.length) return [...values];
   const moved = [...values];
   moved[column] = within(target, rules[column]);
   const change = moved[column] - values[column];
   let left = change;
   let reach = 0;
-  for (let step = 0; step < TRIES && Math.abs(left) > SETTLED; ) {
+  for (let step = 0, tries = 0; step < TRIES && tries < TRIES * values.length && Math.abs(left) > SETTLED; tries++) {
     // next to it on the right, on the left, two to the right, two to the left, ...
     reach = reach > 0 ? -reach : 1 - reach;
     if (reach >= values.length) reach = 1;
     const at = column + reach;
-    if (!(at in moved)) continue;
+    if (!(at in moved) || !rules[at]) continue;
     const share = step < SHARES.length ? change * SHARES[step] : -left;
     // a share is never more than what is left to settle
     const gain = step < SHARES.length && (left > 0 ? share >= left : share <= left) ? left : share;

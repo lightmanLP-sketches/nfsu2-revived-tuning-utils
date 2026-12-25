@@ -13,6 +13,7 @@ import { MAX_TIER, PART_NAMES, SAME_RATIO, typedSetupRows, type TypedSetupRow } 
 import { med } from '../format';
 import { CarTuning, type SliderRule, shownValue } from '../analysis/game-tuning';
 import { TunePlan } from '../analysis/tune-plan';
+import { SAME_VALUE } from '../analysis/tune-sliders';
 import type { GearData } from './gears';
 
 export const DYNO_NOTE =
@@ -199,9 +200,6 @@ const BRAKE_BIAS_TIP =
   "The game's labels are the wrong way round: moving this slider toward Front puts more of the braking on the rear wheels. Brake balance above says what the car really does.";
 /** half the length of a slider that runs from minus to plus this */
 const BIAS_REACH = 1;
-
-/** One end of a slider moved less than this shows the same number in the game. */
-const SAME_VALUE = 0.005;
 
 /** A row of the game's Dyno from what the recording says; none when it does not say. */
 function recordedRow(row: SetupRow, now: Tuned, was: Tuned | null): SliderRow[] {

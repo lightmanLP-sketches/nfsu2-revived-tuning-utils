@@ -40,3 +40,12 @@ test('the total stays, no column leaves its range, and nothing moved is nothing 
     });
   }
 });
+
+test('a degenerate row or an out-of-range column does not hang or invent columns', () => {
+  const rules = rulesOf('240SX', { engine: 3, ecu: 3 }, 'ecu');
+  const start = rules.map(({ middle }) => middle);
+  assert.deepEqual(moveColumn(rules, [], 0, 1), []);
+  assert.deepEqual(moveColumn(rules, [start[0]], 0, rules[0].most), [rules[0].most]);
+  assert.deepEqual(moveColumn(rules, start, -1, rules[0].most), start);
+  assert.deepEqual(moveColumn(rules, start, rules.length, rules[0].most), start);
+});
