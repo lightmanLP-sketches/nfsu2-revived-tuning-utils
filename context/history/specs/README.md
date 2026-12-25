@@ -10,6 +10,7 @@ generated build and outside `src/`.
 | `BLACKBOX-5.1.3-feature-documentation.pdf` | BLACKBOX 5.1.3 feature documentation (from `.local/private/`) |
 | `BLACKBOX-5.2.0-feature-documentation.pdf` | BLACKBOX 5.2.0 feature documentation (from the project desktop archive) |
 | `BLACKBOX-5.2.5-feature-documentation.pdf` | BLACKBOX 5.2.5 feature documentation (from the project desktop archive) |
+| `BLACKBOX-5.4.1-feature-documentation.pdf` | BLACKBOX 5.4.1 feature documentation (from the project desktop archive) |
 
 Related write-ups live one level up:
 [`blackbox-4.2-pdf-diff.md`](../blackbox-4.2-pdf-diff.md) and
