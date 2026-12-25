@@ -1,7 +1,7 @@
 # PR Merge flow
 
-Used to review and integrate a PR into `experimental/main`, then merge the result into
-`master`, without losing behavior, formats, tests or context.
+Used to review and integrate a PR into `experimental/main`, without losing behavior,
+formats, tests or context.
 
 ## 1. Warmup
 
@@ -47,13 +47,12 @@ laws: {
 
 ## 2. Branches and setup
 
-1. `experimental/main` is the integrating branch; `master` is the release branch.
-2. `experimental/main -> master` is a merge. `master -> experimental/main` is a rebase of
-  `experimental/main` onto `master` (never merge `master` into `experimental/main`).
-3. Load the PR under a separate `pr/<name>` branch when possible; review it commit by
+1. `experimental/main` is the integrating branch; this flow works only on it and PR
+  branches.
+2. Load the PR under a separate `pr/<name>` branch when possible; review it commit by
   commit onto `experimental/main`.
-4. A CI pipeline is callable on `master` (`build-pages.yml`); source branches keep only
-  their push/pull_request caller. Do not duplicate the pipeline into source branches.
+3. Review and finalization end on `experimental/main`. Never touch `master`, another
+  branch's worktree, or run merge/rebase/push/pull from this flow.
 ## 3. Whole PR overview first
 
 Before reviewing any individual commit:
@@ -157,7 +156,7 @@ language the user speaks.
   `context/regressions/INDEX.md`, and link it from the PR history/summary and the affected
   review note; keep IDs stable (PR regression IDs unchanged, newly invented PR-review
   records use the `90000` range).
-## 6. Final integration and refactoring
+## 6. Finalization on experimental/main
 
 1. Before the refactoring pass, clean up the laws: remove redundant/outdated entries and
    keep only what the refactoring needs.
@@ -169,9 +168,12 @@ language the user speaks.
 4. Re-run the complete checks: `npm run typecheck`, `npm test`, all affected builds and
    target checks.
 5. Update the final summary, history entries, regressions and laws/warmup notes.
-6. Then perform the branch flow: merge `experimental/main` into `master` (no squash/rebase).
 
-## 7. Manual update
+## 7. Documentation update
+
+The manual is the user-facing feature manual: its source lives in `resources/manual/` and
+it is built into `BLACKBOX-<version>-feature-documentation.pdf`. It describes the current
+version, not the changelog.
 
 1. If behavior, UI, settings, formats or workflows changed, update the manual source in
    `resources/manual/`.
@@ -179,3 +181,4 @@ language the user speaks.
    changed.
 3. Record released feature documentation PDFs in `context/history/specs/` only as
    history; do not commit build output (`build/`).
+Finalization ends on `experimental/main`; report the finished state and stop.
