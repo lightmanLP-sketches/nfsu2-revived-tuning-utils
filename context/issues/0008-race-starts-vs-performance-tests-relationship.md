@@ -6,7 +6,8 @@
 
 ## Complaint
 
-> добавь ишью, оценить их отношения и нужность между собой. возможно пересмотреть их отношения.
+Evaluate the relationship and usefulness of race starts, performance tests and
+common/full segments relative to each other, and consider revisiting how they relate.
 
 Commit #10 adds **race starts side by side** (`analysis/race-start.ts`,
 `features/race-starts.ts`, `screens/race-starts.ts`, the Start section on

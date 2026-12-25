@@ -1,31 +1,33 @@
-# ISSUE-0009 — Junction map blob comes from reset telemetry instead of the game's road geometry
+# ISSUE-0009 — Exclude resets and jumps from the track by a heuristic
 
 - **Source:** user
 - **Status:** open
-- **Area:** analyzer / track map / road geometry / resets
+- **Area:** analyzer / track map / outline / road band / jumps and resets
 
 ## Complaint
 
-> theres no such blob on junction map. was it mapped from real game map?
+The Junction map draws a blob that is not on the real map. The user is sure the analyzer
+did not use real game geometry there: the car fell twice and then a blob appeared. The
+issue is about excluding resets and jumps from the track path by a heuristic.
 
-> this map was modded in
+## Problem
 
-> я уверен, что он не использовал геометрию. я там просто дважды упал и нарисовался блоб.
+The track map, outline and road band are built from the recording's `pos_x`/`pos_y`
+telemetry. Resets, falls, and large jumps (over a canyon, off a ramp, etc.) where the car
+leaves the normal track and reappears somewhere else are part of that path.
+`lapBand`/outline smoothing connects or widens around them, producing a blob or a bridge
+that does not exist on the track. On the Deadfall Junction recording the user fell twice
+and the blob appeared; `events.resets` cannot identify those moments reliably (the
+counter is cumulative and already includes earlier resets before the recording starts).
 
-> ну, добавь это как ишью во первых. во вторых, а почему мы не можем реальную то добавить?
+The recording also lacks `track`/`map` metadata, so the game road geometry for 7007 is
+not selected and the map falls back to the telemetry path. Even when game geometry is
+available, the drawn driven lines/outline still need to ignore resets and big jumps.
 
-## Notes
+## What to do
 
-- `Deadfall Junction` is site PALMONT take 7007 (`Routes7007F.bin`, `isOriginal: false`).
-  Its game road geometry is already present in `src/analyzer/replay/game-tracks-data.ts`,
-  but the loaded CSV has no `track`/`map` metadata columns, so `TrackCentre.trackOf`
-  cannot pick 7007 and the map falls back to the telemetry-driven road band.
-- The recording contains `events.resets = 2` (the two falls the user mentions). The same
-  `pos_x`/`pos_y` path still includes the reset jumps, so the drawn band/outline loops and
-  widens into a blob that is not on the real map.
-- Two separate questions to settle:
-  1. Reset/fall jumps must not build the road band, outline or map loop (split/ignore the
-     reset segments in the map path).
-  2. Why the analyzer cannot use the real game road geometry for this recording, and
-     whether to infer/match the track from coordinates, read missing metadata, or let the
-     route select the game track explicitly.
+Define and implement a heuristic that detects resets and large jumps (canyon jumps,
+ramps, leaving the road and landing far away) and breaks/excludes those stretches from
+the track path used by the map outline, road band and related drawings, so a reset or
+jump does not create a bridge or a blob. Cover it with a regression test using a
+telemetry path with a reset and with a big jump.

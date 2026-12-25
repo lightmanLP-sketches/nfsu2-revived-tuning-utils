@@ -6,13 +6,10 @@
 
 ## Complaint
 
-> оно как-то странно выравнивается
-
-> только TR (top right) нормально
-
-Follow-up from the developer after the first fix:
-
-> я переключаю режим, и виджет не тянется за алайнментом якорем. он остается где был, и если подвинуть якорь, будет двигаться вместе с якорем (но понятно, что относительно своей позиции. на якорь он не полетит)
+Widget alignment in the Arrange overlays behaves strangely: only the top-right anchor
+looks correct. After the first fix the developer reported that switching modes does not
+make the widget follow the alignment anchor. The widget stays where it was; moving the
+anchor moves it relative to its own position instead of moving it to the anchor.
 
 With screenshots: in the game's **Arrange overlays** editor the preview box sits at a
 different position than the actual Blackbox panel at anchors other than top-right (the

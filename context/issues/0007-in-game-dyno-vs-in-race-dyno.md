@@ -6,7 +6,8 @@
 
 ## Complaint
 
-> надо решить про внутриигровой дино vs настоящий дино, потому что настоящий game accurate in-race dyno может быть лучше, так ведь?
+Decide between the in-game Dyno and a real Dyno, because a game-accurate in-race Dyno
+might be better.
 
 ## Context
 
