@@ -82,6 +82,10 @@ export class ParquetFrameTable {
     return parquetWrite({
       writer,
       columnData,
+      // The frame table is kept uncompressed: the outer ZIP deflates it (method 8),
+      // and Parquet's built-in SNAPPY codec is pure JS here, slower than the deflate
+      // it would be wrapped in. See the ZIP/Parquet compression audit.
+      codec: 'UNCOMPRESSED',
       kvMetadata: [
         { key: 'nfsu2.format', value: this.format },
         { key: 'nfsu2.version', value: String(this.version) },
