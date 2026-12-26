@@ -2,11 +2,11 @@
 // consistency report. A synthetic circle, three laps in one take.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SessionLibrary } from '../../analyzer/app/library';
-import { crossingsOf } from '../../analyzer/analysis/game-sectors';
-import type { Sel } from '../../analyzer/contracts';
-import { makeRun } from '../../analyzer/parse';
-import { DEF } from '../../analyzer/settings/defaults';
+import { SessionLibrary } from '@nfsu2/analyzer/app/library';
+import { crossingsOf } from '@nfsu2/analyzer/analysis/game-sectors';
+import type { Sel } from '@nfsu2/analyzer/contracts';
+import { makeRun } from '@nfsu2/analyzer/parse';
+import { DEF } from '@nfsu2/analyzer/settings/defaults';
 
 const RADIUS = 200;
 const LAP_METRES = 2 * Math.PI * RADIUS;

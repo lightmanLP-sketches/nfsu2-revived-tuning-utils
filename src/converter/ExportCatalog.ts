@@ -2,7 +2,7 @@
 // (CSV, JSONL, ZIP, ...) and the format version available in that container.
 // It is built from the registered telemetry pipelines so new formats show up
 // without editing the page.
-import type { TelemetryPipeline } from '../common/telemetry/compat';
+import type { TelemetryPipeline } from '@nfsu2/common/telemetry/compat/index';
 
 export const CONTAINER_LABELS: Record<string, string> = {
   csv: 'CSV',

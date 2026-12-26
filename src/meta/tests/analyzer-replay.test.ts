@@ -9,7 +9,7 @@ test('replay advances when requestAnimationFrame invokes its callback unbound', 
     return 1;
   }) as typeof requestAnimationFrame;
   try {
-    const { ReplayController } = await import('../../analyzer/app/replay');
+    const { ReplayController } = await import('@nfsu2/analyzer/app/replay');
     const seg: any = { key: '1:1', n: 2, t: [0, 2], x: [0, 100], c: {}, time: 2, complete: true };
     const clock = { clock: 0, rate: 1, leader: '1:1', follow: false };
     const controller = new ReplayController({

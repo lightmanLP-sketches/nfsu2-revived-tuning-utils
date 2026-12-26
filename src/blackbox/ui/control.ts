@@ -1,15 +1,15 @@
 // Panel behaviour: buttons, the status line, automatic recording start and stop,
 // the stop prompt and file naming. Recording is owned by recorder/Recorder.ts;
 // the host decides where a take is delivered and how the analyzer opens.
-import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { pageMount } from '../../common/ui/page-mount';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { pageMount } from '@nfsu2/common/ui/page-mount';
 import { BlackboxPanel } from './panel';
 import { buttonColumns } from './panel-layout';
 import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
 import { recorderAsksName, recorderSaveFormat } from './options';
 import { RECORDER_FORMAT } from '../recorder/RecorderFields';
-import { blackboxV4JsonlAdapter, CooperativeWork, writeZipAsync } from '../../common/telemetry/compat';
-import type { SaveTakeOptions } from '../../common/io/BrowserDownload';
+import { blackboxV4JsonlAdapter, CooperativeWork, writeZipAsync } from '@nfsu2/common/telemetry/compat/index';
+import type { SaveTakeOptions } from '@nfsu2/common/io/BrowserDownload';
 
 export interface BlackboxActions {
   downloadCsv(text: string, fileName: string): void;

@@ -1,5 +1,5 @@
 // The host-free startup every accel target runs: feed, meter, panel.
-import { connectCarFeed } from '../../../common/feed';
+import { connectCarFeed } from '@nfsu2/common/feed';
 import { createMeter, FEED_EVENT } from '../core/meter';
 import { createAccelPanel, renderAccel, PANEL_ID } from './panel';
 

@@ -2,15 +2,15 @@
 // the left and a straight back. Its exact shape is known, so every answer can be checked.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CornerGeometry } from '../../analyzer/analysis/corner-geometry';
-import type { AtQuery, DetailQuery } from '../../analyzer/contracts';
-import type { Corner, RunColumns, Segment } from '../../analyzer/model';
-import { IdealLine } from '../../analyzer/replay/ideal-line';
-import { CAR_HALF_M, drivenRoad, sidewaysOf } from '../../analyzer/replay/driven-road';
-import { createRoad, GAME_HALF_M, ROAD_M, SPREAD_M, type BandPoint } from '../../analyzer/replay/road';
-import { isOffRoad, offRoadSurfaces } from '../../analyzer/replay/road-surface';
-import { TrackCentre } from '../../analyzer/replay/track-centre';
-import { DEF } from '../../analyzer/settings/defaults';
+import { CornerGeometry } from '@nfsu2/analyzer/analysis/corner-geometry';
+import type { AtQuery, DetailQuery } from '@nfsu2/analyzer/contracts';
+import type { Corner, RunColumns, Segment } from '@nfsu2/analyzer/model';
+import { IdealLine } from '@nfsu2/analyzer/replay/ideal-line';
+import { CAR_HALF_M, drivenRoad, sidewaysOf } from '@nfsu2/analyzer/replay/driven-road';
+import { createRoad, GAME_HALF_M, ROAD_M, SPREAD_M, type BandPoint } from '@nfsu2/analyzer/replay/road';
+import { isOffRoad, offRoadSurfaces } from '@nfsu2/analyzer/replay/road-surface';
+import { TrackCentre } from '@nfsu2/analyzer/replay/track-centre';
+import { DEF } from '@nfsu2/analyzer/settings/defaults';
 
 const STRAIGHT_M = 200;
 const RADIUS_M = 30;

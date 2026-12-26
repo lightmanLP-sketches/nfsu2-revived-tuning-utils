@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { installBestLap } from '../../blackbox/recorder/BestLapRecorder';
+import { installBestLap } from '@nfsu2/blackbox/recorder/BestLapRecorder';
 
 function withWindow<T>(win: any, fn: () => T): T {
   const previous = (globalThis as any).window;

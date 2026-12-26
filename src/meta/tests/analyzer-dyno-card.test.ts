@@ -2,13 +2,13 @@
 // sliders and the parts. The game's raw slider numbers are never on it (REG-0046).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { makeRun } from '../../analyzer/parse';
-import type { Run } from '../../analyzer/model';
-import { type DynoCard, buildDynoCard, frontBrakeShare, thousandsOfRevs } from '../../analyzer/features/dyno-card';
-import { dynoCardText } from '../../analyzer/features/dyno-text';
-import { dynoCardHtml } from '../../analyzer/screens/dyno-card';
-import { gearData } from '../../analyzer/features/gears';
-import { tuneChanges, tuneKey } from '../../analyzer/analysis/tuning';
+import { makeRun } from '@nfsu2/analyzer/parse';
+import type { Run } from '@nfsu2/analyzer/model';
+import { type DynoCard, buildDynoCard, frontBrakeShare, thousandsOfRevs } from '@nfsu2/analyzer/features/dyno-card';
+import { dynoCardText } from '@nfsu2/analyzer/features/dyno-text';
+import { dynoCardHtml } from '@nfsu2/analyzer/screens/dyno-card';
+import { gearData } from '@nfsu2/analyzer/features/gears';
+import { tuneChanges, tuneKey } from '@nfsu2/analyzer/analysis/tuning';
 
 const RATIOS = [3, 2, 1];
 const FINAL_DRIVE = 4;

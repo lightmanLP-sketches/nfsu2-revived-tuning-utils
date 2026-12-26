@@ -2,8 +2,8 @@
 // change must migrate that once instead of letting old saved values hide it.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEF } from '../../analyzer/settings/defaults';
-import { migrateSavedSettings } from '../../analyzer/settings/migrate';
+import { DEF } from '@nfsu2/analyzer/settings/defaults';
+import { migrateSavedSettings } from '@nfsu2/analyzer/settings/migrate';
 
 test('old saved visual settings are migrated to the release look once', () => {
   const old = migrateSavedSettings({ theme: 'dark', accent: '#6f8cf0', units: 'mph' });

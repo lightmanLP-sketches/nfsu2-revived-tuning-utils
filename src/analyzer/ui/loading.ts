@@ -9,7 +9,7 @@ import type { Run, StoredRun, TrimRange } from '../model';
 import { SaveError, isSaveFile } from '../game-save';
 import type { SaveShelf } from '../features/save-shelf';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
-import { isRaceSheet, readRaceSheets, readZipIfCompressed, telemetryRecorderCsvAdapter } from '../../common/telemetry/compat';
+import { isRaceSheet, readRaceSheets, readZipIfCompressed, telemetryRecorderCsvAdapter } from '@nfsu2/common/telemetry/compat/index';
 
 export interface LoadFile {
   name: string;

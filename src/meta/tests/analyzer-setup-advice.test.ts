@@ -2,11 +2,11 @@
 // setting both ways. And the table of what each change of tune did.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { BalanceResult, Run, Segment, SegmentStats } from '../../analyzer/model';
-import type { HistoryEntry } from '../../analyzer/features/history';
-import { setupAdvice } from '../../analyzer/features/setup-advice';
-import { TuneEffects } from '../../analyzer/features/tune-effects';
-import { setupAdviceHtml } from '../../analyzer/screens/setup-advice';
+import type { BalanceResult, Run, Segment, SegmentStats } from '@nfsu2/analyzer/model';
+import type { HistoryEntry } from '@nfsu2/analyzer/features/history';
+import { setupAdvice } from '@nfsu2/analyzer/features/setup-advice';
+import { TuneEffects } from '@nfsu2/analyzer/features/tune-effects';
+import { setupAdviceHtml } from '@nfsu2/analyzer/screens/setup-advice';
 
 const SAMPLES = 400;
 const column = (value: number | ((i: number) => number)): number[] =>

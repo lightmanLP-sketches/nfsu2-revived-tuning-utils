@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SMALLEST_PICTURE, pictureHeight } from '../../analyzer/replay/full-screen';
+import { SMALLEST_PICTURE, pictureHeight } from '@nfsu2/analyzer/replay/full-screen';
 
 const SCREEN = 1080;
 const PADDING = 8;

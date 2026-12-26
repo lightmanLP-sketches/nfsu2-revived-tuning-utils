@@ -19,8 +19,13 @@ const ZIP_DATE = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const SRC = path.join(ROOT, 'src');
 const RESOURCES = path.join(ROOT, 'resources', 'blackbox');
+const PROJECT = JSON.parse(fs.readFileSync(path.join(ROOT, 'project.json'), 'utf8'));
+const AUTHOR_NAMES = PROJECT.authors.map((author) => author.name);
+const CREDITS = AUTHOR_NAMES.length <= 2
+  ? AUTHOR_NAMES.join(' & ')
+  : `${AUTHOR_NAMES.slice(0, -1).join(', ')} & ${AUTHOR_NAMES[AUTHOR_NAMES.length - 1]}`;
 const NEXT = path.join(ROOT, 'build.next');
-const REPO_URL = 'https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils';
+const REPO_URL = PROJECT.repository;
 
 // Published userscripts, extension zips and widget bundles are assets of a
 // rolling release, not files in the repo. Stable builds use the `latest` release;
@@ -65,14 +70,6 @@ const BANNED = new Set([
 
 const TOOLS = [
   {
-    dir: 'accel-graph',
-    source: 'archived/accel-graph',
-    userScript: 'nfsu2-accel-meter.user.js',
-    namespace: 'nfsu2-accel-meter',
-    analyzer: false,
-    listed: false,
-  },
-  {
     dir: 'blackbox',
     userScript: 'nfsu2-blackbox.user.js',
     namespace: 'nfsu2-blackbox',
@@ -106,15 +103,22 @@ function src(...parts) {
   return path.join(SRC, ...parts);
 }
 
-// A tool kept under src/archived still builds to its existing build/<dir> paths.
-function toolSrc(tool, ...parts) {
-  return src(tool.source || tool.dir, ...parts);
+function packageSrc(name, ...parts) {
+  return path.join(SRC, name, ...parts);
 }
 
-// Blackbox and live telemetry share the page stylesheet; an archived tool keeps
-// its own stylesheet and does not inherit the shared fonts or icons.
+function toolPackage(tool) {
+  return path.join(SRC, tool.source || tool.dir);
+}
+
+// Every tool builds to its existing build/<dir> paths.
+function toolSrc(tool, ...parts) {
+  return path.join(toolPackage(tool), ...parts);
+}
+
+// Blackbox and live telemetry share the page stylesheet.
 function panelCss(tool) {
-  return readText(tool.shared ? src('common', 'ui', 'panel.css') : toolSrc(tool, 'ui', 'panel.css'));
+  return readText(tool.shared ? packageSrc('common', 'ui', 'panel.css') : toolSrc(tool, 'ui', 'panel.css'));
 }
 
 // Build output paths are printed as /-separated paths, so the log reads the same
@@ -158,16 +162,16 @@ async function bundleText(options) {
 
 // --- analyzer assets -------------------------------------------------------
 
-const shell = readText(src('analyzer', 'index.html'));
+const shell = readText(packageSrc('analyzer', 'index.html'));
 // The typeface travels in the page: the analyzer is also a single file, and its pictures and
 // PDFs are drawn with it. A shadow root ignores these rules; hosts that draw the analyzer in
-// the game's page load the fonts themselves (common/ui/FontLoader.ts).
+// the game's page load the fonts themselves (src/common/ui/FontLoader.ts).
 const fontFace = (weight, range) => {
   const file = path.join(RESOURCES, 'fonts', `saira-semi-condensed-latin-${weight}-normal.woff2`);
   const data = fs.readFileSync(file).toString('base64');
   return `@font-face{font-family:BBX;font-weight:${range};font-display:swap;src:url(data:font/woff2;base64,${data}) format('woff2')}\n`;
 };
-const analyzerStyles = readText(src('analyzer', 'app.css'));
+const analyzerStyles = readText(packageSrc('analyzer', 'app.css'));
 const analyzerCss = fontFace('500', '100 650') + fontFace('800', '651 900') + analyzerStyles;
 const bodyMatch = shell.match(/<body>([\s\S]*?)<script src="app\.js" defer><\/script>/);
 if (!bodyMatch) throw new Error('src/analyzer/index.html: expected <body> … <script src="app.js">');
@@ -179,7 +183,7 @@ const shadowCss =
 
 async function buildAnalyzer() {
   return bundleText({
-    entryPoints: [src('analyzer', 'standalone.ts')],
+    entryPoints: [packageSrc('analyzer', 'standalone.ts')],
     target: ['chrome100'],
   });
 }
@@ -255,7 +259,7 @@ function userScriptHeader(tool, manifest, version, url) {
 // @version     ${version}
 // @description ${manifest.description}
 // @namespace   ${tool.namespace}
-// @author      ${manifest.author || 'lightmanLP & SCANDALOUZ'}
+// @author      ${CREDITS}
 ${matches}${grants}// @run-at      document-idle
 ${excludes}// @downloadURL ${url}
 // @updateURL   ${url}
@@ -269,6 +273,7 @@ function extensionManifest(manifest, resources) {
     name: manifest.name,
     version: manifest.version,
     description: manifest.description,
+    author: CREDITS,
     // fixed identity (public half of a key): same extension and saved data
     // whichever folder it is loaded from
     ...(manifest.key ? { key: manifest.key } : {}),
@@ -299,7 +304,7 @@ function widgetManifest(source, manifest) {
     id: source.id,
     name: source.name || manifest.name,
     version: manifest.version,
-    author: manifest.author || 'lightmanLP & SCANDALOUZ',
+    author: CREDITS,
     description: source.description || manifest.description,
     games: ['ug2'],
     layer: source.layer,
@@ -358,6 +363,7 @@ function landingPage(entries) {
     version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${EXPERIMENTAL ? 'preview' : 'stable'}`] : [],
     hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
     'manual-nav': main ? [`<a href="manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Manual</a>`] : [],
+    credits: [escapeHtml(CREDITS)],
     manual: main ? [`<a class="btn ghost" href="manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Read the manual (PDF)</a>`] : [],
     extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
     userscripts: shown.map((e) => button(`${RELEASE_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
@@ -365,12 +371,13 @@ function landingPage(entries) {
       button(`${RELEASE_BASE}/${w.id}.zip`, `Download: ${w.name}`, w.version))),
   };
 
-  return Object.entries(slots).reduce((page, [name, rows]) => {
+  const pageWithCredits = Object.entries(slots).reduce((page, [name, rows]) => {
     const marker = `<!-- build:${name} -->`;
     if (!page.includes(marker)) throw new Error(`src/landing/index.html: missing ${marker}`);
     // Replace with a function: the manifest text may contain `$` sequences.
     return page.replace(marker, () => rows.join('\n      '));
   }, shell);
+  return pageWithCredits.replaceAll('{{repository}}', () => escapeAttr(PROJECT.repository));
 }
 
 // The landing page's pictures, its two fonts (the same Saira Semi Condensed as the
@@ -396,7 +403,7 @@ function landingFiles() {
 
 async function buildConverterJs() {
   return bundleText({
-    entryPoints: [src('converter', 'converter.ts')],
+    entryPoints: [packageSrc('converter', 'converter.ts')],
   });
 }
 
@@ -712,7 +719,10 @@ async function run() {
 
   const entries = [];
   for (const tool of TOOLS) {
-    const manifest = JSON.parse(readText(toolSrc(tool, 'manifest.json')));
+    const manifest = JSON.parse(readText(path.join(toolPackage(tool), 'manifest.json')));
+    const packageInfo = JSON.parse(readText(path.join(toolPackage(tool), 'package.json')));
+    manifest.version = packageInfo.version;
+    manifest.author = CREDITS;
     const extensionZip = await buildExtension(tool, manifest, appBundle);
     const userScript = await buildUserScript(tool, manifest, appBundle);
     const widgets = [];
@@ -766,8 +776,8 @@ async function run() {
   writeText(path.join(NEXT, 'landing', 'landing.css'), await minifyCss(src('landing', 'landing.css')));
   landingFiles();
 
-  writeText(path.join(NEXT, 'converter', 'index.html'), readText(src('converter', 'index.html')));
-  writeText(path.join(NEXT, 'converter', 'converter.css'), await minifyCss(src('converter', 'converter.css')));
+  writeText(path.join(NEXT, 'converter', 'index.html'), readText(packageSrc('converter', 'index.html')));
+  writeText(path.join(NEXT, 'converter', 'converter.css'), await minifyCss(packageSrc('converter', 'converter.css')));
   writeText(path.join(NEXT, 'converter', 'converter.js'), await buildConverterJs());
 
   fs.rmSync(OUT, { recursive: true, force: true });

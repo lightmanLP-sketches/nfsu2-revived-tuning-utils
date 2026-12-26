@@ -1,9 +1,9 @@
 // The overlay's own settings (what to show, looks, layout, position), kept in the
 // shared settings storage under STORE_KEY. Validated against untrusted/old values.
-import { settingsStorage } from '../common/storage/SettingsStorage';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import type { LivePosition, LiveSettings } from './types';
-import { isNumberInRange, isRecord } from '../common/settings/validation';
-import { LIVE_STORE_KEY } from '../common/storage/keys';
+import { isNumberInRange, isRecord } from '@nfsu2/common/settings/validation';
+import { LIVE_STORE_KEY } from '@nfsu2/common/storage/keys';
 
 export const STORE_KEY = LIVE_STORE_KEY;
 

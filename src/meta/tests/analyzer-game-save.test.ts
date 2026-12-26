@@ -4,10 +4,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { unzipSync, zipSync } from 'fflate';
-import { GameSave, SaveError, TUNE_ORDER, byteOf, isSaveFile, nameHash } from '../../analyzer/game-save';
-import { savedCarInfo, slidersOf, tuneOf } from '../../analyzer/features/saved-car';
-import { SaveShelf } from '../../analyzer/features/save-shelf';
-import { CarTuning, shownValue } from '../../analyzer/analysis/game-tuning';
+import { GameSave, SaveError, TUNE_ORDER, byteOf, isSaveFile, nameHash } from '@nfsu2/analyzer/game-save';
+import { savedCarInfo, slidersOf, tuneOf } from '@nfsu2/analyzer/features/saved-car';
+import { SaveShelf } from '@nfsu2/analyzer/features/save-shelf';
+import { CarTuning, shownValue } from '@nfsu2/analyzer/analysis/game-tuning';
 
 const PROFILE = 'NFS Underground 2/SCAND/SCAND';
 const GARAGE = 'NFS Underground 2/SCAND/GARAGE.DAT';

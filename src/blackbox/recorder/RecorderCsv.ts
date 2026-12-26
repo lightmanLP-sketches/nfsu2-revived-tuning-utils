@@ -1,8 +1,8 @@
 // Builds the recorder's CSV from its column store and sparse car-info
 // snapshots. Kept apart from capture so CSV assembly and its sentinel rules
 // have one owner.
-import { makeCsv } from '../../lib/csv';
-import { infoColumnName } from '../../common/telemetry/compat/format/blackbox/InfoColumns';
+import { makeCsv } from '@nfsu2/lib/csv';
+import { infoColumnName } from '@nfsu2/common/telemetry/compat/format/blackbox/InfoColumns';
 import type { RecorderTake } from './RecorderTake';
 
 export interface RecorderTakeLayout {

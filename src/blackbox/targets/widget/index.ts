@@ -3,8 +3,8 @@
 import { LazyWidgetAnalyzerHost } from './analyzer-loader';
 import { installWidgetHost } from './host';
 import { installWidgetSettings } from './settings';
-import { loadInlineFonts } from '../../../common/ui/fonts-inline';
-import { widgetApi } from '../../../common/widget-api';
+import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
+import { widgetApi } from '@nfsu2/common/widget-api';
 import { startBlackbox } from '../../ui/start';
 
 installWidgetHost();

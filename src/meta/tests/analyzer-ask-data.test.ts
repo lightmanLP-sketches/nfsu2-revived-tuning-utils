@@ -1,9 +1,9 @@
 // What the newer features add to the Ask Claude data.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { adviceLines, sectorLines, steeringNote, tuneDataNote } from '../../analyzer/features/ask-data';
-import type { SetupAdvice } from '../../analyzer/features/setup-advice';
-import type { Segment } from '../../analyzer/model';
+import { adviceLines, sectorLines, steeringNote, tuneDataNote } from '@nfsu2/analyzer/features/ask-data';
+import type { SetupAdvice } from '@nfsu2/analyzer/features/setup-advice';
+import type { Segment } from '@nfsu2/analyzer/model';
 
 const lapWithSteering = (steer: number[] | undefined): Segment => ({ c: { steer } }) as unknown as Segment;
 

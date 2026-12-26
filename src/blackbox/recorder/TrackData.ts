@@ -6,7 +6,7 @@
 // column is still written on every row (REG-0003) and a crossing is the row
 // where the counter rises.
 
-import type { FeedMessage } from '../../common/bridge/FeedBridge';
+import type { FeedMessage } from '@nfsu2/common/bridge/FeedBridge';
 
 const MAX_OUTLINE_POINTS = 512;
 const COORDINATE_DIGITS = 1;

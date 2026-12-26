@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateSync } from 'fflate';
-import { GAME_MAPS } from '../../analyzer/replay/game-tracks-data';
-import { GameTrack, gameTrack } from '../../analyzer/replay/game-tracks';
+import { GAME_MAPS } from '@nfsu2/analyzer/replay/game-tracks-data';
+import { GameTrack, gameTrack } from '@nfsu2/analyzer/replay/game-tracks';
 
 const PLACES_PER_M = 8;
 const WIDTHS_PER_M = 4;

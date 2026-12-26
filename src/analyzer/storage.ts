@@ -5,8 +5,8 @@
 // with SLPTuningUtils_NFSU2_NO_STORE so viewing a take never rewrites it.
 import type { Run, StoredRun } from './model';
 import { record } from './parse';
-import type { SettingsStorage } from '../common/storage/SettingsStorage';
-import { RecordStore, RUN_RECORD_PREFIX, SettingsRecordStore } from '../common/storage/RecordStore';
+import type { SettingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { RecordStore, RUN_RECORD_PREFIX, SettingsRecordStore } from '@nfsu2/common/storage/RecordStore';
 
 /** IndexedDB-backed library of recorded takes. */
 export class AnalyzerStorage implements RecordStore<StoredRun> {

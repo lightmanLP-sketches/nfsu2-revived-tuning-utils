@@ -1,6 +1,6 @@
 // What every settings module works with: the store, the open menus ("mounts"),
 // the theme being made by hand, and what to do after a change.
-import { notifyCommon } from '../../common/page-api';
+import { notifyCommon } from '@nfsu2/common/page-api';
 import type { DeltaApi, SettingsContext, SettingsMount, SettingsStore, ThemeDraft } from './contracts';
 
 export class BlackboxSettingsContext implements SettingsContext {

@@ -1,7 +1,7 @@
 // The updater compares versions number by number.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareVersions } from '../../blackbox/ui/updater';
+import { compareVersions } from '@nfsu2/blackbox/ui/updater';
 
 test('versions compare number by number', () => {
   assert.equal(compareVersions('4.1.0', '4.0.0'), 1);

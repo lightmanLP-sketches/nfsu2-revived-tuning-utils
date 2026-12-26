@@ -1,5 +1,5 @@
 // Controls live in the recorder's Live button (or standalone host): enable, settings, lock.
-import type { CommonApi } from '../common/bridge/PageBridge';
+import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
 import type { LiveHostControls } from './types';
 
 export const LOCK_SVG = (locked: boolean): string =>

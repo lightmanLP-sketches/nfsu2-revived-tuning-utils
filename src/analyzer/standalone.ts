@@ -3,9 +3,9 @@
 // uses. A plain browser page has no extension API, so it keeps the same keys and
 // recordings in one IndexedDB database (settings and takes together).
 import { createAnalyzer } from './app/index';
-import { hostBackend } from '../common/storage/backends';
-import { IndexedDbBackend } from '../common/storage/IndexedDbBackend';
-import { SettingsStorage } from '../common/storage/SettingsStorage';
+import { hostBackend } from '@nfsu2/common/storage/backends';
+import { IndexedDbBackend } from '@nfsu2/common/storage/IndexedDbBackend';
+import { SettingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
 async function boot(): Promise<void> {
   const host = hostBackend();

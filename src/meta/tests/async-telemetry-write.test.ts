@@ -11,7 +11,7 @@ import {
   writeZip,
   writeZipAsync,
   type CanonicalTake,
-} from '../../common/telemetry/compat';
+} from '@nfsu2/common/telemetry/compat/index';
 
 const plain = (value: unknown): unknown => {
   if (value instanceof Float64Array) return Array.from(value);

@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createRecorder } from '../../blackbox/recorder/Recorder';
-import { notePlace, suggestedName } from '../../blackbox/recorder/PlaceFormatter';
-import { makeRun } from '../../analyzer/parse';
+import { createRecorder } from '@nfsu2/blackbox/recorder/Recorder';
+import { notePlace, suggestedName } from '@nfsu2/blackbox/recorder/PlaceFormatter';
+import { makeRun } from '@nfsu2/analyzer/parse';
 
 test('only the approved table fields are added, and every row carries them', () => {
   const msgs = messagesOf('dataset/tests/blackbox.csv', 5);

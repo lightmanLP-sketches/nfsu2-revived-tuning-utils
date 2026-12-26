@@ -1,6 +1,6 @@
-import type { FeedMessage } from '../../common/bridge/FeedBridge';
+import type { FeedMessage } from '@nfsu2/common/bridge/FeedBridge';
 import type { Place } from './PlaceFormatter';
-import type { SoaTableBuilder } from '../../common/telemetry/soa/TelemetryTable';
+import type { SoaTableBuilder } from '@nfsu2/common/telemetry/soa/TelemetryTable';
 
 export interface RecorderCarMessage {
   car?: unknown;

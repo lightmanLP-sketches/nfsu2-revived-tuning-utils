@@ -5,10 +5,10 @@
 // installing stays two steps: unzip over the blackbox folder, then the ⟳ on the
 // extension's card in chrome://extensions. Off with "Check for updates on launch"
 // (the recorder's ⚙, under Reload BLACKBOX). Nothing is sent: it only reads two public files.
-import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
 export const REPO = 'lightmanLP-sketches/nfsu2-revived-tuning-utils';
-const MANIFEST_URL = `https://raw.githubusercontent.com/${REPO}/master/src/blackbox/manifest.json`;
+const MANIFEST_URL = `https://raw.githubusercontent.com/${REPO}/master/src/blackbox/package.json`;
 export const DOWNLOAD_URL = `https://github.com/${REPO}/releases/latest/download/nfsu2-blackbox-extension.zip`;
 export const PAGE_URL = `https://github.com/${REPO}/releases/latest`;
 

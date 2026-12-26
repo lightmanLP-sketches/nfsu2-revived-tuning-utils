@@ -1,7 +1,7 @@
 // A completed take: its feed rows live in the column store, and the sparse
 // car-info snapshots plus first-row metadata stay ready for CSV, JSONL and ZIP
 // export without reserializing the recording.
-import type { SoaTableBuilder, TelemetryTable } from '../../common/telemetry/soa/TelemetryTable';
+import type { SoaTableBuilder, TelemetryTable } from '@nfsu2/common/telemetry/soa/TelemetryTable';
 
 export interface RecorderTake {
   rows: SoaTableBuilder;

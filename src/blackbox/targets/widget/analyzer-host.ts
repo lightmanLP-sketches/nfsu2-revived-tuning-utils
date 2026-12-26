@@ -2,10 +2,10 @@
 // small overlay; the analyzer opens in the host-framed modal and uses the same
 // iframe without reloading. Mounted once and kept (hidden) while the panel is
 // back, so playback state survives the switch.
-import { createAnalyzer } from '../../../analyzer/app/index';
-import type { LoadFile } from '../../../analyzer/ui/loading';
+import { createAnalyzer } from '@nfsu2/analyzer/app/index';
+import type { LoadFile } from '@nfsu2/analyzer/ui/loading';
 import { ANALYZER_CSS, ANALYZER_MARKUP, ANALYZER_APP } from 'virtual:analyzer-assets';
-import { widgetApi, type WidgetApi, type WidgetModalState } from '../../../common/widget-api';
+import { widgetApi, type WidgetApi, type WidgetModalState } from '@nfsu2/common/widget-api';
 
 const PANEL_ID = 'nfsu2-blackbox';
 const HOST_CLASS = 'bx-analyzing';

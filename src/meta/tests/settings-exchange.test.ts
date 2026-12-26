@@ -2,12 +2,12 @@
 // one store for both tools, with the overlay's own old values moved over once.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { publishService } from '../../common/page-api';
-import { SHARED_STORAGE_SERVICE } from '../../common/storage/RecorderBackend';
-import { LIVE_KEYS } from '../../common/storage/keys';
-import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { liveSettings, setLiveSetting } from '../../blackbox/settings/live-settings';
-import { openLiveStorage } from '../../live/settings-exchange';
+import { publishService } from '@nfsu2/common/page-api';
+import { SHARED_STORAGE_SERVICE } from '@nfsu2/common/storage/RecorderBackend';
+import { LIVE_KEYS } from '@nfsu2/common/storage/keys';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { liveSettings, setLiveSetting } from '@nfsu2/blackbox/settings/live-settings';
+import { openLiveStorage } from '@nfsu2/live/settings-exchange';
 
 class FakeCustomEvent extends Event {
   readonly detail: unknown;

@@ -1,7 +1,7 @@
 // Public delta-times service for Blackbox and the live overlay bridge. It owns the
 // lap store, the ideal-lap builder and the live tracker, and publishes the page API.
-import { publishDeltaService } from '../common/page-api';
-import type { DeltaRouteSelector } from '../common/bridge/PageBridge';
+import { publishDeltaService } from '@nfsu2/common/page-api';
+import type { DeltaRouteSelector } from '@nfsu2/common/bridge/PageBridge';
 import { DeltaLapStore, type DeltaListItem, type DeltaTarget } from './DeltaLapStore';
 import { DeltaTracker } from './DeltaTracker';
 

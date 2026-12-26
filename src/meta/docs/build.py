@@ -22,7 +22,24 @@ from playwright.sync_api import Page, sync_playwright
 DOCS = Path(__file__).resolve().parent
 REPO = DOCS.parents[2]
 MANUAL = REPO / "resources/manual"
-AUTHORS = "LightmanLP, SCANDALOUZ, Claude & DeepSeek"
+PROJECT = json.loads((REPO / "project.json").read_text("utf-8"))
+AUTHOR_NAMES = [author["name"] for author in PROJECT["authors"]]
+
+
+def _join_credits(parts: list[str], markup: bool = False) -> str:
+    def part(name: str) -> str:
+        return f"<b>{html.escape(name)}</b>" if markup else html.escape(name)
+    if len(parts) <= 2:
+        return " & ".join(part(name) for name in parts)
+    return ", ".join(part(name) for name in parts[:-1]) + " & " + part(parts[-1])
+
+
+AUTHORS = _join_credits(AUTHOR_NAMES)
+AUTHORS_HTML = _join_credits(AUTHOR_NAMES, markup=True)
+CREDITS_NAMES_HTML = "".join(
+    f'<div><b>{html.escape(author["name"])}</b><span>{html.escape(author["role"])}</span></div>'
+    for author in PROJECT["authors"]
+)
 LFS_POINTER = b"version https://git-lfs"
 
 # Help patterns written for headings that only make sense inside the app.
@@ -30,7 +47,7 @@ NOT_A_NAME = re.compile(r"[\[\]|+→(\\]")
 
 
 def blackbox_version() -> str:
-    return json.loads((REPO / "src/blackbox/manifest.json").read_text("utf-8"))["version"]
+    return json.loads((REPO / "src/blackbox/package.json").read_text("utf-8"))["version"]
 
 
 def help_texts() -> dict:
@@ -70,7 +87,13 @@ def manual_page(version: str) -> str:
     texts = help_texts()
     page = "\n".join(chapter.read_text("utf-8") for chapter in sorted((MANUAL / "chapters").glob("*.html")))
     page = re.sub(r"\{\{about:(\w+)\}\}", lambda place: screen_lead(*texts["screens"][place[1]]), page)
-    for place, value in {"version": version, "measures": measures_list(texts["measures"]), "sections": sections_table(texts["sections"])}.items():
+    for place, value in {
+        "version": version,
+        "authorsHtml": AUTHORS_HTML,
+        "creditsNamesHtml": CREDITS_NAMES_HTML,
+        "measures": measures_list(texts["measures"]),
+        "sections": sections_table(texts["sections"]),
+    }.items():
         page = page.replace("{{" + place + "}}", value)
     if left := re.findall(r"\{\{.*?\}\}", page):
         raise SystemExit(f"unknown places in the chapters: {left}")

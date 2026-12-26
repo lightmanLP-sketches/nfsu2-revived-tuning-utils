@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { RunColumns, Segment } from '../../analyzer/model';
-import { besideTheRoad, offRoadMoment, offRoadText } from '../../analyzer/replay/off-road';
+import type { RunColumns, Segment } from '@nfsu2/analyzer/model';
+import { besideTheRoad, offRoadMoment, offRoadText } from '@nfsu2/analyzer/replay/off-road';
 
 const RATE = 50;
 const SAMPLES = 400;
@@ -67,7 +67,7 @@ test('a recording without surfaces says nothing', () => {
 });
 
 test('the replay caches the route surfaces between frames', async () => {
-  const { createReplayGraphics } = await import('../../analyzer/replay');
+  const { createReplayGraphics } = await import('@nfsu2/analyzer/replay');
   let reads = 0;
   const routeLap = {
     t: [0, 1],

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DeltaReferenceResolver } from '../../delta/DeltaReferenceResolver';
-import { DeltaFinishHandler } from '../../delta/DeltaFinishHandler';
-import { outlineFacts } from '../../blackbox/recorder/TrackData';
+import { DeltaReferenceResolver } from '@nfsu2/delta/DeltaReferenceResolver';
+import { DeltaFinishHandler } from '@nfsu2/delta/DeltaFinishHandler';
+import { outlineFacts } from '@nfsu2/blackbox/recorder/TrackData';
 
 test('an unclean picked lap is not warmed or hydrated', () => {
   const warmed: unknown[] = [];

@@ -1,6 +1,6 @@
 // Once a day, a minute after the page loads: checks whether saved delta times are
 // getting big. Above 500 MB it offers to clear them (or not to check again).
-import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import type { SettingsContext } from './contracts';
 import { sizeText } from './util';
 

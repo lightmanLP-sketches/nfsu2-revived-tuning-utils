@@ -1,12 +1,12 @@
 // Owns the dynamic feed columns, scales and sector latch that turn a car
 // message into one CSV row plus its sparse car-info snapshot.
-import { cellText, columnsOf, flatten, isKept } from '../../lib/csv';
+import { cellText, columnsOf, flatten, isKept } from '@nfsu2/lib/csv';
 import { PlaceTracker } from './PlaceFormatter';
 import { SectorLatch } from './TrackData';
 import { CAR_FIELDS, recorderColumn, recorderScale } from './RecorderFields';
 import { RecorderSnapshots, type CarInfoMessage } from './RecorderSnapshots';
 import type { RecorderCarMessage, RecorderState } from './RecorderTypes';
-import type { FeedMessage } from '../../common/bridge/FeedBridge';
+import type { FeedMessage } from '@nfsu2/common/bridge/FeedBridge';
 
 export class RecorderRows {
   readonly snapshots: RecorderSnapshots;

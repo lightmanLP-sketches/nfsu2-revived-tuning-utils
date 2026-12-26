@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateSync } from 'fflate';
-import { RoadEdges } from '../../analyzer/analysis/road-edges';
-import type { AtQuery } from '../../analyzer/contracts';
-import type { Corner, Segment } from '../../analyzer/model';
-import { CAR_HALF_M } from '../../analyzer/replay/driven-road';
-import { GameTrack } from '../../analyzer/replay/game-tracks';
+import { RoadEdges } from '@nfsu2/analyzer/analysis/road-edges';
+import type { AtQuery } from '@nfsu2/analyzer/contracts';
+import type { Corner, Segment } from '@nfsu2/analyzer/model';
+import { CAR_HALF_M } from '@nfsu2/analyzer/replay/driven-road';
+import { GameTrack } from '@nfsu2/analyzer/replay/game-tracks';
 
 const PLACES_PER_M = 8;
 const WIDTHS_PER_M = 4;

@@ -3,7 +3,7 @@
 // applied to settings arriving from a file someone else made.
 import type { Settings } from '../model';
 import { underPresentNames } from './compat/versions/v1/FormerSettingNamesV1';
-import { SAFE_SETTING_TEXT } from '../../common/settings/validation';
+import { SAFE_SETTING_TEXT } from '@nfsu2/common/settings/validation';
 
 export const PERSONAL = [
   'units',

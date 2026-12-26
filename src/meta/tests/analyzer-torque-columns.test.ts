@@ -1,9 +1,9 @@
 // The ECU and turbo columns against moves made by the game's own code (REG-90011).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { CarInfo } from '../../analyzer/car-info';
-import { CarTuning } from '../../analyzer/analysis/game-tuning';
-import { moveColumn } from '../../analyzer/analysis/torque-columns';
+import type { CarInfo } from '@nfsu2/analyzer/car-info';
+import { CarTuning } from '@nfsu2/analyzer/analysis/game-tuning';
+import { moveColumn } from '@nfsu2/analyzer/analysis/torque-columns';
 
 const rulesOf = (car: string, tiers: Record<string, number>, screen: 'ecu' | 'turbo') => {
   const rules = CarTuning.of(car, { upgrades: { tiers, uniques: [] } } as unknown as CarInfo)?.[screen]();

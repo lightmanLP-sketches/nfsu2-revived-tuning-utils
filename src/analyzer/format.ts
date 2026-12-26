@@ -2,7 +2,7 @@
 // the unit setting take it as an argument, so the caller decides which units the
 // analyzer is in.
 
-import { formatClockTime } from '../common/telemetry/SectorObservation';
+import { formatClockTime } from '@nfsu2/common/telemetry/SectorObservation';
 
 export const esc = (s: unknown): string =>
   String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);

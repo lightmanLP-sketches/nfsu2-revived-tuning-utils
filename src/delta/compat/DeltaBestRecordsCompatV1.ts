@@ -2,9 +2,9 @@
 // LapRecord objects under the shared settings key nfsu2-blackbox-best. This
 // v1 format stays readable and writable by the extension-less/local fallback;
 // the repository migrates records into the current b:<id> storage on load.
-import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { lapOk } from '../../blackbox/recorder/LapRecordGuard';
-import { BEST_KEY } from '../../common/storage/keys';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
+import { BEST_KEY } from '@nfsu2/common/storage/keys';
 
 export const DELTA_BEST_RECORDS_COMPAT = {
   id: 'delta-best-records',

@@ -4,10 +4,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { PRESETS, recorderSaveFormat } from '../../blackbox/ui/options';
-import { recorderOptionsCompat } from '../../blackbox/ui/compat/RecorderOptionsCompat';
-import { buttonColumns, shouldUseBareLayout, visibleButtonCount } from '../../blackbox/ui/panel-layout';
-import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { PRESETS, recorderSaveFormat } from '@nfsu2/blackbox/ui/options';
+import { recorderOptionsCompat } from '@nfsu2/blackbox/ui/compat/RecorderOptionsCompat';
+import { buttonColumns, shouldUseBareLayout, visibleButtonCount } from '@nfsu2/blackbox/ui/panel-layout';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 

@@ -14,7 +14,7 @@ import {
   V4_COLUMNS,
   toColumns,
   type JsonField,
-} from '../common/telemetry/compat-in';
+} from '@nfsu2/common/telemetry/compat-in';
 import {
   applyCalibration,
   blankNumericToNull,
@@ -27,11 +27,11 @@ import {
 } from './feed-columns';
 import { takeBestLap, takeCarInfos, takeDriver, takeRecordedAt } from './car-info';
 import { takeTrackOutline } from './track-outline';
-import { canonicalInfoColumn, infoColumnName } from '../common/telemetry/compat/format/blackbox/InfoColumns';
+import { canonicalInfoColumn, infoColumnName } from '@nfsu2/common/telemetry/compat/format/blackbox/InfoColumns';
 import { DEF } from './settings/defaults';
 import type { CellValue, Run, RunColumns, StoredRun } from './model';
-import { SoaTableBuilder } from '../common/telemetry/soa/TelemetryTable';
-import type { TelemetryColumns } from '../common/telemetry/compat/format/schema/TelemetrySchema';
+import { SoaTableBuilder } from '@nfsu2/common/telemetry/soa/TelemetryTable';
+import type { TelemetryColumns } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 
 export const NEED = REQUIRED_COLUMNS;
 const DEFAULT_CALIBRATION = DEF as Calibration;

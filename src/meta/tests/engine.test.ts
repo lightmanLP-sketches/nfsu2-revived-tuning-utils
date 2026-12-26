@@ -3,7 +3,7 @@
 // but the engine revs to its limiter at 7500 and its curve goes up to it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { revsOf, bestShift, curveOf, torqueAt } from '../../live/engine';
+import { revsOf, bestShift, curveOf, torqueAt } from '@nfsu2/live/engine';
 
 const mustang = {
   curve: {

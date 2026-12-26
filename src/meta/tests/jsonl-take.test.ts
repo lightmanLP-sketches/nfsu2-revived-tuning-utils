@@ -4,7 +4,7 @@
 // run without a conversion pass.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { makeRun, makeRunInSlices, parse } from '../../analyzer/parse';
+import { makeRun, makeRunInSlices, parse } from '@nfsu2/analyzer/parse';
 
 const plain = (value: unknown): unknown => {
   if (value instanceof Float64Array) return Array.from(value);

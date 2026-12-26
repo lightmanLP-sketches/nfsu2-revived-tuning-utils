@@ -4,7 +4,7 @@
 // context/history/analyzer-start-alignment.md, 'along the way'.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createThemeSwap, exportLook } from '../../analyzer/report/theme';
+import { createThemeSwap, exportLook } from '@nfsu2/analyzer/report/theme';
 
 test('the theme swap returns the function, and puts the screen theme back', () => {
   let theme = 'dark';

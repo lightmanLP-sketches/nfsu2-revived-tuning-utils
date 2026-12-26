@@ -2,7 +2,7 @@
 // Nothing here reads app state: the few settings it needs (crop, circuit mode,
 // reference key) arrive as arguments. routeSegs is the one function that writes
 // back to its argument: it records g.finish.
-import { hasLocalizedReverseName } from '../common/telemetry/reverse-tracks';
+import { hasLocalizedReverseName } from '@nfsu2/common/telemetry/reverse-tracks';
 import { med, pctl } from './format';
 import type { Channel, ClampWindow, Corner, ManualCorner, RouteGroup, Run, RunColumns, Segment, StartLine, TrimRange } from './model';
 

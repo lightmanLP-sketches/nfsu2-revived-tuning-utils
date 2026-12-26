@@ -1,6 +1,6 @@
 // The sandbox cannot download a file or open a prompt: it stages one file per
 // widget, which the player exports from the Widgets panel with a click.
-import { widgetApi, type WidgetApi } from '../../../common/widget-api';
+import { widgetApi, type WidgetApi } from '@nfsu2/common/widget-api';
 
 const MIME_TYPES: Record<string, string> = {
   csv: 'text/csv',

@@ -2,9 +2,9 @@
 // the analyzer from both the v3 take and an older feed-named one.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRecorder } from '../../blackbox/recorder/Recorder';
-import { makeRun } from '../../analyzer/parse';
-import { readZip, telemetryRecorderCsvAdapter, writeZipAsync } from '../../common/telemetry/compat';
+import { createRecorder } from '@nfsu2/blackbox/recorder/Recorder';
+import { makeRun } from '@nfsu2/analyzer/parse';
+import { readZip, telemetryRecorderCsvAdapter, writeZipAsync } from '@nfsu2/common/telemetry/compat/index';
 
 const plain = (value: unknown): unknown => {
   if (value instanceof Float64Array) return Array.from(value);

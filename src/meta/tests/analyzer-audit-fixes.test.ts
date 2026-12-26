@@ -1,16 +1,16 @@
 // Regression guards for the calculation audit (context/history/analyzer-game-verification.md §6).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fmtT, med } from '../../analyzer/format';
-import { parse, makeRun } from '../../analyzer/parse';
-import { blankNumericToNull } from '../../analyzer/feed-columns';
-import { stats, corners, segment } from '../../analyzer/stats';
-import { balanceOf } from '../../analyzer/analysis/balance';
-import { createBestPossible } from '../../analyzer/analysis/best-possible';
-import { tuneKey, tuneChanges } from '../../analyzer/analysis/tuning';
-import { perfRun } from '../../analyzer/features/performance';
-import { tipsOf, lapTimeTableOf } from '../../analyzer/tables/data';
-import { at } from '../../analyzer/routes';
+import { fmtT, med } from '@nfsu2/analyzer/format';
+import { parse, makeRun } from '@nfsu2/analyzer/parse';
+import { blankNumericToNull } from '@nfsu2/analyzer/feed-columns';
+import { stats, corners, segment } from '@nfsu2/analyzer/stats';
+import { balanceOf } from '@nfsu2/analyzer/analysis/balance';
+import { createBestPossible } from '@nfsu2/analyzer/analysis/best-possible';
+import { tuneKey, tuneChanges } from '@nfsu2/analyzer/analysis/tuning';
+import { perfRun } from '@nfsu2/analyzer/features/performance';
+import { tipsOf, lapTimeTableOf } from '@nfsu2/analyzer/tables/data';
+import { at } from '@nfsu2/analyzer/routes';
 
 const plain = (value: unknown): unknown => {
   if (value instanceof Float64Array) return Array.from(value);

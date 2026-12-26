@@ -7,7 +7,7 @@
 //
 // This file builds the overlay and wires its pieces together; `ctx` is the composition
 // root holding the settings (state), elements, current canvas/colours and latest feed.
-import { settingsStorage } from '../common/storage/SettingsStorage';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { loadState, STORE_KEY } from './store';
 import { createCatalog, SPEEDO } from './catalog';
 import { HISTORY_MS } from './overlay/TelemetryFrame';
@@ -21,9 +21,9 @@ import { createFitHint } from './fit-hint';
 import { installDevTools } from './dev-tools';
 import { installAddonApi } from './addons';
 import { installBrakingPoint } from './addons/braking-point';
-import { connectCarFeed, listenCarFeed } from '../common/feed';
+import { connectCarFeed, listenCarFeed } from '@nfsu2/common/feed';
 import { revsOf } from './engine';
-import { commonApi, deltaAvailable, themeApi } from '../common/page-api';
+import { commonApi, deltaAvailable, themeApi } from '@nfsu2/common/page-api';
 import { LiveRuntimeState } from './runtime';
 import type { LiveFitHint, LiveRuntime, LiveSetupOptions } from './types';
 import { openLiveStorage } from './settings-exchange';

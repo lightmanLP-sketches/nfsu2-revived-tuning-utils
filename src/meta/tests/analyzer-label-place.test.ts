@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { type Box, covered, placeLabel } from '../../analyzer/replay/label-place';
+import { type Box, covered, placeLabel } from '@nfsu2/analyzer/replay/label-place';
 
 const AREA: Box = [0, 0, 1000, 600];
 const SIZES: [number, number][] = [[120, 36], [80, 17]];

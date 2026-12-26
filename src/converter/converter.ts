@@ -8,7 +8,7 @@ import {
   telemetryPipelines,
   type TelemetryPipeline,
   type TelemetryTake,
-} from '../common/telemetry/compat';
+} from '@nfsu2/common/telemetry/compat/index';
 import { ExportCatalog, type FormatOption } from './ExportCatalog';
 
 interface LoadedTake {

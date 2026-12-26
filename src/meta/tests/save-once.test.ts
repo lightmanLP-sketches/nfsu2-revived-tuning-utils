@@ -1,9 +1,9 @@
 // Saving asks for a name once: in the browser's own Save window, or in ours only when asked for.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { askTakeName, BrowserDownload, hasSaveDialog, type SaveTakeOptions } from '../../common/io/BrowserDownload';
-import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { recorderAsksName } from '../../blackbox/ui/options';
+import { askTakeName, BrowserDownload, hasSaveDialog, type SaveTakeOptions } from '@nfsu2/common/io/BrowserDownload';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { recorderAsksName } from '@nfsu2/blackbox/ui/options';
 
 type Globals = { window?: unknown; showSaveFilePicker?: unknown; unsafeWindow?: unknown };
 const globals = globalThis as unknown as Globals;

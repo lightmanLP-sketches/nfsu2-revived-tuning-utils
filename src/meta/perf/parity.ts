@@ -6,10 +6,10 @@
 // Then compare with a saved baseline:
 //   npm run perf -- diff-parity src/meta/perf/baseline/parity-2026-12-14-v2.json .tmp/perf/current.json
 import { readFileSync, writeFileSync } from 'node:fs';
-import { makeRun } from '../../analyzer/parse';
-import { at, chooseRef, clamp, groupRoutes, routeSegs, shared, syncStarts } from '../../analyzer/routes';
-import { corners, detail, events, sections, segment, stats } from '../../analyzer/stats';
-import { createBestPossible } from '../../analyzer/analysis/best-possible';
+import { makeRun } from '@nfsu2/analyzer/parse';
+import { at, chooseRef, clamp, groupRoutes, routeSegs, shared, syncStarts } from '@nfsu2/analyzer/routes';
+import { corners, detail, events, sections, segment, stats } from '@nfsu2/analyzer/stats';
+import { createBestPossible } from '@nfsu2/analyzer/analysis/best-possible';
 
 const S = { hard: 5, full: 95, units: 'kmh', section: 500 };
 const names = ['telemetry.csv', 'blackbox.csv', 'clutch-and-brake.csv', 'fullclutch.csv'];

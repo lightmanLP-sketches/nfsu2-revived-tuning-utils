@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { TELEMETRY_COLUMNS } from '../../common/telemetry/compat';
+import { TELEMETRY_COLUMNS } from '@nfsu2/common/telemetry/compat/index';
 
 const SITE_SHEET_FIELDS = ['laps', 'mode', 'results', 'sheetId', 'sig', 'source', 'timestampUtc', 'track'];
 const SITE_ROW_FIELDS = ['bestLapMs', 'car', 'name', 'place', 'points', 'status', 'totalMs'];

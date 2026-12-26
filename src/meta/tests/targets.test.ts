@@ -16,10 +16,14 @@ const readPipeline = () => {
   throw new Error('master pipeline workflow is missing');
 };
 const manifest = JSON.parse(read('src/blackbox/manifest.json'));
+const blackboxPackage = JSON.parse(read('src/blackbox/package.json'));
+const project = JSON.parse(read('project.json'));
 
 test('manifest 5.4.2 carries fixed identity, permissions and icons', () => {
-  assert.equal(manifest.version, '5.4.2');
-  assert.match(manifest.author, /Claude/);
+  assert.equal(blackboxPackage.version, '5.4.2');
+  assert.equal(manifest.version, undefined);
+  assert.equal(manifest.author, undefined);
+  assert.ok(project.authors.some((author: { name: string }) => author.name === 'Claude'));
   assert.ok(manifest.key && manifest.key.length > 100);
   assert.deepEqual(manifest.permissions, ['storage', 'unlimitedStorage']);
   for (const size of ['16', '32', '48', '128']) {
@@ -56,13 +60,13 @@ test('extension build packages fonts and icons and keeps the manifest fields', (
   assert.match(build, /for \(const \[from, name\] of \[\[fontDir, 'fonts'\], \[iconDir, 'icons'\]\]\)/);
 });
 
-test('archived tools keep their own stylesheet and shared assets stay on shared tools', () => {
+test('archived tools are not built and shared assets stay on shared tools', () => {
   const build = read('src/meta/scripts/build.mjs');
   assert.match(build, /function panelCss\(tool\)/);
-  assert.match(build, /tool\.shared \? src\('common', 'ui', 'panel\.css'\) : toolSrc\(tool, 'ui', 'panel\.css'\)/);
+  assert.match(build, /tool\.shared \? packageSrc\('common', 'ui', 'panel\.css'\) : toolSrc\(tool, 'ui', 'panel\.css'\)/);
   assert.match(build, /if \(tool\.shared\) \{/);
   assert.ok(build.indexOf('shared: true') > build.indexOf("dir: 'blackbox'"));
-  assert.doesNotMatch(build.slice(build.indexOf("dir: 'accel-graph'"), build.indexOf("dir: 'blackbox'")), /shared: true/);
+  assert.doesNotMatch(build, /dir: 'accel-graph'/);
 });
 
 test('analyzer viewer sends takes only to the extension frame origin', () => {
@@ -151,7 +155,6 @@ test('every tool keeps explicit per-backend target folders and the build consume
   const expected: Record<string, string[]> = {
     'src/blackbox/targets': ['script', 'extension', 'widget'],
     'src/live/targets': ['script', 'extension', 'widget'],
-    'src/archived/accel-graph/targets': ['script', 'extension', 'widget'],
   };
   for (const [base, backends] of Object.entries(expected)) {
     for (const backend of backends) {

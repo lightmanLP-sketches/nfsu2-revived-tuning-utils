@@ -2,7 +2,8 @@
 // and about. Pure screen module; data lives in content.ts.
 import { saveHelpHtml } from '../screens/save-help';
 import type { EscapeHtml, HtmlBuilder, TextBuilder } from '../contracts';
-import { BLACKBOX_VERSION } from '../../blackbox/version';
+import { ANALYZER_VERSION } from '../version';
+import { AUTHORS_HTML } from '@nfsu2/common/metadata/project';
 import { BRAND_SVG, COLHELP, glossName, TABHELP } from './content';
 
 export function createGuide(deps: {
@@ -67,7 +68,7 @@ export function createGuide(deps: {
       'About BLACKBOX',
       '<div class="about"><div class="brandmark">' +
         BRAND_SVG +
-        '</div><div><p><b>BLACKBOX ' + BLACKBOX_VERSION + '</b>: a telemetry recorder, live overlay and analyzer for NFSU2.XYZ.</p><p>Made by <b>LightmanLP</b>, <b>SCANDALOUZ</b>, <b>Claude</b> &amp; <b>DeepSeek</b>.</p><p class="dim">Your recordings never leave your computer: everything is worked out in this browser. Fonts: Saira Semi Condensed (SIL Open Font License).</p></div></div>',
+        '</div><div><p><b>BLACKBOX ' + ANALYZER_VERSION + '</b>: a telemetry recorder, live overlay and analyzer for NFSU2.XYZ.</p>' + '<p>Made by ' + AUTHORS_HTML + '.</p>' + '<p class="dim">Your recordings never leave your computer: everything is worked out in this browser. Fonts: Saira Semi Condensed (SIL Open Font License).</p></div></div>',
     );
   };
   return { view };

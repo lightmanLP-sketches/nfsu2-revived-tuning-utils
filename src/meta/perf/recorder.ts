@@ -2,7 +2,7 @@
 // replay them through handleCarMessage, then measure stop/buildCsv.
 //   npm run perf -- recorder <feed.csv> [samples]
 import { readFileSync } from 'node:fs';
-import { createRecorder } from '../../blackbox/recorder/Recorder';
+import { createRecorder } from '@nfsu2/blackbox/recorder/Recorder';
 
 const file = process.argv[2] || 'dataset/junction/blackbox-20261212_104342-278-mikk-corolla-deadfall-junction-uphill.csv';
 const limit = Number(process.argv[3] || 0);

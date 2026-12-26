@@ -3,8 +3,8 @@
 // dynamic `info_*` car-fact columns and applies analyzer-side transforms
 // (input detection, calibration, older-take gap filling).
 
-import type { Column } from '../common/telemetry/compat-in';
-import { canonicalInfoColumn, isInfoColumn as isCanonicalInfoColumn } from '../common/telemetry/compat/format/blackbox/InfoColumns';
+import type { Column } from '@nfsu2/common/telemetry/compat-in';
+import { canonicalInfoColumn, isInfoColumn as isCanonicalInfoColumn } from '@nfsu2/common/telemetry/compat/format/blackbox/InfoColumns';
 import type { Channel, RunColumns } from './model';
 
 /**

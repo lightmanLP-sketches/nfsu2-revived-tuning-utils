@@ -1,17 +1,17 @@
 // Builds the canonical telemetry table straight from a completed recorder
 // take: feed columns come from the shared SoA store and sparse info snapshots
 // are expanded into columns. No CSV reserialization or reparsing.
-import { CooperativeWork } from '../../common/async/CooperativeWork';
-import { resolveTelemetryColumns } from '../../common/telemetry/compat/format/ColumnPlan';
-import { cellFromText } from '../../common/telemetry/compat/format/FieldMapping';
-import { READ_PREFER } from '../../common/telemetry/compat/format/ReadFieldSets';
-import type { Column, TelemetryCell, TelemetryTake } from '../../common/telemetry/compat/format/schema/TelemetrySchema';
+import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
+import { resolveTelemetryColumns } from '@nfsu2/common/telemetry/compat/format/ColumnPlan';
+import { cellFromText } from '@nfsu2/common/telemetry/compat/format/FieldMapping';
+import { READ_PREFER } from '@nfsu2/common/telemetry/compat/format/ReadFieldSets';
+import type { Column, TelemetryCell, TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import {
   compactColumn,
   TelemetryTable,
   type TelemetryColumn,
   type TelemetryColumnRecord,
-} from '../../common/telemetry/soa/TelemetryTable';
+} from '@nfsu2/common/telemetry/soa/TelemetryTable';
 import { recorderTakeLayout, type RecorderTakeLayout } from './RecorderCsv';
 import type { RecorderTake } from './RecorderTake';
 

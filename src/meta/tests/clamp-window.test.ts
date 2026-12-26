@@ -7,9 +7,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { makeRun } from '../../analyzer/parse';
-import { at, chooseRef, clamp, groupRoutes, routeSegs, shared, syncStarts } from '../../analyzer/routes';
-import { corners, detail, segment, sections } from '../../analyzer/stats';
+import { makeRun } from '@nfsu2/analyzer/parse';
+import { at, chooseRef, clamp, groupRoutes, routeSegs, shared, syncStarts } from '@nfsu2/analyzer/routes';
+import { corners, detail, segment, sections } from '@nfsu2/analyzer/stats';
 
 const load = (name: string, id: string) =>
   makeRun({ id, name, text: readFileSync('dataset/tests/' + name, 'utf8') });

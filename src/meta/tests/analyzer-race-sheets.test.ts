@@ -2,11 +2,11 @@
 // sheet with the recording of the same race; and the race story of a recording.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Run } from '../../analyzer/model';
-import { makeRun } from '../../analyzer/parse';
-import { isRaceSheet, mergeRaceSheets, raceSheetPipelines, readRaceSheets, restoreRaceSheets } from '../../common/telemetry/compat';
-import { ordinal, ownRow, pairSheet, sheetFinishedAt, sheetTime } from '../../analyzer/features/race-sheets';
-import { raceStoryOf } from '../../analyzer/features/race-story';
+import type { Run } from '@nfsu2/analyzer/model';
+import { makeRun } from '@nfsu2/analyzer/parse';
+import { isRaceSheet, mergeRaceSheets, raceSheetPipelines, readRaceSheets, restoreRaceSheets } from '@nfsu2/common/telemetry/compat/index';
+import { ordinal, ownRow, pairSheet, sheetFinishedAt, sheetTime } from '@nfsu2/analyzer/features/race-sheets';
+import { raceStoryOf } from '@nfsu2/analyzer/features/race-story';
 
 const RACE_END = Date.parse('2026-12-19T20:05:00Z');
 const HEAD = 'sheetId,timestampUtc,game,source,rev,track,mode,laps,evenCars,place,name,car,totalMs,bestLapMs,gapMs,points,status,sigKeyId,sig';

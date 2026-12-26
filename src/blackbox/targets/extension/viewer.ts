@@ -1,7 +1,7 @@
 // Extension View: analyzer.html in an iframe, moved with the take over the
 // postMessage protocol. Only this target can do that (the userscript page CSP
 // forbids frames, and a widget has no iframes at all).
-import { settingsStorage } from '../../../common/storage/SettingsStorage';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 const ANALYZER_URL = 'analyzer.html';
 const VIEW_GEOMETRY_KEY = 'nfsu2-blackbox-view';
 const ANALYZER_MESSAGE = {

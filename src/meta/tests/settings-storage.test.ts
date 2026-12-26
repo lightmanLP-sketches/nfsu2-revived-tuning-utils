@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
-import { ExtensionBackend, UserscriptBackend, type SettingsBackend } from '../../common/storage/backends';
-import { LIVE_KEYS, RECORDER_KEYS } from '../../common/storage/keys';
-import { SettingsStorage } from '../../common/storage/SettingsStorage';
-import { AnalyzerStorage } from '../../analyzer/storage';
+import { ExtensionBackend, UserscriptBackend, type SettingsBackend } from '@nfsu2/common/storage/backends';
+import { LIVE_KEYS, RECORDER_KEYS } from '@nfsu2/common/storage/keys';
+import { SettingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { AnalyzerStorage } from '@nfsu2/analyzer/storage';
 
 type Changed = (changes: Record<string, { newValue?: unknown }>, area: string) => void;
 
@@ -192,7 +192,7 @@ test('every build routes settings and analyzer recordings through the shared sto
 
 test("no code on the game page uses the page's storage (REG-0071)", () => {
   for (const file of ['src/blackbox', 'src/live', 'src/common'].flatMap(sources)) {
-    if (file.endsWith('common/storage/SettingsStorage.ts')) continue; // moves old settings away from it
+    if (file.endsWith('src/common/storage/SettingsStorage.ts')) continue; // moves old settings away from it
     const code = readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(code, /\b(localStorage|sessionStorage)\b/, file);
   }

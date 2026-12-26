@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { cleanTheme, SETS, THEMES, themeTemplate } from '../../blackbox/settings/themes';
-import { lapOk } from '../../blackbox/recorder/LapRecordGuard';
+import { cleanTheme, SETS, THEMES, themeTemplate } from '@nfsu2/blackbox/settings/themes';
+import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
 
 test('the six built-in themes and all-tools sets exist', () => {
   assert.equal(THEMES.length, 6);

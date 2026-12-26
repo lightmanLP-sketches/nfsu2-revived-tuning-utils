@@ -2,7 +2,7 @@
 // analyzer parse/streaming, built-in site Telemetry recorder, v3, v2 and legacy CSV/JSONL, ZIP+Parquet.
 //   npm run perf -- compat <file.csv>
 import { readFileSync } from 'node:fs';
-import { openReader, parse } from '../../analyzer/parse';
+import { openReader, parse } from '@nfsu2/analyzer/parse';
 import {
   FormatAdapter,
   telemetryRecorderCsvAdapter,
@@ -15,7 +15,7 @@ import {
   JSONL_FIELDS,
   BLACKBOX_SOURCE,
   type CanonicalTake,
-} from '../../common/telemetry/compat';
+} from '@nfsu2/common/telemetry/compat/index';
 
 const file = process.argv[2] || 'dataset/tests/blackbox.csv';
 const text = readFileSync(file, 'utf8');

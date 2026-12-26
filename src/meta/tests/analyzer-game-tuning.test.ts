@@ -2,11 +2,11 @@
 // photographed: the shown values, torque curve, gears and top speed are the game's own.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { CarInfo } from '../../analyzer/car-info';
-import { CarTuning, shownValue, sliderFor } from '../../analyzer/analysis/game-tuning';
-import { TunePlan } from '../../analyzer/analysis/tune-plan';
-import { tuneChanges, tuneKey } from '../../analyzer/analysis/tuning';
-import type { Run } from '../../analyzer/model';
+import type { CarInfo } from '@nfsu2/analyzer/car-info';
+import { CarTuning, shownValue, sliderFor } from '@nfsu2/analyzer/analysis/game-tuning';
+import { TunePlan } from '@nfsu2/analyzer/analysis/tune-plan';
+import { tuneChanges, tuneKey } from '@nfsu2/analyzer/analysis/tuning';
+import type { Run } from '@nfsu2/analyzer/model';
 
 const SLIDERS = {
   front_springs: -0.54, front_shocks: -0.93, front_sway_bar: 0.15, front_lowering: -0.14, rear_springs: 0.19, rear_shocks: -0.93,

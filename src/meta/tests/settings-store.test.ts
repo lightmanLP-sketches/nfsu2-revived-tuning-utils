@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { checkStore, DEFAULTS, loadStore, STORE_KEY } from '../../blackbox/settings/store';
-import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { lapOk } from '../../blackbox/recorder/LapRecordGuard';
+import { checkStore, DEFAULTS, loadStore, STORE_KEY } from '@nfsu2/blackbox/settings/store';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
 
 test('shared store migrates old recorder/live settings and validates values', () => {
   try {

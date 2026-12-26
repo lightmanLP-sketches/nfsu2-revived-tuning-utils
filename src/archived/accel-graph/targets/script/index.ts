@@ -1,6 +1,6 @@
 // Userscript target: panel + drag, CSP style adoption.
 import cssText from '../../ui/panel.css';
-import { installStyleShim } from '../../../../common/ui/csp-style-shim';
+import { installStyleShim } from '@nfsu2/common/ui/csp-style-shim';
 import { startAccel } from '../../ui/start';
 import { startPanelDrag } from '../../ui/panel-drag';
 

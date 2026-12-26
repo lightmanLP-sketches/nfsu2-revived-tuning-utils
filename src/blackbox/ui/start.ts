@@ -2,9 +2,9 @@
 // drag/minimize and the recorder options menu. Live telemetry is a separate module
 // installed alongside Blackbox; the recorder only shows its Live button when that
 // module is present. Hosts that cannot draw it pass { live: false } and keep no button.
-import { connectCarFeed } from '../../common/feed';
-import { pageMount } from '../../common/ui/page-mount';
-import { installDelta } from '../../delta/DeltaRuntime';
+import { connectCarFeed } from '@nfsu2/common/feed';
+import { pageMount } from '@nfsu2/common/ui/page-mount';
+import { installDelta } from '@nfsu2/delta/DeltaRuntime';
 import { installBestLap } from '../recorder/BestLapRecorder';
 import { installBestOffer } from './best-offer';
 import { installUpdater } from './updater';

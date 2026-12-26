@@ -2,7 +2,7 @@
 // dab of the brake on a straight is no cue.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cuesOf } from '../../live/addons/braking-point';
+import { cuesOf } from '@nfsu2/live/addons/braking-point';
 
 // A stadium: two 300 m straights and two half circles of 60 m radius, driven at 40 m/s.
 // `pedal(s)` gives the pedals at s metres from the line: { thr, brk, hb } in %.

@@ -11,10 +11,10 @@ import { DeltaSection } from './delta-section';
 import { SizeCheckScheduler } from './size-check';
 import { SettingsFileSection } from './settings-file';
 import { SettingsMenu } from './menu';
-import { menuEvent, publishService } from '../../common/page-api';
-import { SETTINGS_KEYS } from '../../common/storage/keys';
-import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { SHARED_STORAGE_CHANGED_EVENT, SHARED_STORAGE_SERVICE } from '../../common/storage/RecorderBackend';
+import { menuEvent, publishService } from '@nfsu2/common/page-api';
+import { SETTINGS_KEYS } from '@nfsu2/common/storage/keys';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { SHARED_STORAGE_CHANGED_EVENT, SHARED_STORAGE_SERVICE } from '@nfsu2/common/storage/RecorderBackend';
 import type { ThemeDraft } from './contracts';
 
 export class BlackboxSettingsService {

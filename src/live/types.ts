@@ -1,5 +1,5 @@
 // Typed model shared by the live overlay modules. No Blackbox imports here.
-import type { CommonApi } from '../common/bridge/PageBridge';
+import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
 import type { SectorSplits } from './sector-splits';
 import type { CanvasSurface } from './overlay/CanvasSurface';
 import type { LiveCatalog } from './catalog';

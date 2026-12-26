@@ -3,13 +3,13 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createCatalog, SPEEDO } from '../../live/catalog';
-import type { DeltaSnapshot } from '../../live/types';
-import { loadState } from '../../live/store';
-import { TelemetryFrame } from '../../live/overlay/TelemetryFrame';
-import { commonApi, deltaAvailable, menuEvent, publishService } from '../../common/page-api';
-import { createLoop } from '../../live/loop';
-import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { createCatalog, SPEEDO } from '@nfsu2/live/catalog';
+import type { DeltaSnapshot } from '@nfsu2/live/types';
+import { loadState } from '@nfsu2/live/store';
+import { TelemetryFrame } from '@nfsu2/live/overlay/TelemetryFrame';
+import { commonApi, deltaAvailable, menuEvent, publishService } from '@nfsu2/common/page-api';
+import { createLoop } from '@nfsu2/live/loop';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
 test('live overlay catalog lists parts, looks and presets', () => {
   const catalog = createCatalog();

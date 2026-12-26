@@ -1,5 +1,5 @@
 import type { Scope } from '../contracts';
-import type { SettingsStorage } from '../../common/storage/SettingsStorage';
+import type { SettingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
 interface HostWindow extends Window {
   SLPTuningUtils_NFSU2_NO_STORE?: boolean;

@@ -2,7 +2,7 @@
 // columns, and optional car-info snapshots written on every fact change.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { autoMode, createRecorder, type AutoStart } from '../../blackbox/recorder/Recorder';
+import { autoMode, createRecorder, type AutoStart } from '@nfsu2/blackbox/recorder/Recorder';
 
 const car = (n: number, time: number, extra: any = {}) => ({
   nfsu2: 'car', car: true, carKey: 1, time, speed: 20, throttle: 1,

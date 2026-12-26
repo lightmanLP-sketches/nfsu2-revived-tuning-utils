@@ -1,8 +1,8 @@
 // The one store for settings shared between modules: keys, themes (including custom
 // ones), delta targets and open menu sections. Kept in the settings storage under STORE_KEY.
-import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { COMMON_STORE_KEY } from '../../common/storage/keys';
-import { isRecord } from '../../common/settings/validation';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { COMMON_STORE_KEY } from '@nfsu2/common/storage/keys';
+import { isRecord } from '@nfsu2/common/settings/validation';
 import { cleanTheme } from './themes';
 import type { SettingsStore } from './contracts';
 

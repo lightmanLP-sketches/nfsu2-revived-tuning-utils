@@ -1,4 +1,4 @@
-import { hasLocalizedReverseName } from '../../common/telemetry/reverse-tracks';
+import { hasLocalizedReverseName } from '@nfsu2/common/telemetry/reverse-tracks';
 
 /** Where a take was driven, used for its suggested file name. */
 export interface Place {

@@ -1,10 +1,10 @@
 // Userscript target: panel + drag, CSP style adoption, Shadow DOM analyzer.
-import cssText from '../../../common/ui/panel.css';
-import { installStyleShim } from '../../../common/ui/csp-style-shim';
-import { loadInlineFonts } from '../../../common/ui/fonts-inline';
-import { askTakeName, BrowserDownload } from '../../../common/io/BrowserDownload';
-import { LIVE_KEYS, RECORDER_KEYS } from '../../../common/storage/keys';
-import { settingsStorage } from '../../../common/storage/SettingsStorage';
+import cssText from '@nfsu2/common/ui/panel.css';
+import { installStyleShim } from '@nfsu2/common/ui/csp-style-shim';
+import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
+import { askTakeName, BrowserDownload } from '@nfsu2/common/io/BrowserDownload';
+import { LIVE_KEYS, RECORDER_KEYS } from '@nfsu2/common/storage/keys';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { startBlackbox } from '../../ui/start';
 import { open as openAnalyzer } from './viewer';
 

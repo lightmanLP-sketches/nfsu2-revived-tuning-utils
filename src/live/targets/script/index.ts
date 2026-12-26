@@ -1,8 +1,8 @@
 // Separate userscript target for live telemetry. It attaches to Blackbox's panel when
 // present, or runs standalone with its own host and settings button.
-import cssText from '../../../common/ui/panel.css';
-import { installStyleShim } from '../../../common/ui/csp-style-shim';
-import { loadInlineFonts } from '../../../common/ui/fonts-inline';
+import cssText from '@nfsu2/common/ui/panel.css';
+import { installStyleShim } from '@nfsu2/common/ui/csp-style-shim';
+import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
 import { installLive } from '../../index';
 
 installStyleShim();

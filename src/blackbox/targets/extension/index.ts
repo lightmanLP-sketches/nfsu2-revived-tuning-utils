@@ -1,8 +1,8 @@
 // Extension target: panel, drag/minimize, iframe analyzer viewer.
-import { loadFonts } from '../../../common/ui/fonts';
-import { LIVE_KEYS, RECORDER_KEYS } from '../../../common/storage/keys';
-import { settingsStorage } from '../../../common/storage/SettingsStorage';
-import { askTakeName, BrowserDownload } from '../../../common/io/BrowserDownload';
+import { loadFonts } from '@nfsu2/common/ui/fonts';
+import { LIVE_KEYS, RECORDER_KEYS } from '@nfsu2/common/storage/keys';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { askTakeName, BrowserDownload } from '@nfsu2/common/io/BrowserDownload';
 import { startBlackbox } from '../../ui/start';
 import { createExtensionViewer } from './viewer';
 

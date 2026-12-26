@@ -2,9 +2,9 @@
 // race. Reading the external JSON/CSV sheets happens in the compat layer
 // (common/telemetry/compat/format/site/race-sheet), not in the analyzer.
 import type { Run } from '../model';
-import type { RaceSheet, RaceSheetRow } from '../../common/telemetry/compat';
+import type { RaceSheet, RaceSheetRow } from '@nfsu2/common/telemetry/compat/index';
 
-export type { RaceSheet, RaceSheetRow, RaceStatus } from '../../common/telemetry/compat';
+export type { RaceSheet, RaceSheetRow, RaceStatus } from '@nfsu2/common/telemetry/compat/index';
 
 /** How a sheet's row was recognised as yours. */
 export type RowMatch = 'name' | 'time' | 'place';

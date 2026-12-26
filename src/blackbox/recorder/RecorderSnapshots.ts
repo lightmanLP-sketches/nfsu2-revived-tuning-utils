@@ -1,7 +1,7 @@
 // Tracks optional car-info messages and emits sparse snapshots only when the
 // active car's facts change.
-import { columnsOf, rowFrom } from '../../lib/csv';
-import { infoColumnName } from '../../common/telemetry/compat/format/blackbox/InfoColumns';
+import { columnsOf, rowFrom } from '@nfsu2/lib/csv';
+import { infoColumnName } from '@nfsu2/common/telemetry/compat/format/blackbox/InfoColumns';
 import { CAR_INFO_FIELDS } from './RecorderFields';
 import type { RecorderInfoMessage, RecorderState } from './RecorderTypes';
 

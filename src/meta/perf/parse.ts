@@ -2,7 +2,7 @@
 // Run from the repo root:
 //   npm run perf -- parse <file.csv>
 import { readFileSync } from 'node:fs';
-import { compatText } from '../../analyzer/parse';
+import { compatText } from '@nfsu2/analyzer/parse';
 
 const file = process.argv[2];
 if (!file) {

@@ -82,8 +82,8 @@ export const CAR_INFO_FIELDS = [
 
 // Feed field -> recorder column names come from the shared compat source
 // tables; v4 extras remain a separate versioned table.
-import { BLACKBOX_EXTRAS_V4 } from '../../common/telemetry/compat/format/blackbox/v4/BlackboxV4SourceTable';
-import { RECORDER_V3_FEED_SOURCE } from '../../common/telemetry/compat/format/blackbox/RecorderFeedSource';
+import { BLACKBOX_EXTRAS_V4 } from '@nfsu2/common/telemetry/compat/format/blackbox/v4/BlackboxV4SourceTable';
+import { RECORDER_V3_FEED_SOURCE } from '@nfsu2/common/telemetry/compat/format/blackbox/RecorderFeedSource';
 
 export const V3_COLUMN: Record<string, [string, number]> = RECORDER_V3_FEED_SOURCE;
 

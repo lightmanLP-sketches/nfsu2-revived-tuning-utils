@@ -2,8 +2,8 @@
 // corner was always the first corner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PdfCtx } from '../../analyzer/pdf/canvas';
-import { createEmit } from '../../analyzer/report/emit';
+import { PdfCtx } from '@nfsu2/analyzer/pdf/canvas';
+import { createEmit } from '@nfsu2/analyzer/report/emit';
 
 test('the PDF surface draws everything the maps and cars use (REG-0057)', () => {
   const page = new PdfCtx({} as never);

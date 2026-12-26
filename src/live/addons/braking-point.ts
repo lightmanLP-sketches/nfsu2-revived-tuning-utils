@@ -15,7 +15,7 @@
 // [x, y, time, brake on, km/h, least throttle %, most brake %, most handbrake %, nitrous on]; laps saved
 // before 3.0.6 have only the first five, and give BRAKE and TAP but no LIFT or THROTTLE
 // (their handbrake counts as a brake).
-import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import type { LiveAddonApi } from '../addons';
 import type { BrakingOptions } from '../types';
 type DeltaPoint = number[];

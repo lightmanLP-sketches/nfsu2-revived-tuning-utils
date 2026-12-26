@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { brakeTableOf } from '../../analyzer/tables/data';
+import { brakeTableOf } from '@nfsu2/analyzer/tables/data';
 
 const deps = { isCircuit: true, label: () => 'L1', pastEdge: () => null } as any;
 

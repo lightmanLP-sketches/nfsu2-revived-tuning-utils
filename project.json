@@ -1,0 +1,23 @@
+{
+  "name": "NFSU2 Tuning Utilities",
+  "repository": "https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils",
+  "majorVersion": 5,
+  "authors": [
+    {
+      "name": "LightmanLP",
+      "role": "co-creator · upstream nfsu2-revived-tuning-utils"
+    },
+    {
+      "name": "SCANDALOUZ",
+      "role": "co-creator"
+    },
+    {
+      "name": "Claude",
+      "role": "co-creator · AI by Anthropic"
+    },
+    {
+      "name": "DeepSeek",
+      "role": "co-creator · AI by DeepSeek"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { deltaApi } from '../../common/page-api';
+import { deltaApi } from '@nfsu2/common/page-api';
 import type { CarMessage, DeltaSnapshot } from '../types';
 
 export type DeltaReader = () => DeltaSnapshot;

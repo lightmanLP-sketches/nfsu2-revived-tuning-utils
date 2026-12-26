@@ -1,6 +1,6 @@
 // Typed runtime object shared by the live overlay modules. The overlay mount wires
 // the pieces into this state; modules depend only on the LiveRuntime contract.
-import type { CommonApi } from '../common/bridge/PageBridge';
+import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
 import type { LiveRuntime, LiveSettings, LiveExtra, FloatingPiece, LiveColors, CarInfo, CarMessage, HistoryPoint } from './types';
 import type { LiveCatalog } from './catalog';
 import type { OverlayPainter } from './paint';

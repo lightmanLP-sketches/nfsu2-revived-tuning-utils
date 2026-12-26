@@ -27,7 +27,7 @@ import {
   V4_BLACKBOX_SOURCE,
   V4_JSONL_WRITE_FIELDS,
   sourceTableToJsonFields,
-} from '../../common/telemetry/compat';
+} from '@nfsu2/common/telemetry/compat/index';
 import {
   EXTRA_FIELDS_V3,
   EXTRA_FIELDS_V4,
@@ -35,7 +35,7 @@ import {
   V3_COLUMN,
   V4_COLUMN,
   v4Column,
-} from '../../blackbox/recorder/RecorderFields';
+} from '@nfsu2/blackbox/recorder/RecorderFields';
 
 interface Manifest {
   format: string;

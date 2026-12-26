@@ -1,4 +1,4 @@
-import { DEFAULT_SECTOR_COUNT, formatClockTime, readSectorObservation } from '../common/telemetry/SectorObservation';
+import { DEFAULT_SECTOR_COUNT, formatClockTime, readSectorObservation } from '@nfsu2/common/telemetry/SectorObservation';
 // The game's own sector times (its 'sector' message, sent at each sector line). Kept here
 // for the Delta part: it flashes each split for a few seconds and shows how this lap's
 // sectors went so far as pips.

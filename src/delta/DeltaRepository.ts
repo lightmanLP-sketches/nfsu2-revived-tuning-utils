@@ -1,8 +1,8 @@
 // Persistence boundary for delta laps: extension storage, compat local fallback,
 // hot/cold point handling and idle writes. Ranking rules stay in DeltaRanking.
-import { settingsStorage } from '../common/storage/SettingsStorage';
-import { lapOk } from '../blackbox/recorder/LapRecordGuard';
-import { DELTA_SAVE_KEY } from '../common/storage/keys';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
+import { DELTA_SAVE_KEY } from '@nfsu2/common/storage/keys';
 import { DeltaBestRecordsCompatV1 } from './compat/DeltaBestRecordsCompatV1';
 import type { DeltaStorageArea, DeltaTarget } from './DeltaTypes';
 

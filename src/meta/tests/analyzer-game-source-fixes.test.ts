@@ -1,13 +1,13 @@
 // Guards for analyzer calculations checked against the site feed docs and game sources.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isOffRoadSurface, isRoadSurface } from '../../analyzer/analysis/surfaces';
-import { surfaceUnder, ROAD } from '../../analyzer/display/surfaces';
-import { offRoadSeconds } from '../../analyzer/analysis/setup-evidence';
-import { movedSliders, sliderSetName } from '../../analyzer/analysis/tune-sliders';
-import { crossingsOf } from '../../analyzer/analysis/game-sectors';
-import type { CarInfo } from '../../analyzer/car-info';
-import type { Segment } from '../../analyzer/model';
+import { isOffRoadSurface, isRoadSurface } from '@nfsu2/analyzer/analysis/surfaces';
+import { surfaceUnder, ROAD } from '@nfsu2/analyzer/display/surfaces';
+import { offRoadSeconds } from '@nfsu2/analyzer/analysis/setup-evidence';
+import { movedSliders, sliderSetName } from '@nfsu2/analyzer/analysis/tune-sliders';
+import { crossingsOf } from '@nfsu2/analyzer/analysis/game-sectors';
+import type { CarInfo } from '@nfsu2/analyzer/car-info';
+import type { Segment } from '@nfsu2/analyzer/model';
 
 test('surface enum: road variants are on-road; NONE and AIR are not off-road', () => {
   for (const surface of ['ROAD', 'ROAD_WET', 'ROAD_DRIFT', 'ROAD_SMOKE_1', 'ROAD_SMOKE_2', 'ROAD_SMOKE_3', 'ROAD_BRIDGE']) assert.equal(isRoadSurface(surface), true, surface);

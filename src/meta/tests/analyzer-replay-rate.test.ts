@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bindRateSlider, rateSliderHtml } from '../../analyzer/ui/rate-slider';
+import { bindRateSlider, rateSliderHtml } from '@nfsu2/analyzer/ui/rate-slider';
 
 test('replay speed slider is converted only by the replay control, never used as a raw rate', () => {
   const listeners = readFileSync('src/analyzer/ui/listeners.ts', 'utf8');

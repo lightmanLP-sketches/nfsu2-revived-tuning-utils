@@ -1,8 +1,8 @@
 // Recorder options: the cog on the BLACKBOX window (what to show, its look,
 // recording), with the shared sections under them (keys, themes, the settings file:
 // src/blackbox/settings). Also the recorder's toast (window.SLPTuningUtils_NFSU2Say) and its keys.
-import { hasSaveDialog } from '../../common/io/BrowserDownload';
-import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { hasSaveDialog } from '@nfsu2/common/io/BrowserDownload';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { shouldUseBareLayout, visibleButtonCount } from './panel-layout';
 import { RECORDER_OPTIONS_COMPAT, recorderOptionsCompat } from './compat/RecorderOptionsCompat';
 import { BLACKBOX_VERSION } from '../version';

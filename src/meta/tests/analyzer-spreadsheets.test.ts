@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createCsv } from '../../analyzer/export/csv';
+import { createCsv } from '@nfsu2/analyzer/export/csv';
 
 test('a table is saved as a spreadsheet (REG-0056)', async () => {
   let saved = '';

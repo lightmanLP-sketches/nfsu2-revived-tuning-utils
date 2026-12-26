@@ -3,7 +3,7 @@
 Tuning utilities for NFSU2 (`nfsu2.xyz`), built on the game page's read-only
 `car` feed: record it, watch it live, and analyse it afterwards.
 
-Collection of tuning utils vibecoded by @lightmanLP and SCANDALOUZ.
+Collection of tuning utils. Author credits come from [`project.json`](project.json).
 
 ## NOTICE
 
@@ -34,20 +34,13 @@ default; CSV and JSONL are selectable in the recorder's ⚙ options.
 Use it to compare tunings in a spreadsheet or in the Analyzer. Source:
 `src/blackbox/`.
 
-### 2. Accel Meter - live acceleration
+### 2. Accel Meter - archived source
 
 ![Accel overlay](assets/accel-meter.png)
 
-A small overlay above the game's speedometer showing the three components of the
-feed's `accel` vector in m/s²:
-
-- `x` forward (pulling / braking)
-- `y` left
-- `z` up (gravity left out by the game, so about -10 while falling)
-
-The numbers are the game's own values with light smoothing for readability.
-Drag it by the header to move it, `-` to minimize; it stays visible in full
-screen. Source: `src/archived/accel-graph/`.
+The old acceleration overlay is archived under `src/archived/accel-graph/`.
+It is kept as source only: it is not a workspace package, not built and not
+shipped.
 
 ### 3. Analyzer - compare runs
 
@@ -73,21 +66,19 @@ can be inspected without leaving the game.
 
 1. Get the unpacked extension folder, either
    - download and unzip [`nfsu2-blackbox-extension.zip`](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-blackbox-extension.zip)
-     and/or [`nfsu2-accel-meter-extension.zip`](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-accel-meter-extension.zip)
      from the rolling `latest` release, or
    - build it yourself: `npm install && npm run build`, then use
-     `build/blackbox/extension` and/or `build/accel-graph/extension`.
+     `build/blackbox/extension`.
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Turn on **Developer mode**.
-4. **Load unpacked** and pick the Blackbox and/or Accel Meter folder.
+4. **Load unpacked** and pick the Blackbox folder.
 5. Reload the game page (`https://nfsu2.xyz/...`).
 
-Each extension's own README has the details (`src/blackbox/README.md`,
-`src/archived/accel-graph/README.md`).
+Each extension's own README has the details (`src/blackbox/README.md`).
 
 ### Userscripts
 
-Both tools also ship as single `.user.js` files for Tampermonkey / Violentmonkey /
+Blackbox and Live Telemetry also ship as single `.user.js` files for Tampermonkey / Violentmonkey /
 Greasemonkey, built from the same sources. They are CI output, not files in the
 repo: each build is attached to the rolling [`latest`
 release](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/tag/latest)
@@ -97,7 +88,6 @@ itself.
 | Userscript | Extension | Install |
 |---|---|---|
 | `nfsu2-blackbox.user.js` | Blackbox | [install](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-blackbox.user.js) |
-| `nfsu2-accel-meter.user.js` | Accel Meter | [install](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-accel-meter.user.js) |
 
 Open an install link in a browser that has the manager installed and accept the
 prompt.
@@ -153,7 +143,7 @@ GitHub Actions**.
 
 ### Releasing a version
 
-1. Bump `version` in `src/<tool>/manifest.json`.
+1. Bump `version` in `src/<tool>/package.json`.
 2. Commit the sources.
 3. Push to `master`; CI attaches the new scripts to the `latest` release and
    redeploys Pages.

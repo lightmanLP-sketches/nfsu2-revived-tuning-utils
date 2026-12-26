@@ -5,9 +5,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { makeRun } from '../../analyzer/parse';
-import { createReplayGraphics } from '../../analyzer/replay';
-import { align, at, chooseRef, clamp, groupRoutes, routeSegs, shared, syncStarts } from '../../analyzer/routes';
+import { makeRun } from '@nfsu2/analyzer/parse';
+import { createReplayGraphics } from '@nfsu2/analyzer/replay';
+import { align, at, chooseRef, clamp, groupRoutes, routeSegs, shared, syncStarts } from '@nfsu2/analyzer/routes';
 
 /* dataset/tests: the same run, recorded by the game page (telemetry.csv) and by
    the Blackbox recorder (blackbox.csv). They share the game clock, but the page

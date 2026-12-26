@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { parse } from '../../analyzer/parse';
-import { V4_BLACKBOX_SOURCE } from '../../common/telemetry/compat';
-import { V4_COLUMN } from '../../blackbox/recorder/RecorderFields';
+import { parse } from '@nfsu2/analyzer/parse';
+import { V4_BLACKBOX_SOURCE } from '@nfsu2/common/telemetry/compat/index';
+import { V4_COLUMN } from '@nfsu2/blackbox/recorder/RecorderFields';
 
 const plain = (value: unknown): unknown => {
   if (value instanceof Float64Array) return Array.from(value);

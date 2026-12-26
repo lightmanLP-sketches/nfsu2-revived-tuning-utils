@@ -2,16 +2,16 @@
 // row. Optional car-info facts are written only when they change, as a full
 // snapshot on that row and blank cells on the rows between snapshots.
 import { suggestedName, type Place } from './PlaceFormatter';
-import type { FeedMessage } from '../../common/bridge/FeedBridge';
+import type { FeedMessage } from '@nfsu2/common/bridge/FeedBridge';
 import { ownNameIn } from './driver-name';
 import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS } from './RecorderFields';
 import { outlineFacts } from './TrackData';
 import { buildRecorderCsv } from './RecorderCsv';
-import { SoaTableBuilder } from '../../common/telemetry/soa/TelemetryTable';
+import { SoaTableBuilder } from '@nfsu2/common/telemetry/soa/TelemetryTable';
 import { buildRecorderTelemetryTake, buildRecorderTelemetryTakeAsync } from './RecorderTelemetry';
 import type { RecorderTake } from './RecorderTake';
-import { CooperativeWork } from '../../common/async/CooperativeWork';
-import type { TelemetryTake } from '../../common/telemetry/compat/format/schema/TelemetrySchema';
+import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
+import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import { RecorderIdleWatch } from './RecorderIdleWatch';
 import { RecorderRows } from './RecorderRows';
 import type { AutoStart, RecorderCarMessage, RecorderHooks, RecorderInfoMessage, RecorderState } from './RecorderTypes';

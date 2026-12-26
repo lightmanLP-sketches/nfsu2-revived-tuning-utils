@@ -1,8 +1,8 @@
 // The live overlay's settings live in the recorder's shared storage, under the
 // same keys every release used. The overlay reaches this store through the page
 // bridge, so there is only one copy of every setting.
-import { LIVE_KEYS, isLiveKey } from '../../common/storage/keys';
-import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { LIVE_KEYS, isLiveKey } from '@nfsu2/common/storage/keys';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
 export function liveSettings(): Record<string, string> {
   const result: Record<string, string> = {};

@@ -1,14 +1,14 @@
 // The Settings file section of the recorder's menu: Export (every setting, custom
 // themes and saved delta times in one file), Import and Reset all.
 import type { SettingsContext, MenuClassNames } from './contracts';
-import { settingsStorage } from '../../common/storage/SettingsStorage';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { isLiveKey, liveSettings, setLiveSetting } from './live-settings';
 import { STORE_KEY } from './store';
 import { say, pickJson } from './util';
-import { lapOk } from '../recorder/LapRecordGuard';
-import { RESET_KEYS, isExportableSettingKey, isImportableSettingKey } from '../../common/storage/keys';
+import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
+import { RESET_KEYS, isExportableSettingKey, isImportableSettingKey } from '@nfsu2/common/storage/keys';
 
-export { RESET_KEYS } from '../../common/storage/keys';
+export { RESET_KEYS } from '@nfsu2/common/storage/keys';
 
 /** A setting goes to the tool it belongs to; null removes it. */
 function setSetting(key: string, value: string | null): void {

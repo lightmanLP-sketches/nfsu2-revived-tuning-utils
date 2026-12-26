@@ -1,0 +1,17 @@
+{
+  "name": "@nfsu2/blackbox",
+  "version": "5.4.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./*.css": "./*.css",
+    "./*": "./*.ts"
+  },
+  "dependencies": {
+    "@nfsu2/analyzer": "^5.0.0",
+    "@nfsu2/common": "^5.0.0",
+    "@nfsu2/delta": "^5.0.0",
+    "@nfsu2/lib": "^5.0.0"
+  }
+}

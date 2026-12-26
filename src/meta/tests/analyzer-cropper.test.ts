@@ -1,8 +1,8 @@
 // Start & finish: the time between two points of the road, and the point for a time (REG-0052).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Segment } from '../../analyzer/model';
-import { gameTimeOf, moved, pointsOn, preciseTime, readTime, solve, timeBetween } from '../../analyzer/ui/crop-solver';
+import type { Segment } from '@nfsu2/analyzer/model';
+import { gameTimeOf, moved, pointsOn, preciseTime, readTime, solve, timeBetween } from '@nfsu2/analyzer/ui/crop-solver';
 
 /** 1,000 m at 20 m/s, a sample every 10 m, the line crossed 0.004 s after the last one. */
 const samples = 101;

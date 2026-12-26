@@ -1,0 +1,12 @@
+{
+  "name": "@nfsu2/lib",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./*.css": "./*.css",
+    "./*": "./*.ts"
+  },
+  "dependencies": {}
+}

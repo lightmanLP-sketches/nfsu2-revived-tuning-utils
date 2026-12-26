@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { createReportPage } from '../../analyzer/export/report-page';
-import { PAGE_PARTS } from '../../analyzer/app/environment';
-import { LEVELS } from '../../analyzer/settings/levels';
-import { createToolbar } from '../../analyzer/ui/toolbar';
-import { AppListeners } from '../../analyzer/ui/listeners';
+import { createReportPage } from '@nfsu2/analyzer/export/report-page';
+import { PAGE_PARTS } from '@nfsu2/analyzer/app/environment';
+import { LEVELS } from '@nfsu2/analyzer/settings/levels';
+import { createToolbar } from '@nfsu2/analyzer/ui/toolbar';
+import { AppListeners } from '@nfsu2/analyzer/ui/listeners';
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -82,8 +82,8 @@ test('analyzer tables and analysis do not reach into the app composition root', 
 });
 
 test('a settings backup restores personal settings through the shared validator', async () => {
-  const { createBackup } = await import('../../analyzer/export/backup');
-  const { DEF } = await import('../../analyzer/settings/defaults');
+  const { createBackup } = await import('@nfsu2/analyzer/export/backup');
+  const { DEF } = await import('@nfsu2/analyzer/settings/defaults');
   const S: any = { units: 'kmh', theme: 'ug', thrDead: 1 };
   let kept = false;
   const backup = createBackup({
@@ -215,7 +215,7 @@ test('view level names stay within the documented presets', () => {
 });
 
 test('the corner close-up draws selected lap lines and markers', async () => {
-  const { createCornerCloseup } = await import('../../analyzer/report/corner-closeup');
+  const { createCornerCloseup } = await import('@nfsu2/analyzer/report/corner-closeup');
   const calls: string[] = [];
   const g = {
     strokeStyle: '',

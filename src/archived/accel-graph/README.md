@@ -1,4 +1,6 @@
-# NFSU2 Accel Meter
+# NFSU2 Accel Meter (archived)
+
+Archived source only: this tool is not a workspace package, not built and not shipped.
 
 A small overlay just above the game's speedometer (bottom right): the **three
 components of the car feed's acceleration vector**.
@@ -49,14 +51,10 @@ In `accel.css`, tune if needed:
 --na-bottom: 45vh;  /* bottom edge, just above the speedometer */
 ```
 
-## Install (Chrome / Edge, Manifest V3)
+## Build status
 
-1. Build the unpacked extension: `npm install && npm run build` at the repo root.
-2. Open `chrome://extensions` (or `edge://extensions`).
-3. Turn on **Developer mode**.
-4. **Load unpacked** → pick `build/accel-graph/extension`.
-5. Reload the game page (`https://nfsu2.xyz/...`). The overlay appears above the
-   speedometer.
+This tool is archived: its source is kept for reference only and is not a
+workspace package or build target.
 
 ## Files
 

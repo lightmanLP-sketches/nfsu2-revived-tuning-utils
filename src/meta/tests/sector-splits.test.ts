@@ -2,7 +2,7 @@
 // how this lap's sectors read.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SectorSplits, splitColour, splitGap, splitTime } from '../../live/sector-splits';
+import { SectorSplits, splitColour, splitGap, splitTime } from '@nfsu2/live/sector-splits';
 
 const PALETTE = { fg: 'fg', soft: 'soft', go: 'go' };
 const crossing = (sector: number, more: Record<string, unknown> = {}) =>

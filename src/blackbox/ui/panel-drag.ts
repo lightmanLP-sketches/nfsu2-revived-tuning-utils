@@ -1,7 +1,7 @@
 // Panel extras: drag the BLACKBOX window by its title bar, or minimize it.
 // Recording is not touched. Only the window position and state are remembered.
-import { settingsStorage } from '../../common/storage/SettingsStorage';
-import { pageMount } from '../../common/ui/page-mount';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { pageMount } from '@nfsu2/common/ui/page-mount';
 
 const STORAGE_KEY = 'nfsu2-blackbox-panel';
 const MINIMIZE_LABEL = { open: '–', closed: '+' } as const;

@@ -2,8 +2,8 @@
 // in one menu, never in two.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BlackboxSettingsContext } from '../../blackbox/settings/context';
-import { SettingsMenu } from '../../blackbox/settings/menu';
+import { BlackboxSettingsContext } from '@nfsu2/blackbox/settings/context';
+import { SettingsMenu } from '@nfsu2/blackbox/settings/menu';
 
 test('a change redraws every open menu', () => {
   const context = new BlackboxSettingsContext({} as HTMLElement, {} as never, () => {});

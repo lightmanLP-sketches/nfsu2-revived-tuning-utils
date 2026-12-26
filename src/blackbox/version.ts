@@ -1,5 +1,5 @@
-// The version the recorder shows: the extension manifest's own number, so a release
-// changes it in one place. Every target bundles this file.
-import manifest from './manifest.json';
+// The version the recorder shows comes from its package manifest, so a release
+// bump has one source.
+import packageInfo from './package.json';
 
-export const BLACKBOX_VERSION: string = manifest.version;
+export const BLACKBOX_VERSION: string = packageInfo.version;

@@ -2,7 +2,7 @@
 // malformed message stops at the boundary and nested race facts stay typed.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readCarMessage } from '../../delta/DeltaMessage';
+import { readCarMessage } from '@nfsu2/delta/DeltaMessage';
 
 test('car feed message boundary keeps only typed race and state facts', () => {
   const parsed = readCarMessage({

@@ -3,21 +3,21 @@
 // theme files and settings defaults.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { makeRun } from '../../analyzer/parse';
-import { events, isHard, corners, allCorners, cornerName, detail, segment } from '../../analyzer/stats';
-import { gameName } from '../../analyzer/routes';
-import { balanceOf } from '../../analyzer/analysis/balance';
-import { createBestPossible } from '../../analyzer/analysis/best-possible';
-import { activeInfo, carFacts, evidence, labelChanges, labelsOf, tuneChanges, tuneKey, tuneName } from '../../analyzer/analysis/tuning';
-import { perfRun, perfSpecs } from '../../analyzer/features/performance';
-import { gearData, bestShift, interp } from '../../analyzer/features/gears';
-import { cleanTheme, themeTemplate, themeList, hex6 } from '../../analyzer/theme/themes';
-import { accentFor, paletteFor } from '../../analyzer/theme/apply';
-import { DEF, PAL, SETUP } from '../../analyzer/settings/defaults';
-import { applyCalibration, blankNumericToNull, inputKind } from '../../analyzer/feed-columns';
-import { at } from '../../analyzer/routes';
-import { matrixDataOf, matrixTableOf } from '../../analyzer/tables/data';
-import { createCharts } from '../../analyzer/screens/charts';
+import { makeRun } from '@nfsu2/analyzer/parse';
+import { events, isHard, corners, allCorners, cornerName, detail, segment } from '@nfsu2/analyzer/stats';
+import { gameName } from '@nfsu2/analyzer/routes';
+import { balanceOf } from '@nfsu2/analyzer/analysis/balance';
+import { createBestPossible } from '@nfsu2/analyzer/analysis/best-possible';
+import { activeInfo, carFacts, evidence, labelChanges, labelsOf, tuneChanges, tuneKey, tuneName } from '@nfsu2/analyzer/analysis/tuning';
+import { perfRun, perfSpecs } from '@nfsu2/analyzer/features/performance';
+import { gearData, bestShift, interp } from '@nfsu2/analyzer/features/gears';
+import { cleanTheme, themeTemplate, themeList, hex6 } from '@nfsu2/analyzer/theme/themes';
+import { accentFor, paletteFor } from '@nfsu2/analyzer/theme/apply';
+import { DEF, PAL, SETUP } from '@nfsu2/analyzer/settings/defaults';
+import { applyCalibration, blankNumericToNull, inputKind } from '@nfsu2/analyzer/feed-columns';
+import { at } from '@nfsu2/analyzer/routes';
+import { matrixDataOf, matrixTableOf } from '@nfsu2/analyzer/tables/data';
+import { createCharts } from '@nfsu2/analyzer/screens/charts';
 
 function csv(head: string[], rows: string[][]): string {
   return [head.join(','), ...rows.map((r) => r.join(','))].join('\r\n') + '\r\n';

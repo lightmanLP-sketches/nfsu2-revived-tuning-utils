@@ -1,11 +1,11 @@
 // Standalone widget bootstrap for the live overlay: wires widget feeds, settings
 // and the shared delta service explicitly, then mounts only the live content into
 // the widget page. It does not touch Blackbox globals or create an overlay window.
-import { connectCarFeed } from '../../../common/feed';
-import { DeltaService } from '../../../delta/DeltaRuntime';
-import { widgetApi } from '../../../common/widget-api';
+import { connectCarFeed } from '@nfsu2/common/feed';
+import { DeltaService } from '@nfsu2/delta/DeltaRuntime';
+import { widgetApi } from '@nfsu2/common/widget-api';
 import { attachLiveContent } from '../../content';
-import type { CommonApi } from '../../../common/bridge/PageBridge';
+import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
 import type { BrakingOptions, DeltaSnapshot } from '../../types';
 
 declare const __LIVE_FULL__: boolean;

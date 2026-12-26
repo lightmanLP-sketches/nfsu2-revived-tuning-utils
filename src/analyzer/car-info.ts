@@ -46,7 +46,7 @@
 // ============================================================================
 
 import { isInfoColumn } from './feed-columns';
-import { infoColumnName } from '../common/telemetry/compat/format/blackbox/InfoColumns';
+import { infoColumnName } from '@nfsu2/common/telemetry/compat/format/blackbox/InfoColumns';
 import type { FittedParts } from './analysis/game-parts';
 import type { CellValue, Run, RunColumns } from './model';
 

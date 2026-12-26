@@ -5,7 +5,7 @@
 // @ts-nocheck
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { installDelta } from '../../delta/DeltaRuntime';
+import { installDelta } from '@nfsu2/delta/DeltaRuntime';
 
 const R = 100;
 const tick = () => new Promise((r) => setTimeout(r, 30));

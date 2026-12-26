@@ -4,10 +4,10 @@
 // Run from the repo root:
 //   npm run perf -- pipeline dataset/tests/blackbox.csv
 import { readFileSync } from 'node:fs';
-import { compatText, makeRun, readColumns } from '../../analyzer/parse';
-import { at, chooseRef, clamp, groupRoutes, routeSegs, shared, syncStarts } from '../../analyzer/routes';
-import { corners, detail, events, sections, segment, stats } from '../../analyzer/stats';
-import { createBestPossible } from '../../analyzer/analysis/best-possible';
+import { compatText, makeRun, readColumns } from '@nfsu2/analyzer/parse';
+import { at, chooseRef, clamp, groupRoutes, routeSegs, shared, syncStarts } from '@nfsu2/analyzer/routes';
+import { corners, detail, events, sections, segment, stats } from '@nfsu2/analyzer/stats';
+import { createBestPossible } from '@nfsu2/analyzer/analysis/best-possible';
 
 const S = { hard: 5, full: 95, units: 'kmh', section: 500 };
 const files = process.argv.slice(2);

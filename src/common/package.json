@@ -1,0 +1,16 @@
+{
+  "name": "@nfsu2/common",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./*.css": "./*.css",
+    "./*": "./*.ts"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "hyparquet": "^1.35.2",
+    "hyparquet-writer": "^0.18.10"
+  }
+}

@@ -1,8 +1,6 @@
 {
   "name": "NFSU2 Blackbox",
-  "version": "5.4.2",
   "description": "Records car telemetry from nfsu2.xyz as CSV, shows it live, and analyzes it.",
-  "author": "LightmanLP, SCANDALOUZ, Claude & DeepSeek",
   "matches": [
     "https://nfsu2.xyz/*",
     "https://*.nfsu2.xyz/*"

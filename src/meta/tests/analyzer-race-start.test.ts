@@ -1,8 +1,8 @@
 // A race start: the go, the times to a distance and a speed, wheelspin, shifts and nitrous.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raceStarts } from '../../analyzer/analysis/race-start';
-import type { Run } from '../../analyzer/model';
+import { raceStarts } from '@nfsu2/analyzer/analysis/race-start';
+import type { Run } from '@nfsu2/analyzer/model';
 
 const STEP_S = 0.05;
 const GO_S = 2.02;

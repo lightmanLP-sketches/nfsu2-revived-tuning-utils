@@ -5,7 +5,7 @@
 // by app.ts, so it comes in as an accessor pair.
 import type { Action, Sel } from '../contracts';
 import type { RouteGroup, Run, StoredRun, TuneGroup } from '../model';
-import type { RecordStore } from '../../common/storage/RecordStore';
+import type { RecordStore } from '@nfsu2/common/storage/RecordStore';
 
 type StoredAnswer = { q: string; a: string };
 

@@ -3,7 +3,7 @@
 //    how far anything is drawn outside its own space (data-bx-audit, data-bx-sheet);
 //  - 'nfsu2-blackbox-dev-stats': how many times the overlay drew, whether its loops run,
 //    how many pieces exist (data-bx-stats).
-import { settingsStorage } from '../common/storage/SettingsStorage';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { BASE_W } from './paint';
 
 const devOn = () => { try { return settingsStorage.getItem('nfsu2-blackbox-dev') === '1'; } catch (_) { return false; } };

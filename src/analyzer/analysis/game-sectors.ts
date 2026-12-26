@@ -6,7 +6,7 @@
 // carries them.
 import type { ClampWindow, Run, RunColumns, Segment } from '../model';
 import { mean, med } from '../format';
-import { DEFAULT_SECTOR_COUNT, type SectorObservation } from '../../common/telemetry/SectorObservation';
+import { DEFAULT_SECTOR_COUNT, type SectorObservation } from '@nfsu2/common/telemetry/SectorObservation';
 
 /** One sector line crossed, as the game reported it. */
 export interface SectorCrossing extends SectorObservation {

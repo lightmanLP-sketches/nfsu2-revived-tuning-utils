@@ -1,7 +1,7 @@
 // Opens the analyzer modal without loading the analyzer in the widget's first
 // paint. The modal request stays synchronous (the host checks the click), while
 // the heavy analyzer bundle and its report assets arrive in a lazy chunk.
-import { widgetApi, type WidgetModalState } from '../../../common/widget-api';
+import { widgetApi, type WidgetModalState } from '@nfsu2/common/widget-api';
 
 interface AnalyzerHost {
   show(csv: string, name: string): void;

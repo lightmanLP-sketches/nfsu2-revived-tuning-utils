@@ -1,7 +1,7 @@
 // The windows sit in the page's container for extensions, in one element without an id.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PageMount } from '../../common/ui/page-mount';
+import { PageMount } from '@nfsu2/common/ui/page-mount';
 
 class Node {
   id = '';

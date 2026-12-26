@@ -11,7 +11,7 @@ import {
   v2BlackboxAdapter,
   v3BlackboxAdapter,
   type CanonicalTake,
-} from '../../common/telemetry/compat';
+} from '@nfsu2/common/telemetry/compat/index';
 
 const plain = (value: unknown): unknown => {
   if (value instanceof Float64Array) return Array.from(value);
@@ -111,7 +111,7 @@ test('a legacy Blackbox take is read by both official sets and detected', () => 
 });
 
 test('v3-blackbox uses site snake names plus our extras in the same style', async () => {
-  const { v3BlackboxAdapter } = await import('../../common/telemetry/compat');
+  const { v3BlackboxAdapter } = await import('@nfsu2/common/telemetry/compat/index');
   const csv = [
     'time_s,speed_mps,pos_x,pos_y,track,district,laps_completed,burnout,lights,cruise_target,wheel_spin_2,race_standing_start,hydraulics_state,wheel_grip_0',
     '0,10,0,0,Olympic,City,1,0.5,2,20,15.5,1,2,1.1',
@@ -135,7 +135,7 @@ test('v3-blackbox uses site snake names plus our extras in the same style', asyn
 });
 
 test('JSONL array forms and info_* columns read and round-trip', async () => {
-  const { telemetryRecorderJsonlAdapter } = await import('../../common/telemetry/compat');
+  const { telemetryRecorderJsonlAdapter } = await import('@nfsu2/common/telemetry/compat/index');
   const head = JSON.stringify({
     trace: 'rig-telemetry',
     version: 9,
@@ -207,7 +207,7 @@ test('stable v4 JSONL identifies itself, while built-in site Telemetry recorder 
 });
 
 test('analyzer reads JSONL carInfo header and newer array fields', async () => {
-  const { parse } = await import('../../analyzer/parse');
+  const { parse } = await import('@nfsu2/analyzer/parse');
   const head = JSON.stringify({
     trace: 'rig-telemetry',
     version: 9,
@@ -230,7 +230,7 @@ test('analyzer reads JSONL carInfo header and newer array fields', async () => {
 
 
 test('v4 JSONL pipeline preserves v4 race facts, sectors and metadata', async () => {
-  const { blackboxV4JsonlAdapter, telemetryPipelines } = await import('../../common/telemetry/compat');
+  const { blackboxV4JsonlAdapter, telemetryPipelines } = await import('@nfsu2/common/telemetry/compat/index');
   const sample = take();
   Object.assign(sample.columns, {
     race_laps: [3, 3],
@@ -286,8 +286,8 @@ test('converter page selects container and format independently from the pipelin
   assert.match(html, /<select id="container"><\/select>/);
   assert.match(html, /<select id="format"><\/select>/);
   assert.doesNotMatch(html, /id="target"/);
-  const { telemetryPipelines } = await import('../../common/telemetry/compat');
-  const { ExportCatalog } = await import('../../converter/ExportCatalog');
+  const { telemetryPipelines } = await import('@nfsu2/common/telemetry/compat/index');
+  const { ExportCatalog } = await import('@nfsu2/converter/ExportCatalog');
   const catalog = new ExportCatalog(telemetryPipelines.pipelines);
   same(catalog.containers().sort(), [...new Set(telemetryPipelines.pipelines.map((pipeline) => pipeline.descriptor.container))].sort());
   const csvFormats = catalog.formatOptions('csv').map((option) => option.key);
@@ -308,7 +308,7 @@ test('converter page selects container and format independently from the pipelin
 
 
 test('analyzer reads v4 JSONL sector columns', async () => {
-  const { parse } = await import('../../analyzer/parse');
+  const { parse } = await import('@nfsu2/analyzer/parse');
   const sample = take();
   sample.columns.sector_crossings = [0, 1];
   sample.columns.sector_ms = [0, 49900];

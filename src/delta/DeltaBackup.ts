@@ -1,6 +1,6 @@
 // Backup export and import for saved delta laps, preserving live records and
 // replacing only worse duplicate bests.
-import { lapOk } from '../blackbox/recorder/LapRecordGuard';
+import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
 import type { DeltaRepository } from './DeltaRepository';
 
 export interface DeltaBackupHost {
