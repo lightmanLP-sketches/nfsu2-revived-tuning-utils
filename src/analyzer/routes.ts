@@ -92,9 +92,9 @@ export function makeSeg(
     lap,
     n,
     c,
-    t: c.time_s.map((v) => Math.max(0, v - t0)),
+    t: Array.from(c.time_s, (v) => Math.max(0, Number(v) - t0)),
     d: run.d.slice(i0, i1 + 1).map((v) => v - run.d[i0]),
-    kmh: c.speed_mps.map((v) => v * 3.6),
+    kmh: Array.from(c.speed_mps, (v) => Number(v) * 3.6),
     car: run.car,
     complete: o.complete,
     standing: !!o.standing,
@@ -108,7 +108,7 @@ export function makeSeg(
   const avg = (a: string, b: string): number[] | null => {
     const ca = c[a],
       cb = c[b];
-    return ca && cb ? ca.map((v, i) => (Math.abs(Number(v)) + Math.abs(Number(cb[i]))) / 2) : null;
+    return ca && cb ? Array.from(ca, (v, i) => (Math.abs(Number(v)) + Math.abs(Number(cb[i]))) / 2) : null;
   };
   s.slipF = avg('wheel_slip_lat_0', 'wheel_slip_lat_1');
   s.slipR = avg('wheel_slip_lat_2', 'wheel_slip_lat_3');
@@ -474,7 +474,15 @@ export function trimSeg(s: Segment, t: TrimRange): Segment {
 /** The name the game gives this place: race name/direction, or free roam and district. */
 export function gameName(r: Run): string {
   const c = r.c,
-    first = (k: string): Channel[number] | undefined => c[k]?.find((v) => v !== '' && v != null && v !== '~'),
+    first = (k: string): Channel[number] | undefined => {
+      const column = c[k];
+      if (!column) return undefined;
+      for (let i = 0; i < column.length; i++) {
+        const v = column[i];
+        if (v !== '' && v != null && v !== '~') return v;
+      }
+      return undefined;
+    },
     race = first('race_name'),
     track = Number(first('track'));
   if (race) {
@@ -488,7 +496,7 @@ export function gameName(r: Run): string {
   if (!map && !track) return '';
   const place = MAPS[String(map)] || (track >= 4000 && track < 5000 ? 'Bayview' : '');
   if (!place) return '';
-  const ds = c.district ? [...new Set(c.district.filter((v) => v && v !== '~').map(String))] : [];
+  const ds = c.district ? [...new Set(Array.from(c.district).filter((v) => v && v !== '~').map(String))] : [];
   return place + ' free roam' + (ds.length === 1 ? ' · ' + ds[0] : ds.length > 1 ? ' · ' + ds.slice(0, 2).join(' to ') : '');
 }
 

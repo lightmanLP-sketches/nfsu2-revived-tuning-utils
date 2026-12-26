@@ -30,6 +30,8 @@ import { CooperativeWork } from '../../async/CooperativeWork';
 import type { TelemetryTake } from './format/schema/TelemetrySchema';
 
 export * from './format/schema/TelemetrySchema';
+export * from '../soa/TelemetryTable';
+
 export * from '../../async/CooperativeWork';
 export * from './format/FieldMapping';
 export * from './format/FormatDescriptor';

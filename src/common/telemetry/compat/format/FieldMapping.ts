@@ -7,6 +7,7 @@ import {
   type PreferTable,
   type ResolvedColumns,
   type SourceTable,
+  type TelemetryCell,
 } from './schema/TelemetrySchema';
 
 /** The site's JSONL trace marker in the header line. */
@@ -30,6 +31,15 @@ export function toJsonlHeader(value: unknown): JsonlHeader | null {
     version: typeof head.version === 'number' ? head.version : undefined,
     fields: Array.isArray(head.fields) ? head.fields.map(String) : undefined,
   };
+}
+
+/** One CSV/recorder cell text to the canonical value: blank, scaled number, flag, or text. */
+export function cellFromText(text: string, scale: number): TelemetryCell {
+  const trimmed = text.trim();
+  if (trimmed === '') return '';
+  const value = Number(trimmed);
+  if (Number.isFinite(value)) return scale === 1 ? value : value * scale;
+  return trimmed === 'true' ? 1 : trimmed === 'false' ? 0 : text;
 }
 
 /** Resolve a CSV header into internal columns. */

@@ -7,6 +7,21 @@ import { parquetReadObjects } from 'hyparquet';
 import { isZip, readZip, telemetryRecorderCsvAdapter, writeZip } from '../../common/telemetry/compat';
 import type { CanonicalTake } from '../../common/telemetry/compat';
 
+const plain = (value: unknown): unknown => {
+  if (value instanceof Float64Array) return Array.from(value);
+  if (Array.isArray(value)) return value.map(plain);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = plain(item);
+    return out;
+  }
+  return value;
+};
+const same = (actual: unknown, expected: unknown, message?: string): void => {
+  assert.deepEqual(plain(actual), plain(expected), message);
+};
+
+
 function sampleTake(): CanonicalTake {
   return {
     n: 3,
@@ -33,14 +48,14 @@ test('a compressed take is a standard ZIP with meta.json and telemetry.parquet',
   const zip = writeZip(take);
   assert.equal(isZip(zip), true);
   const files = unzipSync(zip);
-  assert.deepEqual(Object.keys(files).sort(), ['meta.json', 'telemetry.parquet']);
+  same(Object.keys(files).sort(), ['meta.json', 'telemetry.parquet']);
   const meta = JSON.parse(strFromU8(files['meta.json']));
   assert.equal(meta.format, 'nfsu2-telemetry');
   assert.equal(meta.version, 3);
   assert.equal(meta.syntax, 'v3-blackbox');
-  assert.deepEqual(meta.meta_columns['recorded_at'], take.columns.recorded_at);
-  assert.deepEqual(meta.meta_columns['info_power'], take.columns['info_power']);
-  assert.deepEqual(meta.meta_columns['info_driver'], take.columns['info_driver']);
+  same(meta.meta_columns['recorded_at'], take.columns.recorded_at);
+  same(meta.meta_columns['info_power'], take.columns['info_power']);
+  same(meta.meta_columns['info_driver'], take.columns['info_driver']);
 
   // the frame table is a real Parquet file readable by a standard parser
   const parquet = files['telemetry.parquet'];
@@ -59,7 +74,7 @@ test('a compressed take round-trips losslessly through readZip', async () => {
   const back = await readZip(writeZip(take));
   assert.equal(back.n, take.n);
   for (const [name, values] of Object.entries(take.columns)) {
-    assert.deepEqual(back.columns[name], values, name);
+    same(back.columns[name], values, name);
   }
 });
 
@@ -69,7 +84,7 @@ test('analyzer-style probe detects compressed telemetry ZIP and ignores other ZI
   const back = await readZipIfCompressed(writeZip(take));
   assert.ok(back);
   assert.equal(back.n, 3);
-  assert.deepEqual(back.columns['info_power'], take.columns['info_power']);
+  same(back.columns['info_power'], take.columns['info_power']);
   const { zipSync } = await import('fflate');
   const other = zipSync({ 'backup.json': new TextEncoder().encode('{}') });
   assert.equal(await readZipIfCompressed(other), null);
@@ -86,8 +101,8 @@ test('writeZip writes the requested format version and keeps stable v4 sector fi
   assert.equal(meta.version, 4);
   assert.equal(meta.syntax, 'v4-blackbox');
   const back = await readZip(zip);
-  assert.deepEqual(back.columns.sector_crossings, take.columns.sector_crossings);
-  assert.deepEqual(back.columns.sector_ms, take.columns.sector_ms);
+  same(back.columns.sector_crossings, take.columns.sector_crossings);
+  same(back.columns.sector_ms, take.columns.sector_ms);
   assert.throws(() => writeZip(take, 5), /unsupported compressed telemetry version/);
 });
 
@@ -100,12 +115,12 @@ test('compressed v4 keeps the track outline in its own track.json', async () => 
   take.columns['info_route_sectors'] = ['0.3333 0.6667', '', ''];
   const zip = writeZip(take, 4);
   const files = unzipSync(zip);
-  assert.deepEqual(Object.keys(files).sort(), ['meta.json', 'telemetry.parquet', 'track.json']);
+  same(Object.keys(files).sort(), ['meta.json', 'telemetry.parquet', 'track.json']);
   const meta = JSON.parse(strFromU8(files['meta.json']));
   assert.equal('info_route_track' in meta.meta_columns, false);
   assert.equal('info_route_points' in meta.meta_columns, false);
   const track = JSON.parse(strFromU8(files['track.json']));
-  assert.deepEqual(track, {
+  same(track, {
     track: '4062',
     closed: 'true',
     points: '0.00 0.00 100.00 5.00',
@@ -116,10 +131,10 @@ test('compressed v4 keeps the track outline in its own track.json', async () => 
   const rows = await parquetReadObjects({ file: ab }) as Record<string, unknown>[];
   assert.equal('info_route_track' in rows[0], false);
   const back = await readZip(zip);
-  assert.deepEqual(back.columns['info_route_track'], take.columns['info_route_track']);
-  assert.deepEqual(back.columns['info_route_closed'], take.columns['info_route_closed']);
-  assert.deepEqual(back.columns['info_route_points'], take.columns['info_route_points']);
-  assert.deepEqual(back.columns['info_route_sectors'], take.columns['info_route_sectors']);
+  same(back.columns['info_route_track'], take.columns['info_route_track']);
+  same(back.columns['info_route_closed'], take.columns['info_route_closed']);
+  same(back.columns['info_route_points'], take.columns['info_route_points']);
+  same(back.columns['info_route_sectors'], take.columns['info_route_sectors']);
 });
 
 test('stable compressed v3 still keeps route facts in meta.json and has no track.json', async () => {
@@ -128,10 +143,10 @@ test('stable compressed v3 still keeps route facts in meta.json and has no track
   take.columns['info_route_points'] = ['0.00 0.00 100.00 5.00', '', ''];
   const zip = writeZip(take, 3);
   const files = unzipSync(zip);
-  assert.deepEqual(Object.keys(files).sort(), ['meta.json', 'telemetry.parquet']);
+  same(Object.keys(files).sort(), ['meta.json', 'telemetry.parquet']);
   const meta = JSON.parse(strFromU8(files['meta.json']));
-  assert.deepEqual(meta.meta_columns['info_route_track'], take.columns['info_route_track']);
-  assert.deepEqual(meta.meta_columns['info_route_points'], take.columns['info_route_points']);
+  same(meta.meta_columns['info_route_track'], take.columns['info_route_track']);
+  same(meta.meta_columns['info_route_points'], take.columns['info_route_points']);
 });
 
 test('older v4 compressed files with route columns in meta.json remain readable', async () => {
@@ -151,16 +166,16 @@ test('older v4 compressed files with route columns in meta.json remain readable'
     'telemetry.parquet': legacyFiles['telemetry.parquet'],
   });
   const back = await readZip(rebuilt);
-  assert.deepEqual(back.columns['info_route_track'], take.columns['info_route_track']);
-  assert.deepEqual(back.columns['info_route_points'], take.columns['info_route_points']);
+  same(back.columns['info_route_track'], take.columns['info_route_track']);
+  same(back.columns['info_route_points'], take.columns['info_route_points']);
 });
 
 test('recorder CSV sector columns survive the v4 compressed round-trip', async () => {
   const csv = 'time_s,speed_mps,pos_x,pos_y,sector_crossings,sector_ms\n0,10,0,0,1,49900\n0.1,11,1,0,1,49900\n';
   const take = telemetryRecorderCsvAdapter.read(csv, 'take.csv');
-  assert.deepEqual(take.columns.sector_crossings, [1, 1]);
-  assert.deepEqual(take.columns.sector_ms, [49900, 49900]);
+  same(take.columns.sector_crossings, [1, 1]);
+  same(take.columns.sector_ms, [49900, 49900]);
   const back = await readZip(writeZip(take, 4));
-  assert.deepEqual(back.columns.sector_crossings, [1, 1]);
-  assert.deepEqual(back.columns.sector_ms, [49900, 49900]);
+  same(back.columns.sector_crossings, [1, 1]);
+  same(back.columns.sector_ms, [49900, 49900]);
 });

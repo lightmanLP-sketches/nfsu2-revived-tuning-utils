@@ -5,7 +5,13 @@ import { suggestedName, type Place } from './PlaceFormatter';
 import type { FeedMessage } from '../../common/bridge/FeedBridge';
 import { ownNameIn } from './driver-name';
 import { CAR_FIELDS, CAR_INFO_FIELDS, FEED_EVENT, MAX_ROWS } from './RecorderFields';
+import { outlineFacts } from './TrackData';
 import { buildRecorderCsv } from './RecorderCsv';
+import { SoaTableBuilder } from '../../common/telemetry/soa/TelemetryTable';
+import { buildRecorderTelemetryTake, buildRecorderTelemetryTakeAsync } from './RecorderTelemetry';
+import type { RecorderTake } from './RecorderTake';
+import { CooperativeWork } from '../../common/async/CooperativeWork';
+import type { TelemetryTake } from '../../common/telemetry/compat/format/schema/TelemetrySchema';
 import { RecorderIdleWatch } from './RecorderIdleWatch';
 import { RecorderRows } from './RecorderRows';
 import type { AutoStart, RecorderCarMessage, RecorderHooks, RecorderInfoMessage, RecorderState } from './RecorderTypes';
@@ -21,6 +27,8 @@ export class Recorder {
   readonly onChange: Array<() => void> = [];
   private readonly rows: RecorderRows;
   private readonly idleWatch: RecorderIdleWatch;
+  private take: RecorderTake | null = null;
+  private csvCache: string | null = null;
 
   constructor(
     readonly autoStart: AutoStart,
@@ -30,7 +38,7 @@ export class Recorder {
       feedReady: false,
       latestMessage: null,
       columns: null,
-      rows: [],
+      rows: new SoaTableBuilder(),
       recording: false,
       startedAt: 0,
       lastRowCount: 0,
@@ -51,8 +59,42 @@ export class Recorder {
       lastTime: null,
       usedThrottle: false,
     };
+    Object.defineProperty(this.state, 'csv', {
+      enumerable: true,
+      configurable: true,
+      get: () => this.csvValue(),
+      set: (value: string) => this.setCsv(value),
+    });
     this.rows = new RecorderRows(this.state);
     this.idleWatch = new RecorderIdleWatch(this.state, this.hooks, () => this.stop());
+  }
+
+  private csvValue(): string {
+    if (!this.take) return this.csvCache ?? '';
+    if (this.csvCache === null) this.csvCache = buildRecorderCsv(this.take);
+    return this.csvCache;
+  }
+
+  private setCsv(value: string): void {
+    if (!value) {
+      this.take = null;
+      this.csvCache = '';
+      return;
+    }
+    this.csvCache = value;
+  }
+
+  hasTake(): boolean {
+    return this.take !== null;
+  }
+
+  private collectExtra(): Record<string, string> {
+    const state = this.state;
+    return {
+      ...(state.routeDriven ? outlineFacts(state.routeDriven, undefined) : outlineFacts(state.route, state.latestMessage?.track)),
+      ...(state.driver ? { driver: state.driver } : {}),
+      ...(this.hooks.extraInfo ? this.hooks.extraInfo() || {} : {}),
+    };
   }
 
   private notify(): void {
@@ -64,7 +106,7 @@ export class Recorder {
     if (state.recording) return;
     state.recording = true;
     state.columns = null;
-    state.rows = [];
+    state.rows = new SoaTableBuilder();
     state.infoSnapshots = [];
     this.rows.reset();
     state.startedAt = performance.now();
@@ -83,18 +125,35 @@ export class Recorder {
   }
 
   buildCsv(): string {
-    return buildRecorderCsv(this.state, this.hooks.extraInfo);
+    return this.state.csv;
+  }
+
+  telemetryTake(sourceName = 'take.csv'): TelemetryTake {
+    if (!this.take) throw new Error('no recorded take');
+    return buildRecorderTelemetryTake(this.take, sourceName);
+  }
+
+  async telemetryTakeAsync(sourceName = 'take.csv', work: CooperativeWork = new CooperativeWork()): Promise<TelemetryTake> {
+    if (!this.take) throw new Error('no recorded take');
+    return buildRecorderTelemetryTakeAsync(this.take, sourceName, work);
   }
 
   stop(): void {
     const state = this.state;
     if (!state.recording) return;
     state.recording = false;
-    state.lastRowCount = state.rows.length;
+    const completedRows = state.rows;
+    state.lastRowCount = completedRows.length;
     state.lastDurationMs = performance.now() - state.startedAt;
-    state.csv = this.buildCsv();
+    this.take = {
+      rows: completedRows,
+      infoSnapshots: state.infoSnapshots,
+      recordedAt: state.recordedAt,
+      extra: this.collectExtra(),
+    };
+    this.csvCache = null;
     state.fileName = suggestedName(state.place) + '.csv';
-    state.rows = [];
+    state.rows = new SoaTableBuilder();
     state.infoSnapshots = [];
     state.armed = false;
     this.notify();

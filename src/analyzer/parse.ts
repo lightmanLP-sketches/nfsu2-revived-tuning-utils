@@ -30,6 +30,8 @@ import { takeTrackOutline } from './track-outline';
 import { canonicalInfoColumn, infoColumnName } from '../common/telemetry/compat/format/blackbox/InfoColumns';
 import { DEF } from './settings/defaults';
 import type { CellValue, Run, RunColumns, StoredRun } from './model';
+import { SoaTableBuilder } from '../common/telemetry/soa/TelemetryTable';
+import type { TelemetryColumns } from '../common/telemetry/compat/format/schema/TelemetrySchema';
 
 export const NEED = REQUIRED_COLUMNS;
 const DEFAULT_CALIBRATION = DEF as Calibration;
@@ -39,12 +41,12 @@ const KEEP = new Set([...CANONICAL_COLUMNS, ...V4_COLUMNS]);
 
 /** One value in a column: a number, a flag as 1/0, or the cell's text. */
 export type Cell = CellValue;
-/** A take, by canonical column name. */
-export type Columns = Record<string, Cell[]>;
+/** A take, by canonical column name: dense numeric columns are Float64Array SoA. */
+export type Columns = TelemetryColumns;
 
 /** Where one kept column's values go, resolved once per file. */
 interface Sink {
-  values: Cell[];
+  index: number;
   /** multiplier into canonical units; 1 for most columns */
   scale: number;
 }
@@ -156,7 +158,7 @@ export function openReader(text: string, name: string): Reader {
   const miss = NEED.filter((column) => !known.has(column));
   if (miss.length) throw new Error(name + ' is not a Blackbox recording or a race sheet: it is missing ' + miss.join(', '));
 
-  const take: Columns = {};
+  const builder = new SoaTableBuilder();
   const sinks: (Sink | null)[] = new Array(width).fill(null);
   // Compat resolves every recording/feed column to canonical snake_case names.
   // Only dynamic car-fact `info_*` columns are added beside them.
@@ -165,26 +167,25 @@ export function openReader(text: string, name: string): Reader {
     if (seenName.has(column.name)) continue;
     if (!KEEP.has(column.name) && !isInfoColumn(column.name)) continue;
     seenName.add(column.name);
-    take[column.name] = [];
-    sinks[column.index] = { values: take[column.name], scale: column.scale };
+    sinks[column.index] = { index: builder.addColumn(column.name), scale: column.scale };
   }
-  const times = take.time_s;
   const lines = text.split('\n');
   let next = 1;
+  let finished: Columns | null = null;
 
-  /** read one whole line, or drop what a malformed one pushed */
+  /** read one whole line, or drop a malformed row from every kept column */
   function readLine(line: string): void {
     const len = line.length;
     // the reader splits on \n, so a \r\n file leaves the \r on every line
     if (len && line.charCodeAt(len - 1) === 13) line = line.slice(0, len - 1);
-    const base = times.length;
+    builder.beginRow();
     let complete = false;
     if (line.includes('"')) {
       const cells = splitCsvLine(line);
       complete = cells.length === width;
       for (let j = 0; j < width; j++) {
         const sink = sinks[j];
-        if (sink !== null) sink.values.push(value(cells[j] ?? '', sink.scale));
+        if (sink !== null) builder.setValue(sink.index, value(cells[j] ?? '', sink.scale));
       }
     } else {
       let from = 0;
@@ -192,7 +193,7 @@ export function openReader(text: string, name: string): Reader {
         const comma = line.indexOf(',', from);
         const end = comma < 0 ? len : comma;
         const sink = sinks[j];
-        if (sink !== null) sink.values.push(value(end === from ? '' : line.slice(from, end), sink.scale));
+        if (sink !== null) builder.setValue(sink.index, value(end === from ? '' : line.slice(from, end), sink.scale));
         if (comma < 0) {
           // the line ended on this cell: the row is whole only if it was the last one
           complete = j === width - 1;
@@ -201,14 +202,14 @@ export function openReader(text: string, name: string): Reader {
         from = comma + 1;
       }
     }
-    // A row with a cell missing or a cell too many is not a sample: drop what it
-    // pushed from every kept column (canonical and extra alike).
-    if (!complete)
-      for (const values of Object.values(take)) if (values.length > base) values.length = base;
+    if (complete) builder.endRow();
+    else builder.abortRow();
   }
 
   return {
-    columns: take,
+    get columns(): Columns {
+      return finished ?? {};
+    },
     get remaining() {
       return lines.length - next;
     },
@@ -221,8 +222,9 @@ export function openReader(text: string, name: string): Reader {
       return next < lines.length;
     },
     finish() {
-      if (times.length < 2) throw new Error(name + ' has no driving data');
-      return take;
+      if (builder.length < 2) throw new Error(name + ' has no driving data');
+      finished = builder.build(name).columns;
+      return finished;
     },
   };
 }
@@ -262,13 +264,14 @@ function openJsonlReader(text: string, name: string): Reader {
   const miss = NEED.filter((column) => !first.has(column));
   if (miss.length) throw new Error(name + ' is not a telemetry JSONL (missing ' + miss.join(', ') + ')');
 
-  const take: Columns = {};
-  const handles: { field: JsonField; values: Cell[] }[] = [];
+  const builder = new SoaTableBuilder();
+  const handles: { field: JsonField; index: number }[] = [];
+  const seenColumns = new Set<string>();
   for (const column of [...CANONICAL_COLUMNS, ...V4_COLUMNS]) {
     const field = first.get(column);
-    if (!field) continue;
-    take[column] = [];
-    handles.push({ field, values: take[column] });
+    if (!field || seenColumns.has(column)) continue;
+    seenColumns.add(column);
+    handles.push({ field, index: builder.addColumn(column) });
   }
 
   // Dynamic `info_*` columns and the official header `carInfo` block.
@@ -313,15 +316,15 @@ function openJsonlReader(text: string, name: string): Reader {
   }
   for (const key of Object.keys(headerFacts)) if (!infoKeys.has(key)) infoKeys.set(key, key);
   for (const [name, sourceKey] of infoKeys) {
-    if (take[name]) continue;
-    take[name] = [];
-    handles.push({ field: { key: sourceKey, name, scale: 1 }, values: take[name] });
+    if (seenColumns.has(name)) continue;
+    seenColumns.add(name);
+    handles.push({ field: { key: sourceKey, name, scale: 1 }, index: builder.addColumn(name) });
   }
 
-  const times = take.time_s;
   let next = 1;
   let row = 0;
   const total = lines.length;
+  let finished: Columns | null = null;
 
   function readLine(line: string): void {
     let parsed: unknown;
@@ -332,18 +335,22 @@ function openJsonlReader(text: string, name: string): Reader {
     }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
     const sample = parsed as Record<string, unknown>;
+    builder.beginRow();
     for (const handle of handles) {
       if (row === 0 && handle.field.name in headerFacts) {
-        handle.values.push(headerFacts[handle.field.name]);
+        builder.setValue(handle.index, headerFacts[handle.field.name]);
       } else {
-        handle.values.push(jsonlCell(sample, handle.field));
+        builder.setValue(handle.index, jsonlCell(sample, handle.field));
       }
     }
+    builder.endRow();
     row++;
   }
 
   return {
-    columns: take,
+    get columns(): Columns {
+      return finished ?? {};
+    },
     get remaining() {
       return total - next;
     },
@@ -356,8 +363,9 @@ function openJsonlReader(text: string, name: string): Reader {
       return next < total;
     },
     finish() {
-      if (times.length < 2) throw new Error(name + ' has no driving data');
-      return take;
+      if (builder.length < 2) throw new Error(name + ' has no driving data');
+      finished = builder.build(name).columns;
+      return finished;
     },
   };
 }

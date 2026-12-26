@@ -105,7 +105,11 @@ export class ResultsScreen {
   }
 
   private titleOf(sheet: RaceSheet, pair: SheetPair | null): string {
-    const name = pair?.run.c.race_name?.find((cell) => cell !== null && cell !== '');
+    let name: unknown;
+    const raceName = pair?.run.c.race_name;
+    if (raceName) for (let i = 0; i < raceName.length; i++) {
+      if (raceName[i] !== null && raceName[i] !== '') { name = raceName[i]; break; }
+    }
     return (
       String(name || 'Track ' + (sheet.track || '?')) +
       (sheet.mode ? ' · ' + sheet.mode : '') +

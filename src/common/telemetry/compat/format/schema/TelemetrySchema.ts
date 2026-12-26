@@ -5,8 +5,11 @@
 /** One cell value: a number, a flag as 1/0, or the cell's text. */
 export type TelemetryCell = number | string;
 
+/** A compact SoA column: typed dense numbers, or a canonical cell array when sparse/text. */
+export type TelemetryColumnData = Float64Array | TelemetryCell[];
+
 /** A take's columns, keyed by internal field name. */
-export type TelemetryColumns = Record<string, TelemetryCell[]>;
+export type TelemetryColumns = Record<string, TelemetryColumnData>;
 
 /** A take read into the internal schema. */
 export interface TelemetryTake {
@@ -64,8 +67,6 @@ export const TELEMETRY_COLUMNS: readonly string[] = [
   'wheel_grip_0', 'wheel_grip_1', 'wheel_grip_2', 'wheel_grip_3',
   'hydraulics_state', 'hydraulics_mode',
 ] as const;
-
-export type TelemetryColumn = string;
 
 /** The columns a file must carry to be a readable take. */
 export const REQUIRED_COLUMNS = ['time_s', 'speed_mps', 'pos_x', 'pos_y'] as const;

@@ -7,19 +7,23 @@ import { formatClockTime } from '../common/telemetry/SectorObservation';
 export const esc = (s: unknown): string =>
   String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
 
-export const mean = (a: readonly number[]): number | null =>
-  a.length ? a.reduce((total, v) => total + v, 0) / a.length : null;
-
-export const med = (a: readonly number[]): number | null => {
+export const mean = (a: ArrayLike<number>): number | null => {
   if (!a.length) return null;
-  const b = [...a].sort((x, y) => x - y);
+  let total = 0;
+  for (let i = 0; i < a.length; i++) total += a[i];
+  return total / a.length;
+};
+
+export const med = (a: ArrayLike<number>): number | null => {
+  if (!a.length) return null;
+  const b = Array.from(a).sort((x, y) => x - y);
   const m = b.length >> 1;
   return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
 };
 
-export const pctl = (a: readonly number[], p: number): number => {
+export const pctl = (a: ArrayLike<number>, p: number): number => {
   if (!a.length) return 0;
-  const b = [...a].sort((x, y) => x - y);
+  const b = Array.from(a).sort((x, y) => x - y);
   return b[Math.min(b.length - 1, Math.floor(p * b.length))];
 };
 
@@ -40,10 +44,11 @@ export const unit = (units: string): string => (units === 'mph' ? 'mph' : 'km/h'
 export const km = (m: number): string => (m / 1000).toFixed(2);
 
 /** The smallest number in a list; Infinity without one. */
-export const amin = (a: readonly (number | string | null)[] | null | undefined): number => -amax(a?.map((v) => (typeof v === 'number' ? -v : null)));
+export const amin = (a: ArrayLike<number | string | null> | null | undefined): number =>
+  -amax(a ? Array.from(a, (v) => (typeof v === 'number' ? -v : null)) : null);
 
 /** Largest / smallest number in a list, however long (Math.max(...list) overflows a long take). */
-export const amax = (a: readonly (number | string | null)[] | null | undefined, lo = -Infinity): number => {
+export const amax = (a: ArrayLike<number | string | null> | null | undefined, lo = -Infinity): number => {
   let m = lo;
   if (a)
     for (let i = 0; i < a.length; i++) {

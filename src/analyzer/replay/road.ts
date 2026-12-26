@@ -6,7 +6,7 @@
 // frame used to widen lines without letting them fold over in a tight bend.
 import { hex6 } from '../theme/themes';
 import type { AtQuery, CanvasText } from '../contracts';
-import type { Channel, Segment, Settings, ThemePalette } from '../model';
+import type { Channel, NumericChannel, Segment, Settings, ThemePalette } from '../model';
 import { CAR_HALF_M, drivenRoad, filled, sidewaysOf } from './driven-road';
 import { isOffRoad, offRoadSurfaces } from './road-surface';
 import type { Barrier } from './game-tracks';
@@ -30,8 +30,8 @@ export type BandPoint = [number, number, number];
 /** The columns the road actually reads: a real lap's columns or a generated line's two channels. */
 export interface RoadLineColumns {
   [name: string]: Channel | undefined;
-  pos_x: number[];
-  pos_y: number[];
+  pos_x: NumericChannel;
+  pos_y: NumericChannel;
 }
 /** Anything the road has to hold: a lap, or the ideal line in the shape of one. */
 export interface RoadLine {

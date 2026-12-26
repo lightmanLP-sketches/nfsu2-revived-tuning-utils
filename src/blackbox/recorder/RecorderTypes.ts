@@ -1,5 +1,6 @@
 import type { FeedMessage } from '../../common/bridge/FeedBridge';
 import type { Place } from './PlaceFormatter';
+import type { SoaTableBuilder } from '../../common/telemetry/soa/TelemetryTable';
 
 export interface RecorderCarMessage {
   car?: unknown;
@@ -27,7 +28,7 @@ export interface RecorderState {
   feedReady: boolean;
   latestMessage: RecorderCarMessage | null;
   columns: string[] | null;
-  rows: string[];
+  rows: SoaTableBuilder;
   recording: boolean;
   startedAt: number;
   lastRowCount: number;

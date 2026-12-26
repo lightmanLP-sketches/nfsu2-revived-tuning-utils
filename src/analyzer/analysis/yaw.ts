@@ -25,8 +25,8 @@ export function yawRateOf(seg: Segment): number[] | null {
   return out;
 }
 
-const numeric = (a: unknown): a is number[] =>
-  Array.isArray(a) && a.some((v) => typeof v === 'number');
+const numeric = (a: unknown): a is number[] | Float64Array =>
+  (Array.isArray(a) || a instanceof Float64Array) && Array.from(a as ArrayLike<unknown>).some((v) => typeof v === 'number');
 
 /** True when the take carries a usable measured yaw-rate channel. */
 export function hasYawRate(seg: Segment): boolean {
@@ -34,7 +34,7 @@ export function hasYawRate(seg: Segment): boolean {
 }
 
 /** Yaw rate on the measured channel's scale, or null when neither source exists. */
-export function yawRateChannel(seg: Segment): number[] | null {
+export function yawRateChannel(seg: Segment): number[] | Float64Array | null {
   if (numeric(seg.c.ang_vel_z)) return seg.c.ang_vel_z;
   const rate = yawRateOf(seg);
   return rate ? rate.map((v) => v * YAW_G) : null;

@@ -6,6 +6,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeRun, makeRunInSlices, parse } from '../../analyzer/parse';
 
+const plain = (value: unknown): unknown => {
+  if (value instanceof Float64Array) return Array.from(value);
+  if (Array.isArray(value)) return value.map(plain);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = plain(item);
+    return out;
+  }
+  return value;
+};
+const same = (actual: unknown, expected: unknown, message?: string): void => {
+  assert.deepEqual(plain(actual), plain(expected), message);
+};
+
+
 const DEG = Math.PI / 180;
 
 /** The session recorder's own field list, as the site writes it. */
@@ -70,13 +85,13 @@ function sessionJsonl(lines: number): string {
 test('a rig-telemetry JSONL take reads as canonical columns', () => {
   const c = parse(sessionJsonl(6), 'session.jsonl');
   assert.equal(c.time_s.length, 6);
-  assert.deepEqual(c.speed_mps, [10, 11, 12, 13, 14, 15]);
-  assert.deepEqual(c.pos_x, [0, 10, 20, 30, 40, 50]);
-  assert.deepEqual(c.pos_y, [0, 0, 0, 0, 0, 0]);
-  assert.deepEqual(c.pos_z, [30, 30, 30, 30, 30, 30]);
+  same(c.speed_mps, [10, 11, 12, 13, 14, 15]);
+  same(c.pos_x, [0, 10, 20, 30, 40, 50]);
+  same(c.pos_y, [0, 0, 0, 0, 0, 0]);
+  same(c.pos_z, [30, 30, 30, 30, 30, 30]);
   // the degree spelling wins over the radian one
-  assert.deepEqual(c.steer_deg, [10, 10, 10, 10, 10, 10]);
-  assert.deepEqual(c.slip_deg, [2, 2, 2, 2, 2, 2]);
+  same(c.steer_deg, [10, 10, 10, 10, 10, 10]);
+  same(c.slip_deg, [2, 2, 2, 2, 2, 2]);
   assert.equal(c.car_model[0], 'COROLLA');
   assert.ok(Math.abs(c.lap_time_s[3] - 0.3) < 1e-9);
 });

@@ -37,15 +37,6 @@ export class RecorderRows {
     if (this.state.recording) this.sectors.update(message);
   }
 
-  private recordCells(flat: Record<string, unknown>): string[] {
-    return this.feedColumns.map((key, index) => {
-      const raw = flat[key];
-      const scale = this.scales[index];
-      if (scale !== 1 && typeof raw === 'number') return String(raw * scale);
-      return cellText(raw);
-    });
-  }
-
   private ensureColumns(flat: Record<string, unknown>): void {
     const state = this.state;
     if (!state.columns) {
@@ -53,22 +44,19 @@ export class RecorderRows {
       state.columns = this.feedColumns.map(recorderColumn);
       this.scales = this.feedColumns.map(recorderScale);
       this.knownKeys = new Set(Object.keys(flat));
+      for (const name of state.columns) state.rows.addColumn(name);
       return;
     }
-    let added = 0;
     for (const key in flat) {
       if (this.knownKeys.has(key)) continue;
       this.knownKeys.add(key);
       if (isKept(key, CAR_FIELDS)) {
+        const name = recorderColumn(key);
         this.feedColumns.push(key);
-        state.columns.push(recorderColumn(key));
+        state.columns.push(name);
         this.scales.push(recorderScale(key));
-        added++;
+        state.rows.addColumn(name);
       }
-    }
-    if (added && state.rows.length) {
-      const pad = ','.repeat(added);
-      for (let index = 0; index < state.rows.length; index++) state.rows[index] += pad;
     }
   }
 
@@ -82,7 +70,12 @@ export class RecorderRows {
       state.routeDriven = state.route;
     }
     this.placeTracker.update(message);
-    state.rows.push(this.recordCells(flat).join(','));
+    state.rows.beginRow();
+    for (let index = 0; index < this.feedColumns.length; index++) {
+      const raw = flat[this.feedColumns[index]];
+      state.rows.setValue(index, typeof raw === 'string' ? cellText(raw) : raw, this.scales[index]);
+    }
+    state.rows.endRow();
     state.infoSnapshots.push(this.snapshots.next());
   }
 }

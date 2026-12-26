@@ -186,7 +186,7 @@ export function createTune(deps: CreateTuneDeps) {
         130,
         true,
       );
-    const charts: [string, (segment: import('../model').Segment) => number[] | null | undefined, number][] = [
+    const charts: [string, (segment: import('../model').Segment) => import('../model').Channel | null | undefined, number][] = [
       ['Throttle', (s) => s.c.throttle, 100],
       ['Brake', (s) => s.c.brake, 100],
       ['Steering', (s) => s.c.steer, 110],

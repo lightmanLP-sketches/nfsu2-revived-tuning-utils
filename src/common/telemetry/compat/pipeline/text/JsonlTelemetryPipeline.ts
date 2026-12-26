@@ -12,6 +12,7 @@ import {
 } from '../../format/schema/TelemetrySchema';
 import { JSONL_TRACE, resolveJsonFields, type JsonlHeader } from '../../format/FieldMapping';
 import { CooperativeWork } from '../../../../async/CooperativeWork';
+import { SoaTableBuilder } from '../../../soa/TelemetryTable';
 import { canonicalInfoColumn, isInfoColumn } from '../../format/blackbox/InfoColumns';
 
 export interface JsonlFormatSpec {
@@ -110,12 +111,14 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
     if (missing.length) {
       throw new Error((sourceName || 'take') + ' is not a telemetry JSONL (missing ' + missing.join(', ') + ')');
     }
-    const columns: TelemetryColumns = {};
-    for (const field of fields) columns[field.name] = [];
+    const builder = new SoaTableBuilder();
+    for (const field of fields) builder.addColumn(field.name);
     for (const sample of doc.samples) {
-      for (const field of fields) columns[field.name].push(jsonlCell(sample, field));
+      builder.beginRow();
+      for (let index = 0; index < fields.length; index++) builder.setValue(index, jsonlCell(sample, fields[index]));
+      builder.endRow();
     }
-    return { columns, n: doc.samples.length, sourceName };
+    return builder.build(sourceName);
   }
 
   private writePlan(take: TelemetryTake): { header: JsonlHeader; fields: JsonField[] } {
@@ -139,7 +142,10 @@ export class JsonlTelemetryPipeline extends TelemetryPipeline {
     const arrays = new Map<string, { axis: number; value: unknown }[]>();
     for (const field of fields) {
       const raw = take.columns[field.name]?.[rowIndex];
-      const value = typeof raw === 'number' && field.scale !== 1 ? raw / field.scale : raw;
+      const finite = typeof raw === 'number' && Number.isFinite(raw);
+      const value = raw === '' || raw == null || (typeof raw === 'number' && !finite)
+        ? ''
+        : finite && field.scale !== 1 ? raw / field.scale : raw;
       if (field.axis !== undefined) {
         const values = arrays.get(field.key) ?? [];
         values.push({ axis: field.axis, value });

@@ -2,7 +2,7 @@
 // pipelines only supply their format version descriptor.
 import { TelemetryPipeline, type PipelineDescriptor, type PipelineInput } from '../TelemetryPipeline';
 import { CsvContainer, numberText, quoteCsvCell, type CsvTable } from '../../container/csv/CsvContainer';
-import { READ_CSV_SOURCE, READ_PREFER } from '../../format/ReadFieldSets';
+import { READ_PREFER } from '../../format/ReadFieldSets';
 import {
   REQUIRED_COLUMNS,
   TELEMETRY_COLUMNS,
@@ -15,9 +15,10 @@ import {
   type TelemetryColumns,
   type TelemetryTake,
 } from '../../format/schema/TelemetrySchema';
-import { resolveCsvColumns } from '../../format/FieldMapping';
-import { canonicalInfoColumn } from '../../format/blackbox/InfoColumns';
+import { cellFromText } from '../../format/FieldMapping';
+import { resolveTelemetryColumns } from '../../format/ColumnPlan';
 import { CooperativeWork } from '../../../../async/CooperativeWork';
+import { SoaTableBuilder } from '../../../soa/TelemetryTable';
 
 export interface CsvFormatSpec {
   id: string;
@@ -34,14 +35,6 @@ export interface CsvFormatSpec {
 interface CsvReadPlan {
   columns: Column[];
   rowCount: number;
-}
-
-function cellFromText(text: string, scale: number): TelemetryCell {
-  const trimmed = text.trim();
-  if (trimmed === '') return '';
-  const value = Number(trimmed);
-  if (Number.isFinite(value)) return scale === 1 ? value : value * scale;
-  return trimmed === 'true' ? 1 : trimmed === 'false' ? 0 : text;
 }
 
 export class CsvTelemetryPipeline extends TelemetryPipeline {
@@ -75,14 +68,8 @@ export class CsvTelemetryPipeline extends TelemetryPipeline {
 
   private planRead(table: CsvTable, sourceName?: string): CsvReadPlan {
     if (table.rows.length === 0) throw new Error((sourceName || 'take') + ' has no driving data');
-    const resolved = resolveCsvColumns(table.header, READ_CSV_SOURCE, this.format.prefer ?? READ_PREFER);
-    const columns = [...resolved.columns];
-    for (let index = 0; index < table.header.length; index++) {
-      const canonical = canonicalInfoColumn(table.header[index]);
-      if (!canonical || columns.some((column) => column.name === canonical)) continue;
-      columns.push({ name: canonical, index, scale: 1 });
-      resolved.source[canonical] = table.header[index];
-    }
+    const resolved = resolveTelemetryColumns(table.header, this.format.prefer ?? READ_PREFER);
+    const columns = resolved.columns;
     const missing = REQUIRED_COLUMNS.filter((name) => !resolved.source[name]);
     if (missing.length) {
       throw new Error((sourceName || 'take') + ' is not a telemetry CSV (missing ' + missing.join(', ') + ')');
@@ -90,40 +77,43 @@ export class CsvTelemetryPipeline extends TelemetryPipeline {
     return { columns, rowCount: table.rows.length };
   }
 
-  private makeColumns(plan: CsvReadPlan): TelemetryColumns {
-    const result: TelemetryColumns = {};
-    for (const column of plan.columns) result[column.name] = new Array<TelemetryCell>(plan.rowCount).fill('');
-    return result;
+  private makeBuilder(plan: CsvReadPlan): SoaTableBuilder {
+    const builder = new SoaTableBuilder();
+    for (const column of plan.columns) builder.addColumn(column.name);
+    return builder;
   }
 
-  private fillRow(result: TelemetryColumns, columns: Column[], cells: string[], rowIndex: number): void {
-    for (const column of columns) {
-      result[column.name][rowIndex] = cellFromText(cells[column.index] ?? '', column.scale);
+  private fillRow(builder: SoaTableBuilder, columns: Column[], cells: string[]): void {
+    builder.beginRow();
+    for (let index = 0; index < columns.length; index++) {
+      const column = columns[index];
+      builder.setValue(index, cellFromText(cells[column.index] ?? '', column.scale));
     }
+    builder.endRow();
   }
 
   read(input: PipelineInput, sourceName?: string): TelemetryTake {
     if (typeof input !== 'string') throw new Error((sourceName || 'take') + ' is not a text CSV');
     const table = this.container.parse(input);
     const plan = this.planRead(table, sourceName);
-    const result = this.makeColumns(plan);
+    const builder = this.makeBuilder(plan);
     for (let rowIndex = 0; rowIndex < plan.rowCount; rowIndex++) {
-      this.fillRow(result, plan.columns, table.rows[rowIndex], rowIndex);
+      this.fillRow(builder, plan.columns, table.rows[rowIndex]);
     }
-    return { columns: result, n: plan.rowCount, sourceName };
+    return builder.build(sourceName);
   }
 
   async readAsync(input: PipelineInput, sourceName?: string, work: CooperativeWork = new CooperativeWork()): Promise<TelemetryTake> {
     if (typeof input !== 'string') throw new Error((sourceName || 'take') + ' is not a text CSV');
     const table = await this.container.parseAsync(input, work);
     const plan = this.planRead(table, sourceName);
-    const result = this.makeColumns(plan);
+    const builder = this.makeBuilder(plan);
     for (let rowIndex = 0; rowIndex < plan.rowCount; rowIndex++) {
-      this.fillRow(result, plan.columns, table.rows[rowIndex], rowIndex);
+      this.fillRow(builder, plan.columns, table.rows[rowIndex]);
       if ((rowIndex & 0x3F) === 0) await work.checkpoint();
     }
     await work.checkpoint(true);
-    return { columns: result, n: plan.rowCount, sourceName };
+    return builder.build(sourceName);
   }
 
   write(take: TelemetryTake): string {
@@ -154,7 +144,7 @@ export class CsvTelemetryPipeline extends TelemetryPipeline {
       const scale = this.writeByInternal.get(name)?.[1] ?? 1;
       const value = take.columns[name]?.[rowIndex];
       const out = typeof value === 'number' && scale !== 1 ? value / scale : value;
-      return typeof out === 'number' ? numberText(out) : String(out ?? '');
+      return typeof out === 'number' ? (Number.isNaN(out) ? '' : numberText(out)) : String(out ?? '');
     });
   }
 

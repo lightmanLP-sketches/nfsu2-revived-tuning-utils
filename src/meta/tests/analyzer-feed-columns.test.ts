@@ -8,9 +8,24 @@ import { parse } from '../../analyzer/parse';
 import { V4_BLACKBOX_SOURCE } from '../../common/telemetry/compat';
 import { V4_COLUMN } from '../../blackbox/recorder/RecorderFields';
 
+const plain = (value: unknown): unknown => {
+  if (value instanceof Float64Array) return Array.from(value);
+  if (Array.isArray(value)) return value.map(plain);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = plain(item);
+    return out;
+  }
+  return value;
+};
+const same = (actual: unknown, expected: unknown, message?: string): void => {
+  assert.deepEqual(plain(actual), plain(expected), message);
+};
+
+
 test('latest Blackbox feed names are owned by compat', () => {
   for (const [feed, [column, scale]] of Object.entries(V4_COLUMN)) {
-    assert.deepEqual(V4_BLACKBOX_SOURCE[feed], [column, scale], `missing v4 compat mapping for ${feed}`);
+    same(V4_BLACKBOX_SOURCE[feed], [column, scale], `missing v4 compat mapping for ${feed}`);
   }
 });
 
@@ -27,19 +42,19 @@ test('analyzer reads feed-spelling CSV columns as canonical names through compat
     '0.1,11,1,0,0,City:Track:f,1,1,0,3,120,450,1.2,101,251,1,2',
   ];
   const c = parse([head, ...rows].join('\n'), 'feed-names.csv');
-  assert.deepEqual(c.race_route_key, ['City:Track:f', 'City:Track:f']);
-  assert.deepEqual(c.race_standing_start, [1, 1]);
-  assert.deepEqual(c.race_lap_valid, [1, 1]);
-  assert.deepEqual(c.race_aborted, [0, 0]);
-  assert.deepEqual(c.race_position, [3, 3]);
-  assert.deepEqual(c.race_gap_ahead_ms, [120, 120]);
-  assert.deepEqual(c.race_gap_behind_ms, [450, 450]);
-  assert.deepEqual(c.race_reverse, [0, 0]);
-  assert.deepEqual(c.wheel_grip_0, [1.1, 1.2]);
-  assert.deepEqual(c.brake_temp_fl, [100, 101]);
-  assert.deepEqual(c.wheel_brake_torque_0, [250, 251]);
-  assert.deepEqual(c.sector_crossings, [1, 1]);
-  assert.deepEqual(c.sector_lap, [2, 2]);
+  same(c.race_route_key, ['City:Track:f', 'City:Track:f']);
+  same(c.race_standing_start, [1, 1]);
+  same(c.race_lap_valid, [1, 1]);
+  same(c.race_aborted, [0, 0]);
+  same(c.race_position, [3, 3]);
+  same(c.race_gap_ahead_ms, [120, 120]);
+  same(c.race_gap_behind_ms, [450, 450]);
+  same(c.race_reverse, [0, 0]);
+  same(c.wheel_grip_0, [1.1, 1.2]);
+  same(c.brake_temp_fl, [100, 101]);
+  same(c.wheel_brake_torque_0, [250, 251]);
+  same(c.sector_crossings, [1, 1]);
+  same(c.sector_lap, [2, 2]);
 });
 
 test('analyzer feed-column handling has no private alias table', () => {

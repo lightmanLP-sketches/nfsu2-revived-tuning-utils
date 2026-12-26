@@ -2,7 +2,8 @@
 // columns live here; metadata columns stay in meta.json.
 import { parquetReadObjects } from 'hyparquet';
 import { ByteWriter, parquetWrite, type ColumnSource } from 'hyparquet-writer';
-import type { TelemetryCell, TelemetryColumns } from '../../format/schema/TelemetrySchema';
+import type { TelemetryCell, TelemetryColumnData, TelemetryColumns } from '../../format/schema/TelemetrySchema';
+import { compactColumn } from '../../../soa/TelemetryTable';
 import { isMetaColumn } from './ContainerMetadata';
 import { CooperativeWork } from '../../../../async/CooperativeWork';
 
@@ -64,13 +65,15 @@ export class ParquetFrameTable {
     };
   }
 
+  private columnSourceSync(name: string, values: TelemetryColumnData): ColumnSource {
+    if (values instanceof Float64Array) return { name, data: values, type: 'DOUBLE' };
+    const data = Array.from(values, toParquetCell);
+    return this.columnSource(name, data, columnType(data));
+  }
+
   write(columns: TelemetryColumns, names?: string[]): ArrayBuffer {
     const cols = this.frameNames(columns, names);
-    const columnData = cols.map((name) => {
-      const data = columns[name].map(toParquetCell);
-      const type = columnType(data);
-      return this.columnSource(name, data, type);
-    });
+    const columnData = cols.map((name) => this.columnSourceSync(name, columns[name]));
     if (!columnData.length) throw new Error('compressed take has no frame columns');
     const writer = new ByteWriter();
     const written = this.writeParquet(writer, columnData);
@@ -110,11 +113,14 @@ export class ParquetFrameTable {
     return sawNumber ? 'DOUBLE' : 'STRING';
   }
 
-  private async columnSourceAsync(name: string, values: TelemetryCell[], work: CooperativeWork): Promise<ColumnSource> {
-    const type = await this.columnTypeAsync(values, work);
-    const data = new Array<number | string | null>(values.length);
-    for (let index = 0; index < values.length; index++) {
-      const cell = toParquetCell(values[index]);
+  private async columnSourceAsync(name: string, values: TelemetryColumnData, work: CooperativeWork): Promise<ColumnSource> {
+    // Dense numeric columns are already Float64Array and go straight to the writer.
+    if (values instanceof Float64Array) return { name, data: values, type: 'DOUBLE' };
+    const list = values as TelemetryCell[];
+    const type = await this.columnTypeAsync(list, work);
+    const data = new Array<number | string | null>(list.length);
+    for (let index = 0; index < list.length; index++) {
+      const cell = toParquetCell(list[index]);
       data[index] = cell === null ? null : type === 'DOUBLE' ? Number(cell) : String(cell);
       if ((index & (COLUMN_CHUNK - 1)) === 0) await work.checkpoint();
     }
@@ -137,13 +143,15 @@ export class ParquetFrameTable {
 
   async read(bytes: ArrayBuffer): Promise<TelemetryColumns> {
     const rows = (await parquetReadObjects({ file: bytes })) as Record<string, unknown>[];
-    const out: TelemetryColumns = {};
+    const raw: Record<string, TelemetryCell[]> = {};
     for (const row of rows) {
       for (const name of Object.keys(row)) {
-        if (!out[name]) out[name] = [];
-        out[name].push(fromParquetCell(row[name]));
+        if (!raw[name]) raw[name] = [];
+        raw[name].push(fromParquetCell(row[name]));
       }
     }
+    const out: TelemetryColumns = {};
+    for (const name of Object.keys(raw)) out[name] = compactColumn(raw[name]);
     return out;
   }
 }

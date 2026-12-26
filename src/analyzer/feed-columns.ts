@@ -95,8 +95,15 @@ export function blankNumericToNull(c: RunColumns): void {
 
 /** Were the pedals and the wheel analog (pad, wheel) or plain on/off keys? */
 export function inputKind(c: RunColumns): { pedals: boolean; steer: boolean } {
-  const share = (a: Channel | undefined, test: (v: number) => boolean) =>
-    a ? a.filter((v): v is number => typeof v === 'number' && test(v)).length / a.length : 0;
+  const share = (a: Channel | undefined, test: (v: number) => boolean) => {
+    if (!a || !a.length) return 0;
+    let count = 0;
+    for (let i = 0; i < a.length; i++) {
+      const v = a[i];
+      if (typeof v === 'number' && test(v)) count++;
+    }
+    return count / a.length;
+  };
   return {
     pedals:
       share(c.throttle, (v) => v > 0.03 && v < 0.97) + share(c.brake, (v) => v > 0.03 && v < 0.97) > 0.02,

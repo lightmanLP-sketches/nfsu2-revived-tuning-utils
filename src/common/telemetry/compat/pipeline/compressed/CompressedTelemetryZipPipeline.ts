@@ -13,6 +13,7 @@ import {
 import { ParquetFrameTable } from '../../container/zip/ParquetFrameTable';
 import { canonicalInfoColumn } from '../../format/blackbox/InfoColumns';
 import { CooperativeWork, encodeUtf8Async } from '../../../../async/CooperativeWork';
+import { compactColumn, TelemetryTable } from '../../../soa/TelemetryTable';
 import {
   REQUIRED_COLUMNS,
   TELEMETRY_COLUMNS,
@@ -85,13 +86,13 @@ export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
     }
     for (const [name, values] of Object.entries(meta.meta_columns ?? {})) {
       const canonical = canonicalInfoColumn(name) ?? name;
-      if (!columns[canonical]) columns[canonical] = values;
+      if (!columns[canonical]) columns[canonical] = compactColumn(values);
     }
     const rowCount = typeof meta.rows === 'number' ? meta.rows : columns.time_s.length;
     this.readExtraEntries(files, columns, rowCount);
     const missing = REQUIRED_COLUMNS.filter((name) => !columns[name]);
     if (missing.length) throw new Error('compressed telemetry is missing ' + missing.join(', '));
-    return { columns, n: rowCount, sourceName };
+    return new TelemetryTable(columns, rowCount, sourceName);
   }
 
   write(take: TelemetryTake): Uint8Array {
@@ -134,7 +135,9 @@ export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
   protected metaColumnsFor(take: TelemetryTake): Record<string, TelemetryCell[]> {
     const metaColumns: Record<string, TelemetryCell[]> = {};
     for (const name of Object.keys(take.columns)) {
-      if (isMetaColumn(name)) metaColumns[name] = take.columns[name].slice();
+      if (!isMetaColumn(name)) continue;
+      const column = take.columns[name];
+      metaColumns[name] = Array.from(column, (value) => (typeof value === 'number' && !Number.isFinite(value) ? '' : value));
     }
     return metaColumns;
   }

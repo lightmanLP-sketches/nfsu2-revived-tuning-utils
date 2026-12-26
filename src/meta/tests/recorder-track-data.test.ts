@@ -4,6 +4,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRecorder } from '../../blackbox/recorder/Recorder';
 import { makeRun } from '../../analyzer/parse';
+import { readZip, telemetryRecorderCsvAdapter, writeZipAsync } from '../../common/telemetry/compat';
+
+const plain = (value: unknown): unknown => {
+  if (value instanceof Float64Array) return Array.from(value);
+  if (Array.isArray(value)) return value.map(plain);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = plain(item);
+    return out;
+  }
+  return value;
+};
+const same = (actual: unknown, expected: unknown, message?: string): void => {
+  assert.deepEqual(plain(actual), plain(expected), message);
+};
+
 
 const carMessage = (row: number) => ({
   nfsu2: 'car', time: row * 0.1, speed: 20, pos: [row * 2, 0, 0], car: true, carKey: 7, carModel: '240SX',
@@ -11,7 +27,7 @@ const carMessage = (row: number) => ({
   race: { kind: 'circuit', name: 'Loop', reverse: true, lap: 1, laps: 2, position: 2, length: 3000, routeKey: 'bayview:4062:r', standingStart: true, lapValid: row < 6, aborted: false },
 });
 
-function recordedTake(): string {
+function sampleRecorder() {
   const recorder = createRecorder({ mode: 'off' });
   recorder.start();
   recorder.handleCarInfo({
@@ -27,25 +43,29 @@ function recordedTake(): string {
     recorder.handleCarMessage(carMessage(row));
   }
   recorder.stop();
-  return recorder.state.csv;
+  return recorder;
+}
+
+function recordedTake(): string {
+  return sampleRecorder().state.csv;
 }
 
 test('a sector line is latched: every row holds the newest crossing', () => {
   const lines = recordedTake().trim().split('\r\n');
   const head = lines[0].split(',');
   const column = (name: string) => lines.slice(1).map((line) => line.split(',')[head.indexOf(name)]);
-  assert.deepEqual(column('sector_crossings'), ['', '', '', '', '1', '1', '1', '1', '1', '1']);
+  same(column('sector_crossings'), ['', '', '', '', '1', '1', '1', '1', '1', '1']);
   assert.equal(column('sector_ms')[9], '49900');
   lines.forEach((line) => assert.equal(line.split(',').length, head.length));
 });
 
 test('the analyzer reads the sliders, the parts and the outline of a take', () => {
   const run = makeRun({ id: 'a', name: 'a.csv', text: recordedTake() });
-  assert.deepEqual(run.info?.sliders, { front_springs: -0.54, ecu: [-0.5, 0.25] });
-  assert.deepEqual(run.info?.upgrades, { tiers: { engine: 3, tires: 2 }, uniques: ['weight'] });
-  assert.deepEqual(run.outline, { track: '4062', closed: true, points: [[0, 0], [100, 5]], sectorShares: [0.3333, 0.6667] });
+  same(run.info?.sliders, { front_springs: -0.54, ecu: [-0.5, 0.25] });
+  same(run.info?.upgrades, { tiers: { engine: 3, tires: 2 }, uniques: ['weight'] });
+  same(run.outline, { track: '4062', closed: true, points: [[0, 0], [100, 5]], sectorShares: [0.3333, 0.6667] });
   assert.equal(run.c.race_route_key?.[9], 'bayview:4062:r');
-  assert.deepEqual(run.c.race_lap_valid?.slice(4, 8), [1, 1, 0, 0]);
+  same(run.c.race_lap_valid?.slice(4, 8), [1, 1, 0, 0]);
 });
 
 test('car-info columns are snake_case, never dotted (REG-0063)', () => {
@@ -64,7 +84,7 @@ test('legacy dotted car-info columns still read as canonical snake_case', () => 
   ].join('\n');
   const run = makeRun({ id: 'legacy', name: 'legacy.csv', text });
   assert.equal(run.info?.power, 150000);
-  assert.deepEqual(run.info?.gear_ratios, [3.2]);
+  same(run.info?.gear_ratios, [3.2]);
   assert.equal(run.info?.dyno_setup, 'circuit');
   assert.equal(run.info?.sliders?.front_springs, -0.54);
 });
@@ -91,8 +111,8 @@ test('the outline stays with a take that goes on after the race (REG-0072)', () 
 test('race facts an older take wrote only on change are carried to every row', () => {
   const text = ['time,speed,pos.0,pos.1,race.lapValid,sector.n', '0,10,0,0,true,', '1,10,10,0,,', '2,10,20,0,false,1', '3,10,30,0,,'].join('\n');
   const run = makeRun({ id: 'b', name: 'b.csv', text });
-  assert.deepEqual(run.c.race_lap_valid, [1, 1, 0, 0]);
-  assert.deepEqual(run.c.sector_n, [null, null, 1, null]);
+  same(run.c.race_lap_valid, [1, 1, 0, 0]);
+  same(run.c.sector_n, [null, null, 1, null]);
 });
 
 test('your own name in the standings goes along, nobody else\'s', () => {
@@ -100,4 +120,22 @@ test('your own name in the standings goes along, nobody else\'s', () => {
   assert.ok(!text.includes('Someone'));
   assert.equal(makeRun({ id: 'a', name: 'a.csv', text }).driver, 'Ann   the fast');
   assert.equal(makeRun({ id: 'b', name: 'b.csv', text: 'time,speed,pos.0,pos.1\n0,1,0,0\n1,1,1,0' }).driver, '');
+});
+
+
+test('the recorder builds its take straight from SoA columns and saves the same ZIP as CSV input', async () => {
+  const recorder = sampleRecorder();
+  const csv = recorder.state.csv;
+  const fromCsv = telemetryRecorderCsvAdapter.read(csv, 'take.csv');
+  const direct = recorder.telemetryTake('take.csv');
+  const asyncTake = await recorder.telemetryTakeAsync('take.csv');
+  same(direct.columns, fromCsv.columns);
+  same(asyncTake.columns, fromCsv.columns);
+  const zip = await writeZipAsync(asyncTake, 3);
+  const back = await readZip(zip);
+  assert.equal(back.n, fromCsv.n);
+  same(back.columns, fromCsv.columns);
+  const v4 = await readZip(await writeZipAsync(asyncTake, 4));
+  assert.equal(v4.n, fromCsv.n);
+  assert.equal(String(v4.columns.info_route_track?.[0]), '4062');
 });

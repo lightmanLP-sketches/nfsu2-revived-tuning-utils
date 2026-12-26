@@ -12,6 +12,21 @@ import { perfRun } from '../../analyzer/features/performance';
 import { tipsOf, lapTimeTableOf } from '../../analyzer/tables/data';
 import { at } from '../../analyzer/routes';
 
+const plain = (value: unknown): unknown => {
+  if (value instanceof Float64Array) return Array.from(value);
+  if (Array.isArray(value)) return value.map(plain);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = plain(item);
+    return out;
+  }
+  return value;
+};
+const same = (actual: unknown, expected: unknown, message?: string): void => {
+  assert.deepEqual(plain(actual), plain(expected), message);
+};
+
+
 function csv(head: string[], rows: string[][]): string {
   return [head.join(','), ...rows.map((r) => r.join(','))].join('\r\n') + '\r\n';
 }
@@ -48,10 +63,10 @@ test('JSONL keeps measured yaw, airborne and extra flat channels', () => {
     }),
   );
   const c = parse([head, ...samples].join('\n') + '\n', 'take.jsonl');
-  assert.deepEqual(c.ang_vel_z, [0.25, 1.25, 2.25]);
-  assert.deepEqual(c.airborne, [0, 1, 0]);
-  assert.deepEqual(c.rpm_max, [7500, 7500, 7500]);
-  assert.deepEqual(c.wheel_slip_long_0, [1.5, 1.5, 1.5]);
+  same(c.ang_vel_z, [0.25, 1.25, 2.25]);
+  same(c.airborne, [0, 1, 0]);
+  same(c.rpm_max, [7500, 7500, 7500]);
+  same(c.wheel_slip_long_0, [1.5, 1.5, 1.5]);
 });
 
 test('YAW_G is normalized identically for g, corners and balance', () => {
@@ -112,8 +127,8 @@ test('malformed CSV rows roll back extra columns too', () => {
   ]);
   const c = parse(text, 'malformed.csv');
   for (const [name, values] of Object.entries(c)) assert.equal(values.length, 3, name + ' length');
-  assert.deepEqual(c.pos_x, [0, 1, 3]);
-  assert.deepEqual(c.info_mass ?? c['info_mass'], [1200, 1200, 1200]);
+  same(c.pos_x, [0, 1, 3]);
+  same(c.info_mass ?? c['info_mass'], [1200, 1200, 1200]);
 });
 
 test('all-blank optional numeric columns are absent, text columns survive', () => {
@@ -127,9 +142,9 @@ test('all-blank optional numeric columns are absent, text columns survive', () =
   blankNumericToNull(c);
   assert.equal(c.ang_vel_z, undefined);
   assert.equal(c.wheel_ground_0, undefined);
-  assert.deepEqual(c.race_name, ['', 'Test Race']);
-  assert.deepEqual(c.rpm, [null, 5000]);
-  assert.deepEqual(c.custom_text, ['', 'x']);
+  same(c.race_name, ['', 'Test Race']);
+  same(c.rpm, [null, 5000]);
+  same(c.custom_text, ['', 'x']);
 });
 
 test('tune keys and changes use full precision, not rounded display strings', () => {
@@ -175,7 +190,7 @@ test('best possible keeps the final cut and invalidates on corner changes', () =
   const bp = createBestPossible({
     ref: () => A, len: () => 100, at, segment, corners: () => list, section: () => 40,
   });
-  assert.deepEqual(bp.bestBounds('sections'), [0, 40, 80, 100]);
+  same(bp.bestBounds('sections'), [0, 40, 80, 100]);
   const one = bp.bestLine([A, B], 'corners', false);
   assert.ok(one);
   assert.equal(one!.pieces.length, 1);
@@ -246,7 +261,7 @@ test('lap totals exclude incomplete and excluded laps', () => {
   const table: any = lapTimeTableOf(deps, 'time');
   assert.equal(table.rows[0].cells[table.rows[0].cells.length - 1], '2:00.00');
   // Each lap cell carries its segment colour so it matches the other screens.
-  assert.deepEqual(table.rows[0].cells.slice(2, 5).map((cell: any) => cell.sw), ['lap-1', 'lap-2', 'lap-3']);
+  same(table.rows[0].cells.slice(2, 5).map((cell: any) => cell.sw), ['lap-1', 'lap-2', 'lap-3']);
 });
 
 test('stats duration totals follow the segment time', () => {

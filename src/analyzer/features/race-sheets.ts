@@ -58,10 +58,22 @@ function raceFactsOf(run: Run): RaceFacts {
     }
     return null;
   };
-  const highest = (name: string): number =>
-    (c[name] ?? []).reduce<number>((top, cell) => (typeof cell === 'number' && cell > top ? cell : top), 0);
+  const highest = (name: string): number => {
+    const column = c[name];
+    let top = 0;
+    if (column) for (let i = 0; i < column.length; i++) {
+      const cell = column[i];
+      if (typeof cell === 'number' && cell > top) top = cell;
+    }
+    return top;
+  };
   // The game's race clock runs on after the finish: read it at the flag when that is known.
-  const flag = c.state_finished?.findIndex((cell, i, column) => cell === 1 && i > 0 && column[i - 1] !== 1) ?? -1;
+  let flag = -1;
+  if (c.state_finished) {
+    for (let i = 1; i < c.state_finished.length; i++) {
+      if (c.state_finished[i] === 1 && c.state_finished[i - 1] !== 1) { flag = i; break; }
+    }
+  }
   const atFlag = flag >= 0 ? c.race_time_s?.[flag] : null;
   const duration = run.n ? c.time_s[run.n - 1] - c.time_s[0] : 0;
   const facts: RaceFacts = {

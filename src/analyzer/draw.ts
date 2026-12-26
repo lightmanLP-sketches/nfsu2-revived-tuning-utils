@@ -4,7 +4,7 @@
 import { amax, amin, km } from './format';
 import { cell, textCols } from './tables';
 import type { AtQuery, CanvasFit, LabelText, Projector, SegmentQuery, SpeedText, UnitText, WorldPoint } from './contracts';
-import type { CarEvent, NosBurst, ReplayMoment, Segment, TableModel, ThemePalette } from './model';
+import type { CarEvent, Channel, NosBurst, ReplayMoment, Segment, TableModel, ThemePalette } from './model';
 import type { createRoad } from './replay/road';
 import type { MapFrame, MapView } from './ui/map-zoom';
 import { ROAD, surfaceColour, surfaceName, surfaceUnder } from './display/surfaces';
@@ -342,7 +342,7 @@ export function createDraw(deps: {
       const i = pts[k][2],
         d = ref().d[i];
       let col = theme().track;
-      const v = (a: number[]): number | null => (A === ref() ? a[i] : at(A, a, d));
+      const v = (a: Channel | number[]): number | null => (A === ref() ? Number(a[i]) : at(A, a, d));
       if (mode === 'speed') col = hue((v(A.kmh) || 0) / top);
       else if (mode === 'diff' && o.other) {
         // a local 120 m window, kept inside the clamp so both sides have real samples

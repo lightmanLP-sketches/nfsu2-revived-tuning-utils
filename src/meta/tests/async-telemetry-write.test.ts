@@ -13,6 +13,21 @@ import {
   type CanonicalTake,
 } from '../../common/telemetry/compat';
 
+const plain = (value: unknown): unknown => {
+  if (value instanceof Float64Array) return Array.from(value);
+  if (Array.isArray(value)) return value.map(plain);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = plain(item);
+    return out;
+  }
+  return value;
+};
+const same = (actual: unknown, expected: unknown, message?: string): void => {
+  assert.deepEqual(plain(actual), plain(expected), message);
+};
+
+
 function sampleTake(rows = 4): CanonicalTake {
   const columns: CanonicalTake['columns'] = {
     time_s: [], speed_mps: [], pos_x: [], pos_y: [], dt_s: [],
@@ -43,7 +58,7 @@ test('async CSV write and read match the synchronous path', async () => {
   const syncRead = telemetryRecorderCsvAdapter.read(csv, 'take.csv');
   const asyncRead = await telemetryRecorderCsvAdapter.readAsync(csv, 'take.csv', new CooperativeWork({ budgetMs: 0 }));
   assert.equal(asyncRead.n, syncRead.n);
-  assert.deepEqual(asyncRead.columns, syncRead.columns);
+  same(asyncRead.columns, syncRead.columns);
 });
 
 test('cooperative work yields through animation frames in a visible browser', async () => {
@@ -85,7 +100,7 @@ test('async compressed ZIP matches v3/v4 entries and round-trips', async () => {
     const asyncZip = await writeZipAsync(take, version, new CooperativeWork({ budgetMs: 0 }));
     const syncFiles = unzipSync(syncZip);
     const asyncFiles = unzipSync(asyncZip);
-    assert.deepEqual(Object.keys(asyncFiles).sort(), Object.keys(syncFiles).sort());
+    same(Object.keys(asyncFiles).sort(), Object.keys(syncFiles).sort());
     for (const name of Object.keys(syncFiles)) {
       if (name.endsWith('.parquet')) continue;
       assert.equal(strFromU8(asyncFiles[name]), strFromU8(syncFiles[name]), name);
@@ -93,7 +108,7 @@ test('async compressed ZIP matches v3/v4 entries and round-trips', async () => {
     const back = await readZip(asyncZip);
     assert.equal(back.n, take.n);
     for (const [name, values] of Object.entries(take.columns)) {
-      assert.deepEqual(back.columns[name], values, name);
+      same(back.columns[name], values, name);
     }
   }
 });

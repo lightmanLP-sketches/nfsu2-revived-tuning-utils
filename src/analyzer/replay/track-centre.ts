@@ -49,7 +49,16 @@ export function distanceToPiece(x: number, y: number, [ax, ay]: readonly number[
 }
 
 /** Every track the take was on: one started before the race loads begins on another. */
-const tracksOf = (run: Run): Set<string> => new Set((run.c.track ?? []).filter((cell) => cell !== null && cell !== '').map(String));
+const tracksOf = (run: Run): Set<string> => {
+  const tracks = new Set<string>();
+  const column = run.c.track;
+  if (!column) return tracks;
+  for (let i = 0; i < column.length; i++) {
+    const cell = column[i];
+    if (cell !== null && cell !== '') tracks.add(String(cell));
+  }
+  return tracks;
+};
 
 function liesOn(line: CentrePoint[], lap: Segment): boolean {
   const distances = Array.from({ length: CHECKED_SAMPLES }, (_, k) => {

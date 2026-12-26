@@ -36,24 +36,32 @@ function resolveColumns(head: string[]): ResolvedColumns {
 function withDerivedColumns(take: TelemetryTake): TelemetryTake {
   const columns = { ...take.columns };
   if (!columns.dt_s && columns.time_s) {
-    columns.dt_s = columns.time_s.map((value, index) => {
-      if (index === 0) return '';
-      const now = Number(value);
-      const before = Number(columns.time_s[index - 1]);
-      return Number.isFinite(now) && Number.isFinite(before) ? now - before : '';
-    });
+    const time = columns.time_s;
+    const dt: Array<number | string> = new Array(time.length);
+    dt[0] = '';
+    for (let index = 1; index < time.length; index++) {
+      const now = Number(time[index]);
+      const before = Number(time[index - 1]);
+      dt[index] = Number.isFinite(now) && Number.isFinite(before) ? now - before : '';
+    }
+    columns.dt_s = dt;
   }
   if (!columns.distance_m && columns.pos_x && columns.pos_y) {
     let total = 0;
-    columns.distance_m = columns.pos_x.map((value, index) => {
-      if (index === 0) return 0;
-      const step = Math.hypot(
-        Number(columns.pos_x[index]) - Number(columns.pos_x[index - 1]),
-        Number(columns.pos_y[index]) - Number(columns.pos_y[index - 1]),
-      );
-      if (Number.isFinite(step) && step < 25) total += step;
-      return total;
-    });
+    const posX = columns.pos_x;
+    const posY = columns.pos_y;
+    const distance = new Float64Array(posX.length);
+    for (let index = 0; index < posX.length; index++) {
+      if (index > 0) {
+        const step = Math.hypot(
+          Number(posX[index]) - Number(posX[index - 1]),
+          Number(posY[index]) - Number(posY[index - 1]),
+        );
+        if (Number.isFinite(step) && step < 25) total += step;
+      }
+      distance[index] = total;
+    }
+    columns.distance_m = distance;
   }
   return { ...take, columns };
 }

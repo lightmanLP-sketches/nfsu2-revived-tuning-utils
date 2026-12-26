@@ -8,7 +8,7 @@ import { buttonColumns } from './panel-layout';
 import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Recorder } from '../recorder/Recorder';
 import { recorderAsksName, recorderSaveFormat } from './options';
 import { RECORDER_FORMAT } from '../recorder/RecorderFields';
-import { blackboxV4JsonlAdapter, CooperativeWork, telemetryRecorderCsvAdapter, writeZipAsync } from '../../common/telemetry/compat';
+import { blackboxV4JsonlAdapter, CooperativeWork, writeZipAsync } from '../../common/telemetry/compat';
 import type { SaveTakeOptions } from '../../common/io/BrowserDownload';
 
 export interface BlackboxActions {
@@ -138,7 +138,7 @@ export class BlackboxUiController implements BlackboxUi {
     });
     elements.downloadButton.addEventListener('click', () => this.saveTake());
     elements.viewButton.addEventListener('click', () => {
-      if (state.csv) this.actions.openAnalyzer(state.csv, this.recorder.outputFileName());
+      if (this.recorder.hasTake()) this.actions.openAnalyzer(this.recorder.state.csv, this.recorder.outputFileName());
       else this.actions.openAnalyzer('', '');
     });
     this.panel.addEventListener('bx-refit', () => { this.columnSignature = ''; });
@@ -157,7 +157,7 @@ export class BlackboxUiController implements BlackboxUi {
       recording: () => this.state.recording,
       start: () => { this.recorder.start(); this.updatePanel(); },
       stop: () => { this.recorder.stop(); this.updatePanel(); },
-      hasTake: () => Boolean(this.state.csv),
+      hasTake: () => this.recorder.hasTake(),
       saveAs: (name?: string) => this.saveTakeAs(name),
       prompt: (options?: StopPromptOptions) => this.showStopPrompt(options),
       download: (csv: string, name: string) => this.actions.downloadCsv(csv, name),
@@ -247,11 +247,11 @@ export class BlackboxUiController implements BlackboxUi {
 
   private async saveTakeWith(baseName: string): Promise<void> {
     const format = recorderSaveFormat();
-    const csv = this.state.csv;
+    const csv = (): string => this.state.csv;
     const work = new CooperativeWork();
-    let loadedTake: ReturnType<typeof telemetryRecorderCsvAdapter.readAsync> | null = null;
-    const loadTake = (): ReturnType<typeof telemetryRecorderCsvAdapter.readAsync> =>
-      loadedTake ?? (loadedTake = telemetryRecorderCsvAdapter.readAsync(csv, 'take.csv', work));
+    let loadedTake: ReturnType<typeof this.recorder.telemetryTakeAsync> | null = null;
+    const loadTake = (): ReturnType<typeof this.recorder.telemetryTakeAsync> =>
+      loadedTake ?? (loadedTake = this.recorder.telemetryTakeAsync('take.csv', work));
     const zip = async (): Promise<Uint8Array> => writeZipAsync(await loadTake(), RECORDER_FORMAT.version, work);
     const jsonl = async (): Promise<string> => blackboxV4JsonlAdapter.writeAsync(await loadTake(), 'jsonl', work);
     if (this.actions.saveTakeFile) {
@@ -260,17 +260,17 @@ export class BlackboxUiController implements BlackboxUi {
     }
     if (format === 'zip') {
       if (this.actions.downloadZip) this.actions.downloadZip(await zip(), baseName + '.zip');
-      else this.actions.downloadCsv(csv, baseName + '.csv');
+      else this.actions.downloadCsv(csv(), baseName + '.csv');
     } else if (format === 'jsonl') {
       if (this.actions.downloadJsonl) this.actions.downloadJsonl(await jsonl(), baseName + '.jsonl');
-      else this.actions.downloadCsv(csv, baseName + '.csv');
+      else this.actions.downloadCsv(csv(), baseName + '.csv');
     } else {
-      this.actions.downloadCsv(csv, baseName + '.csv');
+      this.actions.downloadCsv(csv(), baseName + '.csv');
     }
   }
 
   private saveTake(): void {
-    if (!this.state.csv) return;
+    if (!this.recorder.hasTake()) return;
     const suggested = this.recorder.outputFileName().replace(/\.(csv|zip|jsonl)$/i, '');
     const entered = recorderAsksName() ? this.actions.askFileName(suggested) : suggested;
     if (entered === null) return;
@@ -294,7 +294,7 @@ export class BlackboxUiController implements BlackboxUi {
   }
 
   private saveTakeAs(name?: string): boolean {
-    if (!this.state.csv) return false;
+    if (!this.recorder.hasTake()) return false;
     const safe = String(name || '').replace(/[\\/:*?\"<>|\x00-\x1f]/g, '-').replace(/[. ]+$/g, '').trim();
     const stamp = this.state.fileName.replace(/\.(csv|zip|jsonl)$/i, '').match(/\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/);
     const base = safe ? safe + (stamp ? ' ' + stamp[0] : '') : this.state.fileName.replace(/\.(csv|zip|jsonl)$/i, '');
@@ -309,17 +309,18 @@ export class BlackboxUiController implements BlackboxUi {
   updatePanel(): void {
     const { elements, state } = this;
     this.put(elements.recordButton, 'textContent', state.recording ? 'Stop' : 'Record');
-    this.put(elements.downloadButton, 'disabled', !state.csv);
+    const hasTake = this.recorder.hasTake();
+    this.put(elements.downloadButton, 'disabled', !hasTake);
     this.put(elements.viewButton, 'disabled', false);
 
-    const holdsPreviousTake = state.recording && Boolean(state.csv);
+    const holdsPreviousTake = state.recording && hasTake;
     this.put(elements.downloadLabel, 'textContent', holdsPreviousTake ? 'Save (last)' : 'Save');
     this.put(elements.downloadButton, 'title', holdsPreviousTake
       ? 'The previous take, recorded before this one - Stop to finish this run'
-      : state.csv ? 'Download the take' : 'Record a take first');
+      : hasTake ? 'Download the take' : 'Record a take first');
     this.put(elements.viewButton, 'title', holdsPreviousTake
       ? 'View the previous take'
-      : state.csv ? 'Open the take in the analyzer' : 'Open the analyzer (drop your CSV files into it)');
+      : hasTake ? 'Open the take in the analyzer' : 'Open the analyzer (drop your CSV files into it)');
 
     this.panel.classList.toggle('bx-prev', holdsPreviousTake);
     this.updateRowColumns();
@@ -335,7 +336,7 @@ export class BlackboxUiController implements BlackboxUi {
         + durationSeconds.toFixed(1)
         + ' s'
         + (rate ? ' · ' + rate + ' Hz' : '')
-        + (!state.recording && state.csv ? ' · ready' : '')
+        + (!state.recording && hasTake ? ' · ready' : '')
       : 'no feed';
     const autoMode = this.activeAutoMode();
     if (autoMode !== 'off' && !state.recording) {

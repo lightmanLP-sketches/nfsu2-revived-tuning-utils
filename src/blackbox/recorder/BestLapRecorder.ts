@@ -48,7 +48,7 @@ export class BestLapRecorder {
 
   private forget(): void {
     this.keep.state.recording = false;
-    this.keep.state.rows = [];
+    this.keep.state.rows.clear();
   }
 
   private tell(): void {

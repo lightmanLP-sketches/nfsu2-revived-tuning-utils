@@ -211,7 +211,7 @@ export function stats(s: Segment, settings: StatsSettings = {}): SegmentStats {
   // zero, which reads as "no wheelspin, no lockup, no impacts". Absent is null.
   const has = (k: string): boolean => {
     const a = c[k];
-    return Array.isArray(a) && a.some((v) => v != null && v !== '');
+    return Boolean(a) && (a instanceof Float64Array || Array.isArray(a)) && Array.from(a as ArrayLike<unknown>).some((v) => v != null && v !== '');
   },
     ped = has('throttle') && has('brake');
   const slipRatio =
@@ -293,7 +293,7 @@ export function corners(A: Segment, len: number, pedalOn = 0.05): Corner[] {
   // FIX 7 (stats): derive the rate when ang_vel_z is missing instead of
   // returning no corners at all, and say that the corners are derived.
   const derived = !hasYawRate(A);
-  const w: number[] | null = yawRateChannel(A),
+  const w: number[] | Float64Array | null = yawRateChannel(A),
     raw: RawCorner[] = [];
   if (!w) return [];
   let start: number | null = null,

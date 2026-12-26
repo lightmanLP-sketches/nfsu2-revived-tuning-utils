@@ -3,7 +3,7 @@
 // the settings, route length and lap list as `sel`. Only the repaint throttle
 // (`pending`) lives here.
 import type { AtQuery, CanvasFit, CanvasText, ChartSeries, EscapeHtml, LabelText, LinkedChart, Sel, TimeText, View } from '../contracts';
-import type { Segment, ThemePalette } from '../model';
+import type { Channel, Segment, ThemePalette } from '../model';
 import { byOrder } from '../stats';
 import { num, spd } from '../format';
 
@@ -118,7 +118,7 @@ export function createCharts(deps: CreateChartsDeps) {
       b = at(A, A.t, x);
     return a == null || b == null ? null : a - b;
   };
-  const series = (list: Segment[], get: (segment: Segment) => number[] | null | undefined): ChartSeries[] =>
+  const series = (list: Segment[], get: (segment: Segment) => Channel | null | undefined): ChartSeries[] =>
     list
       .filter((s) => get(s))
       .map((s) => ({ name: label(s), color: s.color, dash: s.avg ? [5, 4] : null, f: (x) => at(s, get(s), x) }));

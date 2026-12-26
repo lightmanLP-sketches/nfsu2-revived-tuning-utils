@@ -64,8 +64,15 @@ export function limiterSeconds(laps: Segment[], gear: number): number {
   });
 }
 
-export const highestGear = (laps: Segment[]): number =>
-  Math.max(0, ...laps.map((lap) => (lap.c.gear ?? []).reduce((top, gear) => Math.max(top, gear), 0)));
+export const highestGear = (laps: Segment[]): number => {
+  let top = 0;
+  for (const lap of laps) {
+    const gear = lap.c.gear;
+    if (!gear) continue;
+    for (let i = 0; i < gear.length; i++) if (gear[i] > top) top = gear[i];
+  }
+  return top;
+};
 
 /** The share of full-throttle time nearest to each of the rev points; null with under ten seconds of it. */
 export function fullThrottleShares(laps: Segment[], revPoints: number[]): number[] | null {

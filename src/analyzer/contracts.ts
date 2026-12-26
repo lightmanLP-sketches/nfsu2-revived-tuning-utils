@@ -340,7 +340,7 @@ export interface ChartKit {
   paint: (it: LinkedChart) => void;
   repaint: () => void;
   barsChart: (g: CanvasRenderingContext2D, w: number, H: number, x?: number, y?: number) => void;
-  series: (list: Segment[], get: (segment: Segment) => number[] | null | undefined) => ChartSeries[];
+  series: (list: Segment[], get: (segment: Segment) => Channel | null | undefined) => ChartSeries[];
   legend: (list: Segment[]) => string;
   diffChannel: (A: Segment, s: Segment) => (x: number) => number | null;
 }
