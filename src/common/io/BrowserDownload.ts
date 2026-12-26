@@ -11,10 +11,31 @@ interface FilePickerHandle {
 
 type SaveFilePicker = (options: unknown) => Promise<FilePickerHandle>;
 
+interface PickerScope {
+  showSaveFilePicker?: SaveFilePicker;
+  unsafeWindow?: PickerScope;
+  wrappedJSObject?: PickerScope;
+}
+
 /** The browser's own Save window (Chrome, Edge), where the player types the name; Firefox has none. */
 const saveDialog = (): SaveFilePicker | null => {
-  const picker = (globalThis as unknown as { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
-  return typeof picker === 'function' ? picker.bind(globalThis) : null;
+  // Userscript managers with GM grants run in a sandbox whose global lacks the
+  // File System Access API; the page window is exposed as unsafeWindow (or
+  // wrappedJSObject in older Firefox managers). Reach through it before
+  // falling back to a download that would be generated first and asked after.
+  const roots: PickerScope[] = [globalThis as unknown as PickerScope];
+  const visited = new Set<PickerScope>();
+  while (roots.length) {
+    const scope = roots.shift()!;
+    if (visited.has(scope)) continue;
+    visited.add(scope);
+    const picker = scope.showSaveFilePicker;
+    if (typeof picker === 'function') return picker.bind(scope) as SaveFilePicker;
+    for (const next of [scope.unsafeWindow, scope.wrappedJSObject]) {
+      if (next && typeof next === 'object') roots.push(next);
+    }
+  }
+  return null;
 };
 export const hasSaveDialog = (): boolean => saveDialog() !== null;
 

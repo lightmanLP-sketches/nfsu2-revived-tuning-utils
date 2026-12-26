@@ -89,3 +89,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0075](0075-live-overlay-fake-oop-parts.md) | Live `parts` tree was fake OOP; burned and rebuilt under `src/live/overlay` | fixed | architecture / live overlay, add-ons |
 | [REG-0076](0076-telemetry-save-blocked-game.md) | Telemetry saves blocked the game main thread | fixed | blackbox / recorder save, telemetry compat export |
 | [REG-90014](90014-issue-history-rewritten.md) | Issue history was rewritten instead of appended | fixed | context / issues history |
+| [REG-90015](90015-userscript-save-window-after-generation.md) | Userscript Save window appeared only after generating the take | fixed | blackbox / userscript save, browser download |

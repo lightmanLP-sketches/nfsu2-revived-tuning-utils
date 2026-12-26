@@ -44,6 +44,7 @@ const SANDBOX_EXCLUDES = [
 // Grants are kept identical to the previous to-userscript build. Dropping them
 // changes the sandbox mode some managers use, which is not part of this refactor.
 const GRANTS = [
+  'unsafeWindow',
   'GM_setValue',
   'GM_getValue',
   'GM_listValues',
