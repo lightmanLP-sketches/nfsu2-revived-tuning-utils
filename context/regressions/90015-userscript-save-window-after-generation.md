@@ -3,7 +3,7 @@
 - **Status:** fixed
 - **Area:** blackbox / userscript save, browser download
 - **Source:** `src/common/io/BrowserDownload.ts`, `src/meta/scripts/build.mjs`
-- **Guard:** `src/meta/tests/save-once.test.ts` — "a userscript sandbox reaches the page Save window through unsafeWindow"
+- **Guard:** `src/meta/tests/save-once.test.ts` — "a userscript sandbox reaches the page Save window through unsafeWindow" and "a userscript sandbox prefers the page Save window over its broken global wrapper (REG-90015)"
 
 ## What regressed
 
@@ -19,3 +19,14 @@ generation (30 s on a large junction take) instead of before it.
 `wrappedJSObject` before falling back, and the userscript metadata declares
 the `unsafeWindow` grant. The native Save window is opened before the take is
 parsed, converted or compressed.
+
+### Still failing in Chrome Tampermonkey (2026-12-27)
+
+Chrome Tampermonkey 5.5.1 exposes a `showSaveFilePicker` function on the
+sandbox `globalThis`/`window`, but calling it rejects with
+`TypeError: Illegal invocation`. `saveDialog()` checked `globalThis` first and
+returned that broken wrapper, so it never reached the working page picker at
+`unsafeWindow.showSaveFilePicker`; the error was swallowed and the save fell
+back to generating the ZIP and downloading it, with no Save window. The page
+window candidates are now queued before the sandbox global, and the test above
+keeps the broken-wrapper case guarded.

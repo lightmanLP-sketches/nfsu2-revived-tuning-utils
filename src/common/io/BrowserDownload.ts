@@ -19,11 +19,17 @@ interface PickerScope {
 
 /** The browser's own Save window (Chrome, Edge), where the player types the name; Firefox has none. */
 const saveDialog = (): SaveFilePicker | null => {
-  // Userscript managers with GM grants run in a sandbox whose global lacks the
-  // File System Access API; the page window is exposed as unsafeWindow (or
-  // wrappedJSObject in older Firefox managers). Reach through it before
-  // falling back to a download that would be generated first and asked after.
-  const roots: PickerScope[] = [globalThis as unknown as PickerScope];
+  // Userscript managers with GM grants run in a sandbox: its own
+  // showSaveFilePicker (Chrome Tampermonkey exposes one) throws "Illegal
+  // invocation", while the page window behind unsafeWindow (or
+  // wrappedJSObject in older Firefox managers) is the working one. Try the
+  // page window first so a broken sandbox wrapper cannot hide it.
+  const sandbox = globalThis as unknown as PickerScope;
+  const roots: PickerScope[] = [];
+  for (const page of [sandbox.unsafeWindow, sandbox.wrappedJSObject]) {
+    if (page && typeof page === 'object') roots.push(page);
+  }
+  roots.push(sandbox);
   const visited = new Set<PickerScope>();
   while (roots.length) {
     const scope = roots.shift()!;

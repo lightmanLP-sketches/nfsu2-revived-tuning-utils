@@ -67,6 +67,33 @@ test('a userscript sandbox reaches the page Save window through unsafeWindow', a
   }
 });
 
+test('a userscript sandbox prefers the page Save window over its broken global wrapper (REG-90015)', async () => {
+  const before = { window: globals.window, picker: globals.showSaveFilePicker, unsafe: globals.unsafeWindow };
+  const written: Blob[] = [];
+  globals.window = { prompt: () => 'wrong fallback' };
+  // Chrome Tampermonkey exposes showSaveFilePicker on the sandbox global, but calling it throws Illegal invocation.
+  globals.showSaveFilePicker = () => { throw new TypeError('Illegal invocation'); };
+  globals.unsafeWindow = {
+    showSaveFilePicker: async (options: { suggestedName: string }) => ({
+      name: options.suggestedName,
+      createWritable: async () => ({
+        write: async (data: Blob) => { written.push(data); },
+        close: async () => {},
+      }),
+    }),
+  };
+  try {
+    assert.equal(hasSaveDialog(), true);
+    await new BrowserDownload().saveTake(take);
+    assert.equal(written.length, 1);
+    assert.equal(written[0].size, 2);
+  } finally {
+    globals.window = before.window;
+    globals.showSaveFilePicker = before.picker;
+    globals.unsafeWindow = before.unsafe;
+  }
+});
+
 test('without a Save window BLACKBOX asks, once', async () => {
   const asked = await withBrowser(undefined, () => {
     assert.equal(hasSaveDialog(), false);
