@@ -19,8 +19,8 @@ const manifest = JSON.parse(read('src/blackbox/manifest.json'));
 const blackboxPackage = JSON.parse(read('src/blackbox/package.json'));
 const project = JSON.parse(read('project.json'));
 
-test('manifest 5.4.3 carries fixed identity, permissions and icons', () => {
-  assert.equal(blackboxPackage.version, '5.4.3');
+test('manifest 5.5.0 carries fixed identity, permissions and icons', () => {
+  assert.equal(blackboxPackage.version, '5.5.0');
   assert.equal(manifest.version, undefined);
   assert.equal(manifest.author, undefined);
   assert.ok(project.authors.some((author: { name: string }) => author.name === 'Claude'));
@@ -275,13 +275,16 @@ test('live widgets are independent overlay builds: one full and one per individu
   assert.doesNotMatch(host, /nfsu2-blackbox-live/);
   assert.doesNotMatch(host, /bx-livebtn/);
   assert.match(host, /api\.on\('settings'/);
+  assert.match(build, /key: 'rpm_complementary', label: 'Complementary zone to \(0 = off\)'/);
   assert.match(build, /key: 'rpm_yellow', label: 'Yellow zone from \(0 = auto\)'/);
   assert.match(build, /key: 'rpm_red', label: 'Red zone from \(0 = auto\)'/);
+  assert.match(host, /state\.rpmComplementary = zoneRpm\(settings\.rpm_complementary\)/);
   assert.match(host, /state\.rpmYellow = zoneRpm\(settings\.rpm_yellow\)/);
   assert.match(host, /state\.rpmRed = zoneRpm\(settings\.rpm_red\)/);
   assert.match(host, /state\.show = /);
   assert.match(host, /state\.x = null;\s+state\.y = null;/);
   assert.doesNotMatch(host, /state\.x = 0;\s+state\.y = 0;/);
+  assert.match(host, /root\.style\.setProperty\('width', state\.w \+ 'px', 'important'\)/);
   const content = read('src/live/content.ts');
   assert.match(content, /export function attachLiveContent/);
   assert.match(content, /embedded: true/);

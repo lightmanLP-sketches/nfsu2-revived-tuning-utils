@@ -6,6 +6,7 @@ import { CanvasSurface } from './overlay/CanvasSurface';
 import { DeltaSnapshotCache, type DeltaReader } from './overlay/DeltaSnapshotCache';
 import { TelemetryFrame } from './overlay/TelemetryFrame';
 import { SPEEDO } from './catalog';
+import { shouldShowLiveOverlay } from './driving-visibility';
 
 export const BASE_W = 280;
 const PART_GAP = 4;
@@ -139,7 +140,7 @@ export class OverlayPainter {
     const { state } = this.ctx;
     if (!state.open || document.hidden || !this.ctx.dirty) return;
     this.ctx.dirty = false;
-    if (!this.ctx.message) return;
+    if (!this.ctx.message || !shouldShowLiveOverlay(this.ctx.message)) return;
     const shown = this.shownIds();
     if (state.free) {
       this.ctx.drawPieces(shown);

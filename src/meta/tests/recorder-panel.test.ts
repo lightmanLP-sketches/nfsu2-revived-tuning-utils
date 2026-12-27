@@ -23,8 +23,45 @@ test('panel markup has the Live button, horizontal auto-start radios and idle-st
   assert.match(menu, /class="bxm-radio"/);
   assert.doesNotMatch(menu, /<select data-auto>/);
   const css = read('src/common/ui/panel.css');
-  assert.match(css, /#nfsu2-blackbox \.bx-auto-opts \{ display: inline-flex;/);
+  assert.match(css, /#nfsu2-blackbox \.bx-auto-opts \{ display: inline-flex; align-items: center; flex-wrap: nowrap; justify-content: space-evenly;/);
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-radio \{ display: inline-flex;/);
+});
+
+test('no default live border line; resize grips are small diagonal bottom-right corners', () => {
+  const css = read('src/common/ui/panel.css');
+  const liveBase = css.match(/#nfsu2-blackbox-live \{\s+--bxl-alpha: 0\.75;([^}]*)\}/)?.[1] || '';
+  assert.match(liveBase, /border-radius: 10px;/);
+  assert.doesNotMatch(liveBase, /border:/);
+  const gripBlock = css.match(/#nfsu2-blackbox \.bx-grip,\s+#nfsu2-blackbox-live \.bxl-grip \{([^}]*)\}/)?.[1] || '';
+  assert.match(gripBlock, /background: linear-gradient\(135deg,/);
+  assert.doesNotMatch(gripBlock, /border-right:/);
+  assert.doesNotMatch(gripBlock, /border-bottom:/);
+  assert.match(css, /#nfsu2-blackbox-live \.bxl-grip \{ right: 4px; bottom: 4px; width: 11px; height: 11px; \}/);
+  assert.match(read('src/blackbox/ui/panel.ts'), /class="bx-grip" title="Resize"/);
+  const options = read('src/blackbox/ui/options.ts');
+  assert.doesNotMatch(options, /data-r="scale"/);
+  assert.match(options, /bindResizeGrip\(\)/);
+  assert.match(options, /this\.opts\.scale = Math\.round\(scale \* 100\) \/ 100/);
+  assert.match(read('src/blackbox/targets/widget/page.css'), /#nfsu2-blackbox \.bx-grip \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox\.bx-locked[^{]*\.bx-grip \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox\.bx-borderless \.bx-grip \{ opacity: 0;/);
+});
+
+test('recorder and live options menus have a settings search field', () => {
+  const options = read('src/blackbox/ui/options.ts');
+  const liveMenu = read('src/live/menu.ts');
+  const live = read('src/live/index.ts');
+  const css = read('src/common/ui/panel.css');
+  assert.match(options, /class="bxm-search" placeholder="Search settings"/);
+  assert.match(options, /bindMenuSearch\(this\.menu, search, 'details\.bxm-sec'\)/);
+  assert.match(options, /classList\.contains\('bxm-search'\)\) return;/);
+  assert.match(liveMenu, /class="bxl-search" placeholder="Search settings"/);
+  assert.match(liveMenu, /data-wlist data-search-group/);
+  assert.match(liveMenu, /data-slist data-search-group/);
+  assert.match(live, /bindMenuSearch\(menu, search, 'details\.bxl-sec'\)/);
+  assert.match(live, /classList\.contains\('bxl-search'\)\) return;/);
+  assert.match(css, /\[data-search-hidden\] \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox-live \.bxl-search \{ width: 100%; flex: 1 1 100%;/);
 });
 
 test('Live is hidden without live telemetry and removed for the widget', () => {
@@ -314,7 +351,7 @@ test('live telemetry is not drawn while waiting for the game', () => {
   const css = read('src/common/ui/panel.css');
   assert.doesNotMatch(paint, /waiting for the game/);
   assert.match(paint, /paint\(canvas: HTMLCanvasElement, ids: string\[\], columns: number, cssWidth: number\): boolean \{\s+const ctx = this\.ctx;\s+if \(!ctx\.message\) return false;/);
-  assert.match(paint, /this\.ctx\.dirty = false;\s+if \(!this\.ctx\.message\) return;/);
+  assert.match(paint, /this\.ctx\.dirty = false;\s+if \(!this\.ctx\.message \|\| !shouldShowLiveOverlay\(this\.ctx\.message\)\) return;/);
   assert.match(controls, /const waiting = !ctx\.message;/);
   assert.match(controls, /box\.classList\.toggle\('bxl-waiting', waiting\);/);
   assert.match(controls, /if \(menu\) box\.classList\.toggle\('bxl-menu-open', !menu\.hidden\);/);
@@ -360,4 +397,11 @@ test('recorder saves compressed ZIP by default unless another format was chosen'
     settingsStorage.removeItem('nfsu2-blackbox-opts');
     (globalThis as Record<string, unknown>).window = previousWindow;
   }
+});
+
+
+test('live grip resize places the new width before redrawing so the aspect stays intact', () => {
+  const live = read('src/live/index.ts');
+  assert.match(live, /ctx\.place\(\);\s+ctx\.placeMenu\(\);\s+if \(ctx\.dirty\) draw\(\);/);
+  assert.match(live, /dragger\(box\.querySelector\('\.bxl-grip'\) as Element,[\s\S]*?ctx\.dirty = true;\s*\}\);/);
 });

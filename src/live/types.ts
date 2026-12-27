@@ -30,6 +30,8 @@ export interface LiveSettings {
   plate: number;
   free: boolean;
   reversed: boolean;
+  /** RPM where the dial's complementary blue zone ends; 0 = off (no blue zone). */
+  rpmComplementary: number;
   /** RPM where the dial's yellow zone starts; 0 = automatic (the power band). */
   rpmYellow: number;
   /** RPM where the dial's red zone starts; 0 = automatic (the shift point). */
@@ -60,8 +62,15 @@ export interface CarRaceState {
 }
 
 export interface CarVehicleState {
+  world?: boolean;
+  menu?: boolean;
+  paused?: boolean;
   roam?: boolean;
   driving?: boolean;
+  photo?: boolean;
+  drone?: boolean;
+  skate?: boolean;
+  hudHidden?: boolean;
 }
 
 export interface CarMessage {

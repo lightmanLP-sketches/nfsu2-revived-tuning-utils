@@ -12,6 +12,7 @@ import { loadState, STORE_KEY } from './store';
 import { createCatalog, SPEEDO } from './catalog';
 import { HISTORY_MS } from './overlay/TelemetryFrame';
 import { menuHtml, renderLists, setUpSections, placeMenu } from './menu';
+import { bindMenuSearch } from '@nfsu2/common/ui/menu-search';
 import { createLiveButton } from './live-button';
 import { place, refreshControls, lookOf } from './controls';
 import { createPainter, BASE_W } from './paint';
@@ -22,6 +23,7 @@ import { installDevTools } from './dev-tools';
 import { installAddonApi } from './addons';
 import { installBrakingPoint } from './addons/braking-point';
 import { connectCarFeed, listenCarFeed } from '@nfsu2/common/feed';
+import { shouldShowLiveOverlay } from './driving-visibility';
 import { revsOf } from './engine';
 import { commonApi, deltaAvailable, themeApi } from '@nfsu2/common/page-api';
 import { LiveRuntimeState } from './runtime';
@@ -131,6 +133,8 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     canvas = ctx.canvas = box.querySelector('canvas') as HTMLCanvasElement;
     menu = ctx.menu = box.querySelector('.bxl-menu') as HTMLDivElement;
     renderLists(ctx);
+    const search = menu.querySelector<HTMLInputElement>('.bxl-search');
+    if (search) bindMenuSearch(menu, search, 'details.bxl-sec');
     ctx.mainG = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
     // Free layout: every part is its own floating piece in this full-screen layer.
     free = ctx.free = document.createElement('div');
@@ -321,7 +325,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     if (el.closest('.bxc')) return; // the shared settings handle their own buttons
     if (el.dataset.a === 'resetpos') { state.pos = {}; changed(); }
     else if (el.dataset.a === 'resetsize') { state.wscale = {}; changed(); }
-    else if (el.dataset.a === 'rpmzones') { state.rpmYellow = 0; state.rpmRed = 0; changed(); }
+    else if (el.dataset.a === 'rpmzones') { state.rpmComplementary = 0; state.rpmYellow = 0; state.rpmRed = 0; changed(); }
     else if (el.dataset.p) { state.show = ctx.PRESETS[el.dataset.p].slice(); state.noSpeedo = el.dataset.p === 'No speedo'; changed(); }
   });
   const zoneRpm = (value: string): number => {
@@ -330,6 +334,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   };
   menu!.addEventListener('input', (event) => {
     const el = event.target as HTMLInputElement;
+    if (el.classList.contains('bxl-search')) return;
     // add-on settings first: an add-on's section can sit inside the shared (.bxc) part of the menu
     if (ctx.EXTRA.some((x) => x.input && x.input(el, state))) { changed(); return; }
     if (el.closest('.bxc')) return;
@@ -355,6 +360,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     }
     else if ('borderless' in el.dataset) state.borderless = el.checked;
     else if ('reversed' in el.dataset) state.reversed = el.checked;
+    else if ('rpmComplementary' in el.dataset) state.rpmComplementary = zoneRpm(el.value);
     else if ('rpmYellow' in el.dataset) state.rpmYellow = zoneRpm(el.value);
     else if ('rpmRed' in el.dataset) state.rpmRed = zoneRpm(el.value);
     else if ('bare' in el.dataset) state.bare = el.checked;
@@ -388,6 +394,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
       arranged();
       ctx.place();
       ctx.placeMenu();
+      if (ctx.dirty) draw();
     });
     const end = () => { if (origin) { origin = null; save(); } };
     handle.addEventListener('pointerup', end);
@@ -417,7 +424,6 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     state.y = o.y;
     state.w = Math.max(160, Math.min(900, o.w + dx));
     ctx.dirty = true;
-    draw();
   });
   }
 
@@ -430,6 +436,9 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     if (m.nfsu2 !== 'car') return;
     const firstMessage = !ctx.message;
     ctx.message = m;
+    const visible = shouldShowLiveOverlay(m);
+    box.classList.toggle('bxl-idle', !visible);
+    ctx.free?.classList.toggle('bxl-idle', !visible);
     ctx.dirty = true;
     ctx.nosSeen = Math.max(ctx.nosSeen, Number.isFinite(Number(m.nitrous)) ? Number(m.nitrous) : 0);
     if (!state.open) return;

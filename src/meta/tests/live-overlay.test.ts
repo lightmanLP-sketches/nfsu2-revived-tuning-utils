@@ -5,10 +5,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createCatalog, SPEEDO } from '@nfsu2/live/catalog';
 import type { DeltaSnapshot } from '@nfsu2/live/types';
+import { shouldShowLiveOverlay } from '@nfsu2/live/driving-visibility';
 import { loadState } from '@nfsu2/live/store';
 import { TelemetryFrame } from '@nfsu2/live/overlay/TelemetryFrame';
 import { commonApi, deltaAvailable, menuEvent, publishService } from '@nfsu2/common/page-api';
 import { createLoop } from '@nfsu2/live/loop';
+import { OverlayPainter } from '@nfsu2/live/paint';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
 test('live overlay catalog lists parts, looks and presets', () => {
@@ -79,12 +81,16 @@ test('live overlay store validates values and keeps per-part layout', () => {
 test('live overlay rpm zone settings override the dial yellow and red thresholds', () => {
   try {
     const presets = { Minimal: ['dial'], Racing: ['dial'], Everything: ['dial'], 'No speedo': ['dial'] };
-    settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({ v: 3, rpmYellow: 5200, rpmRed: 8600 }));
+    const defaults = loadState(presets).state;
+    assert.equal(defaults.rpmComplementary, 0);
+    settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({ v: 3, rpmComplementary: 4000, rpmYellow: 5200, rpmRed: 8600 }));
     const { state } = loadState(presets);
+    assert.equal(state.rpmComplementary, 4000);
     assert.equal(state.rpmYellow, 5200);
     assert.equal(state.rpmRed, 8600);
-    settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({ v: 3, rpmYellow: -5, rpmRed: 99999 }));
+    settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({ v: 3, rpmComplementary: -5, rpmYellow: -5, rpmRed: 99999 }));
     const clamped = loadState(presets).state;
+    assert.equal(clamped.rpmComplementary, 0);
     assert.equal(clamped.rpmYellow, 0);
     assert.equal(clamped.rpmRed, 0);
   } finally {
@@ -113,12 +119,18 @@ test('live overlay rpm zone settings override the dial yellow and red thresholds
   auto.settings = { ...state, rpmYellow: 0, rpmRed: 0 };
   assert.deepEqual(auto.revZones({ rpm: 5100, rpmMax: 9000 }), { yellow: 6750, red: 8460 });
   const read = (path: string) => readFileSync(path, 'utf8');
+  assert.match(read('src/live/menu.ts'), /data-rpm-complementary/);
   assert.match(read('src/live/menu.ts'), /data-rpm-yellow/);
   assert.match(read('src/live/menu.ts'), /data-rpm-red/);
+  assert.match(read('src/live/controls.ts'), /querySelector\('\[data-rpm-complementary\]'\)/);
   assert.match(read('src/live/controls.ts'), /querySelector\('\[data-rpm-yellow\]'\)/);
+  assert.match(read('src/live/index.ts'), /'rpmComplementary' in el\.dataset/);
   assert.match(read('src/live/index.ts'), /'rpmYellow' in el\.dataset/);
   assert.match(read('src/live/menu.ts'), /data-a="rpmzones"[^>]*>Reset to default/);
-  assert.match(read('src/live/index.ts'), /el\.dataset\.a === 'rpmzones'\) \{ state\.rpmYellow = 0; state\.rpmRed = 0; changed\(\); \}/);
+  assert.match(read('src/live/index.ts'), /el\.dataset\.a === 'rpmzones'\) \{ state\.rpmComplementary = 0; state\.rpmYellow = 0; state\.rpmRed = 0; changed\(\); \}/);
+  const dial = read('src/live/overlay/widgets/dial.ts');
+  assert.match(dial, /arc\(78, 0, complementary, '#38bdf8', 10\)/);
+  assert.match(dial, /arc\(complementary, value, zone === 2/);
 });
 
 test('live telemetry lives outside Blackbox and Blackbox only borrows its Live button', () => {
@@ -333,4 +345,51 @@ test('live runs standalone without Blackbox with its own settings host and no de
   assert.match(css, /#nfsu2-live-host \{\s+position: fixed;\s+top: 12px;\s+left: 12px;\s+right: auto;/);
   assert.match(css, /#nfsu2-live-host \.bx-livegrp:hover \.bx-liveicons/);
   assert.match(css, /#nfsu2-live-host \.bx-livegrp\.bx-lv-open \.bx-liveicons/);
+});
+
+
+test('live overlay hides when the car feed is not in driving gameplay', () => {
+  assert.equal(shouldShowLiveOverlay(null), true);
+  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car' }), true);
+  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { driving: true, world: true } }), true);
+  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { driving: false } }), false);
+  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { menu: true, driving: true } }), false);
+  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { photo: true } }), false);
+  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { hudHidden: true } }), false);
+  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { world: false, driving: true } }), false);
+  const css = readFileSync('src/common/ui/panel.css', 'utf8');
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-idle \{ display: none !important; \}/);
+  const live = readFileSync('src/live/index.ts', 'utf8');
+  assert.match(live, /shouldShowLiveOverlay\(m\)/);
+  assert.match(live, /classList\.toggle\('bxl-idle', !visible\)/);
+});
+
+
+test('hidden overlay and turned-off parts are not painted', () => {
+  const prevDoc = (globalThis as any).document;
+  try {
+    (globalThis as any).document = { hidden: false };
+    let painted = 0;
+    const painter = new OverlayPainter({
+      catalog: { racesOnly: new Set(), ready: {} },
+      state: { open: true, free: false, show: ['dial'], noSpeedo: false, columns: 1 },
+      message: { nfsu2: 'car', state: { world: true, menu: true, driving: false } },
+      dirty: true,
+      box: { clientWidth: 280 },
+      canvas: {},
+      place() {},
+      paint() { painted++; return false; },
+    } as any);
+    painter.draw();
+    assert.equal(painted, 0, 'the hidden overlay is not painted');
+    assert.equal((painter as any).ctx.dirty, false, 'the dirty flag is cleared while hidden');
+
+  } finally {
+    (globalThis as any).document = prevDoc;
+  }
+  const paint = readFileSync('src/live/paint.ts', 'utf8');
+  const freeLayout = readFileSync('src/live/free-layout.ts', 'utf8');
+  assert.match(paint, /!shouldShowLiveOverlay\(this\.ctx\.message\)/);
+  assert.match(paint, /state\.show\.includes\(id\)/);
+  assert.match(freeLayout, /if \(!ids\.includes\(id\)\) \{\s+piece\.el\.remove\(\);\s+this\.ctx\.pieces\.delete\(id\);/);
 });

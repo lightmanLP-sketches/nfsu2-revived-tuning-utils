@@ -27,6 +27,7 @@ export class DialWidget implements LiveWidget {
     const zone = telemetry.revZone(car);
     const band = telemetry.clamp(zones.yellow / top);
     const red = telemetry.clamp(zones.red / top);
+    const complementary = telemetry.clamp(Math.min(zones.yellow, telemetry.settings.rpmComplementary) / top);
     const value = telemetry.clamp(telemetry.number(car.rpm) / top);
     const arc = (radius: number, start: number, end: number, color: string, lineWidth: number): void => {
       g.strokeStyle = color;
@@ -42,9 +43,10 @@ export class DialWidget implements LiveWidget {
     arc(90, 0, 1, C.ring, 1.5);
     if (surface.theme === 'map') surface.mapRing(cx, cy, 90);
     arc(78, 0, red, C.track, 10);
+    if (complementary > 0) arc(78, 0, complementary, '#38bdf8', 10);
     arc(78, band, red, 'rgba(245,158,11,.28)', 10);
     arc(78, red, 1, 'rgba(255,59,48,.55)', 10);
-    arc(78, 0, value, zone === 2 ? '#ff5a3c' : zone === 1 ? surface.amber : C.go, 10);
+    if (value > complementary) arc(78, complementary, value, zone === 2 ? '#ff5a3c' : zone === 1 ? surface.amber : C.go, 10);
     const thousands = Math.floor(top / 1000);
     for (let index = 0; index <= thousands; index++) {
       const angle = from + (sweep * index * 1000) / top;
@@ -70,7 +72,7 @@ export class DialWidget implements LiveWidget {
     if (clean) return;
     const nosMax = telemetry.nitrousMaximum();
     const rim = (start: number, end: number, amount: number, color: string): void => {
-      g.lineWidth = 6;
+      g.lineWidth = 9;
       g.strokeStyle = C.track;
       g.beginPath();
       g.arc(cx, cy, 102, start, end, end < start);
@@ -98,6 +100,7 @@ export class DialWidget implements LiveWidget {
     const zone = telemetry.revZone(car);
     const band = telemetry.clamp(zones.yellow / top);
     const red = telemetry.clamp(zones.red / top);
+    const complementary = telemetry.clamp(Math.min(zones.yellow, telemetry.settings.rpmComplementary) / top);
     const value = telemetry.clamp(telemetry.number(car.rpm) / top);
     const arc = (start: number, end: number, color: string, lineWidth: number): void => {
       g.strokeStyle = color;
@@ -107,9 +110,10 @@ export class DialWidget implements LiveWidget {
       g.stroke();
     };
     arc(0, red, C.track, 12);
+    if (complementary > 0) arc(0, complementary, '#38bdf8', 12);
     arc(band, red, 'rgba(245,158,11,.28)', 12);
     arc(red, 1, 'rgba(255,59,48,.55)', 12);
-    arc(0, value, zone === 2 ? '#ff5a3c' : zone === 1 ? surface.amber : C.go, 12);
+    if (value > complementary) arc(complementary, value, zone === 2 ? '#ff5a3c' : zone === 1 ? surface.amber : C.go, 12);
     surface.text(telemetry.gearText(car), cx, cy - 34, 30, '#fff', 'center', 800);
     surface.text(String(telemetry.speedOf(telemetry.number(car.speed))), cx, cy - 4, 24, '#fff', 'center', 800);
     surface.text(telemetry.unitText(), cx, cy + 9, 8, C.soft, 'center');

@@ -631,6 +631,11 @@ function liveWidgetSpecs(widgetDir) {
   ];
   const rpmZoneSettings = [
     {
+      key: 'rpm_complementary', label: 'Complementary zone to (0 = off)', type: 'number', min: 0, max: 13000,
+      step: 100, unit: 'rpm', display: 'input', default: 0, group: 'RPM zones',
+      help: 'First zone on the dial, from 0 to this RPM, drawn light blue. 0 turns it off.',
+    },
+    {
       key: 'rpm_yellow', label: 'Yellow zone from (0 = auto)', type: 'number', min: 0, max: 13000,
       step: 100, unit: 'rpm', display: 'input', default: 0, group: 'RPM zones',
       help: '0 = automatic: yellow starts at the car\'s power band.',

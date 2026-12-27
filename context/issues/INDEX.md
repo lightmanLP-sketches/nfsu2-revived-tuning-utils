@@ -30,3 +30,5 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0012](0012-locales-from-original-site-languages.md) | Localize the tools into the original site's languages | task | developer | open | localization / accessibility / UI copy |
 | [ISSUE-0013](0013-start-profiling.md) | Profile race starts: measure how good a launch is | task | developer | open | analyzer / race starts / launch profiling / hydraulics / wheelies / multiplayer rules |
 | [ISSUE-0014](0014-interactive-guide-mode-tour.md) | Interactive guide mode / tour for the analyzer | task | developer | open | analyzer / onboarding / help & guide / accessibility |
+| [ISSUE-0015](0015-format-usage-csv-vs-compressed.md) | Decide the saved format: CSV vs compressed usage | task | developer | open | recordings / export formats / best-lap CSV / compression |
+| [ISSUE-0016](0016-verify-hidden-off-widgets-not-drawn.md) | Check that hidden and turned-off widgets are actually not drawn | task | developer | open | live telemetry / overlay drawing / performance |

@@ -6,10 +6,11 @@ import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { shouldUseBareLayout, visibleButtonCount } from './panel-layout';
 import { RECORDER_OPTIONS_COMPAT, recorderOptionsCompat } from './compat/RecorderOptionsCompat';
 import { BLACKBOX_VERSION } from '../version';
+import { bindMenuSearch } from '@nfsu2/common/ui/menu-search';
 
 const STORAGE_KEY = 'nfsu2-blackbox-opts';
 const PARTS: Array<[string, string]> = [
-  ['csv', 'CSV button'],
+  ['csv', 'Save button'],
   ['view', 'View button'],
   ['live', 'Live button'],
   ['stats', 'Time and rows'],
@@ -140,7 +141,7 @@ export class RecorderOptionsMenu {
     const select = (name: string, values: number[], unit: string): string =>
       `<select data-n="${name}">${values.map((value) => `<option value="${value}">${value} ${unit}</option>`).join('')}</select>`;
     menu.innerHTML = `
-    <div class="bxm-title">Recorder options</div>
+    <div class="bxm-top"><div class="bxm-title">Recorder options</div><input type="text" class="bxm-search" placeholder="Search settings" aria-label="Search settings" spellcheck="false"></div>
     <div class="bxm-presets">${Object.keys(PRESETS).map((name) => `<button type="button" data-p="${name}">${name}</button>`).join('')}</div>
     <div class="bxm-h">Show</div>
     <div class="bxm-grid">${PARTS.map(([id, label]) => `<label data-part="${id}"><input type="checkbox" data-s="${id}"> ${label}</label>`).join('')}
@@ -148,7 +149,6 @@ export class RecorderOptionsMenu {
       <label><input type="checkbox" data-b="shrink"> Shrink while recording</label></div>
     <div class="bxm-h">Look</div>
     <label class="bxm-line">See-through <input type="range" data-r="alpha" min="0.25" max="1" step="0.05"></label>
-    <label class="bxm-line">Size <input type="range" data-r="scale" min="0.75" max="1.5" step="0.05"></label>
     <label class="bxm-line"><input type="checkbox" data-b="borderless"> Borderless (no frame, buttons only)</label>
     <div class="bxm-row"><button type="button" data-a="lock" title="Clicks go through to the game. Shift + the record key unlocks">Lock (clicks go to the game)</button><button type="button" data-a="home">Reset position</button></div>
     <div class="bxm-h">Recording</div>
@@ -200,10 +200,13 @@ export class RecorderOptionsMenu {
         () => this.place(),
       );
     }
+    const search = this.menu.querySelector<HTMLInputElement>('.bxm-search');
+    if (search) bindMenuSearch(this.menu, search, 'details.bxm-sec');
     this.menu.querySelectorAll<HTMLElement>('button,input,summary').forEach((element) => {
       if (!element.matches('input[type=text]')) element.tabIndex = -1;
     });
     this.bindMenuEvents(cog, unlock);
+    this.bindResizeGrip();
     this.bindHotkeys();
     this.bindWindowEvents(cog);
     this.apply();
@@ -285,6 +288,7 @@ export class RecorderOptionsMenu {
     });
     menu.addEventListener('input', (event) => {
       const element = event.target as HTMLInputElement;
+      if (element.classList.contains('bxm-search')) return;
       if (element.closest('.bxc')) return;
       if (element.dataset.s) this.opts.show = Object.assign({}, this.opts.show, { [element.dataset.s]: element.checked });
       else if (element.dataset.b) {
@@ -322,6 +326,35 @@ export class RecorderOptionsMenu {
     document.addEventListener('pointerdown', (event) => {
       if (!menu.hidden && !menu.contains(event.target as Node) && event.target !== cog) this.setOpen(false);
     }, true);
+  }
+
+  private bindResizeGrip(): void {
+    const grip = this.panel.querySelector<HTMLElement>('.bx-grip');
+    if (!grip) return;
+    let origin: { pointerX: number; pointerY: number; scale: number } | null = null;
+    const resize = (event: PointerEvent): void => {
+      if (!origin) return;
+      const delta = (event.clientX - origin.pointerX + event.clientY - origin.pointerY) / 2;
+      const scale = Math.min(1.5, Math.max(0.75, origin.scale + delta / 300));
+      this.opts.scale = Math.round(scale * 100) / 100;
+      this.apply();
+    };
+    grip.addEventListener('pointerdown', (event) => {
+      const pointer = event as PointerEvent;
+      if (pointer.button !== 0) return;
+      origin = { pointerX: pointer.clientX, pointerY: pointer.clientY, scale: this.opts.scale || 1 };
+      grip.setPointerCapture(pointer.pointerId);
+      pointer.preventDefault();
+      pointer.stopPropagation();
+    });
+    grip.addEventListener('pointermove', (event) => resize(event as PointerEvent));
+    const finish = (): void => {
+      if (!origin) return;
+      origin = null;
+      this.save();
+    };
+    grip.addEventListener('pointerup', finish);
+    grip.addEventListener('pointercancel', finish);
   }
 
   private bindHotkeys(): void {

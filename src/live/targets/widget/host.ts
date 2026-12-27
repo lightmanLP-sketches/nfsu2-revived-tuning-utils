@@ -83,9 +83,11 @@ export function installLiveWidget(): void {
     state.free = false;
     state.columns = 1;
     state.reversed = false;
+    state.rpmComplementary = zoneRpm(settings.rpm_complementary);
     state.rpmYellow = zoneRpm(settings.rpm_yellow);
     state.rpmRed = zoneRpm(settings.rpm_red);
     state.w = 280;
+    root.style.setProperty('width', state.w + 'px', 'important');
     // Keep the overlay's own default placement: an unconfigured host mode profile
     // applies no transform, and pinning these to 0 puts every live widget top-left.
     state.x = null;

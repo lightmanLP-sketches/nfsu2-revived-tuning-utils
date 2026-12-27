@@ -24,9 +24,9 @@ export class BoostWidget implements LiveWidget {
     const car = telemetry.car;
     const { colors: C } = surface;
     surface.label('BOOST', 8, 12, 9, C.soft);
-    surface.bar(52, 4, width - 60, 8, telemetry.number(car.boost), C.cool);
+    surface.bar(52, 1, width - 60, 11, telemetry.number(car.boost), C.cool);
     surface.label('NOS', 8, 26, 9, car.nitrousOn ? '#f472b6' : C.soft, 'left', car.nitrousOn ? 800 : 600);
-    surface.bar(52, 18, width - 60, 8, telemetry.number(car.nitrous) / this.nitrousMaximum(telemetry), '#f472b6');
+    surface.bar(52, 15, width - 60, 11, telemetry.number(car.nitrous) / this.nitrousMaximum(telemetry), '#f472b6');
   }
 
   private drawNumbers({ surface, telemetry, width }: WidgetRenderContext): void {
@@ -49,7 +49,7 @@ export class BoostWidget implements LiveWidget {
       [width / 2 + 50, telemetry.number(car.nitrous) / maximum, '#f472b6', car.nitrousOn ? 'NOS ON' : 'NOS'],
     ];
     rings.forEach(([cx, value, color, name]) => {
-      g.lineWidth = 6;
+      g.lineWidth = 9;
       g.strokeStyle = C.track;
       g.beginPath();
       g.arc(cx, 24, 19, 0, 7);

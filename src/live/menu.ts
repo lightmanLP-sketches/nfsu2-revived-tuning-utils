@@ -5,15 +5,16 @@ import type { LiveRuntime } from './types';
 export function menuHtml(presets: Record<string, string[]>): string {
   return `
     <div class="bxl-menu" hidden>
+      <div class="bxl-top"><input type="text" class="bxl-search" placeholder="Search settings" aria-label="Search settings" spellcheck="false"></div>
       <details class="bxl-sec" data-sec="parts"><summary>What to show</summary>
       <div class="bxl-presets">${Object.keys(presets).map((name) => `<button type="button" data-p="${name}">${name}</button>`).join('')}</div>
       <label class="bxl-main"><input type="checkbox" data-nospeedo> No speedo (the game already shows one)</label>
-      <div data-wlist></div>
+      <div data-wlist data-search-group></div>
       <div class="bxl-note">The delta and the braking point work in races only: in free roam they are left out (they still show while this menu is open, or while you drag or resize parts, so you can place them) and come back by themselves in a race.</div>
       </details>
       <details class="bxl-sec" data-sec="styles"><summary>How each part looks</summary>
       <label class="bxl-main"><input type="checkbox" data-bare> Values only (no headings such as DELTA, TIRES or THR)</label>
-      <div data-slist></div>
+      <div data-slist data-search-group></div>
       <div class="bxl-note">Picking a look also switches that part on, so the change shows.</div>
       </details>
       <details class="bxl-sec" data-sec="look"><summary>Layout and look</summary>
@@ -31,10 +32,11 @@ export function menuHtml(presets: Record<string, string[]>): string {
       <div class="bxl-note bxl-tip"><b>Tip:</b> parts overlapping or cut off? Resize the overlay (or that part) by a tiny bit: one scroll over it is enough, and it lays itself out again.</div>
       </details>
       <details class="bxl-sec" data-sec="zones"><summary>RPM zones</summary>
+      <label>Complementary zone to <input type="number" data-rpm-complementary min="0" max="13000" step="100" placeholder="Off"> rpm</label>
       <label>Yellow zone from <input type="number" data-rpm-yellow min="0" max="13000" step="100" placeholder="Auto"> rpm</label>
       <label>Red zone from <input type="number" data-rpm-red min="0" max="13000" step="100" placeholder="Auto"> rpm</label>
-      <div class="bxl-presets"><button type="button" data-a="rpmzones" title="Yellow from the car's power band, red at its shift point">Reset to default</button></div>
-      <div class="bxl-note">0 means automatic: yellow starts at the car's power band, red at its shift point. Set your own RPMs for the dial, RPM bar and shift lights to follow your tune.</div>
+      <div class="bxl-presets"><button type="button" data-a="rpmzones" title="Complementary off; yellow from the car's power band, red at its shift point">Reset to default</button></div>
+      <div class="bxl-note">The complementary blue zone runs first on the dial, from 0 to its RPM (0 turns it off), then the green arc follows. Yellow 0 means automatic (the car's power band); red 0 means its shift point.</div>
       </details>
       <div data-extra></div>
     </div>

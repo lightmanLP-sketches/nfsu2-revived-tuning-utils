@@ -41,6 +41,7 @@ export class BlackboxPanel {
     <label class="bx-auto bx-stop-row" title="Ends the take after some seconds without throttle, then asks if you want to save it"><input type="checkbox" class="bx-stop-cb" tabindex="-1"> <span class="bx-stop-controls"><span class="bx-stop-text">stop after</span> <input type="number" class="bx-stop-sec" min="1" max="60" step="1" value="5" tabindex="-1" aria-label="Seconds off throttle"> <span class="bx-stop-unit">s off throttle</span></span></label>
     <div class="bx-stats bx-nofeed">no feed</div>
     <div class="bx-car"></div>
+    <div class="bx-grip" title="Resize"></div>
   `;
 
     const elements: PanelElements = {
