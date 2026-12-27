@@ -82,39 +82,32 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-manual-${{ hashFiles('src/meta/docs/build.py') }}
+          key: ${{ runner.os }}-pip-manual-${{ hashFiles('src/manual/pyproject.toml') }}
           restore-keys: |
             ${{ runner.os }}-pip-manual-
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('.github/workflows/ci.yml') }}
-          restore-keys: |
-            ${{ runner.os }}-playwright-
 
       - name: Prepare manual build tools
         shell: bash
         run: |
-          if [ -f "$RUNNER_TEMP/site-stable/src/meta/docs/build.py" ] || [ -f "$RUNNER_TEMP/site-experimental/src/meta/docs/build.py" ]; then
+          project="$RUNNER_TEMP/site-stable/src/manual"
+          [ -f "$project/pyproject.toml" ] || project="$RUNNER_TEMP/site-experimental/src/manual"
+          if [ -f "$project/pyproject.toml" ]; then
             python3 -m pip install --upgrade pip
-            python3 -m pip install playwright pypdf pillow
-            python3 -m playwright install --with-deps chromium
+            python3 -m pip install "$project"
           fi
 
       - name: Build stable channel (master)
         working-directory: ${{ runner.temp }}/site-stable
         run: |
           npm run build
-          if [ -f src/meta/docs/build.py ]; then npm run manual; fi
+          if [ -f src/manual/build.py ]; then python3 src/manual/build.py; fi
           git diff --exit-code -- build/
 
       - name: Build experimental channel (/experimental)
         working-directory: ${{ runner.temp }}/site-experimental
         run: |
           npm run build
-          if [ -f src/meta/docs/build.py ]; then npm run manual; fi
+          if [ -f src/manual/build.py ]; then python3 src/manual/build.py; fi
           git diff --exit-code -- build/
 
       - name: Lay out build channels and assemble the Pages site
@@ -129,13 +122,17 @@ jobs:
           # not have a module yet (for example before the branch is merged), so
           # copy only what exists and fall back to the other channel's copy.
           cp -R build/main/landing/. site/
+          if [ -d build/main/manual ]; then mkdir -p site/manual; cp -R build/main/manual/. site/manual/; fi
           if [ -d build/main/analyzer ]; then cp -R build/main/analyzer site/analyzer; fi
           if [ -d build/main/converter ]; then cp -R build/main/converter site/converter; fi
           cp -R build/experimental/landing/. site/experimental/
+          if [ -d build/experimental/manual ]; then mkdir -p site/experimental/manual; cp -R build/experimental/manual/. site/experimental/manual/; fi
           if [ -d build/experimental/analyzer ]; then cp -R build/experimental/analyzer site/experimental/analyzer; fi
           if [ -d build/experimental/converter ]; then cp -R build/experimental/converter site/experimental/converter; fi
+          if [ ! -d site/manual ] && [ -d build/experimental/manual ]; then mkdir -p site/manual; cp -R build/experimental/manual/. site/manual/; fi
           if [ ! -d site/analyzer ] && [ -d build/experimental/analyzer ]; then cp -R build/experimental/analyzer site/analyzer; fi
           if [ ! -d site/converter ] && [ -d build/experimental/converter ]; then cp -R build/experimental/converter site/converter; fi
+          if [ ! -d site/experimental/manual ] && [ -d build/main/manual ]; then mkdir -p site/experimental/manual; cp -R build/main/manual/. site/experimental/manual/; fi
           if [ ! -d site/experimental/analyzer ] && [ -d build/main/analyzer ]; then cp -R build/main/analyzer site/experimental/analyzer; fi
           if [ ! -d site/experimental/converter ] && [ -d build/main/converter ]; then cp -R build/main/converter site/experimental/converter; fi
 
