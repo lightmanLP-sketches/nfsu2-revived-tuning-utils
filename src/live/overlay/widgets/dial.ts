@@ -84,8 +84,8 @@ export class DialWidget implements LiveWidget {
     };
     rim(0.55, -0.55, telemetry.number(car.nitrous) / nosMax, car.nitrousOn ? '#ffffff' : '#2f8dff');
     rim(Math.PI - 0.55, Math.PI + 0.55, telemetry.number(car.boost), '#ffd23f');
-    surface.label('NOS', width - 8, 186, 9, car.nitrousOn ? '#fff' : '#2f8dff', 'right', 800);
-    surface.label('BOOST', 8, 186, 9, '#ffd23f', 'left', 800);
+    surface.label('NOS', width - 8, 174, 9, car.nitrousOn ? '#fff' : '#2f8dff', 'right', 800);
+    surface.label('BOOST', 8, 174, 9, '#ffd23f', 'left', 800);
   }
 
   private drawMini({ surface, telemetry, width }: WidgetRenderContext): void {

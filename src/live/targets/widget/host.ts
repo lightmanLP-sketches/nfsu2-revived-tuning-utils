@@ -78,7 +78,7 @@ export function installLiveWidget(): void {
         return wanted !== undefined ? Boolean(wanted) : defaultShow.has(id);
       })
       : parts.filter((id) => known.includes(id));
-    state.show = show.length ? show : (parts.length ? parts : ['dial']);
+    state.show = show.length ? show : (full ? [] : (parts.length ? parts : ['dial']));
     state.noSpeedo = false;
     state.free = false;
     state.columns = 1;

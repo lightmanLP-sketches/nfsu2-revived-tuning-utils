@@ -361,6 +361,8 @@ test('live overlay hides when the car feed is not in driving gameplay', () => {
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { world: false, driving: true } }), false);
   const css = readFileSync('src/common/ui/panel.css', 'utf8');
   assert.match(css, /#nfsu2-blackbox-live\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-idle \{ display: none !important; \}/);
+  assert.match(readFileSync('src/live/targets/widget/page.css', 'utf8'), /\.bxl-widget\.bxl-idle \{ display: none !important; \}/);
+  assert.match(readFileSync('src/live/targets/widget/host.ts', 'utf8'), /state\.show = show\.length \? show : \(full \? \[\] : \(parts\.length \? parts : \['dial'\]\)\);/);
   const live = readFileSync('src/live/index.ts', 'utf8');
   assert.match(live, /shouldShowLiveOverlay\(m\)/);
   assert.match(live, /classList\.toggle\('bxl-idle', !visible\)/);
