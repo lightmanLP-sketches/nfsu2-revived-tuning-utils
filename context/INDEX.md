@@ -16,3 +16,4 @@ Central place for durable project knowledge.
 - Record what regressed, where it came from, its status (`open`/`fixed`) and its guard (test or explicit "none").
 - User and developer complaints go to `issues/NNNN-slug.md` and `issues/INDEX.md`; source is `developer` or `user`, never `agent`.
 - Put long investigations and historical context in `history/` and link them from the regression record instead of duplicating the whole document.
+- History records are numbered `HIST-NNNN` in `history/INDEX.md` in ascending date order (older = lower number, new work takes the next number at the end; check the date before assigning). Numbers are unique and stable: never reuse a number and never duplicate a record for the same work — extend or supersede the existing record and link the old one.

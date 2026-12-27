@@ -63,8 +63,9 @@ Before reviewing any individual commit:
    feature and architecture picture: group changes by subsystem (formats, recorder,
    analyzer, settings, build, docs/manual) and note what is added, changed or removed.
 3. Write this initial overall summary to `context/history/<pr>-review.md`, numbered at
-   feature/architecture level. Later review orients by this summary and the whole diff,
-   not just by individual commit diffs.
+   feature/architecture level, and register it as the next `HIST-NNNN` in
+   `context/history/INDEX.md` (ascending date order, unique, no duplicate record). Later
+   review orients by this summary and the whole diff, not just by individual commit diffs.
 4. Keep the overall summary updated as commits are reviewed.
 5. **Review against merge conflicts:** identify commits/changes that may not be in the
    PR (for example conflict resolutions or base commits that did not enter the PR):
@@ -147,7 +148,8 @@ language the user speaks.
 
 ## 5. History and summary
 
-1. Keep a running, numbered PR history file under `context/history/` with the full diff
+1. Keep a running, numbered PR history file under `context/history/` (registered as the next
+  `HIST-NNNN` in `context/history/INDEX.md`) with the full diff
   description at feature/architecture level: what each reviewed commit adds, changes or
   removes, and what was rejected/adapted.
 2. Update the PR summary after every reviewed commit; at the end, reconcile it with the
