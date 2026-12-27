@@ -56,6 +56,14 @@ test('published userscripts carry the shared icon in their metadata', () => {
   assert.match(build, /\/\/ @icon        \$\{USERSCRIPT_ICON\}/);
 });
 
+test('landing links to the other channel from its navigation', () => {
+  assert.match(read('src/landing/index.html'), /<!-- build:channel -->/);
+  const build = read('src/meta/scripts/build.mjs');
+  assert.match(build, /channel: \[EXPERIMENTAL/);
+  assert.match(build, /<a class="channel" href="\.\.\/index\.html">Stable<\/a>/);
+  assert.match(build, /<a class="channel" href="\.\/experimental\/index\.html">Experimental<\/a>/);
+});
+
 test('manual shows the major version, records the commit in its footer and loads the manual fonts', () => {
   const build = read('src/meta/docs/build.py');
   assert.match(build, /def manual_version\(\) -> str:/);
