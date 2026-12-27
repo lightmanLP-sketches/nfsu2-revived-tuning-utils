@@ -5,6 +5,7 @@ import { connectCarFeed } from '@nfsu2/common/feed';
 import { DeltaService } from '@nfsu2/delta/DeltaRuntime';
 import { widgetApi } from '@nfsu2/common/widget-api';
 import { attachLiveContent } from '../../content';
+import { widgetShowList } from '../../widget-selection';
 import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
 import type { BrakingOptions, DeltaSnapshot } from '../../types';
 
@@ -71,14 +72,7 @@ export function installLiveWidget(): void {
     const settings = settingsRecord(input);
     const state = ctx.state;
     const known: string[] = ctx.catalog.WIDGETS.map((widget) => widget[0]);
-    const defaultShow = new Set(full ? ['delta', 'cue', 'dial', 'pedals', 'race'] : parts);
-    const show = full
-      ? known.filter((id) => {
-        const wanted = settings['show_' + id];
-        return wanted !== undefined ? Boolean(wanted) : defaultShow.has(id);
-      })
-      : parts.filter((id) => known.includes(id));
-    state.show = show.length ? show : (full ? [] : (parts.length ? parts : ['dial']));
+    state.show = widgetShowList(full, parts, known, settings);
     state.noSpeedo = false;
     state.free = false;
     state.columns = 1;

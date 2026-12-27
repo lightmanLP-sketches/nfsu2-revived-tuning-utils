@@ -11,6 +11,8 @@ import { TelemetryFrame } from '@nfsu2/live/overlay/TelemetryFrame';
 import { commonApi, deltaAvailable, menuEvent, publishService } from '@nfsu2/common/page-api';
 import { createLoop } from '@nfsu2/live/loop';
 import { OverlayPainter } from '@nfsu2/live/paint';
+import { FreeLayout } from '@nfsu2/live/free-layout';
+import { widgetShowList } from '@nfsu2/live/widget-selection';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
 test('live overlay catalog lists parts, looks and presets', () => {
@@ -368,7 +370,7 @@ test('live overlay hides when the car feed is not in driving gameplay', () => {
   assert.match(readFileSync('src/blackbox/ui/control.ts', 'utf8'), /shouldShowGameplayOverlay\(state\.latestMessage\)/);
   assert.match(readFileSync('src/blackbox/ui/control.ts', 'utf8'), /classList\.toggle\('bx-idle'/);
   assert.match(readFileSync('src/live/targets/widget/page.css', 'utf8'), /\.bxl-widget\.bxl-idle \{ display: none !important; \}/);
-  assert.match(readFileSync('src/live/targets/widget/host.ts', 'utf8'), /state\.show = show\.length \? show : \(full \? \[\] : \(parts\.length \? parts : \['dial'\]\)\);/);
+  assert.match(readFileSync('src/live/targets/widget/host.ts', 'utf8'), /state\.show = widgetShowList\(full, parts, known, settings\);/);
   const live = readFileSync('src/live/index.ts', 'utf8');
   assert.match(live, /shouldShowLiveOverlay\(m\)/);
   assert.match(live, /classList\.toggle\('bxl-idle', !visible\)/);
@@ -413,4 +415,117 @@ test('hidden overlay and turned-off parts are not painted', () => {
   assert.match(paint, /!shouldShowLiveOverlay\(this\.ctx\.message\)/);
   assert.match(paint, /state\.show\.includes\(id\)/);
   assert.match(freeLayout, /if \(!ids\.includes\(id\)\) \{\s+piece\.el\.remove\(\);\s+this\.ctx\.pieces\.delete\(id\);/);
+});
+
+test('stacked paint clears the canvas and draws only the shown parts', () => {
+  const prevWindow = (globalThis as any).window;
+  const prevDocument = (globalThis as any).document;
+  (globalThis as any).window = { devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800 };
+  (globalThis as any).document = { hidden: false };
+  try {
+    let cleared = 0;
+    let transforms = 0;
+    const drawn: string[] = [];
+    const g: any = {
+      setTransform() { transforms++; },
+      clearRect() { cleared++; },
+      save() {},
+      restore() {},
+      translate() {},
+    };
+    const canvas: any = { width: 0, height: 0, style: {}, getContext: () => g };
+    const ctx: any = {
+      catalog: {
+        WIDGETS: [['dial', 'Dial', 196], ['boost', 'Boost', 32]],
+        racesOnly: new Set(),
+        ready: {},
+        draw: (id: string) => { drawn.push(id); },
+      },
+      state: {
+        open: true, free: false, show: ['dial'], noSpeedo: false, columns: 1,
+        reversed: false, plate: 0, bare: false, outline: 'normal',
+      },
+      message: { nfsu2: 'car', rpm: 1000, gear: 1 },
+      dirty: true,
+      box: { clientWidth: 280 },
+      canvas,
+      g,
+      mainG: g,
+      place() {},
+      C: { face: '#000', ring: '#000', track: '#000', fg: '#fff', soft: '#aaa', needle: '#fff', go: '#0f0' },
+      theme: () => 'ug',
+      styleOf: () => '',
+      heightOf: () => 196,
+      deltaVersion: 0,
+      carInfo: null,
+      nosSeen: 0,
+      history: [],
+      sectors: {},
+      arrangeUntil: 0,
+      FULL: new Set(),
+    };
+    const painter = new OverlayPainter(ctx, () => ({ status: 'roam' } as any));
+    painter.draw();
+    assert.deepEqual(drawn, ['dial']);
+    assert.equal(cleared, 1);
+    assert.ok(transforms > 0);
+
+    drawn.length = 0;
+    cleared = 0;
+    ctx.message = { nfsu2: 'car', state: { world: true, menu: true, driving: false } };
+    ctx.dirty = true;
+    painter.draw();
+    assert.deepEqual(drawn, []);
+    assert.equal(cleared, 0);
+  } finally {
+    (globalThis as any).window = prevWindow;
+    (globalThis as any).document = prevDocument;
+  }
+});
+
+test('free layout removes turned-off pieces and paints only remaining parts', () => {
+  const prevWindow = (globalThis as any).window;
+  const prevDocument = (globalThis as any).document;
+  (globalThis as any).window = { devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800 };
+  (globalThis as any).document = { hidden: false, querySelector: () => null };
+  try {
+    const removed: string[] = [];
+    const painted: string[] = [];
+    const makePiece = (id: string) => ({
+      el: { style: { setProperty() {} }, remove() { removed.push(id); } },
+      cv: { style: {}, width: 280, height: 120, clientWidth: 280, clientHeight: 120 },
+      crop: { x: 0, y: 0, w: 280, h: 120 },
+      key: '280||normal|0|false|false|ug',
+      looks: 0,
+      lookedAt: 0,
+    });
+    const ctx: any = {
+      pieces: new Map([['dial', makePiece('dial')], ['boost', makePiece('boost')]]),
+      state: {
+        w: 280, wscale: {}, outline: 'normal', plate: 0, borderless: false, bare: false,
+        pos: { dial: { x: 10, y: 10 }, boost: { x: 10, y: 10 } },
+      },
+      theme: () => 'ug',
+      styleOf: () => '',
+      FULL: new Set(['dial']),
+      box: { getBoundingClientRect: () => ({ left: 0, top: 0 }), isConnected: false },
+      heightOf: () => 120,
+      paint: (_canvas: unknown, ids: string[]) => { painted.push(...ids); return false; },
+    };
+    new FreeLayout(ctx).drawPieces(['dial']);
+    assert.deepEqual(removed, ['boost']);
+    assert.deepEqual(painted, ['dial']);
+    assert.equal(ctx.pieces.has('boost'), false);
+    assert.equal(ctx.pieces.has('dial'), true);
+  } finally {
+    (globalThis as any).window = prevWindow;
+    (globalThis as any).document = prevDocument;
+  }
+});
+
+test('full widget keeps an empty selection when every part is turned off', () => {
+  assert.deepEqual(widgetShowList(true, [], ['dial', 'boost'], { show_dial: false, show_boost: false }), []);
+  assert.deepEqual(widgetShowList(true, [], ['dial', 'boost'], {}), ['dial']);
+  assert.deepEqual(widgetShowList(false, ['boost'], ['dial', 'boost'], { show_boost: false }), ['boost']);
+  assert.deepEqual(widgetShowList(false, [], ['dial'], {}), ['dial']);
 });
