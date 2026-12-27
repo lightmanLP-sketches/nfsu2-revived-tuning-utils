@@ -264,6 +264,7 @@ ${matches}${grants}// @run-at      document-idle
 ${excludes}// @downloadURL ${url}
 // @updateURL   ${url}
 // ==/UserScript==
+/* eslint-disable */
 `;
 }
 
