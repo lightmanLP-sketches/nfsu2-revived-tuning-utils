@@ -1139,12 +1139,16 @@
 /* Before the game sends its first car message there is no window at all; its settings
    menu still opens outside the game. */
 #nfsu2-blackbox-live.bxl-waiting:not(.bxl-menu-open),
+#nfsu2-blackbox-live.bxl-idle:not(.bxl-menu-open),
+#nfsu2-blackbox-live-free.bxl-idle,
 #nfsu2-blackbox-live-free.bxl-waiting { display: none !important; }
-#nfsu2-blackbox-live.bxl-waiting.bxl-menu-open {
+#nfsu2-blackbox-live.bxl-waiting.bxl-menu-open,
+#nfsu2-blackbox-live.bxl-idle.bxl-menu-open {
   width: 0 !important; height: 0 !important; overflow: visible !important;
   border-color: transparent !important; background: transparent !important; box-shadow: none !important;
 }
-#nfsu2-blackbox-live.bxl-waiting.bxl-menu-open > :not(.bxl-menu) { display: none !important; }
+#nfsu2-blackbox-live.bxl-waiting.bxl-menu-open > :not(.bxl-menu),
+#nfsu2-blackbox-live.bxl-idle.bxl-menu-open > :not(.bxl-menu) { display: none !important; }
 #nfsu2-blackbox-live {
   --bxl-alpha: 0.75;
   position: fixed;
@@ -1204,8 +1208,7 @@
 #nfsu2-blackbox-live.bxl-locked .bxl-bar,
 #nfsu2-blackbox-live.bxl-locked .bxl-grip,
 #nfsu2-blackbox-live.bxl-locked .bxl-menu { display: none; }
-#nfsu2-blackbox-live.bxl-idle,
-#nfsu2-blackbox-live-free.bxl-idle { display: none !important; }
+#nfsu2-blackbox.bx-idle { display: none !important; }
 
 /* ---------- free layout: each live part floats on its own ---------- */
 #nfsu2-blackbox-live-free {
@@ -1230,7 +1233,7 @@
   box-sizing: border-box;
   border-radius: 8px;
   border: 1px solid rgba(148, 163, 184, 0.2);
-  background: rgba(8, 10, 14, calc(var(--bxl-alpha, 0.6) * 0.9));
+  background: rgba(8, 10, 14, var(--bxl-alpha, 0.75));
 }
 #nfsu2-blackbox-live-free .bxl-piece { overflow: hidden; }
 #nfsu2-blackbox-live-free .bxl-piece canvas { display: block; max-width: none; transform-origin: 0 0; }
@@ -1238,9 +1241,9 @@
 #nfsu2-blackbox-live-free .bxl-piece.bxl-moving { cursor: grabbing; outline: 2px solid rgba(255, 255, 255, 0.8); }
 #nfsu2-blackbox-live-free.bxl-locked .bxl-piece { pointer-events: none !important; outline: none; }
 #nfsu2-blackbox-live-free.bxl-locked .bxl-grip { display: none; }
-#nfsu2-blackbox-live-free.bxl-borderless .bxl-grip { opacity: 0; }
 #nfsu2-blackbox-live-free.bxl-borderless .bxl-piece:hover .bxl-grip { opacity: 1; }
 #nfsu2-blackbox-live-free.bxl-borderless .bxl-piece { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+:root[data-bx-live="ug"] #nfsu2-blackbox-live { background: rgba(4, 16, 15, var(--bxl-alpha)); }
 :root[data-bx-live="ug"] #nfsu2-blackbox-live-free .bxl-piece { border-color: rgba(59, 214, 230, 0.35); border-radius: 2px 12px; background: rgba(4, 16, 15, var(--bxl-alpha)); }
 :root[data-bx-live="map"] #nfsu2-blackbox-live-free .bxl-piece { border: 2px solid #d5dbe0; border-radius: 16px; background: rgba(10, 11, 10, var(--bxl-alpha)); }
 :root[data-bx-live="min"] #nfsu2-blackbox-live-free .bxl-piece { border: 0; border-radius: 4px; background: rgba(10, 12, 16, calc(var(--bxl-alpha) * 0.45)); }
@@ -1260,7 +1263,6 @@
 #nfsu2-blackbox-live.bxl-borderless:hover .bxl-bar,
 #nfsu2-blackbox-live.bxl-borderless.bxl-free .bxl-bar,
 #nfsu2-blackbox-live.bxl-borderless .bxl-menu:not([hidden]) ~ .bxl-bar { opacity: 1; }
-#nfsu2-blackbox-live.bxl-borderless .bxl-grip { opacity: 0; }
 #nfsu2-blackbox-live.bxl-borderless:hover .bxl-grip { opacity: 1; }
 :root[data-bx-rec] #nfsu2-blackbox.bx-borderless {
   background: transparent !important;

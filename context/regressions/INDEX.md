@@ -95,3 +95,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0079](0079-live-free-parity.md) | Free layout parts missed the stacked resize corner and See-through alpha | fixed | live telemetry / free layout, widget parity |
 | [REG-0080](0080-widget-idle-and-off-parts.md) | Widget target stayed visible in menus and full widget showed all parts when all were off | fixed | live telemetry / widget target visibility, turned-off parts |
 | [REG-0081](0081-ci-not-centralized.md) | CI was not centralized and master failed building experimental with master node_modules | fixed | build / CI / centralized rebuild, worktree dependencies |
+| [REG-0082](0082-live-visibility-parity.md) | Blackbox panel ignored gameplay visibility, idle hid the live menu, and stacked/free backgrounds and grips differed | fixed | live telemetry / visibility, menu, background, resize grip |

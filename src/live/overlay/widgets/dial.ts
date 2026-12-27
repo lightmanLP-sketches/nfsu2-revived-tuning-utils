@@ -43,10 +43,13 @@ export class DialWidget implements LiveWidget {
     arc(90, 0, 1, C.ring, 1.5);
     if (surface.theme === 'map') surface.mapRing(cx, cy, 90);
     arc(78, 0, red, C.track, 10);
-    if (complementary > 0) arc(78, 0, complementary, '#38bdf8', 10);
+    if (complementary > 0) arc(78, 0, complementary, 'rgba(56,189,248,.35)', 10);
     arc(78, band, red, 'rgba(245,158,11,.28)', 10);
     arc(78, red, 1, 'rgba(255,59,48,.55)', 10);
-    if (value > complementary) arc(78, complementary, value, zone === 2 ? '#ff5a3c' : zone === 1 ? surface.amber : C.go, 10);
+    const active = complementary > 0 && value <= complementary
+      ? '#38bdf8'
+      : zone === 2 ? '#ff5a3c' : zone === 1 ? surface.amber : C.go;
+    arc(78, 0, value, active, 10);
     const thousands = Math.floor(top / 1000);
     for (let index = 0; index <= thousands; index++) {
       const angle = from + (sweep * index * 1000) / top;
@@ -110,10 +113,13 @@ export class DialWidget implements LiveWidget {
       g.stroke();
     };
     arc(0, red, C.track, 12);
-    if (complementary > 0) arc(0, complementary, '#38bdf8', 12);
+    if (complementary > 0) arc(0, complementary, 'rgba(56,189,248,.35)', 12);
     arc(band, red, 'rgba(245,158,11,.28)', 12);
     arc(red, 1, 'rgba(255,59,48,.55)', 12);
-    if (value > complementary) arc(complementary, value, zone === 2 ? '#ff5a3c' : zone === 1 ? surface.amber : C.go, 12);
+    const active = complementary > 0 && value <= complementary
+      ? '#38bdf8'
+      : zone === 2 ? '#ff5a3c' : zone === 1 ? surface.amber : C.go;
+    arc(0, value, active, 12);
     surface.text(telemetry.gearText(car), cx, cy - 34, 30, '#fff', 'center', 800);
     surface.text(String(telemetry.speedOf(telemetry.number(car.speed))), cx, cy - 4, 24, '#fff', 'center', 800);
     surface.text(telemetry.unitText(), cx, cy + 9, 8, C.soft, 'center');

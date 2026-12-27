@@ -9,6 +9,7 @@ import { autoMode as configuredAutoMode, createRecorder, type AutoStart, type Re
 import { recorderAsksName, recorderSaveFormat } from './options';
 import { RECORDER_FORMAT } from '../recorder/RecorderFields';
 import { blackboxV4JsonlAdapter, CooperativeWork, writeZipAsync } from '@nfsu2/common/telemetry/compat/index';
+import { shouldShowGameplayOverlay } from '@nfsu2/common/gameplay-visibility';
 import type { SaveTakeOptions } from '@nfsu2/common/io/BrowserDownload';
 
 export interface BlackboxActions {
@@ -308,6 +309,7 @@ export class BlackboxUiController implements BlackboxUi {
 
   updatePanel(): void {
     const { elements, state } = this;
+    this.panel.classList.toggle('bx-idle', !shouldShowGameplayOverlay(state.latestMessage));
     this.put(elements.recordButton, 'textContent', state.recording ? 'Stop' : 'Record');
     const hasTake = this.recorder.hasTake();
     this.put(elements.downloadButton, 'disabled', !hasTake);

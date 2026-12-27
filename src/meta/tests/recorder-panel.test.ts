@@ -357,8 +357,8 @@ test('live telemetry is not drawn while waiting for the game', () => {
   assert.match(controls, /if \(menu\) box\.classList\.toggle\('bxl-menu-open', !menu\.hidden\);/);
   assert.match(controls, /free\?\.classList\.toggle\('bxl-waiting', waiting\);/);
   assert.match(index, /if \(firstMessage\) \{ ctx\.refreshControls\(\); ctx\.place\(\); loop\.wake\(\); \}/);
-  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
-  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting\.bxl-menu-open > :not\(\.bxl-menu\) \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live\.bxl-idle:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live-free\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting\.bxl-menu-open > :not\(\.bxl-menu\),\s+#nfsu2-blackbox-live\.bxl-idle\.bxl-menu-open > :not\(\.bxl-menu\) \{ display: none !important; \}/);
 });
 
 

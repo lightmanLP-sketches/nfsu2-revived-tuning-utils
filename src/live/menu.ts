@@ -36,7 +36,7 @@ export function menuHtml(presets: Record<string, string[]>): string {
       <label>Yellow zone from <input type="number" data-rpm-yellow min="0" max="13000" step="100" placeholder="Auto"> rpm</label>
       <label>Red zone from <input type="number" data-rpm-red min="0" max="13000" step="100" placeholder="Auto"> rpm</label>
       <div class="bxl-presets"><button type="button" data-a="rpmzones" title="Complementary off; yellow from the car's power band, red at its shift point">Reset to default</button></div>
-      <div class="bxl-note">The complementary blue zone runs first on the dial, from 0 to its RPM (0 turns it off), then the green arc follows. Yellow 0 means automatic (the car's power band); red 0 means its shift point.</div>
+      <div class="bxl-note">The complementary blue zone is the first band on the dial, from 0 to its RPM (0 turns it off); the arc is blue inside it, green after it, amber in yellow and red at the red zone. Yellow 0 means automatic (the car's power band); red 0 means its shift point.</div>
       </details>
       <div data-extra></div>
     </div>

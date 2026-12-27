@@ -129,10 +129,12 @@ test('live overlay rpm zone settings override the dial yellow and red thresholds
   assert.match(read('src/live/menu.ts'), /data-a="rpmzones"[^>]*>Reset to default/);
   assert.match(read('src/live/index.ts'), /el\.dataset\.a === 'rpmzones'\) \{ state\.rpmComplementary = 0; state\.rpmYellow = 0; state\.rpmRed = 0; changed\(\); \}/);
   const dial = read('src/live/overlay/widgets/dial.ts');
-  assert.match(dial, /if \(complementary > 0\) arc\(78, 0, complementary, '#38bdf8', 10\);/);
-  assert.match(dial, /if \(value > complementary\) arc\(78, complementary, value, zone === 2/);
-  assert.match(dial, /if \(complementary > 0\) arc\(0, complementary, '#38bdf8', 12\);/);
-  assert.match(dial, /if \(value > complementary\) arc\(complementary, value, zone === 2/);
+  assert.match(dial, /if \(complementary > 0\) arc\(78, 0, complementary, 'rgba\(56,189,248,\.35\)', 10\);/);
+  assert.match(dial, /const active = complementary > 0 && value <= complementary/);
+  assert.match(dial, /\? '#38bdf8'/);
+  assert.match(dial, /arc\(78, 0, value, active, 10\);/);
+  assert.match(dial, /if \(complementary > 0\) arc\(0, complementary, 'rgba\(56,189,248,\.35\)', 12\);/);
+  assert.match(dial, /arc\(0, value, active, 12\);/);
 });
 
 test('live telemetry lives outside Blackbox and Blackbox only borrows its Live button', () => {
@@ -360,7 +362,11 @@ test('live overlay hides when the car feed is not in driving gameplay', () => {
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { hudHidden: true } }), false);
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { world: false, driving: true } }), false);
   const css = readFileSync('src/common/ui/panel.css', 'utf8');
-  assert.match(css, /#nfsu2-blackbox-live\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-idle \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-idle:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live-free\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-idle\.bxl-menu-open > :not\(\.bxl-menu\) \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox\.bx-idle \{ display: none !important; \}/);
+  assert.match(readFileSync('src/blackbox/ui/control.ts', 'utf8'), /shouldShowGameplayOverlay\(state\.latestMessage\)/);
+  assert.match(readFileSync('src/blackbox/ui/control.ts', 'utf8'), /classList\.toggle\('bx-idle'/);
   assert.match(readFileSync('src/live/targets/widget/page.css', 'utf8'), /\.bxl-widget\.bxl-idle \{ display: none !important; \}/);
   assert.match(readFileSync('src/live/targets/widget/host.ts', 'utf8'), /state\.show = show\.length \? show : \(full \? \[\] : \(parts\.length \? parts : \['dial'\]\)\);/);
   const live = readFileSync('src/live/index.ts', 'utf8');
@@ -396,7 +402,11 @@ test('hidden overlay and turned-off parts are not painted', () => {
   const css = readFileSync('src/common/ui/panel.css', 'utf8');
   assert.match(freeLayout, /grip\.className = 'bxl-grip';/);
   assert.match(freeLayout, /grip\.addEventListener\('pointermove'/);
+  assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live \{ background: rgba\(4, 16, 15, var\(--bxl-alpha\)\); \}/);
   assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*background: rgba\(4, 16, 15, var\(--bxl-alpha\)\);/);
+  assert.match(css, /#nfsu2-blackbox-live-free \.bxl-piece \{[^}]*background: rgba\(8, 10, 14, var\(--bxl-alpha, 0\.75\)\);/);
+  assert.doesNotMatch(css, /#nfsu2-blackbox-live\.bxl-borderless \.bxl-grip \{ opacity: 0; \}/);
+  assert.doesNotMatch(css, /#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-grip \{ opacity: 0; \}/);
   assert.match(css, /:root\[data-bx-live="map"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*background: rgba\(10, 11, 10, var\(--bxl-alpha\)\);/);
   assert.match(css, /#nfsu2-blackbox-live-free\.bxl-locked \.bxl-grip \{ display: none; \}/);
   assert.match(css, /#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-piece:hover \.bxl-grip \{ opacity: 1; \}/);
