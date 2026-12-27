@@ -7,6 +7,8 @@ import {
   computeAppendedUpdate,
   extractMirrorContent,
   labelsForIssue,
+  loadLabelCatalog,
+  loadLocalIssues,
   parseIssueFile,
   renderIssueBody,
   renderIssueContent,
@@ -54,16 +56,51 @@ test('parseIssueFile reads task kind and terminal statuses', () => {
   );
 });
 
-test('labelsForIssue carries managed status/source/kind/area labels', () => {
+test('labelsForIssue uses only catalog labels and has no status label', () => {
+  const catalog = loadLabelCatalog();
   const issue = parseIssueFile('context/issues/0006-dyno.md', SAMPLE.replace('developer', 'agent-sourced by dev'));
-  const labels = labelsForIssue(issue);
-  assert.ok(labels.includes('status:open'));
-  assert.ok(labels.includes('source:agent-sourced-by-dev'));
-  assert.ok(labels.includes('kind:issue'));
-  assert.ok(labels.includes('area:analyzer'));
-  assert.ok(labels.includes('area:game-verification'));
-  assert.ok(labels.includes('area:heuristics'));
-  for (const label of labels) assert.ok(label.length <= 50, `${label} is longer than 50 characters`);
+  const labels = labelsForIssue(issue, catalog);
+  assert.deepEqual(labels, ['kind:issue', 'source:agent-sourced-by-dev', 'area:analyzer']);
+  assert.ok(!labels.some((label) => label.startsWith('status:')));
+  for (const label of labels) {
+    assert.ok(catalog.byName.has(label), `${label} is not in labels.json`);
+    assert.ok(label.length <= 50, `${label} is longer than 50 characters`);
+  }
+});
+
+test('label catalog is valid, minimal and every label is used by a local issue', () => {
+  const catalog = loadLabelCatalog();
+  assert.ok(catalog.labels.length > 0);
+  for (const entry of catalog.labels) {
+    assert.ok(entry.name.startsWith(`${entry.group}:`), entry.name);
+    assert.match(entry.color, /^[0-9a-f]{6}$/i);
+    assert.ok(entry.description.trim().length > 0, entry.name);
+    assert.ok(entry.name.length <= 50, entry.name);
+    assert.doesNotMatch(entry.name, /^status:/);
+  }
+  const used = new Set();
+  for (const issue of loadLocalIssues()) {
+    for (const label of labelsForIssue(issue, catalog)) {
+      assert.ok(catalog.byName.has(label), `${issue.id}: ${label} is not in labels.json`);
+      used.add(label);
+    }
+  }
+  const unused = catalog.labels.map((entry) => entry.name).filter((name) => !used.has(name));
+  assert.deepEqual(unused, [], 'labels.json has unused labels; reuse existing labels instead of adding new ones');
+});
+
+test('unknown area, source or kind is rejected instead of creating a new label', () => {
+  const catalog = loadLabelCatalog();
+  const unknownArea = parseIssueFile(
+    'context/issues/0017-new-area.md',
+    SAMPLE.replace('analyzer / game verification / heuristics', 'brand new area / extra'),
+  );
+  assert.throws(() => labelsForIssue(unknownArea, catalog), /labels\.json/);
+  const unknownSource = parseIssueFile(
+    'context/issues/0017-new-source.md',
+    SAMPLE.replace('- **Source:** developer', '- **Source:** community'),
+  );
+  assert.throws(() => labelsForIssue(unknownSource, catalog), /labels\.json/);
 });
 
 test('relative markdown links are rewritten to the experimental branch', () => {

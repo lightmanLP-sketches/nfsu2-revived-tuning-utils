@@ -1,3 +1,4 @@
+# Separate issue-sync workflow, independent of the centralized build CI.
 # Mirrors context/issues/NNNN-*.md from experimental/main to GitHub Issues and
 # keeps each mirrored issue on the GitHub Projects Kanban board:
 #   - body mirrors the complete local issue file (append-only history)
@@ -6,9 +7,9 @@
 #   - fixed/wontfix -> issue closed + project Status "Done"
 #
 # The default GITHUB_TOKEN can write Issues but cannot update Projects (v2).
-# Add a fine-grained PAT (Issues: read/write, Projects: read/write, Contents:
-# read) or GitHub App token as the repository secret PROJECT_TOKEN. Without
-# it, Issues still sync but the project step fails with a permission error.
+# Add a classic PAT with repo + project scopes (or a GitHub App token) as the
+# repository secret PROJECT_TOKEN. Without it, Issues still sync but the
+# project step fails with a permission error.
 # Optional repository variables: PROJECT_NUMBER (existing project), PROJECT_TITLE,
 # PROJECT_OWNER.
 name: Sync issues to GitHub

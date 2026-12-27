@@ -1,0 +1,78 @@
+{
+  "labels": [
+    {
+      "name": "kind:issue",
+      "group": "kind",
+      "color": "0075ca",
+      "description": "Complaint or bug reported by the developer or a user"
+    },
+    {
+      "name": "kind:task",
+      "group": "kind",
+      "color": "7057ff",
+      "description": "Planned action item rather than a reported complaint"
+    },
+    {
+      "name": "source:developer",
+      "group": "source",
+      "color": "1d76db",
+      "description": "Raised by the project developer"
+    },
+    {
+      "name": "source:user",
+      "group": "source",
+      "color": "0e8a16",
+      "description": "Raised by a user"
+    },
+    {
+      "name": "source:agent-sourced-by-dev",
+      "group": "source",
+      "color": "6f42c1",
+      "description": "Found by the agent and recorded on the developer's behalf"
+    },
+    {
+      "name": "area:analyzer",
+      "group": "area",
+      "color": "0052cc",
+      "description": "Analyzer: analysis, maps, Dyno, tuning, races, reports and Claude reviews"
+    },
+    {
+      "name": "area:blackbox",
+      "group": "area",
+      "color": "5319e7",
+      "description": "Blackbox recorder, its saves and its widget target"
+    },
+    {
+      "name": "area:live-telemetry",
+      "group": "area",
+      "color": "0e8a16",
+      "description": "Live telemetry, overlay drawing and live widgets"
+    },
+    {
+      "name": "area:delta-times",
+      "group": "area",
+      "color": "b60205",
+      "description": "Delta times, free roam, map anchors and splits",
+      "aliases": ["delta", "delta time"]
+    },
+    {
+      "name": "area:localization",
+      "group": "area",
+      "color": "c5def5",
+      "description": "Localization, accessibility and UI copy"
+    },
+    {
+      "name": "area:recordings",
+      "group": "area",
+      "color": "bfd4f2",
+      "description": "Recordings, saved formats and export formats",
+      "aliases": ["recording"]
+    },
+    {
+      "name": "area:storage",
+      "group": "area",
+      "color": "d93f0b",
+      "description": "Shared storage for settings and recordings"
+    }
+  ]
+}

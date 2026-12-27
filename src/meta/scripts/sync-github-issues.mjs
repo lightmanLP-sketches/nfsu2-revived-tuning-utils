@@ -5,6 +5,8 @@
 // the full local file. When a later sync appends new content, the appended part
 // is posted as a comment exactly once. The managed issue is closed when its
 // local status is fixed/wontfix, and its project Status is Todo/Done.
+// Labels come only from context/issues/labels.json; issue open/closed state
+// replaces the old status:* labels, and each issue gets one top-level area label.
 //
 // Environment (set by .github/workflows/sync-issues.yml):
 //   GH_TOKEN            PAT or GitHub App token with Issues + Projects write
@@ -16,18 +18,20 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const ISSUES_DIR = path.join(ROOT, 'context', 'issues');
+const REPOSITORY_ROOT = process.env.GITHUB_WORKSPACE || process.cwd();
+const ISSUES_DIR = path.join(REPOSITORY_ROOT, 'context', 'issues');
+const LABEL_CATALOG_FILE = path.join(ISSUES_DIR, 'labels.json');
 const ISSUE_FILE = /^(\d{4})-(.+)\.md$/;
 const SOURCE_MARKER = /^<!--\s*nfsu2-local-issue:\s*(ISSUE-\d{4})\s*-->$/;
 const END_MARKER = /^<!--\s*nfsu2-local-issue-end\s*-->$/;
+// status: is legacy managed prefix, kept here so old status labels are removed.
 const MANAGED_LABEL = /^(?:status|source|kind|area):/;
 const VALID_STATUSES = new Set(['open', 'fixed', 'wontfix']);
+const LABEL_GROUPS = new Set(['kind', 'source', 'area']);
 
 export function parseIssueFile(filePath, text) {
-  const fileName = path.posix.basename(filePath);
+  const fileName = filePath.split(/[\\/]/).pop();
   const match = fileName.match(ISSUE_FILE);
   if (!match) throw new Error(`${filePath}: not an issue file`);
   const number = match[1];
@@ -77,18 +81,63 @@ function slugify(value) {
     .replace(/^-+|-+$/g, '');
 }
 
-export function labelsForIssue(issue) {
-  const labels = [`status:${issue.status}`, `source:${slugify(issue.source)}`, `kind:${slugify(issue.kind)}`];
-  const areas = new Set();
-  for (const part of issue.area.split('/')) {
-    const slug = slugify(part).slice(0, 45);
-    if (slug) areas.add(`area:${slug}`);
+export function loadLabelCatalog(file = LABEL_CATALOG_FILE) {
+  const parsed = JSON.parse(readFileSync(file, 'utf8'));
+  if (!parsed || !Array.isArray(parsed.labels)) {
+    throw new Error(`${file}: expected { "labels": [...] }`);
   }
-  return [...new Set([...labels, ...areas])];
+  const labels = [];
+  const byName = new Map();
+  const lookup = new Map();
+  for (const entry of parsed.labels) {
+    if (!entry || typeof entry.name !== 'string') throw new Error(`${file}: label without a name`);
+    const separator = entry.name.indexOf(':');
+    const group = separator > 0 ? entry.name.slice(0, separator) : '';
+    if (!LABEL_GROUPS.has(group) || entry.group !== group) {
+      throw new Error(`${file}: ${entry.name}: invalid group`);
+    }
+    if (entry.name.length > 50) throw new Error(`${file}: ${entry.name}: label name is longer than 50 characters`);
+    if (!/^[0-9a-f]{6}$/i.test(entry.color || '')) {
+      throw new Error(`${file}: ${entry.name}: color must be 6 hex digits`);
+    }
+    if (!entry.description || !String(entry.description).trim()) {
+      throw new Error(`${file}: ${entry.name}: description is required`);
+    }
+    if (byName.has(entry.name)) throw new Error(`${file}: duplicate label ${entry.name}`);
+    labels.push(entry);
+    byName.set(entry.name, entry);
+    const canonical = entry.name.slice(group.length + 1);
+    const aliases = new Set([canonical, ...(entry.aliases || [])]);
+    for (const alias of aliases) {
+      const key = `${group}:${slugify(alias)}`;
+      if (!key || key.endsWith(':')) throw new Error(`${file}: ${entry.name}: empty alias`);
+      if (lookup.has(key) && lookup.get(key) !== entry.name) {
+        throw new Error(`${file}: ${entry.name}: alias collides with ${lookup.get(key)}`);
+      }
+      lookup.set(key, entry.name);
+    }
+  }
+  return { labels, byName, lookup };
 }
 
-function labelColor(name) {
-  return createHash('sha256').update(name).digest('hex').slice(0, 6);
+export function labelsForIssue(issue, catalog = loadLabelCatalog()) {
+  const resolve = (group, value) => {
+    const key = `${group}:${slugify(value)}`;
+    const label = catalog.lookup.get(key);
+    if (!label) {
+      throw new Error(
+        `${issue.id}: ${group} "${value}" is not defined in context/issues/labels.json; reuse an existing label instead of adding a new one`,
+      );
+    }
+    return label;
+  };
+  const areaPart = (issue.area || '').split('/')[0].trim();
+  if (!areaPart) throw new Error(`${issue.id}: an Area from context/issues/labels.json is required`);
+  return [
+    resolve('kind', issue.kind),
+    resolve('source', issue.source),
+    resolve('area', areaPart),
+  ];
 }
 
 export function rewriteRelativeLinks(markdown, filePath, repository, branch) {
@@ -228,18 +277,20 @@ class GitHubRestClient {
     return this.paginate(`/repos/${this.repository}/issues/${issueNumber}/comments`);
   }
 
-  async ensureLabel(name) {
+  async ensureLabel(spec) {
+    const { name, color, description } = spec;
     if (this.ensuredLabels.has(name)) return;
     const encoded = encodeURIComponent(name);
     const existing = await this.request('GET', `/repos/${this.repository}/labels/${encoded}`, undefined, {
       allowNotFound: true,
     });
     if (!existing) {
-      await this.request('POST', `/repos/${this.repository}/labels`, {
-        name,
-        color: labelColor(name),
-        description: 'Managed by issue sync from context/issues',
-      });
+      await this.request('POST', `/repos/${this.repository}/labels`, { name, color, description });
+    } else if (
+      existing.color?.toLowerCase() !== color.toLowerCase() ||
+      existing.description !== description
+    ) {
+      await this.request('PATCH', `/repos/${this.repository}/labels/${encoded}`, { color, description });
     }
     this.ensuredLabels.add(name);
   }
@@ -425,17 +476,21 @@ function sameLabelSet(left, right) {
 }
 
 class IssueSynchronizer {
-  constructor({ client, repository, branch }) {
+  constructor({ client, repository, branch, catalog = loadLabelCatalog() }) {
     this.client = client;
     this.repository = repository;
     this.branch = branch;
+    this.catalog = catalog;
   }
 
   async sync(issue, existing) {
     const content = renderIssueContent(issue, { repository: this.repository, branch: this.branch });
     const body = renderIssueBody(issue, { repository: this.repository, branch: this.branch, content });
-    const managedLabels = labelsForIssue(issue);
-    for (const label of managedLabels) await this.client.ensureLabel(label);
+    const managedLabels = labelsForIssue(issue, this.catalog);
+    for (const label of managedLabels) {
+      const spec = this.catalog.byName.get(label);
+      await this.client.ensureLabel(spec);
+    }
 
     if (!existing) {
       const created = await this.client.createIssue(issue, body, managedLabels);
