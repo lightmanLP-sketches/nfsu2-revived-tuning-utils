@@ -78,19 +78,19 @@ jobs:
             git -C "$dir" lfs pull
           done
 
-      - name: Cache user manual Python packages
+      - name: Cache Python packages
         uses: actions/cache@v6
         with:
           path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-user_manual-${{ hashFiles('src/user_manual/pyproject.toml') }}
+          key: ${{ runner.os }}-pip-python-${{ hashFiles('pyproject.toml') }}
           restore-keys: |
-            ${{ runner.os }}-pip-user_manual-
+            ${{ runner.os }}-pip-python-
 
-      - name: Prepare user manual build tools
+      - name: Prepare Python build tools
         shell: bash
         run: |
-          project="$RUNNER_TEMP/site-stable/src/user_manual"
-          [ -f "$project/pyproject.toml" ] || project="$RUNNER_TEMP/site-experimental/src/user_manual"
+          project="$RUNNER_TEMP/site-stable"
+          [ -f "$project/pyproject.toml" ] || project="$RUNNER_TEMP/site-experimental"
           if [ -f "$project/pyproject.toml" ]; then
             python3 -m pip install --upgrade pip
             python3 -m pip install "$project"
