@@ -2,7 +2,7 @@
 
 - **Kind:** issue
 - **Source:** developer
-- **Status:** fixed
+- **Status:** open
 - **Area:** live telemetry / free layout / themes / frames / borderless
 
 ## Complaint
@@ -179,3 +179,12 @@ Implemented and accepted after visual review:
   no canvas backing for stacked and free layouts.
 - Guarded by `src/meta/tests/live-overlay.test.ts`; visual matrix rerun passed 52 states
   with 0 issues; see REG-0087.
+
+## Follow-up problems (2026-12-28)
+
+Reported after the frame/borderless pass was accepted:
+
+1. Free (non-stacked) layout does not show a cursor over the pieces. Hovering a piece
+   should show the move cursor, dragging it should show the grabbing cursor, and hovering
+   the resize grip should show the diagonal resize cursor; currently no cursor is
+   displayed over the non-stacked layout.

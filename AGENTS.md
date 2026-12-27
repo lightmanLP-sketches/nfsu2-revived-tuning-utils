@@ -21,6 +21,13 @@ NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, A
 - Keep the build/target split intact: per-backend target folders for each tool, while widget splitting stays a build/target concern.
 - Branch flow: `master` is the main release branch; `experimental/main` is the integrating branch. Moving the integrating branch into main is a **merge** (`experimental/main` -> `master`), never squash/rebase. Moving main into the integrating branch is a **rebase** (rebase `experimental/main` onto `master`), never merge `master` into `experimental/main`. Use `--force-with-lease` when the rebased integrating branch was already pushed.
 
+## Versioning
+
+- **Major** is shared by the whole project: it lives in `project.json` (`majorVersion`) and is bumped only for global updates.
+- **Minor** marks new features.
+- **Patch** marks fixes.
+- Minor and patch are applied individually for every tool that ships its own artifact (for example `src/blackbox/package.json` and `src/live/package.json`), not as one project-wide value.
+
 ## Code standards
 
 These apply to every new or refactored file, not only to code reviewed in a specific change.
