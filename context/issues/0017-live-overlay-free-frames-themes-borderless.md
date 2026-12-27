@@ -251,3 +251,9 @@ piece canvases lost their cursor. `src/common/ui/panel.css` now resets the live
 canvases to `position: static; inset: auto; height: auto` and restores
 `cursor: inherit` on free piece canvases; guarded in
 `src/meta/tests/live-overlay.test.ts`.
+
+## Final verification: diagonal resize grip (2026-12-28)
+
+Confirmed fixed on the real nfsu2.xyz page with both userscripts injected by
+Tampermonkey: the stacked live overlay keeps its full height and the diagonal resize grip
+sits at the bottom-right. The remaining follow-up items above stay open.
