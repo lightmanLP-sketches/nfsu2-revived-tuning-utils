@@ -1092,7 +1092,6 @@
   z-index: 2147483644;
   box-sizing: border-box;
   overflow: visible;
-  border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 10px;
   background: rgba(8, 10, 14, var(--bxl-alpha));
   color: #e5e7eb;
