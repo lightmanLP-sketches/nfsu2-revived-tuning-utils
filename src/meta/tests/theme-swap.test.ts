@@ -1,7 +1,7 @@
 // The theme swap is called as a function (`withTheme(() => …)`) by the report and
 // the share card, and its return value was an object around one: every PNG and
 // PDF threw 'is not a function' before drawing the first pixel.
-// context/history/analyzer-start-alignment.md, 'along the way'.
+// context/history/0003-0003-analyzer-start-alignment.md, 'along the way'.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createThemeSwap, exportLook } from '@nfsu2/analyzer/report/theme';

@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** recorder / CSV schema
-- **Source:** context/history/blackbox-pr1-review-2.md
+- **Source:** context/history/0005-0005-blackbox-pr1-review-2.md
 - **Guard:** test/recorder-race-data.test.ts — "only the approved table fields are added, and every row carries them"
 
 ## What regressed

@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / start alignment
-- **Source:** context/history/analyzer-start-alignment.md — "The trap behind the first fix: the reference lap"
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md — "The trap behind the first fix: the reference lap"
 - **Guard:** test/start-alignment.test.ts — "which lap is the reference does not change the alignment", "a head before the anchor start gets a negative route distance"
 
 ## What regressed

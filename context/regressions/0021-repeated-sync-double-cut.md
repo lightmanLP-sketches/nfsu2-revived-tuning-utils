@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / start alignment
-- **Source:** context/history/analyzer-start-alignment.md — "The guard"; test/start-alignment.test.ts
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md — "The guard"; test/start-alignment.test.ts
 - **Guard:** test/start-alignment.test.ts — "flipping the mode is lossless"
 
 ## What regressed

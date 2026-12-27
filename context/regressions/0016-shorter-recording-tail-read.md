@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / measurements
-- **Source:** context/history/analyzer-start-alignment.md; test/clamp-window.test.ts
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md; test/clamp-window.test.ts
 - **Guard:** test/clamp-window.test.ts — "a recording that stops earlier cannot report a shorter time"
 
 ## What regressed

@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / measurements
-- **Source:** context/history/analyzer-start-alignment.md — "the filtering layer"
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md — "the filtering layer"
 - **Guard:** test/clamp-window.test.ts — "nothing can be read outside the window", "the head of the earlier window is outside the measured range", "the head to head is zero for the same play, in every mode and reference"
 
 ## What regressed

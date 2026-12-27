@@ -21,7 +21,7 @@ Reviewed `git diff c5606b4..pr/blackbox-5.2` on the recorder/telemetry/live delt
 **Verified OK**
 
 - `src/common/telemetry/compat-in.ts` and `compat-out.ts` unchanged; new canonical `sector_*` columns and `v3-blackbox.ts` mappings match recorder output.
-- Recorded fields match `context/history/blackbox-5-port.md`: `sector_*` latched per REG-0003, `info.route.*`, `info.upgrades.*`, own `info.driver` only (sanitized, other racers never written).
+- Recorded fields match `context/history/0024-0024-blackbox-5-port.md`: `sector_*` latched per REG-0003, `info.route.*`, `info.upgrades.*`, own `info.driver` only (sanitized, other racers never written).
 - Sector latch and sparse-column padding guarded by `recorder-track-data.test.ts`; route discarded on track mismatch.
 - Delta: `inv` excluded from best/newest/ideal/target/pruning; aborted lap abandoned; standing-start override; `rkey` isolation with old-key compatibility — all guarded in `delta-game-facts.test.ts`.
 - Live sector splitting logic and settings handoff covered by `sector-splits.test.ts` and `settings-exchange.test.ts`.

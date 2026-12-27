@@ -19,7 +19,7 @@ SCANDALOUZ on 23 December 2026. Everything that reads them also works without th
 | `info.upgrades.*` | `car-info`; snapshot | telling tunes apart, Dyno card, setup advice |
 | `info.driver` | your own row of `standings`; first row | finding your row on a race sheet |
 
-The race fields named in [compat-format-design](compat-format-design.md) (`race_reverse`,
+The race fields named in [compat-format-design](0018-compat-format-design.md) (`race_reverse`,
 `race_laps`, `race_position`, `race_lap_valid`, the gaps and so on) are recorded as decided
 there.
 
@@ -57,7 +57,7 @@ Recordings, settings and backups of 4.3 to 5.1.5 keep loading (`src/analyzer/fee
 1. **Head to head** compares the stretch both laps share, so a standing-start lap can show
    another difference than the two lap times (3.14 s against 2.64 s on one recording). It
    behaves the same in 4.3.0. The heading could say which stretch it means.
-2. **Dyno values**: see [dyno-slider-findings](dyno-slider-findings.md).
+2. **Dyno values**: see [dyno-slider-findings](0015-dyno-slider-findings.md).
 
 ## Check against 4.3.0
 

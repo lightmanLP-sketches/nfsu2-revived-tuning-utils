@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** recorder / CSV hot path
-- **Source:** context/history/blackbox-pr1-review-1.md
+- **Source:** context/history/0004-0004-blackbox-pr1-review-1.md
 - **Guard:** test/recorder-race-data.test.ts — "a name with a comma does not add a column"
 
 ## What regressed

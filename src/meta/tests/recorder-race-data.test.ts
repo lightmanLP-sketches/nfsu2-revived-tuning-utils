@@ -21,7 +21,7 @@ test('only the approved table fields are added, and every row carries them', () 
   // the additions marked in sketches/field-coverage.csv
   for (const name of ['drift_score', 'race_kind', 'lap', 'lap_time_s', 'race_name', 'progress', 'track', 'map', 'district', 'hydraulics_state', 'hydraulics_mode', 'state_finished', 'race_lap_time', 'race_time_s'])
     assert.ok(has(name), 'missing approved column ' + name);
-  // the site's newer race fields the v3 format takes in (compat-format-design.md)
+  // the site's newer race fields the v3 format takes in (0018-compat-format-design.md)
   for (const name of ['race_reverse', 'race_laps', 'race_position'])
     assert.ok(has(name), 'missing v3 race column ' + name);
   // fields the field decisions leave out

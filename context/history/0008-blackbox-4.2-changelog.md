@@ -3,7 +3,7 @@
 Audit log of every change made while porting the analyzer parts of
 `pr/blackbox-4.2` onto `merge/blackbox-4.2` (from `experimental/main`).
 Feature-level status lives in
-[blackbox-4.2-analyzer-merge.md](blackbox-4.2-analyzer-merge.md).
+[0007-blackbox-4.2-analyzer-merge.md](0007-blackbox-4.2-analyzer-merge.md).
 
 Format per entry: **ID — title**, then what changed, source, why, files,
 behavior impact, and anything to correct/review.
@@ -33,7 +33,7 @@ behavior impact, and anything to correct/review.
 - **Why:** Shared-scope concatenation is not module decomposition; compat-in
   semantics and regression guards must be preserved.
 - **Files:** no source files changed by this decision; recorded in
-  `context/history/blackbox-4.2-updates.md`.
+  `context/history/0006-0006-blackbox-4.2-updates.md`.
 - **Behavior impact:** PR analyzer features are ported into real ES/TS modules
   rather than adopting the parts rewrite.
 - **Review:** If the intent was instead to adopt PR's analyzer wholesale and
@@ -255,8 +255,8 @@ behavior impact, and anything to correct/review.
 
 ## CH-014 — Records/index updated
 
-- **What:** Added `context/history/blackbox-4.2-updates.md`,
-  `blackbox-4.2-analyzer-merge.md`, `blackbox-4.2-changelog.md`; linked them in
+- **What:** Added `context/history/0006-0006-blackbox-4.2-updates.md`,
+  `0007-blackbox-4.2-analyzer-merge.md`, `0008-blackbox-4.2-changelog.md`; linked them in
   `context/history/INDEX.md`.
 - **Why:** Durable tracking across context compaction and later sessions.
 
@@ -407,7 +407,7 @@ behavior impact, and anything to correct/review.
   detection is `inputKind` / `inputRanges` from the control channels.
 - **Removed:** `input.device`/`input.family` from `feed-columns.ts`
   (`EXTRA_SOURCE`, `STICKY`); device label from `screens/driving.ts`.
-- **Docs:** noted in `blackbox-pr1-review-2.md`; the PR 4.2 feature document
+- **Docs:** noted in `0005-blackbox-pr1-review-2.md`; the PR 4.2 feature document
   mentioned input device only in the recorder CSV appendix, not as analyzer
   requirement.
 
@@ -439,7 +439,7 @@ behavior impact, and anything to correct/review.
   added for parsing and green-light start. CH-025 is withdrawn (removed).
 - **Also fixed left-over cleanup:** `units` removed from `EXTRA_SOURCE` too
   (earlier commit removed only its `STICKY` entry).
-- **Future recorder fixes recorded** in `blackbox-pr1-review-2.md`: do not
+- **Future recorder fixes recorded** in `0005-blackbox-pr1-review-2.md`: do not
   record `state.paused` (pause capture instead), `state.driving`,
   `state.replay`, `state.race`, `state.countdown`; record `state.finished`
   when the recorder merge happens. No code changes for recorder now.
@@ -447,7 +447,7 @@ behavior impact, and anything to correct/review.
 ## CH-028 — Field review: future recorder policy and analyzer strict whitelist
 
 - **Future blackbox recorder decisions documented** in
-  `blackbox-pr1-review-2.md` (`Future recorder fixes`):
+  `0005-blackbox-pr1-review-2.md` (`Future recorder fixes`):
   - keep/record later: `state.finished`, `race.lapTime`, `race.raceTime`;
   - do not record: `state.race`, `state.countdown`, `state.paused`,
     `state.driving`, `state.replay`, `race.racers`, `race.bestLap`,
@@ -486,7 +486,7 @@ behavior impact, and anything to correct/review.
   appear/change (blank otherwise, `~` clears); the analyzer reader takes the
   first real value and ignores blanks/`~`.
 - **Blackbox plan/docs:** `src/blackbox/README.md` section "Optional car data
-  (blackbox merge plan)" and `blackbox-pr1-review-2.md` Future recorder fixes
+  (blackbox merge plan)" and `0005-blackbox-pr1-review-2.md` Future recorder fixes
   document the recorder side (recorder code untouched here).
 - **Verification:** `npm test` 46/46; build passes.
 
@@ -515,7 +515,7 @@ behavior impact, and anything to correct/review.
 - **Kept:** `blankNumericToNull` still turns sparse empty numeric cells into
   `null` (missing value, not text/zero) — not compression.
 - **Docs updated:** `src/analyzer/README.md`, `src/blackbox/README.md`,
-  `blackbox-pr1-review-2.md` Future recorder fixes, REG-0003 guard note.
+  `0005-blackbox-pr1-review-2.md` Future recorder fixes, REG-0003 guard note.
 - **Supersedes:** CH-029/CH-030 wording about write-on-change/sticky columns.
 - **Verification:** `npm test` 48/48; build passes.
 
@@ -552,7 +552,7 @@ behavior impact, and anything to correct/review.
   on the take's first row and again on the one row where the car or tune
   changes; rows between stay blank. It is the only accepted one-row-per-change
   exception; other CSV columns remain full (REG-0003).
-- **Docs:** updated `src/blackbox/README.md`, `blackbox-pr1-review-2.md`,
+- **Docs:** updated `src/blackbox/README.md`, `0005-blackbox-pr1-review-2.md`,
   `src/analyzer/car-info.ts` comment.
 - **Follow-up (durable ledger):** analyzer currently reads the first snapshot
   into `run.info`; needs row-scoped snapshots and per-lap/segment active tune
@@ -574,7 +574,7 @@ behavior impact, and anything to correct/review.
   table).
 - **Docs/ledger:** `src/analyzer/README.md` and
   `src/blackbox/README.md` describe the sparse snapshot row format; blackbox
-  merge task note added to `blackbox-pr1-review-2.md`.
+  merge task note added to `0005-blackbox-pr1-review-2.md`.
 
 ## CH-036 — Performance tests scoped to tune episodes
 
@@ -701,8 +701,8 @@ behavior impact, and anything to correct/review.
 
 - **Optional car info:** `car-info.ts` now reads `info.dyno.setup` → `dyno_setup` and `info.dyno.custom` → `dyno_custom` inside complete snapshots; `info.name`, `info.stance.*` and `info.rating` stay out. `dyno` alone still counts as optional car data present, and `custom` parses `true`/`1`.
 - **Tune labels:** `analysis/tuning.ts` adds `labelsOf` and `labelChanges`; `carFacts` shows `Dyno slot` (with `, custom` when true) while `evidence`, `tuneKey` and `tuneName` ignore it, so changing only the Dyno slot never splits a tune. Wired through `SessionLibrary`, `app/index.ts`, `screens/index.ts` and `screens/tuning.ts`; Tuning cards show the label and an “Also different, not counted” note.
-- **Copy/docs:** Tuning, Tune vs tune, Help tips and analyzer/blackbox READMEs state that Dyno slot is a label, not counted; stance stays unrecorded as visual. `context/history/blackbox-pr1-review-2.md` merge task includes `info.dyno.setup/custom` in the future recorder snapshot; PDF diff marks Dyno fixed (stance remains intentionally absent).
-- **Tests:** core test parses `info.dyno.setup`/`info.dyno.custom`, checks label display/change and that tune key/evidence ignore the label. `field-coverage.csv` untouched.
+- **Copy/docs:** Tuning, Tune vs tune, Help tips and analyzer/blackbox READMEs state that Dyno slot is a label, not counted; stance stays unrecorded as visual. `context/history/0005-0005-blackbox-pr1-review-2.md` merge task includes `info.dyno.setup/custom` in the future recorder snapshot; PDF diff marks Dyno fixed (stance remains intentionally absent).
+- **Tests:** core test parses `info.dyno.setup`/`info.dyno.custom`, checks label display/change and that tune key/evidence ignore the label. `0009-field-coverage.csv` untouched.
 - **Verification:** `npm test` 56/56, build + build:check pass, smoke 13 tabs / 0 errors.
 
 

@@ -73,7 +73,7 @@ car, the whitelist keeps `hydraulics` (the site's telemetry names
 `state.finished`, `race.lapTime`, `race.raceTime`, the lap facts (`race.reverse`,
 `race.laps`, `race.length`, `race.position`, `race.routeKey`, `race.standingStart`,
 `race.lapValid`, `race.aborted`, the gaps ahead and behind) and the game's `sector`
-crossings (`recorder/TrackData.ts`; see `context/history/blackbox-5-port.md`).
+crossings (`recorder/TrackData.ts`; see `context/history/0024-0024-blackbox-5-port.md`).
 Everything else is left out: the feed envelope (`nfsu2`,
 `v`), other `state.*` fields (pause is capture-only, not a column), `units`,
 `input.*`, `police`, `camera`, `traffic`, `rain`, `wet`, the police counters

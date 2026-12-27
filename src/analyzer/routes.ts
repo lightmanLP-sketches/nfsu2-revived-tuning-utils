@@ -242,7 +242,7 @@ export function at(s: Pick<Segment, 'x' | 'n' | 'win'>, v: Channel | number[] | 
  * shifted in time: the one that started earlier is a fraction of a second
  * further along the lap at *every* point of the track. It then looks like a
  * slower car in the replay and shows up as a constant delta in every chart.
- * context/history/analyzer-start-alignment.md measures it on real files.
+ * context/history/0003-0003-analyzer-start-alignment.md measures it on real files.
  *
  * The clock zero of every segment is moved to the moment it reaches a common
  * route distance X0 (the furthest first sample, kept within 25 m of the route
@@ -313,7 +313,7 @@ export function syncStarts(segs: Segment[], mode: string): Segment[] {
  * A span that stopped with the first recording was a stall in the middle of the
  * race, not a choice of range.
  *
- * context/history/analyzer-start-alignment.md, 'the filtering layer'.
+ * context/history/0003-0003-analyzer-start-alignment.md, 'the filtering layer'.
  */
 export function clamp(segs: Segment[], startMode?: string, finish?: number | null): ClampWindow {
   if (!segs.length) return { a: 0, b: 0 };

@@ -13,6 +13,6 @@ generated build and outside `src/`.
 | `BLACKBOX-5.4.1-feature-documentation.pdf` | BLACKBOX 5.4.1 feature documentation (from the project desktop archive) |
 
 Related write-ups live one level up:
-[`blackbox-4.2-pdf-diff.md`](../blackbox-4.2-pdf-diff.md) and
-[`blackbox-4.2-updates.md`](../blackbox-4.2-updates.md).
+[`0012-blackbox-4.2-pdf-diff.md`](../0012-blackbox-4.2-pdf-diff.md) and
+[`0006-blackbox-4.2-updates.md`](../0006-blackbox-4.2-updates.md).
 Site documentation snapshots are versioned separately under [`game-docs/`](../../game-docs/README.md).

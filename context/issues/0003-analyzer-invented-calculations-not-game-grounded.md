@@ -17,9 +17,9 @@ feature must be removed.
 ## Audit source
 
 Read-only audit report:
-[subagent-reports/08-2026-12-24-pr-analyzer-game-audit.md](../history/subagent-reports/08-2026-12-24-pr-analyzer-game-audit.md).
+[0025-subagent-reports/08-2026-12-24-pr-analyzer-game-audit.md](../history/0025-subagent-reports/08-2026-12-24-pr-analyzer-game-audit.md).
 Earlier verification notes:
-[analyzer-v5-game-verification.md](../history/analyzer-v5-game-verification.md).
+[0026-analyzer-v5-game-verification.md](../history/0026-analyzer-v5-game-verification.md).
 
 ## Open items (invented / not game-grounded)
 
@@ -28,7 +28,7 @@ Earlier verification notes:
   Removed analyzer brake-temperature chart, hottest-brake columns, heat-map mode and
   brake-fade advice; replaced the chart/table metric with raw `wheels.brakeTorque`
   (`wheel_brake_torque_0..3`, already recorded in v3; no invented unit). See
-  [analyzer-v5-game-verification.md](../history/analyzer-v5-game-verification.md).
+  [0026-analyzer-v5-game-verification.md](../history/0026-analyzer-v5-game-verification.md).
 - **Brake fade — removed**: thresholds and the use of `brake_temp_fl`/`accel_x`
   were analyzer heuristics, not a game formula; removed with the brake-temperature
   feature.
@@ -114,7 +114,7 @@ claim is shown as game data.
   reading and that the game names no corners or apexes.
 
 Measurements and sources for all of these are in
-[analyzer-v5-game-verification.md](../history/analyzer-v5-game-verification.md).
+[0026-analyzer-v5-game-verification.md](../history/0026-analyzer-v5-game-verification.md).
 
 ## Needs the lifted game code
 
@@ -135,7 +135,7 @@ The public sources cannot settle these; each decides whether something may be sh
   game's track files (left and right of every road point), and so do the race's barriers (a tick,
   off by default). The assumed 8 m remains only for a track that is not in the files, drawn faint.
   The ideal line stays inside the road's edges, is opt-in and says it is generated. See
-  [track-outline-findings.md](../history/track-outline-findings.md).
+  [0016-track-outline-findings.md](../history/0016-track-outline-findings.md).
 - **Dyno screen scales — corrected**: the engine chart now has a line per 1,000 rpm, as the
   game's ECU and turbo graph has (`runtime/tunegraph.c`), instead of `revLimit / 9`. Every
   slider is shown with the number of the game's own screen.
@@ -150,12 +150,12 @@ The public sources cannot settle these; each decides whether something may be sh
   reading and that the game names no corners or apexes.
 
 Measurements and sources for all of these are in
-[analyzer-v5-game-verification.md](../history/analyzer-v5-game-verification.md).
+[0026-analyzer-v5-game-verification.md](../history/0026-analyzer-v5-game-verification.md).
 
 ## Answered from the game's code (24 December 2026)
 
 - `wheels.brakeTorque` is pedal × 2 × (1 - bias) at the front and × 2 × bias at the rear, a share without
   a unit; the handbrake adds to the rear wheels.
 - A slider's byte becomes the Dyno's number through the car's own default, span, least and most:
-  [dyno-slider-findings.md](../history/dyno-slider-findings.md). The card and the advice show it.
-- The road points carry the road's width: [track-outline-findings.md](../history/track-outline-findings.md).
+  [0015-dyno-slider-findings.md](../history/0015-dyno-slider-findings.md). The card and the advice show it.
+- The road points carry the road's width: [0016-track-outline-findings.md](../history/0016-track-outline-findings.md).

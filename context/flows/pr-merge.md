@@ -181,6 +181,6 @@ version, not the changelog.
    `resources/manual/`.
 2. Retake affected screenshots with `src/meta/docs/screenshots.py` when the analyzer UI
    changed.
-3. Record released feature documentation PDFs in `context/history/specs/` only as
+3. Record released feature documentation PDFs in `context/history/0021-specs/` only as
    history; do not commit build output (`build/`).
 Finalization ends on `experimental/main`; report the finished state and stop.

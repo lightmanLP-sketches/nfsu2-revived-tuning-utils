@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / start alignment
-- **Source:** context/history/analyzer-start-alignment.md
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md
 - **Guard:** test/start-alignment.test.ts — "with no alignment, one file is a constant 0.385 s ahead of the other", "common start: both cars reach the same point of the track at the same clock", "full and aligned: nothing is cut, the later window waits"
 
 ## What regressed

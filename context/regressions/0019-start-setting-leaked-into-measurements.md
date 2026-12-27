@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / clamp window
-- **Source:** context/history/analyzer-start-alignment.md — "The regressions this file pins"
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md — "The regressions this file pins"
 - **Guard:** test/start-alignment.test.ts — "the start setting moves the drawn track, never the measurements"
 
 ## What regressed

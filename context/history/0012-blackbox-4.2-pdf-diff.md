@@ -1,7 +1,7 @@
 # Analyzer against BLACKBOX 4.2 feature documentation (PDF)
 
 - **Checked:** `experimental/main` @ `413642f`
-- **Spec:** `context/history/specs/BLACKBOX-4.2-feature-documentation.pdf` / extracted `context/history/specs/BLACKBOX-4.2-feature-documentation.txt`
+- **Spec:** `context/history/0021-specs/BLACKBOX-4.2-feature-documentation.pdf` / extracted `context/history/0021-specs/BLACKBOX-4.2-feature-documentation.txt`
 - **Scope:** analyzer sections 06–10 (loading, toolbar, screens, export, settings/themes, math/glossary), compared with `src/analyzer/**`. Recorder/live-overlay sections are outside this analyzer-only tree.
 
 ## Matches confirmed in code
@@ -40,4 +40,4 @@
 ## Not discrepancies
 
 - `Overview` lap bars happen to be an extra feature in the modular port, not a reason to remove code under the current read-only review rule; record for a separate product decision.
-- Build size differences vs PR are recorded in `blackbox-4.2-build-diff.md` and are not PDF feature gaps.
+- Build size differences vs PR are recorded in `0011-blackbox-4.2-build-diff.md` and are not PDF feature gaps.

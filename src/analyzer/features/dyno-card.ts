@@ -6,7 +6,7 @@
 // The sliders read as on the game's Dyno: analysis/game-tuning.ts turns what the game
 // reports into the values of that screen for the car and its parts. Recordings that lack the
 // sliders or the parts show the values the driver typed in instead.
-// See context/history/dyno-slider-findings.md.
+// See context/history/0015-0015-dyno-slider-findings.md.
 import type { CarInfo, DynoSliders } from '../car-info';
 import type { Run, RunColumns } from '../model';
 import { MAX_TIER, PART_NAMES, SAME_RATIO, typedSetupRows, type TypedSetupRow } from '../analysis/tuning-catalog';

@@ -20,5 +20,5 @@ This is bloat: removed fields and visual-only data must not be displayed as anal
 
 - Fields removed from the recording (`info.rating`, `info.stance.*`, etc.) must not be read, shown or counted by the analyzer.
 - If a new thing is not about game physics (or has no real practical benefit), it must be called out to the user explicitly as having no practical utility and only an invented/self-assumed use; adding it requires separate approval.
-- Suspicious non-physical metrics go to `context/history/analyzer-v5-game-verification.md`; until verified against the game they stay hidden, and if they are nonsense they are not shown.
+- Suspicious non-physical metrics go to `context/history/0026-0026-analyzer-v5-game-verification.md`; until verified against the game they stay hidden, and if they are nonsense they are not shown.
 - Removed the stance parser/labels, rating label/spec, brake-glow table metric/help/feed alias and their tests. `info.driver` remains only as race-sheet metadata, not physics analysis.

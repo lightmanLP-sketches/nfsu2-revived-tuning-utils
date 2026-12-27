@@ -6,7 +6,7 @@
 
 ## Resolution (approved by developer)
 
-Delta moved to the shared `src/delta` domain by decision [delta-ownership-decision.md](../history/delta-ownership-decision.md). Blackbox installs the shared page service; live has explicit host interfaces with no `live -> blackbox` import; the widget host injects its own `DeltaService` and typed host options, with no fake window globals. The original complaint below is kept.
+Delta moved to the shared `src/delta` domain by decision [0031-delta-ownership-decision.md](../history/0031-delta-ownership-decision.md). Blackbox installs the shared page service; live has explicit host interfaces with no `live -> blackbox` import; the widget host injects its own `DeltaService` and typed host options, with no fake window globals. The original complaint below is kept.
 
 ## Complaint
 

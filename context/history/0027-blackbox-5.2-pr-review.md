@@ -32,7 +32,7 @@ Per-commit notes are kept in `.tmp/review-current-commit.md` while a commit is i
 
 ### Analyzer / non-physics policy
 - Removed from the v5 analyzer: `info.rating` label/spec, `info.stance.*` parser/labels and the `Brakes glowing (s)` metric derived from `wheel_brake_glow_*`.
-- REG-0061: fields removed from recording must not be displayed; data that is not game physics and has no practical benefit must be explicitly reported to the user as having no practical use (with only an invented/self-assumed use) and requires separate approval. Hidden/pending metrics live in `context/history/analyzer-v5-game-verification.md`; nonsense is not shown.
+- REG-0061: fields removed from recording must not be displayed; data that is not game physics and has no practical benefit must be explicitly reported to the user as having no practical use (with only an invented/self-assumed use) and requires separate approval. Hidden/pending metrics live in `context/history/0026-0026-analyzer-v5-game-verification.md`; nonsense is not shown.
 - `info.driver` is allowed only as race-sheet matching metadata; it is not part of physics verification.
 - Review adaptations use canonical `RaceSheet.results` (not PR-local `sheet.rows`) and preserve our `sheetFinishedAt` and `MATCH_SCORE`.
 

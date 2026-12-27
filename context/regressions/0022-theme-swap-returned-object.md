@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / exports
-- **Source:** context/history/analyzer-start-alignment.md — "Along the way: the share card and the PDF never ran at all"
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md — "Along the way: the share card and the PDF never ran at all"
 - **Guard:** test/theme-swap.test.ts — both tests
 
 ## What regressed

@@ -360,7 +360,7 @@ wheels.brakeTemp.3
 
 ## Added fields
 
-None after this version was locked. Baseline field decisions: `context/history/compat-format-design.md`.
+None after this version was locked. Baseline field decisions: `context/history/0018-0018-compat-format-design.md`.
 
 ## Locked recorder extras
 

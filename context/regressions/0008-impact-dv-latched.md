@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / impacts
-- **Source:** context/history/analyzer-refactor.md §6 (committed in b0be73a)
+- **Source:** context/history/0002-0002-analyzer-refactor.md §6 (committed in b0be73a)
 - **Guard:** No committed unit test recorded here; see the two-logger comparison in the source history.
 
 ## What regressed

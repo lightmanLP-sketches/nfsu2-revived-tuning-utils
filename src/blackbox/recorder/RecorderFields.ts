@@ -31,7 +31,7 @@ export const EXTRA_FIELDS_V4 = [
   'race.aborted',
   'race.gapAheadMs',
   'race.gapBehindMs',
-  // approved for 5.x (context/history/blackbox-5-port.md): the game's sector crossings
+  // approved for 5.x (context/history/0024-0024-blackbox-5-port.md): the game's sector crossings
   'sector.crossings',
   'sector.lap',
   'sector.n',
@@ -76,7 +76,7 @@ export const CAR_INFO_FIELDS = [
   'drivetrain', 'rearShare', 'mass', 'power', 'topSpeed', 'gears',
   'gearRatios', 'reverseRatio', 'finalDrive', 'curve', 'nitrousMax',
   'boostMax', 'dyno',
-  // approved for 5.x (context/history/blackbox-5-port.md): the parts fitted, tier 0 to 3
+  // approved for 5.x (context/history/0024-0024-blackbox-5-port.md): the parts fitted, tier 0 to 3
   'upgrades',
 ] as const;
 

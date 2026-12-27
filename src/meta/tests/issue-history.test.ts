@@ -10,6 +10,8 @@ function withoutStatus(text: string): string {
   return text
     .replace(/^\uFEFF/, '')
     .replace(/\r\n/g, '\n')
+    // HISTORY numbering renames are not content changes (history/NNNN-slug.md).
+    .replace(/\b\d{4}-(?=[a-z])/g, '')
     .split('\n')
     .filter((line) => !line.startsWith('- **Status:**'))
     .join('\n')

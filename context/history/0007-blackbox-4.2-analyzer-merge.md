@@ -2,7 +2,7 @@
 
 Working branch: `experimental/main` (all analyzer port work is committed there; `merge/blackbox-4.2` is only the old backup at `a788c1e`).
 Reference/backlog: `backlog/blackbox-4.2-remainders` (= `pr/blackbox-4.2`).
-Full per-commit feature table: [blackbox-4.2-updates.md](blackbox-4.2-updates.md).
+Full per-commit feature table: [0006-blackbox-4.2-updates.md](0006-blackbox-4.2-updates.md).
 
 This file is the live feature ledger for the **analyzer-only** migration. Every
 feature the PR analyzer adds is listed by source commit and marked:
@@ -42,7 +42,7 @@ kept untouched).
 | Feature | Status | Where / note |
 |---|---|---|
 | Reject shared-scope parts join; keep modular TS architecture | DONE | `test/analyzer-architecture.test.ts`; REG-0023 fixed (CH-002/012/013) |
-| Future recorder fixes (record `state.finished`, `race.lapTime`, `race.raceTime`; pause capture instead of `state.paused`; do not record other `state.*`/`race.length/position/reverse/racers/bestLap/drift*`; see `blackbox-pr1-review-2.md`) | NOTE | deferred to blackbox merge |
+| Future recorder fixes (record `state.finished`, `race.lapTime`, `race.raceTime`; pause capture instead of `state.paused`; do not record other `state.*`/`race.length/position/reverse/racers/bestLap/drift*`; see `0005-blackbox-pr1-review-2.md`) | NOTE | deferred to blackbox merge |
 | Extra feed columns for 4.2 recorder (mapped analyzer fields: `race.reverse`, `state.finished`, `track`, `map`, `district`, `info.*`, `wheels.ground.*`, `events.impactDir.*`) | DONE (strict; `units`/`input.*`/unused `race.*`/`state.*` omitted; CH-023/024/028) | `feed-columns.ts` + `parse.ts` |
 | Sticky slow-changing columns carried forward (`~` clears) | REJECTED | REG-0003: CSV not compressed; `carrySticky`/`STICKY` removed (CH-031); only car-info optional one-row block kept |
 | Car facts `info.*` -> `run.info` (power, torque, gearing, dyno, stance) | DONE | `takeInfo` + `run.info` (CH-007) |
@@ -203,9 +203,9 @@ kept untouched).
 - `src/analyzer/features/{performance,gears}.ts` — new modules (DONE).
 - `src/analyzer/app/library.ts` / `app/index.ts` — adapters/defaults wiring (DONE).
 - `test/analyzer-architecture.test.ts`, `test/analyzer-4.2-core.test.ts` — new tests; `npm test`: 43/43 pass.
-- `context/history/blackbox-4.2-updates.md` — full per-commit PR updates table.
-- `context/history/blackbox-4.2-changelog.md` — detailed per-change audit log.
-- `context/history/blackbox-4.2-analyzer-merge.md` — this ledger.
+- `context/history/0006-0006-blackbox-4.2-updates.md` — full per-commit PR updates table.
+- `context/history/0008-0008-blackbox-4.2-changelog.md` — detailed per-change audit log.
+- `context/history/0007-0007-blackbox-4.2-analyzer-merge.md` — this ledger.
 - `context/regressions/0023-analyzer-shared-scope-concat.md` — marked fixed with guard.
 
 ## Follow-ups / later checks
@@ -214,8 +214,8 @@ kept untouched).
 
 - [ ] **Delta times for free roam (PR `26dd605`):** goal — make the live delta times work in **free roam**, not only in races: live delta to best/newest/picked/ideal lap, saved runs/bests, backup/restore, menu section and braking point. Today free roam is not timed by the game (no lap counter/finish time), so PR leaves the delta and braking point out there and lists only legacy free-roam runs for deletion. Keep the race behavior working and extend it to free roam.
 
-- [ ] **Hydraulic boost at start (launch):** game/telemetry investigation recorded in [hydraulics-launch.md](hydraulics-launch.md). Hydraulics are allowed in drag/free roam (blocked in drift/Street X); action starts 0.22 s after press only at ≤10 mph (press accepted below 30 mph). No direct torque/grip multiplier: geometry/suspension/wheel contact plus Racebreaker nitrous refill on counted burnout/hydraulic style action; guide warns wheelie often fails to count. Feed can show `hydraulics.state`/`mode`, pitch, wheel susp/ground/spin and nitrous jumps; internal style event/timer are not in telemetry. Analyzer mapping of `hydraulics.state`/`mode` and Launch analysis remain unimplemented; verify on real takes first.
-- [ ] **Recorder side (blackbox merge): write sparse car-info snapshots** — one complete `info.*` row at take start and at each car/tune change; blanks between. Task added to `blackbox-pr1-review-2.md`.
+- [ ] **Hydraulic boost at start (launch):** game/telemetry investigation recorded in [0014-hydraulics-launch.md](0014-hydraulics-launch.md). Hydraulics are allowed in drag/free roam (blocked in drift/Street X); action starts 0.22 s after press only at ≤10 mph (press accepted below 30 mph). No direct torque/grip multiplier: geometry/suspension/wheel contact plus Racebreaker nitrous refill on counted burnout/hydraulic style action; guide warns wheelie often fails to count. Feed can show `hydraulics.state`/`mode`, pitch, wheel susp/ground/spin and nitrous jumps; internal style event/timer are not in telemetry. Analyzer mapping of `hydraulics.state`/`mode` and Launch analysis remain unimplemented; verify on real takes first.
+- [ ] **Recorder side (blackbox merge): write sparse car-info snapshots** — one complete `info.*` row at take start and at each car/tune change; blanks between. Task added to `0005-blackbox-pr1-review-2.md`.
 - [x] **Analyzer side: row-scoped car/tune snapshots** — `car-info.ts` (`takeCarInfos`, `infoAt`), `parse.ts` (`info_snapshots`, first `info` fallback), `analysis/tuning.ts` (segment active snapshot, `tuneName` across all run snapshots), `features/history.ts` (Tuning cards/notebook split into tune episodes), grouping callers (`laps.ts`, `presets.ts`, `data.ts`), `features/gears.ts` and `claude.ts` scan all snapshots. CH-035.
 - [x] **Routes / defaults / themes review** — routes `trimSeg`/`gameName` match PR (`ug1` → Olympic City intentional); fixed replay Common/Full hint mode mismatch and theme `accentFor` default-accent fallback (`#6f8cf0` → `DEF.accent`); CH-038.
 - [x] **Laps matrix parity:** `matrixDataOf`/`matrixTableOf` in `tables/data.ts`; `screens/laps.ts` full PR `sectionGrid` (time/gap/ref/avg/top/min, speed sort, start-protected corners); `csv-matrix` action; Overview Simple hides Best possible controls/details; CH-039.

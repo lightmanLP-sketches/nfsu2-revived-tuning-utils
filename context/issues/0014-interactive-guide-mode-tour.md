@@ -20,11 +20,11 @@ Low-to-mid priority accessibility: add an interactive guide/tour mode that intro
 ## Documentation notes (appended 2026-12-27)
 
 - Static help/guide already documented:
-  - `context/history/blackbox-4.2-changelog.md` CH-018: added `help/content.ts`, `help/tips.ts` (`?` markers, hover/click/focus `#tip`), `help/guide.ts` guide tab, registered `guide` in nav/levels; smoke verified 22 help marks, visible tip, guide 9 sections / 61 glossary rows / brand mark, 0 errors; all 13 tabs visited.
-  - CH-045: reviewed Help & guide/content/tips against PR copy; no code changes needed. `context/history/blackbox-4.2-analyzer-merge.md` marks `?` tips and Help & guide page done; `blackbox-4.2-updates.md` item 19 lists `?` tips and Help & guide page under analyzer settings/help.
-  - `context/history/blackbox-4.2-pdf-diff.md`: analyzer screens include Help & guide; view levels are Simple/Detailed/Full/Custom via settings levels.
-  - `context/history/blackbox-5.1.3-diff.md`: Declutter hides all `?`, descriptions, notes and disclaimers while Help & guide still has everything; glossary entries added; keyboard keys include 1-9 screens, `[` `]` previous/next, Space play/pause, arrows step/corner, R restart, Z zoom, `?` quick help, Esc close.
-  - `context/history/blackbox-5.4.1-pr-review.md`: save help/guide updates (#13, #17) and off-road labels/guide copy (#19).
+  - `context/history/0008-blackbox-4.2-changelog.md` CH-018: added `help/content.ts`, `help/tips.ts` (`?` markers, hover/click/focus `#tip`), `help/guide.ts` guide tab, registered `guide` in nav/levels; smoke verified 22 help marks, visible tip, guide 9 sections / 61 glossary rows / brand mark, 0 errors; all 13 tabs visited.
+  - CH-045: reviewed Help & guide/content/tips against PR copy; no code changes needed. `context/history/0007-blackbox-4.2-analyzer-merge.md` marks `?` tips and Help & guide page done; `0006-blackbox-4.2-updates.md` item 19 lists `?` tips and Help & guide page under analyzer settings/help.
+  - `context/history/0012-blackbox-4.2-pdf-diff.md`: analyzer screens include Help & guide; view levels are Simple/Detailed/Full/Custom via settings levels.
+  - `context/history/0028-blackbox-5.1.3-diff.md`: Declutter hides all `?`, descriptions, notes and disclaimers while Help & guide still has everything; glossary entries added; keyboard keys include 1-9 screens, `[` `]` previous/next, Space play/pause, arrows step/corner, R restart, Z zoom, `?` quick help, Esc close.
+  - `context/history/0040-blackbox-5.4.1-pr-review.md`: save help/guide updates (#13, #17) and off-road labels/guide copy (#19).
 - Current implementation/docs:
   - `src/analyzer/README.md`: `help/` has `content.ts` (help/tips copy), `tips.ts` (`?` markers and floating `#tip`), `guide.ts` (Help & guide screen); `screens/nav.ts` has the `help/guide` tab.
   - `src/analyzer/help/guide.ts`: static HTML sections currently include Getting started, The screens, Making screens calmer, Words and numbers, Recording tips, Keyboard, Themes, Something looks wrong?, Race sheets, Your game save (experimental), and About BLACKBOX; no step/spotlight/next-back state or interactive tour component in this module.

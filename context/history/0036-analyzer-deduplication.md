@@ -1,7 +1,7 @@
 # Analyzer deduplication (sector, slider/part catalog, Dyno presentation)
 
 Date: 2026-12-24. Scope: todo #15, from the whole-PR architecture report
-([subagent-reports/07-2026-12-24-pr-diff-arch.md](subagent-reports/README.md)).
+([subagent-reports/07-2026-12-24-pr-diff-arch.md](0025-subagent-reports/README.md)).
 
 ## Changes
 

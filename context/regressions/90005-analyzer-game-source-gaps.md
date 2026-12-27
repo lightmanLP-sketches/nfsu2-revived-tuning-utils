@@ -11,4 +11,4 @@ The analyzer treated only exact `ROAD` as on-road, contradicting the feed's road
 
 ## Fix
 
-Shared surface enum and tests; full-precision slider identity and full 8-digit set hash; sector validity conservatively requires `sector_valid == 1` for the crossing and the whole lap; wording corrected to reported brake torque / maximum recorded compression; unsupported game attribution removed from setup advice. Verification is recorded in `context/history/analyzer-v5-game-verification.md` (2026-12-24 audit).
+Shared surface enum and tests; full-precision slider identity and full 8-digit set hash; sector validity conservatively requires `sector_valid == 1` for the crossing and the whole lap; wording corrected to reported brake torque / maximum recorded compression; unsupported game attribution removed from setup advice. Verification is recorded in `context/history/0026-0026-analyzer-v5-game-verification.md` (2026-12-24 audit).

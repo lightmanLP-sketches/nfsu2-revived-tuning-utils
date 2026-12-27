@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / replay span
-- **Source:** context/history/analyzer-start-alignment.md — "The regressions this file pins"
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md — "The regressions this file pins"
 - **Guard:** test/start-alignment.test.ts — "the race runs to the last recording end, never to the first" (asserts duration against data ends, not endOf)
 
 ## What regressed

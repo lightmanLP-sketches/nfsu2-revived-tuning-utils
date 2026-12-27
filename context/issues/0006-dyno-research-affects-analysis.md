@@ -14,7 +14,7 @@ Review the Dyno research (web/changelog findings compared with the current analy
 ## Context
 
 The comparison is recorded in
-[blackbox-5.4.1-pr-review.md](../history/blackbox-5.4.1-pr-review.md), section
+[0040-blackbox-5.4.1-pr-review.md](../history/0040-blackbox-5.4.1-pr-review.md), section
 **Dyno web research vs PR implementation**. The analyzer currently reconstructs the
 in-game Dyno screen values (`DynoCard`, `CarTuning`, `TunePlan`, `TunePlanner`) from
 recorded car data and the game's own tables; it does not simulate the standstill Dyno

@@ -170,5 +170,5 @@ export to any other supported format/version.
   write v3 (#1, #8); v1/v2 remain readable.
 - Regression guards for both naming sets in both formats and for every adapter's
   CSV/JSONL read/write round-trip (#3).
-- Field coverage table: `field-coverage-v2.csv` records the per-field decisions
+- Field coverage table: `0017-field-coverage-v2.csv` records the per-field decisions
   and current reader coverage.

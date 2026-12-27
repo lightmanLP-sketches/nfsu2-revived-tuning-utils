@@ -1,7 +1,7 @@
 # Analyzer vs game verification — v5
 
 Working verification table for **new v5 analyzer metrics** (BLACKBOX 5 / PR 5.2).
-Separate from [analyzer-game-verification.md](analyzer-game-verification.md), which covers the v4.2 analyzer and game/feed contracts.
+Separate from [0013-analyzer-game-verification.md](0013-analyzer-game-verification.md), which covers the v4.2 analyzer and game/feed contracts.
 
 Rule: a metric is not shown to the user as analysis until checked against the game.
 If it is cosmetic or has no reliable game meaning, hide it from the analyzer.
@@ -59,8 +59,8 @@ road's width and on the sliders.
 
 | Claim | Evidence | Decision |
 |---|---|---|
-| A slider's number can be shown as on the Dyno | [dyno-slider-findings.md](dyno-slider-findings.md) | Shown on the Dyno card, in Setup advice, in "Changed" and in the Ask Claude data. |
-| The road's width | [track-outline-findings.md](track-outline-findings.md) | Drawn at the game's width; the assumed 8 m only where a track is not in the files. |
+| A slider's number can be shown as on the Dyno | [0015-dyno-slider-findings.md](0015-dyno-slider-findings.md) | Shown on the Dyno card, in Setup advice, in "Changed" and in the Ask Claude data. |
+| The road's width | [0016-track-outline-findings.md](0016-track-outline-findings.md) | Drawn at the game's width; the assumed 8 m only where a track is not in the files. |
 | What a tune change does to torque, gear speeds, top speed and brakes | Same formulas as the game, checked on random tunes | Tune planner, experimental. |
 | Which sliders change the handling, and by how much | The suspension and tire code was read, not reproduced | No figure shown. |
 | Front tires past 5 degrees are past their working range | The tire curve at `0x59D510`: sideways force by load and slip angle. At 2 to 6 kN a tire gives 88 to 92% of its most at 5 degrees and 92 to 95% at 6, and does not fall off after. All forces are capped by the grip circle (`0x59D600`). | The thresholds of the balance (5 and 6 degrees) stay. |

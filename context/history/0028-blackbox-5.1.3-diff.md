@@ -1,11 +1,11 @@
 # BLACKBOX 5.1.3 feature documentation — diff vs 4.2 and `experimental/main`
 
-- **New spec:** `context/history/specs/BLACKBOX-5.1.3-feature-documentation.pdf`
+- **New spec:** `context/history/0021-specs/BLACKBOX-5.1.3-feature-documentation.pdf`
   - 59 pages, 15,267,929 bytes, created 20 Dec 2026
   - sha256 of 4.2 copy (private) was `d3f6b12c922148e7d55e72044b0bd4fc4e91241eebf1dca24e687fb2f934bf2e`,
-    identical to `context/history/specs/BLACKBOX-4.2-feature-documentation.pdf`;
+    identical to `context/history/0021-specs/BLACKBOX-4.2-feature-documentation.pdf`;
     the duplicate private 4.2 copy was removed, the repo copy stays in history.
-- **Previous spec:** `context/history/specs/BLACKBOX-4.2-feature-documentation.pdf` / `.txt`
+- **Previous spec:** `context/history/0021-specs/BLACKBOX-4.2-feature-documentation.pdf` / `.txt`
   - 46 pages, 11,044,041 bytes, created 19 Dec 2026
 - **Code baseline:** `experimental/main` @ `8bb6f35` (manifests report **4.2.1**)
 - **Text extract used for the diff:** `.tmp/bb513.txt`
@@ -24,8 +24,8 @@ Declutter, and many smaller analyzer features. Relative to the current
 ## Repo housekeeping done
 
 - Deleted `.local/private/BLACKBOX-4.2-feature-documentation.pdf` (exact duplicate
-  of the LFS-committed file in `context/history/specs/`).
-- Kept `context/history/specs/BLACKBOX-5.1.3-feature-documentation.pdf`.
+  of the LFS-committed file in `context/history/0021-specs/`).
+- Kept `context/history/0021-specs/BLACKBOX-5.1.3-feature-documentation.pdf`.
 
 ## 1. New data recorded from the game (BLACKBOX 4.3+, game feed from 19 Dec 2026)
 

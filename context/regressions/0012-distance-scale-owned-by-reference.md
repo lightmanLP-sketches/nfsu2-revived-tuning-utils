@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / reference selection
-- **Source:** context/history/analyzer-start-alignment.md
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md
 - **Guard:** test/start-alignment.test.ts — "the distance scale belongs to the group, not to the reference lap"; test/clamp-window.test.ts — "the head to head is zero for the same play, in every mode and reference"
 
 ## What regressed

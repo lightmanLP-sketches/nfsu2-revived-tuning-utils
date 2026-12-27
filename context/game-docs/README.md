@@ -41,7 +41,7 @@ is written even when the date is new (use `--date` when backfilling).
 The December 15 rendered-text `feeds.txt` copy was not kept: it was page text,
 not the raw Markdown source, so diffing it against later raw copies is noisy.
 The old Blackbox feature PDFs are kept separately under
-`context/history/specs/`.
+`context/history/0021-specs/`.
 
 ## Map data export
 

@@ -216,5 +216,5 @@ when those columns are absent, analyzer behavior must stay as today.
 - Current analyzer extra columns: `src/analyzer/feed-columns.ts`.
 - Site-export compatibility: `src/common/telemetry/compat-in.ts`,
   `src/common/telemetry/compat-out.ts` (do not change conversion semantics).
-- Merge ledger item: `context/history/blackbox-4.2-analyzer-merge.md`,
+- Merge ledger item: `context/history/0007-0007-blackbox-4.2-analyzer-merge.md`,
   “Hydraulic boost at start (launch)”.

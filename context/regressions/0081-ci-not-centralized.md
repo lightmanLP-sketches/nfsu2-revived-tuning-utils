@@ -31,4 +31,4 @@ publishing the site or releases.
   `node_modules`; the unused root `npm ci` in the build job was removed.
 - Python build tools use `3.14`, matching `pyproject.toml` (`>=3.14,<4`), and the pip
   cache key is scoped to `3.14`.
-- `context/history/ci-architecture.md` describes the centralized signal design.
+- `context/history/0035-0035-ci-architecture.md` describes the centralized signal design.

@@ -1,4 +1,4 @@
-// Regression guards for the calculation audit (context/history/analyzer-game-verification.md §6).
+// Regression guards for the calculation audit (context/history/0013-0013-analyzer-game-verification.md §6).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fmtT, med } from '@nfsu2/analyzer/format';

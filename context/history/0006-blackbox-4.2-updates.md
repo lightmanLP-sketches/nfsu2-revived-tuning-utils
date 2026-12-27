@@ -1,8 +1,8 @@
 # BLACKBOX 4.2 PR — commit updates table and merge tracking
 
 Source: `pr/blackbox-4.2` (21 commits, base `003abbb`, tip `33edb3c`).
-Feature reference: `context/history/specs/BLACKBOX-4.2-feature-documentation.pdf` (text extract
-`context/history/specs/BLACKBOX-4.2-feature-documentation.txt`).
+Feature reference: `context/history/0021-specs/BLACKBOX-4.2-feature-documentation.pdf` (text extract
+`context/history/0021-specs/BLACKBOX-4.2-feature-documentation.txt`).
 
 ## Session scope and branches
 
@@ -17,7 +17,7 @@ landing page, build/CI and docs are separate migration sessions.
 | `backlog/blackbox-4.2-remainders` | Points at `pr/blackbox-4.2`; holds every unmerged commit/part of commits for the other migration sessions. |
 | `pr/blackbox-4.2` | Original PR, kept as reference. |
 
-`context/history/blackbox-4.2-analyzer-merge.md` tracks the analyzer port and
+`context/history/0007-0007-blackbox-4.2-analyzer-merge.md` tracks the analyzer port and
 exactly what was taken/left from each analyzer-related commit.
 
 ## Full updates table — every commit
@@ -100,7 +100,7 @@ Analyzer styles touched: `00-fonts`, `10-base` (renamed from `app.css`),
   **Rejected**; the analyzer port must keep the guards and add REG-0023 guard.
 - `7e87d5d` removes the approved fields/review fixes from `experimental/main`
   era; the recorder session must port only what is compatible with the
-  `context/history/field-coverage.csv` approvals.
+  `context/history/0009-0009-field-coverage.csv` approvals.
 - `experimental/main` already contains commit `e03f70b` + review fixes for
   recorder race/place/car facts; PR commit `7e87d5d` is a parallel version.
 

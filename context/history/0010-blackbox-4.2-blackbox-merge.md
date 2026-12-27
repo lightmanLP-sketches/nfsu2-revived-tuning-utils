@@ -3,7 +3,7 @@
 Working branch: `experimental/main`; `merge/blackbox-4.2` is the backup `a788c1e`. Completed non-analyzer merges: typecheck/CI/types, landing + Accel archived, reverse locale fix (see changelog CH-059..CH-062).
 Reference: `backlog/blackbox-4.2-remainders` (= `pr/blackbox-4.2` at `33edb3c`, plus 4.2.1 patch `3617ad7` on PR).
 Already done on this branch: analyzer commits 13–19 (modular TS port), 4.2.1 analyzer patch, field review, optional car-info analyzer block.
-This file tracks the **non-analyzer PR 4.2 work** and how it is merged/aligned; analyzer ledger stays in [blackbox-4.2-analyzer-merge.md](blackbox-4.2-analyzer-merge.md).
+This file tracks the **non-analyzer PR 4.2 work** and how it is merged/aligned; analyzer ledger stays in [0007-blackbox-4.2-analyzer-merge.md](0007-blackbox-4.2-analyzer-merge.md).
 
 ## Post-merge restructure
 

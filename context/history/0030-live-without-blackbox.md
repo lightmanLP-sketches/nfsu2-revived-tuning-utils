@@ -1,6 +1,6 @@
 # Live telemetry without Blackbox
 
-> **Superseded in part:** delta ownership below was replaced by the later decision [delta-ownership-decision.md](delta-ownership-decision.md); the old text is kept for history.
+> **Superseded in part:** delta ownership below was replaced by the later decision [0031-delta-ownership-decision.md](0031-delta-ownership-decision.md); the old text is kept for history.
 
 Date: 2026-12-24
 

@@ -6,7 +6,7 @@ calibration and telemetry coordinates**, plus what still needs extraction.
 No game binaries are copied here.
 
 Related durable checklist:
-`context/history/analyzer-game-verification.md` (sections "Map storage note",
+`context/history/0013-0013-analyzer-game-verification.md` (sections "Map storage note",
 "Road geometry facts", "Map export requirements").
 
 ## 1. What the analyzer needs
@@ -195,4 +195,4 @@ the exported assets + transform.
 - Route/markers: `.local/game-sources/nfsu2-re/docs/docs.txt`
   `.local/game-sources/revived-web/tools/map_jumps.py`
 - Site maps/parser: `.local/site-main.js`
-- Durable checklist: `context/history/analyzer-game-verification.md`
+- Durable checklist: `context/history/0013-0013-analyzer-game-verification.md`

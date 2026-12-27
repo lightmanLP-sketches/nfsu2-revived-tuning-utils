@@ -218,7 +218,7 @@ Required exports per track/map key:
 
 ## 6. Analyzer calculation audit (subagent pass)
 
-Full audit record is summarized in [blackbox-4.2-changelog.md](blackbox-4.2-changelog.md) CH-057/CH-058. Audit was read-only; fixes applied in CH-057 (`test/analyzer-audit-fixes.test.ts`).
+Full audit record is summarized in [0008-blackbox-4.2-changelog.md](0008-blackbox-4.2-changelog.md) CH-057/CH-058. Audit was read-only; fixes applied in CH-057 (`test/analyzer-audit-fixes.test.ts`).
 
 Found defects / edges (all fixed unless noted):
 1. **`format.ts` true median** — `med()` returns upper middle on even-length
@@ -291,7 +291,7 @@ Verified correct in the same audit:
 - Still pending: physics/routes subagent free-form reports (their main findings
   are already reflected in tables); site map asset download path if needed later.
 - Calculation subagent pass complete: 12 defects/edges + minor notes recorded in
-  section 6 (summarized in `blackbox-4.2-changelog.md` CH-057/CH-058); core physics/units and
+  section 6 (summarized in `0008-blackbox-4.2-changelog.md` CH-057/CH-058); core physics/units and
   balance port verified correct.
 - Audit fixes applied in CH-057/CH-058: `npm test` 71/71 with regression file
   `test/analyzer-audit-fixes.test.ts`; all 13 audit items addressed (remaining

@@ -44,6 +44,11 @@ test('history numbers are unique, sequential and in ascending date order', () =>
   rows.forEach((row, index) => {
     assert.equal(row.number, index + 1, `${row.id}: history numbers must be sequential without gaps or duplicates`);
     assert.match(row.date, /^\d{4}-\d{2}-\d{2}$/, `${row.id}: history row needs an ISO date`);
+    const prefix = `${String(row.number).padStart(4, '0')}-`;
+    assert.ok(
+      row.link.startsWith(prefix),
+      `${row.id}: history file ${row.link} must start with ${prefix}`,
+    );
     assert.ok(row.date >= previousDate, `${row.id}: history rows must be sorted by ascending date`);
     previousDate = row.date;
     assert.ok(!seenIds.has(row.id), `duplicate history ID: ${row.id}`);
@@ -65,6 +70,7 @@ test('every entry in context/history is indexed exactly once and links resolve',
   for (const entry of entries) {
     const path = join('context/history', entry);
     const target = statSync(path).isDirectory() ? `${entry}/README.md` : entry;
+    assert.match(entry, /^\d{4}-[^/]+$/, `${entry}: history entry filename must start with its HIST number`);
     assert.ok(
       indexed.has(target),
       `${entry}: history entry is not listed in context/history/INDEX.md (HIST numbering)`,

@@ -15,5 +15,5 @@ The files share one top-level scope: no module boundaries, no encapsulated state
 
 The analyzer-only migration keeps the modular TypeScript analyzer on
 experimental/main. PR analyzer features are ported into real ES/TS modules
-(see context/history/blackbox-4.2-changelog.md); the shared-scope parts tree
+(see context/history/0008-0008-blackbox-4.2-changelog.md); the shared-scope parts tree
 and its join plugin are not merged. The guard fails if either returns.

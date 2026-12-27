@@ -2,7 +2,7 @@
 
 - **Status:** fixed
 - **Area:** analyzer / corners
-- **Source:** context/history/analyzer-start-alignment.md — "The regressions this file pins"
+- **Source:** context/history/0003-0003-analyzer-start-alignment.md — "The regressions this file pins"
 - **Guard:** test/clamp-window.test.ts — "a corner running past the window is clipped, not clamped"
 
 ## What regressed
