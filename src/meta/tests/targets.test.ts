@@ -68,21 +68,21 @@ test('landing links to the other channel from its navigation', () => {
 });
 
 test('manual shows the major version, records the commit in its footer and loads the manual fonts', () => {
-  const build = read('src/manual/build.py');
+  const build = read('src/user_manual/build.py');
   assert.match(build, /def manual_version\(\) -> str:/);
   assert.match(build, /PROJECT\.get\("majorVersion"\)/);
   assert.match(build, /def render_commit\(\)/);
   assert.match(build, /GITHUB_SHA/);
   assert.match(build, /commit_note/);
-  assert.match(build, /build\/manual\/BLACKBOX-/);
-  const css = read('resources/manual/style.css');
+  assert.match(build, /build\/user_manual\/BLACKBOX-/);
+  const css = read('resources/user_manual/style.css');
   assert.match(css, /url\(\.\.\/blackbox\/fonts\//);
   assert.doesNotMatch(css, /\.\.\/resources\/blackbox\/fonts/);
 });
 
 test('manual keeps its own Python project and dependencies', () => {
-  const pyproject = read('src/manual/pyproject.toml');
-  assert.match(pyproject, /name = "blackbox-feature-manual"/);
+  const pyproject = read('src/user_manual/pyproject.toml');
+  assert.match(pyproject, /name = "blackbox-user_manual"/);
   for (const dep of ['playwright', 'pypdf', 'pillow']) {
     assert.match(pyproject, new RegExp(`"${dep}"`));
   }
@@ -170,16 +170,16 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.match(ci, /cancel-in-progress: true/);
   assert.equal((ci.match(/npm run build/g) || []).length, 2);
   assert.doesNotMatch(ci, /build\.mjs --experimental/);
-  assert.match(read('src/landing/index.html'), /<!-- build:manual -->/);
-  assert.match(build, /manual\/BLACKBOX-\$\{escapeAttr\(main\.version\)\}-feature-documentation\.pdf/);
-  assert.match(ci, /if \[ -f src\/manual\/build\.py \]; then python3 src\/manual\/build\.py; fi/);
-  assert.match(read('src/manual/build.py'), /build\/manual\/BLACKBOX-/);
+  assert.match(read('src/landing/index.html'), /<!-- build:user_manual -->/);
+  assert.match(build, /user_manual\/BLACKBOX-\$\{escapeAttr\(main\.version\)\}-feature-documentation\.pdf/);
+  assert.match(ci, /if \[ -f src\/user_manual\/build\.py \]; then python3 src\/user_manual\/build\.py; fi/);
+  assert.match(read('src/user_manual/build.py'), /build\/user_manual\/BLACKBOX-/);
   assert.doesNotMatch(ci, /playwright install/);
   assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-stable\/build\/\." build\/main\//);
   assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-experimental\/build\/\." build\/experimental\//);
   assert.match(ci, /cp -R build\/main\/landing\/\. site\//);
-  assert.match(ci, /if \[ -d build\/main\/manual \]; then mkdir -p site\/manual; cp -R build\/main\/manual\/\. site\/manual\/; fi/);
-  assert.match(ci, /if \[ ! -d site\/experimental\/manual \] && \[ -d build\/main\/manual \]; then mkdir -p site\/experimental\/manual;/);
+  assert.match(ci, /if \[ -d build\/main\/user_manual \]; then mkdir -p site\/user_manual; cp -R build\/main\/user_manual\/\. site\/user_manual\/; fi/);
+  assert.match(ci, /if \[ ! -d site\/experimental\/user_manual \] && \[ -d build\/main\/user_manual \]; then mkdir -p site\/experimental\/user_manual;/);
   assert.match(ci, /cp -R build\/main\/analyzer site\/analyzer/);
   assert.match(ci, /gh release upload preview "\$experimental"\/\*\/script\/\*\.user\.js/);
   assert.match(ci, /gh release upload latest "\$stable"\/\*\/script\/\*\.user\.js/);

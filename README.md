@@ -6,7 +6,7 @@ game page's read-only car feed.
 ![BLACKBOX](assets/cover.png)
 
 - Website: [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/)
-- Feature manual (PDF): [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/manual/BLACKBOX-5.4.3-feature-documentation.pdf) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/manual/BLACKBOX-5.4.3-feature-documentation.pdf)
+- Feature manual (PDF): [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/user_manual/BLACKBOX-5.4.3-feature-documentation.pdf) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/user_manual/BLACKBOX-5.4.3-feature-documentation.pdf)
 
 ## NOTICE
 
@@ -48,7 +48,7 @@ charts, the game's own road, race results and tuning analysis. Everything stays
 local in the browser. The same analyzer is bundled into Blackbox's **View**
 button.
 
-Source: [`src/analyzer/`](src/analyzer/). Full manual: [`resources/manual/`](resources/manual/) via [`src/manual/`](src/manual/).
+Source: [`src/analyzer/`](src/analyzer/). Full manual: [`resources/user_manual/`](resources/user_manual/) via [`src/user_manual/`](src/user_manual/).
 
 ### Converter - change telemetry format
 
@@ -91,14 +91,14 @@ Firefox:
 
 ## Development
 
-Install dependencies first: `npm install`, `pip install ./src/manual` and `git lfs pull`.
+Install dependencies first: `npm install`, `pip install ./src/user_manual` and `git lfs pull`.
 
 Tasks live in [`Justfile`](Justfile); run `just` to list them:
 
 ```sh
 just build        # writes build/<tool>/{script,extension,widget} and site pages
 just check        # typecheck and tests
-just manual       # build/manual/BLACKBOX-<version>-feature-documentation.pdf
+just user_manual  # build/user_manual/BLACKBOX-<version>-feature-documentation.pdf
 ```
 
 The raw npm scripts still work directly (`npm run build`, `npm test`, `npm run typecheck`).

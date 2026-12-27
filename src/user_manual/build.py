@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Builds the feature manual: chapters/*.html -> one page -> a PDF with bookmarks.
 
-    python3 src/manual/build.py [output.pdf]
+    python3 src/user_manual/build.py [output.pdf]
 
 Needs Node (npm install done), Python 3.10+, the dependencies from
-`src/manual/pyproject.toml`, Git LFS fonts and an installed Chrome/Chromium.
+`src/user_manual/pyproject.toml`, Git LFS fonts and an installed Chrome/Chromium.
 See README.md.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ from playwright.sync_api import Page, sync_playwright
 
 DOCS = Path(__file__).resolve().parent
 REPO = DOCS.parents[1]
-MANUAL = REPO / "resources/manual"
+MANUAL = REPO / "resources/user_manual"
 PROJECT = json.loads((REPO / "project.json").read_text("utf-8"))
 AUTHOR_NAMES = [author["name"] for author in PROJECT["authors"]]
 
@@ -167,7 +167,7 @@ def main() -> None:
     version = blackbox_version()
     shown = manual_version()
     commit = render_commit()
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / f"build/manual/BLACKBOX-{version}-feature-documentation.pdf"
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / f"build/user_manual/BLACKBOX-{version}-feature-documentation.pdf"
     page = manual_page(shown)
     check_files(page)
     with tempfile.TemporaryDirectory() as scratch, sync_playwright() as playwright:

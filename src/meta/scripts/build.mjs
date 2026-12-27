@@ -367,10 +367,10 @@ function landingPage(entries) {
   const slots = {
     version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${escapeHtml(CHANNEL.name)}`] : [],
     hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
-    'manual-nav': main ? [`<a href="manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Manual</a>`] : [],
+    'user_manual-nav': main ? [`<a href="user_manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Manual</a>`] : [],
     channel: [`<a class="channel" href="${escapeAttr(CHANNEL.switch.href)}">${escapeHtml(CHANNEL.switch.label)}</a>`],
     credits: [escapeHtml(CREDITS)],
-    manual: main ? [`<a class="btn ghost" href="manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Read the manual (PDF)</a>`] : [],
+    user_manual: main ? [`<a class="btn ghost" href="user_manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Read the manual (PDF)</a>`] : [],
     extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
     userscripts: shown.map((e) => button(`${RELEASE_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
     widgets: shown.flatMap((e) => (e.widgets || []).map((w) =>

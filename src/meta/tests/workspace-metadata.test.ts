@@ -61,11 +61,11 @@ test('project metadata is the single source of author names', () => {
   // derive them from it.
   const files = [
     'src/meta/scripts/build.mjs',
-    'src/manual/build.py',
+    'src/user_manual/build.py',
     'src/landing/index.html',
     ...packageDirs.map((dir) => join(dir, 'manifest.json')).filter((file) => existsSync(file)),
-    'resources/manual/chapters/00-cover.html',
-    'resources/manual/chapters/14-credits.html',
+    'resources/user_manual/chapters/00-cover.html',
+    'resources/user_manual/chapters/14-credits.html',
   ];
   for (const file of files) {
     const text = readFileSync(file, 'utf8');

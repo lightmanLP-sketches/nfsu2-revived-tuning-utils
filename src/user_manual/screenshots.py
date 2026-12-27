@@ -2,7 +2,7 @@
 """Retakes the manual's analyzer pictures from the built analyzer.
 
     npm run build
-    python3 src/manual/screenshots.py recording.csv [more recordings, race sheets…]
+    python3 src/user_manual/screenshots.py recording.csv [more recordings, race sheets…]
 
 The recording should be a race of two laps or more made with BLACKBOX 5, with its race
 sheet if there is one. A backup of a game save (its name has "-saves-") adds the picture of a
@@ -23,7 +23,7 @@ from playwright.sync_api import Locator, Page, sync_playwright
 
 DOCS = Path(__file__).resolve().parent
 REPO = DOCS.parents[1]
-MANUAL = REPO / "resources/manual"
+MANUAL = REPO / "resources/user_manual"
 ANALYZER = REPO / "build/analyzer/index.html"
 WIDEST = 1500
 SETTINGS = {"skin": 1, "level": "full"}

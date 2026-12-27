@@ -20,12 +20,12 @@ typecheck:
 check: typecheck test
 
 # Build the feature manual PDF.
-manual:
-    python src/manual/build.py
+user_manual:
+    python src/user_manual/build.py
 
-# Retake analyzer manual pictures: just manual-screenshots recording.csv [more...]
-manual-screenshots *args:
-    python src/manual/screenshots.py {{args}}
+# Retake analyzer manual pictures: just user_manual-screenshots recording.csv [more...]
+user_manual-screenshots *args:
+    python src/user_manual/screenshots.py {{args}}
 
 # Run the performance harness: just perf pipeline file.csv
 perf *args:
