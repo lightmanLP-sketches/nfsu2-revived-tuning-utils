@@ -395,6 +395,7 @@ vite.config.ts.timestamp-*
 
 # Local-only research sources and extracted game data (not for the repo)
 /.local/
+/uv.lock
 
 # Basic access
 !/src/lib/
