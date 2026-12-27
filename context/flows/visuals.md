@@ -68,3 +68,17 @@ laws: {
    the final `npm run typecheck`, `npm test` and affected build, then commit.
 6. Do not leave screenshot scripts or images in tracked files; scratch drivers live in
    `.tmp/` (git-ignored).
+
+## 3. Live overlay backing checks (developer request)
+
+Whenever a change touches live overlay layout, background, backing or sizing, run these
+checks against the built userscript/extension/widgets:
+
+- Every small widget and every full layout (all widgets) must be checked.
+- Check both stacked and free layouts.
+- Check with Backing at maximum and at minimum (and with See-through extremes).
+- Check for double frames, double backgrounds, or backing that is not applied at all.
+- Check the sizes of the windows/parts (no inherited stacked width blowing up free
+  pieces, no clipping or overflow, correct resize behavior).
+- Compare affected states before/after and check each affected target; show the final
+  batch to the user and wait for acceptance before committing.

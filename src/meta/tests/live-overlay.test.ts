@@ -358,7 +358,8 @@ test('live overlay hides when the car feed is not in driving gameplay', () => {
   assert.equal(shouldShowLiveOverlay(null), true);
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car' }), true);
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { driving: true, world: true } }), true);
-  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { driving: false } }), false);
+  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { driving: false, countdown: true, world: true } }), true);
+  assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', car: false, state: { world: true, driving: true } }), false);
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { menu: true, driving: true } }), false);
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { photo: true } }), false);
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { hudHidden: true } }), false);
@@ -405,13 +406,24 @@ test('hidden overlay and turned-off parts are not painted', () => {
   assert.match(freeLayout, /grip\.className = 'bxl-grip';/);
   assert.match(freeLayout, /grip\.addEventListener\('pointermove'/);
   assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live \{ background: rgba\(4, 16, 15, var\(--bxl-alpha\)\); \}/);
-  assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*background: rgba\(4, 16, 15, var\(--bxl-alpha\)\);/);
-  assert.match(css, /#nfsu2-blackbox-live-free \.bxl-piece \{[^}]*background: rgba\(8, 10, 14, var\(--bxl-alpha, 0\.75\)\);/);
+  assert.match(css, /#nfsu2-blackbox-live-free \.bxl-piece \{[^}]*box-sizing: border-box;[^}]*border: 0;[^}]*border-radius: 10px;[^}]*background-color: rgba\(4, 16, 15, var\(--bxl-alpha, 0\.75\)\);[^}]*background-image: linear-gradient\(rgba\(0, 0, 0, var\(--bxl-plate, 0\)\), rgba\(0, 0, 0, var\(--bxl-plate, 0\)\)\);/);
+  assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border-radius: 10px;[^}]*background-color: rgba\(4, 16, 15, var\(--bxl-alpha\)\);/);
+  assert.doesNotMatch(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border:/);
+  assert.match(css, /:root\[data-bx-live="map"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 2px solid #d5e4f7;[^}]*border-radius: 24px;[^}]*background-color: rgba\(10, 11, 10, var\(--bxl-alpha\)\);[^}]*box-shadow: 0 0 0 3px/);
+  assert.match(css, /:root\[data-bx-live="min"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 0;[^}]*border-radius: 4px;[^}]*background-color: rgba\(10, 12, 16, calc\(var\(--bxl-alpha\) \* 0\.45\)\);[^}]*backdrop-filter: blur\(10px\);/);
+  assert.match(css, /:root\[data-bx-live="retro"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 1px solid #ff3fd1;[^}]*border-radius: 6px;[^}]*background-color: rgba\(22, 9, 40, var\(--bxl-alpha\)\);[^}]*box-shadow: 0 0 14px rgba\(255, 63, 209, 0\.45\), inset 0 0 18px rgba\(34, 230, 255, 0\.12\);/);
+  assert.match(css, /:root\[data-bx-live="digi"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 1px solid rgba\(0, 229, 255, 0\.28\);[^}]*border-radius: 0;[^}]*background-color: rgba\(0, 0, 0, var\(--bxl-alpha\)\);[^}]*box-shadow: 0 0 18px rgba\(0, 229, 255, 0\.12\);[^}]*background-image: linear-gradient\(#00e5ff, #00e5ff\)/);
+  assert.match(css, /:root\[data-bx-live="claude"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 1px solid #45423d;[^}]*border-radius: 14px;[^}]*background-color: rgba\(31, 30, 29, var\(--bxl-alpha\)\);[^}]*box-shadow: 0 10px 30px rgba\(0, 0, 0, 0\.35\), inset 0 1px 0 rgba\(255, 255, 255, 0\.05\);/);
+  assert.match(css, /#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-piece \{[^}]*border: 0 !important;[^}]*box-shadow: none !important;[^}]*background: transparent !important;[^}]*backdrop-filter: none !important;/);
+  assert.match(css, /:root\[data-bx-live\] #nfsu2-blackbox-live\.bxl-borderless \{[^}]*background: transparent !important;[^}]*border: 0 !important;[^}]*box-shadow: none !important;[^}]*backdrop-filter: none !important;/);
   assert.doesNotMatch(css, /#nfsu2-blackbox-live\.bxl-borderless \.bxl-grip \{ opacity: 0; \}/);
   assert.doesNotMatch(css, /#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-grip \{ opacity: 0; \}/);
-  assert.match(css, /:root\[data-bx-live="map"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*background: rgba\(10, 11, 10, var\(--bxl-alpha\)\);/);
   assert.match(css, /#nfsu2-blackbox-live-free\.bxl-locked \.bxl-grip \{ display: none; \}/);
   assert.match(css, /#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-piece:hover \.bxl-grip \{ opacity: 1; \}/);
+  assert.match(paint, /!ctx\.state\.free && !ctx\.state\.borderless && ctx\.state\.plate > 0/);
+  assert.match(paint, /const radius = frameRadius\(ctx\.theme\(\)\);/);
+  const looks = readFileSync('src/live/looks.ts', 'utf8');
+  assert.match(looks, /export const FRAME_RADIUS: Record<string, number> = \{ ug: 10, map: 24, min: 4, retro: 6, digi: 0, claude: 14 \};/);
   assert.match(paint, /!shouldShowLiveOverlay\(this\.ctx\.message\)/);
   assert.match(paint, /state\.show\.includes\(id\)/);
   assert.match(freeLayout, /if \(!ids\.includes\(id\)\) \{\s+piece\.el\.remove\(\);\s+this\.ctx\.pieces\.delete\(id\);/);
@@ -502,7 +514,7 @@ test('free layout removes turned-off pieces and paints only remaining parts', ()
     const ctx: any = {
       pieces: new Map([['dial', makePiece('dial')], ['boost', makePiece('boost')]]),
       state: {
-        w: 280, wscale: {}, outline: 'normal', plate: 0, borderless: false, bare: false,
+        w: 560, wscale: {}, outline: 'normal', plate: 0, borderless: false, bare: false,
         pos: { dial: { x: 10, y: 10 }, boost: { x: 10, y: 10 } },
       },
       theme: () => 'ug',
@@ -517,6 +529,8 @@ test('free layout removes turned-off pieces and paints only remaining parts', ()
     assert.deepEqual(painted, ['dial']);
     assert.equal(ctx.pieces.has('boost'), false);
     assert.equal(ctx.pieces.has('dial'), true);
+    assert.equal(ctx.pieces.get('dial').cv.style.width, '280px', 'free pieces use their own base width, not the stacked window width');
+    assert.equal(ctx.pieces.get('dial').key.startsWith('280|'), true);
   } finally {
     (globalThis as any).window = prevWindow;
     (globalThis as any).document = prevDocument;

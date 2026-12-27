@@ -2,6 +2,12 @@
 // (settings/theme-look.ts, liveLook).
 import type { LiveColors } from './types';
 
+export const FRAME_RADIUS: Record<string, number> = { ug: 10, map: 24, min: 4, retro: 6, digi: 0, claude: 14 };
+
+export function frameRadius(theme: string): number {
+  return FRAME_RADIUS[theme] ?? FRAME_RADIUS.ug;
+}
+
 export const LOOKS: Record<string, LiveColors> = {
   ug: { fg: '#eafff4', soft: '#c4ece2', cool: '#3bd6e6', go: '#b6f12a', stop: '#ef4444', needle: '#ff8a1e', track: 'rgba(59,214,230,.16)', ring: 'rgba(59,214,230,.55)', face: 'rgba(3,16,15,.55)' },
   map: { fg: '#f4f6f1', soft: '#d2d6cc', cool: '#e3e7de', go: '#a6e322', stop: '#ff4b3e', needle: '#a6e322', track: 'rgba(205,210,198,.2)', ring: '#d5dbe0', face: 'rgba(10,11,10,.8)' },

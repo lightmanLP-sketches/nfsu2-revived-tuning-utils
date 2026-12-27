@@ -6,6 +6,7 @@ import { CanvasSurface } from './overlay/CanvasSurface';
 import { DeltaSnapshotCache, type DeltaReader } from './overlay/DeltaSnapshotCache';
 import { TelemetryFrame } from './overlay/TelemetryFrame';
 import { SPEEDO } from './catalog';
+import { frameRadius } from './looks';
 import { shouldShowLiveOverlay } from './driving-visibility';
 
 export const BASE_W = 280;
@@ -121,10 +122,14 @@ export class OverlayPainter {
     layout.forEach(({ id, x, y, height }) => {
       g.save();
       g.translate(x, y);
-      if (ctx.state.plate > 0) {
+      // Free pieces carry their backing in the single CSS frame, so the canvas
+      // must not paint a second plate inside them. Stacked and embedded widgets
+      // have no frame element of their own and draw it here with the theme radius.
+      if (!ctx.state.free && !ctx.state.borderless && ctx.state.plate > 0) {
         g.fillStyle = `rgba(0,0,0,${ctx.state.plate})`;
         g.beginPath();
-        if (g.roundRect) g.roundRect(1, -1, BASE_W - 2, height + 2, 7);
+        const radius = frameRadius(ctx.theme());
+        if (g.roundRect) g.roundRect(1, -1, BASE_W - 2, height + 2, radius);
         else g.rect(1, -1, BASE_W - 2, height + 2);
         g.fill();
       }

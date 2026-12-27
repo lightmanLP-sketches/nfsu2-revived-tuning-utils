@@ -214,7 +214,7 @@ export class FreeLayout {
       if (Math.abs(position.x - bounds.left) >= 4) return;
       let height = 30;
       try {
-        height = this.ctx.heightOf(id) * (this.ctx.state.w * (this.ctx.state.wscale[id] || 1) / BASE_W);
+        height = this.ctx.heightOf(id) * (this.ctx.state.wscale[id] || 1);
       } catch {
         // A part no longer there.
       }
@@ -223,7 +223,7 @@ export class FreeLayout {
     ids.forEach((id) => {
       if (this.ctx.state.pos[id]) return;
       this.ctx.state.pos[id] = { x: bounds.left, y };
-      y += this.ctx.heightOf(id) * (this.ctx.state.w / BASE_W) + LAYOUT_GAP;
+      y += this.ctx.heightOf(id) * (this.ctx.state.wscale[id] || 1) + LAYOUT_GAP;
     });
   }
 
@@ -279,7 +279,7 @@ export class FreeLayout {
     ids.forEach((id) => {
       if (!this.ctx.pieces.has(id)) grew = true;
       const piece = this.piece(id);
-      const width = Math.round(this.ctx.state.w * (this.ctx.state.wscale[id] || 1));
+      const width = Math.round(BASE_W * (this.ctx.state.wscale[id] || 1));
       const key = [width, this.ctx.styleOf(id), this.ctx.state.outline, this.ctx.state.plate, this.ctx.state.borderless, this.ctx.state.bare, this.ctx.theme()].join('|');
       if (piece.key !== key) {
         piece.key = key;

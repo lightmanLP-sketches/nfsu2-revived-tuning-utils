@@ -74,6 +74,7 @@ export function refreshControls(ctx: LiveRuntime): void {
   box.classList.toggle('bxl-free', state.free);
   free?.classList.toggle('bxl-locked', state.locked);
   free?.style.setProperty('--bxl-alpha', String(state.alpha));
+  free?.style.setProperty('--bxl-plate', String(state.plate));
   free?.classList.toggle('bxl-borderless', state.borderless);
   ctx.themeName = ctx.common ? ctx.common.base('live') : 'ug';
   ctx.deltaVersion = (ctx.deltaVersion || 0) + 1;

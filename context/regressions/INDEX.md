@@ -96,3 +96,8 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0080](0080-widget-idle-and-off-parts.md) | Widget target stayed visible in menus and full widget showed all parts when all were off | fixed | live telemetry / widget target visibility, turned-off parts |
 | [REG-0081](0081-ci-not-centralized.md) | CI was not centralized and master failed building experimental with master node_modules | fixed | build / CI / centralized rebuild, worktree dependencies |
 | [REG-0082](0082-live-visibility-parity.md) | Blackbox panel ignored gameplay visibility, idle hid the live menu, and stacked/free backgrounds and grips differed | fixed | live telemetry / visibility, menu, background, resize grip |
+| [REG-0083](0083-free-layout-stacked-width.md) | Free layout pieces inherited the stacked window width | fixed | live telemetry / free layout sizing |
+| [REG-0084](0084-free-piece-double-frame.md) | Free pieces showed a double frame and clipped the canvas by a border | fixed | live telemetry / free layout frame, backing |
+| [REG-0085](0085-stacked-grip-anchor.md) | Stacked resize grip could appear at the top-right | fixed | live telemetry / stacked overlay resize grip |
+| [REG-0086](0086-panel-visible-outside-world.md) | Recorder panel stayed visible in the game menu | fixed | live telemetry, Blackbox recorder / gameplay visibility |
+| [REG-0087](0087-free-theme-frames-borderless.md) | Free theme frames, backing and borderless diverged from stacked | fixed | live telemetry / free layout, themes, frames, backing, borderless |
