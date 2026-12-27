@@ -111,8 +111,14 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.equal(existsSync('build/nfsu2-accel-meter.user.js'), false);
   assert.doesNotMatch(read('.gitignore'), /!\/build\/nfsu2-/);
   assert.match(caller, /branches: \[master, experimental\/main\]/);
+  assert.match(caller, /repos\/\$\{\{ github\.repository \}\}\/dispatches/);
+  assert.match(caller, /"event_type":"rebuild"/);
   assert.match(caller, /uses: \.\/\.github\/workflows\/build-pages\.yml/);
   assert.match(ci, /workflow_call/);
+  assert.match(ci, /repository_dispatch/);
+  assert.match(ci, /python-version: '3\.14'/);
+  assert.match(ci, /\(cd "\$dir" && npm ci\)/);
+  assert.doesNotMatch(ci, /ln -s "\$GITHUB_WORKSPACE\/node_modules"/);
   assert.match(ci, /cancel-in-progress: true/);
   assert.match(ci, /npm run build/);
   assert.doesNotMatch(ci, /--experimental/);
