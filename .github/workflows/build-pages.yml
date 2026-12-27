@@ -93,7 +93,7 @@ jobs:
           [ -f "$project/pyproject.toml" ] || project="$RUNNER_TEMP/site-experimental"
           if [ -f "$project/pyproject.toml" ]; then
             python3 -m pip install --upgrade pip
-            python3 -m pip install "$project"
+            python3 -m pip install --group "$project/pyproject.toml:user-manual"
           fi
 
       - name: Build stable channel (master)

@@ -80,11 +80,18 @@ test('manual shows the major version, records the commit in its footer and loads
   assert.doesNotMatch(css, /\.\.\/resources\/blackbox\/fonts/);
 });
 
-test('python tools keep their dependencies in the root project', () => {
+test('python tools keep their dependencies in the root project groups', () => {
   const pyproject = read('pyproject.toml');
   assert.match(pyproject, /name = "nfsu2-tuning-tools"/);
-  for (const dep of ['playwright', 'pypdf', 'pillow']) {
-    assert.match(pyproject, new RegExp(`"${dep}"`));
+  assert.match(pyproject, /requires-python = ">=3\.14,<4"/);
+  assert.match(pyproject, /^user-manual = \["playwright", "pypdf", "pillow"\]$/m);
+  assert.match(pyproject, /^widget-preview = \["playwright"\]$/m);
+  assert.match(pyproject, /^game-tuning = \["pefile", "unicorn"\]$/m);
+  assert.match(pyproject, /^extract-maps = \["pillow", "numpy"\]$/m);
+  assert.match(pyproject, /^road-pipeline = \["numpy", "opencv-python", "scipy", "scikit-image", "shapely"\]$/m);
+  assert.match(pyproject, /^all = \[/m);
+  for (const group of ['user-manual', 'widget-preview', 'game-tuning', 'extract-maps', 'road-pipeline']) {
+    assert.match(pyproject, new RegExp(`\\{ include-group = "${group}" \\}`));
   }
   assert.doesNotMatch(pyproject, /chromium/i);
 });

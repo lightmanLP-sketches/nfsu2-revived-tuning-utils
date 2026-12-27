@@ -91,7 +91,7 @@ Firefox:
 
 ## Development
 
-Install dependencies first: `npm install`, `pip install .` and `git lfs pull`.
+Install dependencies first: `npm install`, `pip install --group user-manual` for the manual and `git lfs pull`. Python dependency groups for each target live in [`pyproject.toml`](pyproject.toml); `--group all` installs every target's group.
 
 Tasks live in [`Justfile`](Justfile); run `just` to list them:
 

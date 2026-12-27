@@ -5,12 +5,22 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nfsu2-tuning-tools"
 version = "5.0.0"
-description = "Python dependencies for the NFSU2 tuning tools: manual build and screenshots"
-requires-python = ">=3.10"
-dependencies = [
-  "playwright",
-  "pypdf",
-  "pillow",
+description = "Python dependencies for the NFSU2 tuning tools"
+requires-python = ">=3.14,<4"
+dependencies = []
+
+[dependency-groups]
+user-manual = ["playwright", "pypdf", "pillow"]
+widget-preview = ["playwright"]
+game-tuning = ["pefile", "unicorn"]
+extract-maps = ["pillow", "numpy"]
+road-pipeline = ["numpy", "opencv-python", "scipy", "scikit-image", "shapely"]
+all = [
+  { include-group = "user-manual" },
+  { include-group = "widget-preview" },
+  { include-group = "game-tuning" },
+  { include-group = "extract-maps" },
+  { include-group = "road-pipeline" },
 ]
 
 [tool.setuptools]

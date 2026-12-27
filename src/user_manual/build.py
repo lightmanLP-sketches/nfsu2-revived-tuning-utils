@@ -3,8 +3,8 @@
 
     python3 src/user_manual/build.py [output.pdf]
 
-Needs Node (npm install done), Python 3.10+, the dependencies from
-`pyproject.toml`, Git LFS fonts and an installed Chrome/Chromium.
+Needs Node (npm install done), Python 3.14+, the `user-manual` dependency group
+from `pyproject.toml`, Git LFS fonts and an installed Chrome/Chromium.
 See README.md.
 """
 from __future__ import annotations
