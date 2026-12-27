@@ -17,4 +17,4 @@ jobs:
       contents: write
       id-token: write
       pages: write
-    uses: ./.github/workflows/build-pages.yml
+    uses: lightmanLP-sketches/nfsu2-revived-tuning-utils/.github/workflows/build-pages.yml@master

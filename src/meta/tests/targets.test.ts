@@ -8,7 +8,7 @@ import test from 'node:test';
 const read = (file: string) => readFileSync(file, 'utf8');
 const readPipeline = () => {
   if (existsSync('.github/workflows/build-pages.yml')) return read('.github/workflows/build-pages.yml');
-  for (const ref of ['origin/master', 'master']) {
+  for (const ref of ['master', 'origin/master']) {
     try {
       return execFileSync('git', ['show', `${ref}:.github/workflows/build-pages.yml`], { encoding: 'utf8' });
     } catch {}
@@ -172,9 +172,15 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.equal(existsSync('build/nfsu2-accel-meter.user.js'), false);
   assert.doesNotMatch(read('.gitignore'), /!\/build\/nfsu2-/);
   assert.match(caller, /branches: \[master, experimental\/main\]/);
-  assert.match(caller, /uses: \.\/\.github\/workflows\/build-pages\.yml/);
+  assert.match(
+    caller,
+    /uses: lightmanLP-sketches\/nfsu2-revived-tuning-utils\/\.github\/workflows\/build-pages\.yml@master/,
+  );
   assert.match(ci, /workflow_call/);
   assert.match(ci, /cancel-in-progress: true/);
+  assert.match(ci, /python-version: '3\.14'/);
+  assert.match(ci, /\(cd "\$dir" && npm ci\)/);
+  assert.doesNotMatch(ci, /ln -s "\$GITHUB_WORKSPACE\/node_modules"/);
   assert.equal((ci.match(/npm run build/g) || []).length, 2);
   assert.doesNotMatch(ci, /build\.mjs --experimental/);
   assert.match(read('src/landing/index.html'), /<!-- build:user_manual -->/);
