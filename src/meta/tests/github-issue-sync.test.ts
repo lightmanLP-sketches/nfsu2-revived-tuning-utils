@@ -89,6 +89,20 @@ test('label catalog is valid, minimal and every label is used by a local issue',
   assert.deepEqual(unused, [], 'labels.json has unused labels; reuse existing labels instead of adding new ones');
 });
 
+test('label colors are assigned by category and differ between categories', () => {
+  const catalog = loadLabelCatalog();
+  const colorByGroup = new Map<string, string>();
+  for (const entry of catalog.labels) {
+    const expected = colorByGroup.get(entry.group);
+    if (expected) {
+      assert.equal(entry.color, expected, `${entry.name}: all ${entry.group} labels must share one color`);
+    } else {
+      colorByGroup.set(entry.group, entry.color);
+    }
+  }
+  assert.equal(new Set(colorByGroup.values()).size, colorByGroup.size, 'each label category needs its own color');
+});
+
 test('unknown area, source or kind is rejected instead of creating a new label', () => {
   const catalog = loadLabelCatalog();
   const unknownArea = parseIssueFile(

@@ -9,13 +9,13 @@
     {
       "name": "kind:task",
       "group": "kind",
-      "color": "7057ff",
+      "color": "0075ca",
       "description": "Planned action item rather than a reported complaint"
     },
     {
       "name": "source:developer",
       "group": "source",
-      "color": "1d76db",
+      "color": "0e8a16",
       "description": "Raised by the project developer"
     },
     {
@@ -27,13 +27,13 @@
     {
       "name": "source:agent-sourced-by-dev",
       "group": "source",
-      "color": "6f42c1",
+      "color": "0e8a16",
       "description": "Found by the agent and recorded on the developer's behalf"
     },
     {
       "name": "area:analyzer",
       "group": "area",
-      "color": "0052cc",
+      "color": "5319e7",
       "description": "Analyzer: analysis, maps, Dyno, tuning, races, reports and Claude reviews"
     },
     {
@@ -45,33 +45,38 @@
     {
       "name": "area:live-telemetry",
       "group": "area",
-      "color": "0e8a16",
+      "color": "5319e7",
       "description": "Live telemetry, overlay drawing and live widgets"
     },
     {
       "name": "area:delta-times",
       "group": "area",
-      "color": "b60205",
+      "color": "5319e7",
       "description": "Delta times, free roam, map anchors and splits",
-      "aliases": ["delta", "delta time"]
+      "aliases": [
+        "delta",
+        "delta time"
+      ]
     },
     {
       "name": "area:localization",
       "group": "area",
-      "color": "c5def5",
+      "color": "5319e7",
       "description": "Localization, accessibility and UI copy"
     },
     {
       "name": "area:recordings",
       "group": "area",
-      "color": "bfd4f2",
+      "color": "5319e7",
       "description": "Recordings, saved formats and export formats",
-      "aliases": ["recording"]
+      "aliases": [
+        "recording"
+      ]
     },
     {
       "name": "area:storage",
       "group": "area",
-      "color": "d93f0b",
+      "color": "5319e7",
       "description": "Shared storage for settings and recordings"
     }
   ]
