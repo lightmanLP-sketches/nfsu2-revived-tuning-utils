@@ -28,7 +28,7 @@ values) to a compressed ZIP (Parquet + metadata) by default, or CSV / JSONL.
 Record and stop by hand or let a take start when the car moves and stop off the
 throttle. Takes open straight into the analyzer.
 
-Source: `src/blackbox/`.
+Source: [`src/blackbox/`](src/blackbox/).
 
 ### Live Telemetry - overlay
 
@@ -36,7 +36,7 @@ Live delta to your best/newest/picked/ideal lap, corner guide (brake, lift,
 throttle, nitrous), sector splits, dial, pedals and more. Separate overlay script
 for the game page.
 
-Source: `src/live/`.
+Source: [`src/live/`](src/live/).
 
 ### Analyzer - compare runs
 
@@ -48,7 +48,7 @@ charts, the game's own road, race results and tuning analysis. Everything stays
 local in the browser. The same analyzer is bundled into Blackbox's **View**
 button.
 
-Source: `src/analyzer/`. Full manual: [`resources/manual/`](resources/manual/) via [`src/meta/docs/`](src/meta/docs/).
+Source: [`src/analyzer/`](src/analyzer/). Full manual: [`resources/manual/`](resources/manual/) via [`src/meta/docs/`](src/meta/docs/).
 
 ### Converter - change telemetry format
 
@@ -56,7 +56,7 @@ Standalone page that converts a take between CSV, JSONL and compressed Blackbox
 ZIP containers/formats. Drop the file, pick a target, download the result. Runs
 in the browser.
 
-Source: `src/converter/`. Open [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/converter/index.html) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/converter/index.html).
+Source: [`src/converter/`](src/converter/). Open [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/converter/index.html) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/converter/index.html).
 
 ## Installation
 
@@ -91,7 +91,7 @@ Firefox:
 
 ## Development
 
-Tasks live in `Justfile`; run `just` to list them:
+Tasks live in [`Justfile`](Justfile); run `just` to list them:
 
 ```sh
 just install
@@ -112,5 +112,5 @@ to the `latest` release; `experimental/main` publishes preview assets to `previe
 ![Accel overlay](assets/accel-meter.png)
 
 The old acceleration overlay is kept as source only under
-`src/archived/accel-graph/`. It is not a workspace package, not built and not
+[`src/archived/accel-graph/`](src/archived/accel-graph/). It is not a workspace package, not built and not
 shipped.
