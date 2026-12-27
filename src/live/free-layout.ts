@@ -4,6 +4,7 @@ import { BASE_W } from './paint';
 import type { FloatingPiece, LiveRuntime } from './types';
 
 const TRIM_PADDING = 5;
+const GRIP_PADDING = 15;
 const LAYOUT_GAP = 6;
 
 interface DragOrigin {
@@ -33,6 +34,10 @@ export class FreeLayout {
     element.title = (widget?.[1] || id) + ' · drag to move, scroll to resize';
     const canvas = document.createElement('canvas');
     element.appendChild(canvas);
+    const grip = document.createElement('div');
+    grip.className = 'bxl-grip';
+    grip.title = 'Resize';
+    element.appendChild(grip);
     this.layer.appendChild(element);
     let origin: DragOrigin | null = null;
     element.addEventListener('pointerdown', (event) => {
@@ -59,15 +64,38 @@ export class FreeLayout {
     };
     element.addEventListener('pointerup', endDrag);
     element.addEventListener('pointercancel', endDrag);
-    element.addEventListener('wheel', (event) => {
-      if (this.ctx.state.locked) return;
-      event.preventDefault();
-      this.ctx.state.wscale[id] = Math.max(0.5, Math.min(3, (this.ctx.state.wscale[id] || 1) * (event.deltaY < 0 ? 1.08 : 1 / 1.08)));
+    const scaleBy = (scale: number): void => {
+      this.ctx.state.wscale[id] = Math.max(0.5, Math.min(3, scale));
       this.ctx.arranged();
       this.ctx.dirty = true;
       this.ctx.draw();
+    };
+    element.addEventListener('wheel', (event) => {
+      if (this.ctx.state.locked) return;
+      event.preventDefault();
+      scaleBy((this.ctx.state.wscale[id] || 1) * (event.deltaY < 0 ? 1.08 : 1 / 1.08));
       this.ctx.save();
     }, { passive: false });
+    let resizeOrigin: { pointerX: number; width: number; scale: number } | null = null;
+    grip.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || this.ctx.state.locked) return;
+      resizeOrigin = { pointerX: event.clientX, width: element.offsetWidth, scale: this.ctx.state.wscale[id] || 1 };
+      grip.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    grip.addEventListener('pointermove', (event) => {
+      if (!resizeOrigin) return;
+      const width = Math.max(1, resizeOrigin.width + event.clientX - resizeOrigin.pointerX);
+      scaleBy(resizeOrigin.scale * (width / resizeOrigin.width));
+    });
+    const endResize = (): void => {
+      if (!resizeOrigin) return;
+      resizeOrigin = null;
+      this.ctx.save();
+    };
+    grip.addEventListener('pointerup', endResize);
+    grip.addEventListener('pointercancel', endResize);
     element.addEventListener('dblclick', () => {
       if (this.ctx.state.locked) return;
       delete this.ctx.state.wscale[id];
@@ -137,8 +165,8 @@ export class FreeLayout {
     const bounds = {
       x: Math.max(0, minX / scale - TRIM_PADDING),
       y: Math.max(0, minY / scale - TRIM_PADDING),
-      right: Math.min(fullWidth, (maxX + 2) / scale + TRIM_PADDING),
-      bottom: Math.min(fullHeight, (maxY + 2) / scale + TRIM_PADDING),
+      right: Math.min(fullWidth, (maxX + 2) / scale + GRIP_PADDING),
+      bottom: Math.min(fullHeight, (maxY + 2) / scale + GRIP_PADDING),
     };
     const current = piece.crop;
     const next = current

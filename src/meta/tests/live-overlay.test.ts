@@ -129,8 +129,10 @@ test('live overlay rpm zone settings override the dial yellow and red thresholds
   assert.match(read('src/live/menu.ts'), /data-a="rpmzones"[^>]*>Reset to default/);
   assert.match(read('src/live/index.ts'), /el\.dataset\.a === 'rpmzones'\) \{ state\.rpmComplementary = 0; state\.rpmYellow = 0; state\.rpmRed = 0; changed\(\); \}/);
   const dial = read('src/live/overlay/widgets/dial.ts');
-  assert.match(dial, /arc\(78, 0, complementary, '#38bdf8', 10\)/);
-  assert.match(dial, /arc\(complementary, value, zone === 2/);
+  assert.match(dial, /if \(complementary > 0\) arc\(78, 0, complementary, '#38bdf8', 10\);/);
+  assert.match(dial, /if \(value > complementary\) arc\(78, complementary, value, zone === 2/);
+  assert.match(dial, /if \(complementary > 0\) arc\(0, complementary, '#38bdf8', 12\);/);
+  assert.match(dial, /if \(value > complementary\) arc\(complementary, value, zone === 2/);
 });
 
 test('live telemetry lives outside Blackbox and Blackbox only borrows its Live button', () => {
@@ -389,6 +391,13 @@ test('hidden overlay and turned-off parts are not painted', () => {
   }
   const paint = readFileSync('src/live/paint.ts', 'utf8');
   const freeLayout = readFileSync('src/live/free-layout.ts', 'utf8');
+  const css = readFileSync('src/common/ui/panel.css', 'utf8');
+  assert.match(freeLayout, /grip\.className = 'bxl-grip';/);
+  assert.match(freeLayout, /grip\.addEventListener\('pointermove'/);
+  assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*background: rgba\(4, 16, 15, var\(--bxl-alpha\)\);/);
+  assert.match(css, /:root\[data-bx-live="map"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*background: rgba\(10, 11, 10, var\(--bxl-alpha\)\);/);
+  assert.match(css, /#nfsu2-blackbox-live-free\.bxl-locked \.bxl-grip \{ display: none; \}/);
+  assert.match(css, /#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-piece:hover \.bxl-grip \{ opacity: 1; \}/);
   assert.match(paint, /!shouldShowLiveOverlay\(this\.ctx\.message\)/);
   assert.match(paint, /state\.show\.includes\(id\)/);
   assert.match(freeLayout, /if \(!ids\.includes\(id\)\) \{\s+piece\.el\.remove\(\);\s+this\.ctx\.pieces\.delete\(id\);/);

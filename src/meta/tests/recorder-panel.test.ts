@@ -32,11 +32,11 @@ test('no default live border line; resize grips are small diagonal bottom-right 
   const liveBase = css.match(/#nfsu2-blackbox-live \{\s+--bxl-alpha: 0\.75;([^}]*)\}/)?.[1] || '';
   assert.match(liveBase, /border-radius: 10px;/);
   assert.doesNotMatch(liveBase, /border:/);
-  const gripBlock = css.match(/#nfsu2-blackbox \.bx-grip,\s+#nfsu2-blackbox-live \.bxl-grip \{([^}]*)\}/)?.[1] || '';
+  const gripBlock = css.match(/#nfsu2-blackbox \.bx-grip,\s+#nfsu2-blackbox-live \.bxl-grip,\s+#nfsu2-blackbox-live-free \.bxl-grip \{([^}]*)\}/)?.[1] || '';
   assert.match(gripBlock, /background: linear-gradient\(135deg,/);
   assert.doesNotMatch(gripBlock, /border-right:/);
   assert.doesNotMatch(gripBlock, /border-bottom:/);
-  assert.match(css, /#nfsu2-blackbox-live \.bxl-grip \{ right: 4px; bottom: 4px; width: 11px; height: 11px; \}/);
+  assert.match(css, /#nfsu2-blackbox-live \.bxl-grip, #nfsu2-blackbox-live-free \.bxl-grip \{ right: 4px; bottom: 4px; width: 11px; height: 11px; \}/);
   assert.match(read('src/blackbox/ui/panel.ts'), /class="bx-grip" title="Resize"/);
   const options = read('src/blackbox/ui/options.ts');
   assert.doesNotMatch(options, /data-r="scale"/);
