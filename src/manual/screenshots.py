@@ -2,7 +2,7 @@
 """Retakes the manual's analyzer pictures from the built analyzer.
 
     npm run build
-    python3 src/meta/docs/screenshots.py recording.csv [more recordings, race sheets…]
+    python3 src/manual/screenshots.py recording.csv [more recordings, race sheets…]
 
 The recording should be a race of two laps or more made with BLACKBOX 5, with its race
 sheet if there is one. A backup of a game save (its name has "-saves-") adds the picture of a
@@ -22,7 +22,7 @@ from PIL import Image
 from playwright.sync_api import Locator, Page, sync_playwright
 
 DOCS = Path(__file__).resolve().parent
-REPO = DOCS.parents[2]
+REPO = DOCS.parents[1]
 MANUAL = REPO / "resources/manual"
 ANALYZER = REPO / "build/analyzer/index.html"
 WIDEST = 1500
@@ -231,7 +231,7 @@ def main() -> None:
     if not recordings or not ANALYZER.exists():
         raise SystemExit(__doc__)
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = playwright.chromium.launch(channel="chrome")
         page = browser.new_page(viewport={"width": 1400, "height": 1000}, device_scale_factor=2)
         problems: list[str] = []
         page.on("pageerror", lambda error: problems.append(str(error)))

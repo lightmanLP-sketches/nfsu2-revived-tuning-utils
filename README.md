@@ -48,7 +48,7 @@ charts, the game's own road, race results and tuning analysis. Everything stays
 local in the browser. The same analyzer is bundled into Blackbox's **View**
 button.
 
-Source: [`src/analyzer/`](src/analyzer/). Full manual: [`resources/manual/`](resources/manual/) via [`src/meta/docs/`](src/meta/docs/).
+Source: [`src/analyzer/`](src/analyzer/). Full manual: [`resources/manual/`](resources/manual/) via [`src/manual/`](src/manual/).
 
 ### Converter - change telemetry format
 
@@ -91,16 +91,17 @@ Firefox:
 
 ## Development
 
+Install dependencies first: `npm install`, `pip install ./src/manual` and `git lfs pull`.
+
 Tasks live in [`Justfile`](Justfile); run `just` to list them:
 
 ```sh
-just install
 just build        # writes build/<tool>/{script,extension,widget} and site pages
 just check        # typecheck and tests
-just manual       # build/landing/manual/BLACKBOX-<version>-feature-documentation.pdf
+just manual       # build/manual/BLACKBOX-<version>-feature-documentation.pdf
 ```
 
-The raw npm scripts still work directly (`npm run build`, `npm test`, `npm run typecheck`, `npm run manual`).
+The raw npm scripts still work directly (`npm run build`, `npm test`, `npm run typecheck`).
 
 `build/` is a CI artifact and is not committed. `master` publishes stable assets
 to the `latest` release; `experimental/main` publishes preview assets to `preview`.

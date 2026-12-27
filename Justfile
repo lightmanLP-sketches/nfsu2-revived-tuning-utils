@@ -4,16 +4,6 @@
 default:
     @just --list
 
-# Install Node dependencies.
-install:
-    npm install
-
-# Install the manual's Python dependencies and fonts (uses the current Python).
-manual-deps:
-    python -m pip install playwright pypdf pillow
-    python -m playwright install chromium
-    git lfs pull
-
 # Build all targets and site pages.
 build:
     npm run build
@@ -31,11 +21,11 @@ check: typecheck test
 
 # Build the feature manual PDF.
 manual:
-    npm run manual
+    python src/manual/build.py
 
 # Retake analyzer manual pictures: just manual-screenshots recording.csv [more...]
 manual-screenshots *args:
-    python src/meta/docs/screenshots.py {{args}}
+    python src/manual/screenshots.py {{args}}
 
 # Run the performance harness: just perf pipeline file.csv
 perf *args:

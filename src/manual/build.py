@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Builds the feature manual: chapters/*.html -> one page -> a PDF with bookmarks.
 
-    python3 src/meta/docs/build.py [output.pdf]
+    python3 src/manual/build.py [output.pdf]
 
-Needs Node (npm install done), Python 3.10+, `pip install playwright pypdf pillow` and
-`playwright install chromium`. See README.md.
+Needs Node (npm install done), Python 3.10+, the dependencies from
+`src/manual/pyproject.toml`, Git LFS fonts and an installed Chrome/Chromium.
+See README.md.
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ import pypdf
 from playwright.sync_api import Page, sync_playwright
 
 DOCS = Path(__file__).resolve().parent
-REPO = DOCS.parents[2]
+REPO = DOCS.parents[1]
 MANUAL = REPO / "resources/manual"
 PROJECT = json.loads((REPO / "project.json").read_text("utf-8"))
 AUTHOR_NAMES = [author["name"] for author in PROJECT["authors"]]
@@ -166,14 +167,14 @@ def main() -> None:
     version = blackbox_version()
     shown = manual_version()
     commit = render_commit()
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / f"build/landing/manual/BLACKBOX-{version}-feature-documentation.pdf"
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / f"build/manual/BLACKBOX-{version}-feature-documentation.pdf"
     page = manual_page(shown)
     check_files(page)
     with tempfile.TemporaryDirectory() as scratch, sync_playwright() as playwright:
         page_file = Path(scratch, "manual.html")
         page_file.write_text(page, "utf-8")
         body, cover = Path(scratch, "body.pdf"), Path(scratch, "cover.pdf")
-        browser = playwright.chromium.launch()
+        browser = playwright.chromium.launch(channel="chrome")
         browser_page = browser.new_page()
         browser_page.goto(page_file.as_uri(), wait_until="networkidle")
         browser_page.evaluate("document.fonts.ready")
