@@ -269,3 +269,13 @@ After the latest changes:
 3. See-through and Backing still duplicate each other: both only darken the same
    background, so the darkening is effectively split across two sliders. This is the
    remaining design issue for this group.
+
+### Clarification on the stacked duplication (2026-12-28)
+
+On stacked layout the split is:
+
+- See-through changes the visibility of the shared overall background.
+- Backing changes the individual backgrounds of all components.
+
+They control different background layers, which is still surprising and inconsistent with
+how the two sliders are presented.
