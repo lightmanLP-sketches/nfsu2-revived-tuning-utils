@@ -91,13 +91,16 @@ Firefox:
 
 ## Development
 
+Tasks live in `Justfile`; run `just` to list them:
+
 ```sh
-npm install
-npm run build      # writes build/<tool>/{script,extension,widget} and site pages
-npm test
-npm run typecheck
-npm run manual     # build/landing/manual/BLACKBOX-<version>-feature-documentation.pdf
+just install
+just build        # writes build/<tool>/{script,extension,widget} and site pages
+just check        # typecheck and tests
+just manual       # build/landing/manual/BLACKBOX-<version>-feature-documentation.pdf
 ```
+
+The raw npm scripts still work directly (`npm run build`, `npm test`, `npm run typecheck`, `npm run manual`).
 
 `build/` is a CI artifact and is not committed. `master` publishes stable assets
 to the `latest` release; `experimental/main` publishes preview assets to `preview`.
