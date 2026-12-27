@@ -41,5 +41,4 @@ recording is only read; do not commit it. Pictures that need something the recor
 not have are left as they are and named at the end. Those of the recorder and the overlay
 (`e-*`, `et-*`, `bp-*`) come from the game.
 
-`resources/manual/images/` is ordinary Git content, about 7 MB. Move it to LFS with a line in
-`.gitattributes` if it grows.
+`resources/manual/images/` is tracked in Git LFS with the other resources (`/resources/**`).
