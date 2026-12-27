@@ -8,6 +8,15 @@ game page's read-only car feed.
 - Website: [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/) · [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/)
 - Feature manual (PDF): [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/manual/BLACKBOX-5.4.3-feature-documentation.pdf) · [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/manual/BLACKBOX-5.4.3-feature-documentation.pdf)
 
+## NOTICE
+
+This project is almost fully vibecoded.
+It does work, ~~and code is pretty short to verify~~ (I hope to make it readable and verifyable in future).
+A lot of analysis-related things planned, work still in progress.
+
+Nothing here is sent anywhere: the extensions read only the documented `car`
+feed and the analyzer runs entirely in your browser.
+
 ## Tools
 
 ### Blackbox — record the car feed
