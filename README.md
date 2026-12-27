@@ -5,8 +5,8 @@ game page's read-only car feed.
 
 ![BLACKBOX](assets/cover.png)
 
-- Website: [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/) · [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/)
-- Feature manual (PDF): [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/manual/BLACKBOX-5.4.3-feature-documentation.pdf) · [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/manual/BLACKBOX-5.4.3-feature-documentation.pdf)
+- Website: [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/)
+- Feature manual (PDF): [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/manual/BLACKBOX-5.4.3-feature-documentation.pdf) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/manual/BLACKBOX-5.4.3-feature-documentation.pdf)
 
 ## NOTICE
 
@@ -19,7 +19,7 @@ feed and the analyzer runs entirely in your browser.
 
 ## Tools
 
-### Blackbox — record the car feed
+### Blackbox - record the car feed
 
 ![Blackbox panel](assets/blackbox.png)
 
@@ -30,7 +30,7 @@ throttle. Takes open straight into the analyzer.
 
 Source: `src/blackbox/`.
 
-### Live Telemetry — overlay
+### Live Telemetry - overlay
 
 Live delta to your best/newest/picked/ideal lap, corner guide (brake, lift,
 throttle, nitrous), sector splits, dial, pedals and more. Separate overlay script
@@ -38,7 +38,7 @@ for the game page.
 
 Source: `src/live/`.
 
-### Analyzer — compare runs
+### Analyzer - compare runs
 
 ![Analyzer replay](assets/analyzer.png)
 
@@ -50,13 +50,13 @@ button.
 
 Source: `src/analyzer/`. Full manual: [`resources/manual/`](resources/manual/) via [`src/meta/docs/`](src/meta/docs/).
 
-### Converter — change telemetry format
+### Converter - change telemetry format
 
 Standalone page that converts a take between CSV, JSONL and compressed Blackbox
 ZIP containers/formats. Drop the file, pick a target, download the result. Runs
 in the browser.
 
-Source: `src/converter/`. Open [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/converter/index.html) · [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/converter/index.html).
+Source: `src/converter/`. Open [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/converter/index.html) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/converter/index.html).
 
 ## Installation
 
@@ -82,7 +82,7 @@ Firefox 140+ is supported by the unpacked extension too; details are in [`src/bl
 ### Analyzer
 
 - Built locally: `build/analyzer/index.html`
-- Hosted: [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/analyzer/index.html) · [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/analyzer/index.html)
+- Hosted: [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/analyzer/index.html) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/analyzer/index.html)
 
 ## Development
 
@@ -99,7 +99,7 @@ to the `latest` release; `experimental/main` publishes preview assets to `previe
 
 ## Archived
 
-### Accel Meter — archived source
+### Accel Meter - archived source
 
 ![Accel overlay](assets/accel-meter.png)
 
