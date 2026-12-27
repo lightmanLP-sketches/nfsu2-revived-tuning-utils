@@ -19,8 +19,8 @@ const manifest = JSON.parse(read('src/blackbox/manifest.json'));
 const blackboxPackage = JSON.parse(read('src/blackbox/package.json'));
 const project = JSON.parse(read('project.json'));
 
-test('manifest 5.4.2 carries fixed identity, permissions and icons', () => {
-  assert.equal(blackboxPackage.version, '5.4.2');
+test('manifest 5.4.3 carries fixed identity, permissions and icons', () => {
+  assert.equal(blackboxPackage.version, '5.4.3');
   assert.equal(manifest.version, undefined);
   assert.equal(manifest.author, undefined);
   assert.ok(project.authors.some((author: { name: string }) => author.name === 'Claude'));
