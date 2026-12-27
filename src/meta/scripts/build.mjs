@@ -5,8 +5,8 @@
 //
 // `build/` is a CI artifact, not a source tree. Nothing under it is committed.
 // Locally `npm run build` writes the current tree straight into build/: landing/,
-// analyzer/ and <tool>/{script,extension,widget}/. CI builds the two branch
-// worktrees separately and lays them out as build/main/ and build/experimental/.
+// analyzer/ and <tool>/{script,extension,widget}/. CI builds branch worktrees
+// separately and lays their outputs out under the site's paths.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,15 +32,14 @@ const USERSCRIPT_ICON = 'data:image/png;base64,' +
   fs.readFileSync(path.join(RESOURCES, 'icons', '128.png')).toString('base64');
 
 // Published userscripts, extension zips and widget bundles are assets of a
-// rolling release, not files in the repo. Stable builds use the `latest` release;
-// experimental builds use the separate `preview` release so they never overwrite
-// or auto-update from stable.
-const EXPERIMENTAL = process.argv.includes('--experimental');
+// rolling release, not files in the repo. The checkout's project metadata picks
+// the release and the landing page's link to the other site.
+const RELEASE = PROJECT.release;
+const CHANNEL = PROJECT.channel;
 const OUT = path.join(ROOT, 'build');
-const RELEASE_TAG = EXPERIMENTAL ? 'preview' : 'latest';
-const RELEASE_BASE = EXPERIMENTAL
-  ? `${REPO_URL}/releases/download/${RELEASE_TAG}`
-  : `${REPO_URL}/releases/latest/download`;
+const RELEASE_BASE = RELEASE.latest
+  ? `${REPO_URL}/releases/latest/download`
+  : `${REPO_URL}/releases/download/${RELEASE.tag}`;
 
 // The site hosts widgets in iframes of widget-sandbox.html, which matches
 // `*://nfsu2.xyz/*`; userscripts must not be injected there (the sandbox locks
@@ -366,12 +365,10 @@ function landingPage(entries) {
   const named = (e, text) => (shown.length > 1 ? `${text}: ${e.name}` : text);
 
   const slots = {
-    version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${EXPERIMENTAL ? 'preview' : 'stable'}`] : [],
+    version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${escapeHtml(CHANNEL.name)}`] : [],
     hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
     'manual-nav': main ? [`<a href="manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Manual</a>`] : [],
-    channel: [EXPERIMENTAL
-      ? '<a class="channel" href="../index.html">Stable</a>'
-      : '<a class="channel" href="./experimental/index.html">Experimental</a>'],
+    channel: [`<a class="channel" href="${escapeAttr(CHANNEL.switch.href)}">${escapeHtml(CHANNEL.switch.label)}</a>`],
     credits: [escapeHtml(CREDITS)],
     manual: main ? [`<a class="btn ghost" href="manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Read the manual (PDF)</a>`] : [],
     extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),

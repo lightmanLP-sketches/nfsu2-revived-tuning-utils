@@ -113,7 +113,7 @@ jobs:
       - name: Build experimental channel (/experimental)
         working-directory: ${{ runner.temp }}/site-experimental
         run: |
-          node src/meta/scripts/build.mjs --experimental
+          npm run build
           if [ -f src/meta/docs/build.py ]; then npm run manual; fi
           git diff --exit-code -- build/
 

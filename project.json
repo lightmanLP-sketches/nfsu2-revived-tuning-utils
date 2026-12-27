@@ -2,6 +2,17 @@
   "name": "NFSU2 Tuning Utilities",
   "repository": "https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils",
   "majorVersion": 5,
+  "release": {
+    "tag": "preview",
+    "latest": false
+  },
+  "channel": {
+    "name": "preview",
+    "switch": {
+      "label": "Stable",
+      "href": "../index.html"
+    }
+  },
   "authors": [
     {
       "name": "LightmanLP",

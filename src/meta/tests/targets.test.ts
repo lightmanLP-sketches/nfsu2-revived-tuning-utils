@@ -58,10 +58,13 @@ test('published userscripts carry the shared icon in their metadata', () => {
 
 test('landing links to the other channel from its navigation', () => {
   assert.match(read('src/landing/index.html'), /<!-- build:channel -->/);
+  const project = JSON.parse(read('project.json'));
   const build = read('src/meta/scripts/build.mjs');
-  assert.match(build, /channel: \[EXPERIMENTAL/);
-  assert.match(build, /<a class="channel" href="\.\.\/index\.html">Stable<\/a>/);
-  assert.match(build, /<a class="channel" href="\.\/experimental\/index\.html">Experimental<\/a>/);
+  assert.ok(project.channel.switch.label);
+  assert.ok(project.channel.switch.href);
+  assert.match(build, /const CHANNEL = PROJECT\.channel;/);
+  assert.match(build, /<a class="channel" href="\$\{escapeAttr\(CHANNEL\.switch\.href\)\}">\$\{escapeHtml\(CHANNEL\.switch\.label\)\}<\/a>/);
+  assert.doesNotMatch(build, /experimental/i);
 });
 
 test('manual shows the major version, records the commit in its footer and loads the manual fonts', () => {
@@ -137,12 +140,12 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   const build = read('src/meta/scripts/build.mjs');
   const ci = readPipeline();
   const caller = read('.github/workflows/ci.yml');
-  assert.match(build, /--experimental/);
+  assert.match(build, /const RELEASE = PROJECT\.release;/);
   assert.match(build, /const OUT = path\.join\(ROOT, 'build'\);/);
+  assert.doesNotMatch(build, /process\.argv/);
+  assert.doesNotMatch(build, /EXPERIMENTAL/);
   assert.doesNotMatch(build, /build', CHANNEL/);
-  assert.match(build, /const RELEASE_TAG = EXPERIMENTAL \? 'preview' : 'latest';/);
-  assert.match(build, /\$\{REPO_URL\}\/releases\/latest\/download/);
-  assert.match(build, /\$\{REPO_URL\}\/releases\/download\/\$\{RELEASE_TAG\}/);
+  assert.match(build, /const RELEASE_BASE = RELEASE\.latest\s*\? `\$\{REPO_URL\}\/releases\/latest\/download`\s*: `\$\{REPO_URL\}\/releases\/download\/\$\{RELEASE\.tag\}`;/);
   assert.match(build, /function publishedRel\(tool\) \{\s*return path\.join\(tool\.dir, 'script', tool\.userScript\);\s*\}/);
   assert.match(build, /zipDirectory\(dir, path\.join\(dir, extensionAsset\(tool\)\)\)/);
   assert.doesNotMatch(build, /path\.join\('scripts'/);
@@ -155,7 +158,8 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.match(caller, /uses: \.\/\.github\/workflows\/build-pages\.yml/);
   assert.match(ci, /workflow_call/);
   assert.match(ci, /cancel-in-progress: true/);
-  assert.match(ci, /scripts\/build\.mjs --experimental/);
+  assert.equal((ci.match(/npm run build/g) || []).length, 2);
+  assert.doesNotMatch(ci, /build\.mjs --experimental/);
   assert.match(read('src/landing/index.html'), /<!-- build:manual -->/);
   assert.match(build, /manual\/BLACKBOX-\$\{escapeAttr\(main\.version\)\}-feature-documentation\.pdf/);
   assert.match(ci, /if \[ -f src\/meta\/docs\/build\.py \]; then npm run manual; fi/);
