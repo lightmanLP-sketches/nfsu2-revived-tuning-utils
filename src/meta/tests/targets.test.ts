@@ -50,6 +50,12 @@ test('live manifest carries Firefox identity, minimum version and no data collec
   assert.notEqual(live.key, manifest.key);
 });
 
+test('published userscripts carry the shared icon in their metadata', () => {
+  const build = read('src/meta/scripts/build.mjs');
+  assert.match(build, /const USERSCRIPT_ICON = 'data:image\/png;base64,' \+\s*fs\.readFileSync\(path\.join\(RESOURCES, 'icons', '128\.png'\)\)\.toString\('base64'\)/);
+  assert.match(build, /\/\/ @icon        \$\{USERSCRIPT_ICON\}/);
+});
+
 test('extension build packages fonts and icons and keeps the manifest fields', () => {
   const build = read('src/meta/scripts/build.mjs');
   assert.match(build, /manifest\.key/);

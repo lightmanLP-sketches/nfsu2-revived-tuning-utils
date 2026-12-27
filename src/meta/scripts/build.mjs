@@ -26,6 +26,10 @@ const CREDITS = AUTHOR_NAMES.length <= 2
   : `${AUTHOR_NAMES.slice(0, -1).join(', ')} & ${AUTHOR_NAMES[AUTHOR_NAMES.length - 1]}`;
 const NEXT = path.join(ROOT, 'build.next');
 const REPO_URL = PROJECT.repository;
+// The icon travels inside the userscript metadata so managers show it without
+// depending on a release asset or the site being reachable.
+const USERSCRIPT_ICON = 'data:image/png;base64,' +
+  fs.readFileSync(path.join(RESOURCES, 'icons', '128.png')).toString('base64');
 
 // Published userscripts, extension zips and widget bundles are assets of a
 // rolling release, not files in the repo. Stable builds use the `latest` release;
@@ -260,6 +264,7 @@ function userScriptHeader(tool, manifest, version, url) {
 // @description ${manifest.description}
 // @namespace   ${tool.namespace}
 // @author      ${CREDITS}
+// @icon        ${USERSCRIPT_ICON}
 ${matches}${grants}// @run-at      document-idle
 ${excludes}// @downloadURL ${url}
 // @updateURL   ${url}
