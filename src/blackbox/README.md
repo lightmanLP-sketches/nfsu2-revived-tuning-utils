@@ -10,13 +10,12 @@ Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
 `throttle`, `brake`, `clutch`, `accel.0` (forward acceleration, m/s²),
 `boost`, `nitrous`, plus the rest of the car's own fields.
 
-## Install (Chrome / Edge, Manifest V3)
+## Install (Chrome / Edge / Firefox 140+, Manifest V3)
 
 1. Build the unpacked extension: `npm install && npm run build` at the repo root.
-2. Open `chrome://extensions` (or `edge://extensions`).
-3. Turn on **Developer mode**.
-4. **Load unpacked** → pick `build/blackbox/extension`.
-5. Reload the game page (`https://nfsu2.xyz/...`).
+2. Chromium: open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and pick `build/blackbox/extension`.
+3. Firefox temporary: open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick `build/blackbox/extension/manifest.json`. Lasts until Firefox restarts.
+4. Reload the game page (`https://nfsu2.xyz/...`).
 5. Wait for Play, then press **Record**. Press **Stop** to finish the take, then **Save** to download it.
 
 When you click the **Save** button, Blackbox asks for a file name. The suggestion

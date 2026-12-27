@@ -70,14 +70,19 @@ Requires Tampermonkey, Violentmonkey or Greasemonkey. Install links:
 
 Managers follow the release asset URLs and update themselves.
 
-### Extensions (Chrome / Edge, Manifest V3)
+### Extensions (Manifest V3)
+
+Chrome, Edge and other Chromium browsers:
 
 1. Download and unzip [`nfsu2-blackbox-extension.zip`](https://github.com/lightmanLP-sketches/nfsu2-revived-tuning-utils/releases/latest/download/nfsu2-blackbox-extension.zip), or build it with `npm install && npm run build` and use `build/blackbox/extension`.
-2. Open `chrome://extensions` and turn on **Developer mode**.
+2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. **Load unpacked** and pick the unzipped folder.
 4. Reload `https://nfsu2.xyz/`.
 
-Firefox 140+ is supported by the unpacked extension too; details are in [`src/blackbox/README.md`](src/blackbox/README.md).
+Firefox 140+:
+
+- Temporary: unzip, open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on** and pick `manifest.json`. Lasts until Firefox restarts.
+- Permanent (unsigned): Developer Edition, Nightly or ESR only. Set `xpinstall.signatures.required` to `false` in `about:config`, pack the folder contents at the archive root as `.xpi`, then use `about:addons` -> **Install Add-on From File**. Regular Firefox requires an AMO-signed add-on.
 
 ### Analyzer
 
