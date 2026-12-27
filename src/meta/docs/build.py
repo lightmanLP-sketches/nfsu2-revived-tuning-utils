@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 import subprocess
 import sys
@@ -48,6 +49,23 @@ NOT_A_NAME = re.compile(r"[\[\]|+→(\\]")
 
 def blackbox_version() -> str:
     return json.loads((REPO / "src/blackbox/package.json").read_text("utf-8"))["version"]
+
+
+def manual_version() -> str:
+    return str(PROJECT.get("majorVersion") or blackbox_version().split(".")[0])
+
+
+def render_commit() -> str | None:
+    sha = os.environ.get("GITHUB_SHA", "").strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{7,40}", sha):
+        try:
+            sha = subprocess.run(
+                ["git", "-C", str(REPO), "rev-parse", "HEAD"],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            return None
+    return sha[:7] if re.fullmatch(r"[0-9a-fA-F]{7,40}", sha) else None
 
 
 def help_texts() -> dict:
@@ -114,11 +132,12 @@ def check_files(page: str) -> None:
             raise SystemExit("the fonts are Git LFS pointers: run `git lfs pull` first")
 
 
-def print_pages(browser_page: Page, version: str, body: Path, cover: Path) -> None:
+def print_pages(browser_page: Page, version: str, commit: str | None, body: Path, cover: Path) -> None:
+    commit_note = f"commit {html.escape(commit)} · " if commit else ""
     footer = (
         '<div style="width:100%;font:8px Arial,sans-serif;color:#7a8270;padding:0 16mm;display:flex;justify-content:space-between">'
         f'<span><b style="color:#5d8a0c">BLACKBOX {version}</b> · by {html.escape(AUTHORS)}</span>'
-        '<span>page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>'
+        f'<span>{commit_note}page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>'
     )
     header = '<div style="width:100%;font:7.5px Arial,sans-serif;color:#9aa290;padding:0 16mm;text-align:right;letter-spacing:.12em">FEATURE DOCUMENTATION</div>'
     paper = {"format": "A4", "print_background": True, "prefer_css_page_size": True}
@@ -145,8 +164,10 @@ def join_pages(body: Path, cover: Path, version: str, output: Path) -> int:
 
 def main() -> None:
     version = blackbox_version()
+    shown = manual_version()
+    commit = render_commit()
     output = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / f"build/landing/manual/BLACKBOX-{version}-feature-documentation.pdf"
-    page = manual_page(version)
+    page = manual_page(shown)
     check_files(page)
     with tempfile.TemporaryDirectory() as scratch, sync_playwright() as playwright:
         page_file = Path(scratch, "manual.html")
@@ -156,9 +177,9 @@ def main() -> None:
         browser_page = browser.new_page()
         browser_page.goto(page_file.as_uri(), wait_until="networkidle")
         browser_page.evaluate("document.fonts.ready")
-        print_pages(browser_page, version, body, cover)
+        print_pages(browser_page, shown, commit, body, cover)
         browser.close()
-        pages = join_pages(body, cover, version, output)
+        pages = join_pages(body, cover, shown, output)
     print(f"manual: {output} ({pages} pages)")
 
 

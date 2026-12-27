@@ -56,6 +56,18 @@ test('published userscripts carry the shared icon in their metadata', () => {
   assert.match(build, /\/\/ @icon        \$\{USERSCRIPT_ICON\}/);
 });
 
+test('manual shows the major version, records the commit in its footer and loads the manual fonts', () => {
+  const build = read('src/meta/docs/build.py');
+  assert.match(build, /def manual_version\(\) -> str:/);
+  assert.match(build, /PROJECT\.get\("majorVersion"\)/);
+  assert.match(build, /def render_commit\(\)/);
+  assert.match(build, /GITHUB_SHA/);
+  assert.match(build, /commit_note/);
+  const css = read('resources/manual/style.css');
+  assert.match(css, /url\(\.\.\/blackbox\/fonts\//);
+  assert.doesNotMatch(css, /\.\.\/resources\/blackbox\/fonts/);
+});
+
 test('extension build packages fonts and icons and keeps the manifest fields', () => {
   const build = read('src/meta/scripts/build.mjs');
   assert.match(build, /manifest\.key/);

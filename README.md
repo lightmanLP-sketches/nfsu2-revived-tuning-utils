@@ -5,6 +5,11 @@ Tuning utilities for NFSU2 (`nfsu2.xyz`), built on the game page's read-only
 
 Collection of tuning utils. Author credits come from [`project.json`](project.json).
 
+![BLACKBOX](assets/cover.png)
+
+- Website: [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/) · [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/)
+- Feature manual (PDF): [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/manual/BLACKBOX-5.4.3-feature-documentation.pdf) · [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/manual/BLACKBOX-5.4.3-feature-documentation.pdf)
+
 ## NOTICE
 
 This project is almost fully vibecoded.
@@ -34,15 +39,7 @@ default; CSV and JSONL are selectable in the recorder's ⚙ options.
 Use it to compare tunings in a spreadsheet or in the Analyzer. Source:
 `src/blackbox/`.
 
-### 2. Accel Meter - archived source
-
-![Accel overlay](assets/accel-meter.png)
-
-The old acceleration overlay is archived under `src/archived/accel-graph/`.
-It is kept as source only: it is not a workspace package, not built and not
-shipped.
-
-### 3. Analyzer - compare runs
+### 2. Analyzer - compare runs
 
 ![Analyzer report](assets/analyzer.png)
 
@@ -59,6 +56,11 @@ The full feature manual is built from [`resources/manual/`](resources/manual/cha
 
 The same page is bundled in Blackbox as the **View** overlay, so a finished take
 can be inspected without leaving the game.
+
+### 3. Converter - change telemetry format
+
+A standalone page (`src/converter/index.html`) that converts a telemetry take between supported formats and containers: CSV, JSONL and compressed BLACKBOX ZIP (v3 and v4 Parquet takes). Drop a file in, pick the target container and format, and download the converted file. Everything runs in the browser; files never leave your computer.
+
 
 ## Installation
 
@@ -174,3 +176,13 @@ cover, the build fails with a message instead of shipping a broken overlay.
 Because the analyzer's own app source is embedded twice (the running copy plus
 the copy it exports inside saved reports), `nfsu2-blackbox.user.js` is a few
 hundred kB larger than the extension folder.
+
+## Archived
+
+### Accel Meter - archived source
+
+![Accel overlay](assets/accel-meter.png)
+
+The old acceleration overlay is archived under `src/archived/accel-graph/`.
+It is kept as source only: it is not a workspace package, not built and not
+shipped.
