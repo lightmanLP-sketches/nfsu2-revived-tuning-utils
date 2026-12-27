@@ -80,9 +80,9 @@ test('manual shows the major version, records the commit in its footer and loads
   assert.doesNotMatch(css, /\.\.\/resources\/blackbox\/fonts/);
 });
 
-test('manual keeps its own Python project and dependencies', () => {
-  const pyproject = read('src/user_manual/pyproject.toml');
-  assert.match(pyproject, /name = "blackbox-user_manual"/);
+test('python tools keep their dependencies in the root project', () => {
+  const pyproject = read('pyproject.toml');
+  assert.match(pyproject, /name = "nfsu2-tuning-tools"/);
   for (const dep of ['playwright', 'pypdf', 'pillow']) {
     assert.match(pyproject, new RegExp(`"${dep}"`));
   }

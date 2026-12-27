@@ -91,7 +91,7 @@ Firefox:
 
 ## Development
 
-Install dependencies first: `npm install`, `pip install ./src/user_manual` and `git lfs pull`.
+Install dependencies first: `npm install`, `pip install .` and `git lfs pull`.
 
 Tasks live in [`Justfile`](Justfile); run `just` to list them:
 

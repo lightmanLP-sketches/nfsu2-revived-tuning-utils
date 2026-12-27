@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "blackbox-user_manual"
+name = "nfsu2-tuning-tools"
 version = "5.0.0"
-description = "Builds the BLACKBOX feature manual PDF"
+description = "Python dependencies for the NFSU2 tuning tools: manual build and screenshots"
 requires-python = ">=3.10"
 dependencies = [
   "playwright",
