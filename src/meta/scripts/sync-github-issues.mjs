@@ -1,19 +1,15 @@
-// Mirror context/issues/NNNN-*.md from experimental/main to GitHub Issues and
-// keep each mirrored issue on a GitHub Projects (v2) Kanban board.
+// Mirror context/issues/NNNN-*.md from experimental/main to GitHub Issues.
 //
 // Local issue files remain the source of truth. The GitHub issue body mirrors
 // the full local file. When a later sync appends new content, the appended part
 // is posted as a comment exactly once. The managed issue is closed when its
-// local status is fixed/wontfix, and its project Status is Todo/Done.
+// local status is fixed/wontfix.
 // Labels come only from context/issues/labels.json; issue open/closed state
 // replaces the old status:* labels, and each issue gets one top-level area label.
 //
 // Environment (set by .github/workflows/sync-issues.yml):
-//   GH_TOKEN            PAT or GitHub App token with Issues + Projects write
+//   GH_TOKEN            PAT or GitHub token with Issues write
 //   GITHUB_REPOSITORY   owner/repo
-//   PROJECT_OWNER       project owner login (defaults to repository owner)
-//   PROJECT_NUMBER      existing project number (optional)
-//   PROJECT_TITLE       project title to find/create (default below)
 //   SYNC_BRANCH         branch used for source links (default experimental/main)
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -312,163 +308,6 @@ class GitHubRestClient {
   }
 }
 
-class GitHubGraphQLClient {
-  constructor({ token, graphqlUrl = process.env.GITHUB_GRAPHQL_URL || 'https://api.github.com/graphql' }) {
-    this.token = token;
-    this.graphqlUrl = graphqlUrl;
-  }
-
-  async query(query, variables) {
-    const response = await fetch(this.graphqlUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${this.token}`,
-        'Content-Type': 'application/json',
-        'User-Agent': 'nfsu2-tuning-issue-sync',
-      },
-      body: JSON.stringify({ query, variables }),
-    });
-    const text = await response.text();
-    let payload;
-    try {
-      payload = text ? JSON.parse(text) : {};
-    } catch {
-      throw new Error(`GraphQL answered non-JSON (${response.status}): ${text}`);
-    }
-    if (!response.ok || payload.errors) {
-      const detail = payload.errors ? JSON.stringify(payload.errors) : text;
-      throw new Error(`GraphQL failed with ${response.status}: ${detail}`);
-    }
-    return payload.data;
-  }
-}
-
-class ProjectBoard {
-  constructor(graphql, { owner, repo, number, title }) {
-    this.graphql = graphql;
-    this.owner = owner;
-    this.repo = repo;
-    this.requestedNumber = number;
-    this.title = title;
-    this.projectId = null;
-    this.statusFieldId = null;
-    this.todoOptionId = null;
-    this.doneOptionId = null;
-  }
-
-  async ensure() {
-    const data = await this.graphql.query(
-      `query($owner: String!, $repo: String!) {
-        repository(owner: $owner, name: $repo) {
-          owner {
-            ... on User { id login projectsV2(first: 100) { nodes { id number title } } }
-            ... on Organization { id login projectsV2(first: 100) { nodes { id number title } } }
-          }
-        }
-      }`,
-      { owner: this.owner, repo: this.repo },
-    );
-    const owner = data.repository?.owner;
-    if (!owner?.id) throw new Error(`Could not resolve project owner "${this.owner}"`);
-    let project = null;
-    if (this.requestedNumber) {
-      project = owner.projectsV2.nodes.find((candidate) => candidate.number === this.requestedNumber);
-      if (!project) throw new Error(`Project #${this.requestedNumber} was not found for "${this.owner}"`);
-    } else {
-      project = owner.projectsV2.nodes.find((candidate) => candidate.title === this.title);
-      if (!project) {
-        const created = await this.graphql.query(
-          `mutation($ownerId: ID!, $title: String!) {
-            createProjectV2(input: { ownerId: $ownerId, title: $title }) {
-              projectV2 { id number title }
-            }
-          }`,
-          { ownerId: owner.id, title: this.title },
-        );
-        project = created.createProjectV2.projectV2;
-      }
-    }
-    this.projectId = project.id;
-    await this.ensureStatusField();
-  }
-
-  async ensureStatusField() {
-    const data = await this.graphql.query(
-      `query($projectId: ID!) {
-        node(id: $projectId) {
-          ... on ProjectV2 {
-            fields(first: 50) {
-              nodes {
-                ... on ProjectV2SingleSelectField { id name options { id name } }
-              }
-            }
-          }
-        }
-      }`,
-      { projectId: this.projectId },
-    );
-    const fields = data.node?.fields?.nodes ?? [];
-    let status = fields.find((field) => field?.name === 'Status') ??
-      fields.find((field) => field?.name?.toLowerCase() === 'status');
-    if (!status) {
-      const created = await this.graphql.query(
-        `mutation($projectId: ID!) {
-          createProjectV2Field(input: {
-            projectId: $projectId,
-            dataType: SINGLE_SELECT,
-            name: "Status",
-            singleSelectOptions: [
-              { name: "Todo", color: GRAY, description: "Not started" },
-              { name: "In Progress", color: YELLOW, description: "Being worked on" },
-              { name: "Done", color: GREEN, description: "Finished" }
-            ]
-          }) {
-            projectV2Field {
-              ... on ProjectV2SingleSelectField { id name options { id name } }
-            }
-          }
-        }`,
-        { projectId: this.projectId },
-      );
-      status = created.createProjectV2Field.projectV2Field;
-    }
-    if (!status?.id) throw new Error('Project has no Status field');
-    const optionName = (option) => option.name.trim().toLowerCase();
-    const todo = status.options.find((option) => ['todo', 'to do', 'backlog'].includes(optionName(option)));
-    const done = status.options.find((option) => ['done', 'complete', 'completed'].includes(optionName(option)));
-    if (!todo || !done) {
-      throw new Error('Project Status field needs Todo and Done options');
-    }
-    this.statusFieldId = status.id;
-    this.todoOptionId = todo.id;
-    this.doneOptionId = done.id;
-  }
-
-  async syncIssue({ nodeId, issue }) {
-    const added = await this.graphql.query(
-      `mutation($projectId: ID!, $contentId: ID!) {
-        addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
-          item { id }
-        }
-      }`,
-      { projectId: this.projectId, contentId: nodeId },
-    );
-    const itemId = added.addProjectV2ItemById.item.id;
-    const optionId = issue.status === 'open' ? this.todoOptionId : this.doneOptionId;
-    await this.graphql.query(
-      `mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
-        updateProjectV2ItemFieldValue(input: {
-          projectId: $projectId,
-          itemId: $itemId,
-          fieldId: $fieldId,
-          value: { singleSelectOptionId: $optionId }
-        }) { projectV2Item { id } }
-      }`,
-      { projectId: this.projectId, itemId, fieldId: this.statusFieldId, optionId },
-    );
-  }
-}
-
 function sameLabelSet(left, right) {
   const first = [...new Set(left)].sort();
   const second = [...new Set(right)].sort();
@@ -494,7 +333,7 @@ class IssueSynchronizer {
 
     if (!existing) {
       const created = await this.client.createIssue(issue, body, managedLabels);
-      return { issue, number: created.number, nodeId: created.node_id, action: 'created' };
+      return { issue, number: created.number, action: 'created' };
     }
 
     const existingLabels = (existing.labels || []).map((label) => label.name);
@@ -529,7 +368,7 @@ class IssueSynchronizer {
       }
     }
 
-    return { issue, number: existing.number, nodeId: existing.node_id, action };
+    return { issue, number: existing.number, action };
   }
 }
 
@@ -538,11 +377,9 @@ export async function main() {
   const repository = process.env.GITHUB_REPOSITORY;
   if (!token) throw new Error('GH_TOKEN or GITHUB_TOKEN is required');
   if (!repository || !repository.includes('/')) throw new Error('GITHUB_REPOSITORY must be owner/repo');
-  const [owner, repo] = repository.split('/');
   const branch = process.env.SYNC_BRANCH || 'experimental/main';
 
   const rest = new GitHubRestClient({ token, repository });
-  const graphql = new GitHubGraphQLClient({ token });
   const localIssues = loadLocalIssues();
   const remoteIssues = await rest.listIssues();
   const remoteById = new Map();
@@ -552,23 +389,10 @@ export async function main() {
   }
 
   const synchronizer = new IssueSynchronizer({ client: rest, repository, branch });
-  const synced = [];
   for (const issue of localIssues) {
     const result = await synchronizer.sync(issue, remoteById.get(issue.id) ?? null);
-    synced.push(result);
     console.log(`${issue.id}: ${result.action} (#${result.number})`);
   }
-
-  const projectNumber = Number.parseInt(process.env.PROJECT_NUMBER || '', 10);
-  const board = new ProjectBoard(graphql, {
-    owner: process.env.PROJECT_OWNER || owner,
-    repo,
-    number: Number.isFinite(projectNumber) && projectNumber > 0 ? projectNumber : null,
-    title: process.env.PROJECT_TITLE || 'NFSU2 Tuning Utilities',
-  });
-  await board.ensure();
-  for (const result of synced) await board.syncIssue(result);
-  console.log(`Project board updated for ${synced.length} issue(s)`);
 }
 
 const invokedDirectly = path.basename(process.argv[1] || '') === 'sync-github-issues.mjs';

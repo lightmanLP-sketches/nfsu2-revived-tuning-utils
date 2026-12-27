@@ -170,10 +170,13 @@ test('update comment markers are stable for the same appended text', () => {
   );
 });
 
-test('sync workflow runs on experimental/main issue changes with a project-capable token', () => {
+test('sync workflow runs on experimental/main issue changes without Projects access', () => {
   const workflow = readFileSync('.github/workflows/sync-issues.yml', 'utf8');
+  const script = readFileSync('src/meta/scripts/sync-github-issues.mjs', 'utf8');
   assert.match(workflow, /branches: \[experimental\/main\]/);
   assert.match(workflow, /context\/issues\/\*\*/);
   assert.match(workflow, /secrets\.PROJECT_TOKEN \|\| github\.token/);
   assert.match(workflow, /node src\/meta\/scripts\/sync-github-issues\.mjs/);
+  assert.doesNotMatch(workflow, /PROJECT_NUMBER|PROJECT_TITLE|PROJECT_OWNER/);
+  assert.doesNotMatch(script, /GraphQLClient|addProjectV2ItemById|updateProjectV2ItemFieldValue|createProjectV2/);
 });

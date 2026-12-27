@@ -1,17 +1,12 @@
 # Separate issue-sync workflow, independent of the centralized build CI.
-# Mirrors context/issues/NNNN-*.md from experimental/main to GitHub Issues and
-# keeps each mirrored issue on the GitHub Projects Kanban board:
+# Mirrors context/issues/NNNN-*.md from experimental/main to GitHub Issues:
 #   - body mirrors the complete local issue file (append-only history)
 #   - newly appended sections become one GitHub comment per append
-#   - open -> issue open + project Status "Todo"
-#   - fixed/wontfix -> issue closed + project Status "Done"
+#   - open -> issue open; fixed/wontfix -> issue closed
+#   - labels come only from context/issues/labels.json
 #
-# The default GITHUB_TOKEN can write Issues but cannot update Projects (v2).
-# Add a classic PAT with repo + project scopes (or a GitHub App token) as the
-# repository secret PROJECT_TOKEN. Without it, Issues still sync but the
-# project step fails with a permission error.
-# Optional repository variables: PROJECT_NUMBER (existing project), PROJECT_TITLE,
-# PROJECT_OWNER.
+# Optional repository secret PROJECT_TOKEN can hold a bot PAT with Issues
+# read/write; without it the workflow uses the default GITHUB_TOKEN.
 name: Sync issues to GitHub
 
 on:
@@ -39,11 +34,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Sync local issues and project board
+      - name: Sync local issues
         run: node src/meta/scripts/sync-github-issues.mjs
         env:
           GH_TOKEN: ${{ secrets.PROJECT_TOKEN || github.token }}
-          PROJECT_OWNER: ${{ vars.PROJECT_OWNER || github.repository_owner }}
-          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}
-          PROJECT_TITLE: ${{ vars.PROJECT_TITLE || 'NFSU2 Tuning Utilities' }}
           SYNC_BRANCH: experimental/main
