@@ -6,7 +6,6 @@ game page's read-only car feed.
 ![BLACKBOX](assets/cover.png)
 
 - Website: [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/)
-- Feature manual (PDF): [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/user_manual/BLACKBOX-5.4.3-feature-documentation.pdf) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/user_manual/BLACKBOX-5.4.3-feature-documentation.pdf)
 
 ## NOTICE
 
