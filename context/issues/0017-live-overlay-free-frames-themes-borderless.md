@@ -257,3 +257,15 @@ canvases to `position: static; inset: auto; height: auto` and restores
 Confirmed fixed on the real nfsu2.xyz page with both userscripts injected by
 Tampermonkey: the stacked live overlay keeps its full height and the diagonal resize grip
 sits at the bottom-right. The remaining follow-up items above stay open.
+
+## Updated behavior report (2026-12-28)
+
+After the latest changes:
+
+1. Borderless now removes the background and frame in every mode. No darkening is
+   applied, and neither See-through nor Backing has any effect while borderless is on.
+2. With borderless off, See-through and Backing now work consistently in both stacked
+   and free modes.
+3. See-through and Backing still duplicate each other: both only darken the same
+   background, so the darkening is effectively split across two sliders. This is the
+   remaining design issue for this group.
