@@ -114,7 +114,8 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.match(caller, /uses: \.\/\.github\/workflows\/build-pages\.yml/);
   assert.match(ci, /workflow_call/);
   assert.match(ci, /cancel-in-progress: true/);
-  assert.match(ci, /scripts\/build\.mjs --experimental/);
+  assert.match(ci, /npm run build/);
+  assert.doesNotMatch(ci, /--experimental/);
   assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-stable\/build\/\." build\/main\//);
   assert.match(ci, /cp -R "\$RUNNER_TEMP\/site-experimental\/build\/\." build\/experimental\//);
   assert.match(ci, /cp -R build\/main\/landing\/\. site\//);
