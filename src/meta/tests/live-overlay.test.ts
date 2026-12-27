@@ -426,6 +426,8 @@ test('hidden overlay and turned-off parts are not painted', () => {
   assert.match(looks, /export const FRAME_RADIUS: Record<string, number> = \{ ug: 10, map: 24, min: 4, retro: 6, digi: 0, claude: 14 \};/);
   assert.match(paint, /!shouldShowLiveOverlay\(this\.ctx\.message\)/);
   assert.match(paint, /state\.show\.includes\(id\)/);
+  assert.match(css, /#nfsu2-blackbox-live canvas \{ position: static; inset: auto; display: block; width: 100%; height: auto; \}/);
+  assert.match(css, /#nfsu2-blackbox-live-free \.bxl-piece canvas \{ position: static; inset: auto; display: block; max-width: none; transform-origin: 0 0; cursor: inherit; \}/);
   assert.match(freeLayout, /if \(!ids\.includes\(id\)\) \{\s+piece\.el\.remove\(\);\s+this\.ctx\.pieces\.delete\(id\);/);
 });
 

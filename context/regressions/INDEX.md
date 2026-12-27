@@ -101,3 +101,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0085](0085-stacked-grip-anchor.md) | Stacked resize grip could appear at the top-right | fixed | live telemetry / stacked overlay resize grip |
 | [REG-0086](0086-panel-visible-outside-world.md) | Recorder panel stayed visible in the game menu | fixed | live telemetry, Blackbox recorder / gameplay visibility |
 | [REG-0087](0087-free-theme-frames-borderless.md) | Free theme frames, backing and borderless diverged from stacked | fixed | live telemetry / free layout, themes, frames, backing, borderless |
+| [REG-0088](0088-site-canvas-absolute.md) | Site canvas rules collapsed the live overlay and hid the free cursor | fixed | live telemetry / stacked overlay, free layout, page CSS integration |

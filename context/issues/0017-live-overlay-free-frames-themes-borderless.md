@@ -188,3 +188,66 @@ Reported after the frame/borderless pass was accepted:
    should show the move cursor, dragging it should show the grabbing cursor, and hovering
    the resize grip should show the diagonal resize cursor; currently no cursor is
    displayed over the non-stacked layout.
+
+Developer clarification (2026-12-28):
+
+> там отображается подсветка, что ты на виджет навелся, но не отображается курсор.
+> причем эта подсветка есть только на индивидуальных виджетах, что странно.
+
+Additional details:
+
+- Hit-testing works in free layout: the hover outline/highlight appears when a piece is
+  hovered, but the cursor still does not change to the move/grab/grabbing/resize cursor.
+- The hover highlight currently exists only on the individual (free layout) pieces and
+  not on the stacked overlay; this asymmetry is also reported as unexpected.
+
+## Borderless, backing, See-through and resize grip problems (2026-12-28)
+
+Developer report:
+
+> на borderless написано - no frame, title on hover. получается не должно быть рамки,
+> но должен появляться title когда ховеришься. не очень понимаю, о каком тайтле речь,
+> но должен появляться. это на ишью обозначим.
+> на практике:
+> borderless полностью выключает backing на стакеде, и фон становится прозрачным. на
+> индивидуальных тоже становится прозрачным.
+> тем временем без бордерлесса:
+> с нулевым бекингом: стакед показывает пустоту, фона нет. индивидуалки показывают
+> полупрозрачный фон.
+> в обоих случаях увеличение бекинга реально затемняет фон.
+> про какие тайтлы речь - не понятно. эффекта от ховера мышкой тоже нет у бордерлесса.
+> в обоих режимах.
+> see through похоже еще один backing на индивидуалках, а на стакеде ничего вообще не
+> делает. я думал он на обоих контролирует прозрачность непосредственно виджета
+> самого, а не его фона.
+> и у меня стакеде диагональка ресайза опять справа сверху. причем во всех лейаутах.
+> я заебался уже.
+
+Observed problems:
+
+1. Borderless label says "Borderless (no frame, title on hover)", but it is unclear what
+   "title" means. Hovering in borderless produces no title/label and no hover effect in
+   either stacked or free layout.
+2. Borderless on stacked completely disables backing and makes the background
+   transparent; on individual/free pieces the background also becomes transparent.
+3. With borderless off and backing at zero: stacked shows no background (empty), while
+   individual/free pieces still show a semi-transparent background. Raising backing
+   darkens the background in both layouts.
+4. See-through behaves like an additional backing layer on individual/free pieces, while
+   on stacked it does nothing at all. Expected: See-through controls the transparency of
+   the widget itself on both layouts, not just its background.
+5. Stacked resize diagonal grip is at the top-right again, in every layout. This is a
+   recurrence of REG-0085.
+6. In the wide layout, per-widget sizes are ignored: the tires and dial leave a large
+   gap, while another widget grows huge instead of keeping its configured size.
+
+## Root cause note (2026-12-28)
+
+The grip top-right recurrence and missing free cursor came from nfsu2.xyz main.css
+applying `.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%;
+ cursor: none; }` to the live canvases, because the page mounts the overlay inside
+`.stage > #ext-overlay`. The stacked live box collapsed to height 0 and the free
+piece canvases lost their cursor. `src/common/ui/panel.css` now resets the live
+canvases to `position: static; inset: auto; height: auto` and restores
+`cursor: inherit` on free piece canvases; guarded in
+`src/meta/tests/live-overlay.test.ts`.

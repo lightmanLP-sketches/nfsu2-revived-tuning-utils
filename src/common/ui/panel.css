@@ -1165,7 +1165,7 @@
   font: 11px BBXG, "Arial Narrow", "Roboto Condensed", sans-serif;
   user-select: none;
 }
-#nfsu2-blackbox-live canvas { display: block; width: 100%; }
+#nfsu2-blackbox-live canvas { position: static; inset: auto; display: block; width: 100%; height: auto; }
 #nfsu2-blackbox-live .bxl-bar {
   display: flex;
   align-items: center;
@@ -1237,7 +1237,7 @@
   background-image: linear-gradient(rgba(0, 0, 0, var(--bxl-plate, 0)), rgba(0, 0, 0, var(--bxl-plate, 0)));
 }
 #nfsu2-blackbox-live-free .bxl-piece { overflow: hidden; }
-#nfsu2-blackbox-live-free .bxl-piece canvas { display: block; max-width: none; transform-origin: 0 0; }
+#nfsu2-blackbox-live-free .bxl-piece canvas { position: static; inset: auto; display: block; max-width: none; transform-origin: 0 0; cursor: inherit; }
 #nfsu2-blackbox-live-free .bxl-piece:hover { outline: 1px dashed rgba(255, 255, 255, 0.55); outline-offset: 2px; }
 #nfsu2-blackbox-live-free .bxl-piece.bxl-moving { cursor: grabbing; outline: 2px solid rgba(255, 255, 255, 0.8); }
 #nfsu2-blackbox-live-free.bxl-locked .bxl-piece { pointer-events: none !important; outline: none; }
