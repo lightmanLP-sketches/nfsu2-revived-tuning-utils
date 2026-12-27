@@ -10,7 +10,7 @@ Use it to compare tunings: each row has `gear`, `rpm`, `speed`, `speedFwd`,
 `throttle`, `brake`, `clutch`, `accel.0` (forward acceleration, m/s²),
 `boost`, `nitrous`, plus the rest of the car's own fields.
 
-## Install (Chrome / Edge / Firefox 140+, Manifest V3)
+## Install (Chrome / Edge / Firefox, Manifest V3)
 
 1. Build the unpacked extension: `npm install && npm run build` at the repo root.
 2. Chromium: open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and pick `build/blackbox/extension`.

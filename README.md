@@ -79,7 +79,7 @@ Chrome, Edge and other Chromium browsers:
 3. **Load unpacked** and pick the unzipped folder.
 4. Reload `https://nfsu2.xyz/`.
 
-Firefox 140+:
+Firefox:
 
 - Temporary: unzip, open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on** and pick `manifest.json`. Lasts until Firefox restarts.
 - Permanent (unsigned): Developer Edition, Nightly or ESR only. Set `xpinstall.signatures.required` to `false` in `about:config`, pack the folder contents at the archive root as `.xpi`, then use `about:addons` -> **Install Add-on From File**. Regular Firefox requires an AMO-signed add-on.
