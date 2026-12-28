@@ -8,7 +8,7 @@ import { installLive } from '../../index';
 
 installStyleShim();
 loadInlineFonts();
-if (__PROFILE__) installProfiler();
+if (__PROFILE__) installProfiler('live');
 
 // The site blocks <style> elements; the shim above adopts this one as a
 // constructable stylesheet instead of adding it to the DOM. Standalone live must

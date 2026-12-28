@@ -10,7 +10,7 @@
   gap: 6px;
   pointer-events: none;
 }
-#nfsu2-profile-hud.bx-prof-hud {
+.bx-prof-hud {
   width: min(380px, calc(100vw - 16px));
   padding: 8px 10px;
   border: 1px solid rgba(59, 214, 230, 0.45);
@@ -22,10 +22,10 @@
   pointer-events: auto;
   user-select: text;
 }
-#nfsu2-profile-hud .bx-prof-title { margin-bottom: 4px; color: #3bd6e6; font-weight: 700; letter-spacing: 0.12em; }
-#nfsu2-profile-hud .bx-prof-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: inherit; font: inherit; }
-#nfsu2-profile-hud .bx-prof-row { display: flex; gap: 6px; margin-top: 6px; }
-#nfsu2-profile-hud .bx-prof-row button {
+.bx-prof-hud .bx-prof-title { margin-bottom: 4px; color: #3bd6e6; font-weight: 700; letter-spacing: 0.12em; }
+.bx-prof-hud .bx-prof-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: inherit; font: inherit; }
+.bx-prof-hud .bx-prof-row { display: flex; gap: 6px; margin-top: 6px; }
+.bx-prof-hud .bx-prof-row button {
   padding: 3px 8px;
   border: 1px solid rgba(59, 214, 230, 0.45);
   border-radius: 3px;
@@ -34,4 +34,4 @@
   font: inherit;
   cursor: pointer;
 }
-#nfsu2-profile-hud .bx-prof-row button:hover { background: rgba(59, 214, 230, 0.2); }
+.bx-prof-hud .bx-prof-row button:hover { background: rgba(59, 214, 230, 0.2); }

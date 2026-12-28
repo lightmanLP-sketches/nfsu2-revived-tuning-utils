@@ -11,7 +11,7 @@ import { open as openAnalyzer } from './viewer';
 
 installStyleShim();
 loadInlineFonts();
-if (__PROFILE__) installProfiler();
+if (__PROFILE__) installProfiler('blackbox');
 
 // The site blocks <style> elements; the shim above adopts this one as a
 // constructable stylesheet instead of adding it to the DOM.

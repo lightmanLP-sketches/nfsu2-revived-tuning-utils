@@ -23,6 +23,7 @@ export interface ProfileApi {
 }
 
 let installed = false;
+let ownerName = 'page';
 let observersRunning = false;
 let hud: HTMLDivElement | null = null;
 let hudText: HTMLElement | null = null;
@@ -33,6 +34,7 @@ function downloadReport(): void {
   if (typeof document === 'undefined') return;
   const data = {
     kind: 'nfsu2-profile',
+    owner: ownerName,
     saved: new Date().toISOString(),
     build: PROFILE_BUILD ? 'profile' : 'normal',
     report: profiler.report(),
@@ -42,7 +44,7 @@ function downloadReport(): void {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `nfsu2-profile-${stamp}.json`;
+  link.download = `nfsu2-profile-${ownerName}-${stamp}.json`;
   link.style.display = 'none';
   (document.body || document.documentElement).appendChild(link);
   link.click();
@@ -87,12 +89,13 @@ function ensureHud(): void {
       (document.body || document.documentElement).appendChild(stack);
     }
     hud = document.createElement('div');
-    hud.id = HUD_ID;
+    hud.id = HUD_ID + '-' + ownerName;
     hud.className = 'bx-prof-hud';
+    hud.setAttribute('data-profile-owner', ownerName);
     hud.setAttribute('tabindex', '-1');
     const title = document.createElement('div');
     title.className = 'bx-prof-title';
-    title.textContent = 'PROFILE';
+    title.textContent = 'PROFILE · ' + ownerName.toUpperCase();
     hudText = document.createElement('pre');
     hudText.className = 'bx-prof-text';
     const row = document.createElement('div');
@@ -186,9 +189,10 @@ function disableProfiling(): void {
   hudText = null;
 }
 
-export function installProfiler(): void {
+export function installProfiler(owner = 'page'): void {
   if (typeof window === 'undefined' || installed) return;
   installed = true;
+  ownerName = owner;
   const api: ProfileApi = {
     get enabled() { return profiler.enabled; },
     enable: enableProfiling,
