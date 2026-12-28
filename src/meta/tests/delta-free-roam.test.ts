@@ -7,7 +7,7 @@ import { DeltaLapStore } from '@nfsu2/delta/DeltaLapStore';
 import { DeltaTracker } from '@nfsu2/delta/DeltaTracker';
 import { readCarMessage } from '@nfsu2/delta/DeltaMessage';
 import { RoamGates, gatesOf } from '@nfsu2/delta/roam/RoamGates';
-import { BAYVIEW_GATES } from '@nfsu2/delta/roam/gates-data';
+import { ROAM_CITIES } from '@nfsu2/delta/roam/gates-data';
 import { ROAM_RECORD_PREFIX, type RoamDrive, RoamStore, isStretch } from '@nfsu2/delta/roam/RoamStore';
 import { RoamTracker } from '@nfsu2/delta/roam/RoamTracker';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
@@ -45,16 +45,35 @@ const roaming = (mode: DeltaTarget['mode'] = 'best') => {
 const last = (list: DeltaState[]): DeltaState => list[list.length - 1];
 
 test('the gates are fixed: whole numbers in one order, every name once, and none meets another on its level', () => {
-  assert.equal(BAYVIEW_GATES.length % 5, 0);
-  assert.ok(BAYVIEW_GATES.every(Number.isInteger));
-  const gates = Array.from({ length: BAYVIEW_GATES.length / 5 }, (_, i) => BAYVIEW_GATES.slice(i * 5, i * 5 + 5));
-  assert.equal(new Set(gates.map(([x1, y1, x2, y2]) => Math.round((x1 + x2) / 2) + ',' + Math.round((y1 + y2) / 2))).size, gates.length);
-  const sorted = [...gates].sort((a, b) => a.reduce((order, value, i) => order || value - b[i], 0));
-  assert.deepEqual(gates, sorted);
-  for (const [x1, y1, x2, y2, z] of gates) {
-    const others = new RoamGates(gates.filter((other) => other[0] !== x1 || other[1] !== y1).flat());
-    const met = others.crossed({ x: x1, y: y1, z }, { x: x2, y: y2, z });
-    assert.equal(met, null, `${x1},${y1} meets ${met?.key}`);
+  assert.deepEqual(ROAM_CITIES.map(({ city, track }) => [city, track]), [['bayview', 4000], ['ug1', 5002], ['rockport', 6001], ['palmont', 7001]]);
+  for (const { city, gates: numbers } of ROAM_CITIES) {
+    assert.equal(numbers.length % 5, 0);
+    assert.ok(numbers.length > 90 * 5 && numbers.every(Number.isInteger), city);
+    const gates = Array.from({ length: numbers.length / 5 }, (_, i) => numbers.slice(i * 5, i * 5 + 5));
+    assert.equal(new Set(gates.map(([x1, y1, x2, y2]) => Math.round((x1 + x2) / 2) + ',' + Math.round((y1 + y2) / 2))).size, gates.length);
+    const sorted = [...gates].sort((a, b) => a.reduce((order, value, i) => order || value - b[i], 0));
+    assert.deepEqual(gates, sorted);
+    for (const [x1, y1, x2, y2, z] of gates) {
+      const others = new RoamGates(gates.filter((other) => other[0] !== x1 || other[1] !== y1).flat());
+      const met = others.crossed({ x: x1, y: y1, z }, { x: x2, y: y2, z });
+      assert.equal(met, null, `${city} ${x1},${y1} meets ${met?.key}`);
+    }
+  }
+});
+
+test('gates of different cities never share a name, and Bayview\'s keep the ones their times are saved under', () => {
+  const nameOf = (city: string, track: number): string => {
+    const [x1, y1, x2, y2, z] = ROAM_CITIES.find((each) => each.city === city)?.gates ?? [];
+    const [x, y] = [(x1 + x2) / 2, (y1 + y2) / 2];
+    const [sideX, sideY] = [(y2 - y1) / 10, (x1 - x2) / 10];
+    return gatesOf(city, track)?.crossed({ x: x - sideX, y: y - sideY, z }, { x: x + sideX, y: y + sideY, z })?.key ?? 'none';
+  };
+  assert.match(nameOf('bayview', 4000), /^-?\d+,-?\d+[+-]$/);
+  for (const [city, track] of [['ug1', 5002], ['rockport', 6001], ['palmont', 7001]] as const) {
+    assert.match(nameOf(city, track), new RegExp('^' + city + ':-?\\d+,-?\\d+[+-]$'));
+    const from = nameOf(city, track);
+    const way = { time: 9, length: 300, when: 1, points: [[0, 0, 0], [1, 1, 9]] };
+    assert.ok(isStretch({ car: 'miata', model: '', from, to: from.replace('+', '-'), best: way, newest: way }), 'and it is kept');
   }
 });
 
@@ -68,11 +87,12 @@ test('a gate counts once, says which way it was crossed, and only on its own lev
   assert.equal(gates.crossed({ ...west, z: 12 }, { ...east, z: 12 }), null, 'on the bridge above');
 });
 
-test('only Bayview\'s own streets have gates', () => {
+test('only the cities\' own streets have gates', () => {
   assert.ok(gatesOf('bayview', '4000'));
   assert.ok(gatesOf(undefined, 4000), 'a feed that does not name the city');
   assert.equal(gatesOf('bayview', '4705'), null, 'a race track driven in free roam');
-  assert.equal(gatesOf('rockport', '2000'), null);
+  assert.equal(gatesOf('rockport', '2000'), null, 'the other game the site has, with a Rockport of its own');
+  assert.equal(gatesOf('rockport', '4000'), null, 'names that do not go together');
   assert.equal(gatesOf(undefined, undefined), null);
 });
 

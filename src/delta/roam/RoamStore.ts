@@ -36,7 +36,7 @@ export interface RoamSummary {
 const DETOUR = 1.3;
 const LONGEST_NAME = 120;
 const MOST_POINTS = 2000;
-const GATE_KEY = /^-?\d{1,6},-?\d{1,6}[+-]$/;
+const GATE_KEY = /^(?:[a-z0-9]{1,20}:)?-?\d{1,6},-?\d{1,6}[+-]$/;
 /** what a point takes in storage, about */
 const BYTES_PER_POINT = 22;
 const BYTES_PER_RECORD = 200;

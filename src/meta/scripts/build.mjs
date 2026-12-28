@@ -683,7 +683,7 @@ function liveWidgetSpecs(widgetDir) {
   };
   const roamSetting = {
     key: 'delta_roam', label: 'Delta in free roam too', type: 'bool', default: true, group: 'Delta',
-    help: 'Times Bayview\'s streets from gate to gate. For this session only.',
+    help: 'Times the cities\' streets from gate to gate. For this session only.',
   };
   const specs = [];
   const fullParts = parts.map((p) => p.id);

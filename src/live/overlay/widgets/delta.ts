@@ -10,7 +10,7 @@ const NARROW_WIDTH = 230;
 const STRETCH_SPLIT_MS = 3000;
 const ROAM_NOTES = {
   off: 'free roam is off in Delta times',
-  'no-map': 'free roam: timed in Bayview only',
+  'no-map': 'free roam: no gates on this map',
   waiting: 'free roam: starts at the next gate',
 };
 
