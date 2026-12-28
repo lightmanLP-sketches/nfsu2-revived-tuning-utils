@@ -127,3 +127,17 @@ Measured in the built widgets on a 988 x 556 stage, all five corners of the reco
 **Not checked on nfsu2.xyz**, as this workspace cannot reach it; that check decides whether this issue closes.
 
 A question for the site's author: with `anchor` in the `layout` feed the widgets could follow it without a setting.
+
+## Review decision (2026-12-28)
+
+PR commit `11ecc8e` added a manual **Corner** setting to both widget targets so the player
+could mirror Arrange overlays' anchor by hand. That workaround was rejected and reverted:
+the site does not tell the widget to move, so the widget must not guess or duplicate the
+editor's placement. A second manual setting is a second source of truth, can silently drift
+from Arrange overlays, and does not fix the issue.
+
+There will be no fix from our side. This looks like the site's side and exclusively the
+site's side: Arrange overlays should place the widget or tell it the anchor (for example in
+the `layout` feed), so the site authors should sort it out. Our widgets keep their existing
+default placement; when the site provides a real anchor signal, they can follow it
+automatically without a setting.

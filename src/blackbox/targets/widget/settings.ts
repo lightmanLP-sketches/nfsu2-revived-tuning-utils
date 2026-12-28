@@ -2,7 +2,6 @@
 // `window.SLPTuningUtils_NFSU2Opts` is the existing seam the recorder already reads.
 import type { BlackboxUi } from '../../ui/control';
 import { widgetApi } from '@nfsu2/common/widget-api';
-import { isWidgetCorner, placeInCorner } from '@nfsu2/common/ui/widget-corner';
 
 const THEMES = ['ug', 'map', 'min', 'retro', 'digi', 'claude'];
 
@@ -16,7 +15,6 @@ export function installWidgetSettings(ui: BlackboxUi): void {
 
   const apply = (input: unknown): void => {
     const settings = settingsRecord(input);
-    placeInCorner(ui.panel, isWidgetCorner(settings.corner) ? settings.corner : 'top-left');
     const options = (window.SLPTuningUtils_NFSU2Opts ||= {});
     options.autoStart = settings.auto_start === 'once' || settings.auto_start === 'always' ? settings.auto_start : 'off';
     options.stopThrottle = Boolean(settings.stop_throttle);

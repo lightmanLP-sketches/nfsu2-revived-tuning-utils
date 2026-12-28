@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { placeInCorner, WIDGET_CORNERS, type WidgetCorner } from '@nfsu2/common/ui/widget-corner';
 
 const read = (file: string) => readFileSync(file, 'utf8');
 const readPipeline = () => {
@@ -329,21 +328,4 @@ test('blackbox widget lazy-loads the analyzer instead of bundling it into first 
 test('landing anchors stop below the sticky top bar', () => {
   const css = read('src/landing/landing.css');
   assert.match(css, /html\{scroll-behavior:smooth;scroll-padding-top:5rem\}/);
-});
-
-test('a widget can sit at the corner chosen in Arrange overlays, which the site does not tell it', () => {
-  const place = (corner: WidgetCorner): Record<string, string> => {
-    const styles: Record<string, string> = {};
-    placeInCorner({ style: { setProperty: (name: string, value: string) => { styles[name] = value; } } } as unknown as HTMLElement, corner);
-    return styles;
-  };
-  // the editor's boxes: 16 px from the edges, 128 px kept free at the bottom
-  const { left, top, right, bottom } = place('bottom-right');
-  assert.deepEqual([left, top, right, bottom], ['auto', 'auto', '16px', '128px']);
-  assert.deepEqual([place('top-left').left, place('top-left').top, place('top-left').right], ['16px', '16px', 'auto']);
-  assert.equal(place('center').transform, 'translate(-50%, -50%)');
-  assert.equal(place('top-right').transform, 'none', 'a corner chosen before leaves nothing behind');
-  const recorder = JSON.parse(read('src/blackbox/targets/widget/widget.json')).settings.find((setting: { key: string }) => setting.key === 'corner');
-  assert.deepEqual(recorder.options.map((option: { value: string }) => option.value), [...WIDGET_CORNERS]);
-  assert.equal(recorder.default, 'top-left', 'without a choice it stays where it was');
 });
