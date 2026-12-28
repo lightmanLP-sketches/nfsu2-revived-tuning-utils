@@ -4,6 +4,7 @@
 import { connectCarFeed } from '@nfsu2/common/feed';
 import { DeltaService } from '@nfsu2/delta/DeltaRuntime';
 import { widgetApi } from '@nfsu2/common/widget-api';
+import { isWidgetCorner, placeInCorner } from '@nfsu2/common/ui/widget-corner';
 import { attachLiveContent } from '../../content';
 import { widgetShowList } from '../../widget-selection';
 import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
@@ -68,6 +69,13 @@ export function installLiveWidget(): void {
   });
   if (!ctx) return;
 
+  const defaultPlace = ctx.place;
+  const placeAtSide = (): void => {
+    // what a corner chosen before has set, and the default place does not
+    for (const name of ['right', 'bottom', 'transform']) root.style.removeProperty(name);
+    defaultPlace();
+  };
+
   const applySettings = (input: unknown): void => {
     const settings = settingsRecord(input);
     const state = ctx.state;
@@ -86,6 +94,8 @@ export function installLiveWidget(): void {
     // applies no transform, and pinning these to 0 puts every live widget top-left.
     state.x = null;
     state.y = null;
+    const { corner } = settings;
+    ctx.place = isWidgetCorner(corner) ? () => placeInCorner(root, corner) : placeAtSide;
     state.fps = 'game';
     state.locked = false;
     state.bare = Boolean(settings.bare);

@@ -633,7 +633,20 @@ function liveWidgetSpecs(widgetDir) {
     options: LIVE_THEMES.map((value) => ({ value, label: value.toUpperCase() })),
     default: 'ug',
   };
+  const cornerSetting = {
+    key: 'corner', label: 'Corner (pick the same in Arrange overlays)', type: 'select', group: 'Place',
+    options: [
+      { value: 'side', label: 'Left side, middle' },
+      { value: 'top-left', label: 'Top left' },
+      { value: 'top-right', label: 'Top right' },
+      { value: 'bottom-left', label: 'Bottom left' },
+      { value: 'bottom-right', label: 'Bottom right' },
+      { value: 'center', label: 'Center' },
+    ],
+    default: 'side',
+  };
   const lookSettings = [
+    cornerSetting,
     themeSetting,
     { key: 'bare', label: 'Values only', type: 'bool', default: false, group: 'Look' },
     {

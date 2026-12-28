@@ -13,6 +13,35 @@
   ],
   "settings": [
     {
+      "key": "corner",
+      "label": "Corner (pick the same in Arrange overlays)",
+      "type": "select",
+      "options": [
+        {
+          "value": "top-left",
+          "label": "Top left"
+        },
+        {
+          "value": "top-right",
+          "label": "Top right"
+        },
+        {
+          "value": "bottom-left",
+          "label": "Bottom left"
+        },
+        {
+          "value": "bottom-right",
+          "label": "Bottom right"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        }
+      ],
+      "default": "top-left",
+      "group": "Place"
+    },
+    {
       "key": "theme",
       "label": "Theme",
       "type": "select",

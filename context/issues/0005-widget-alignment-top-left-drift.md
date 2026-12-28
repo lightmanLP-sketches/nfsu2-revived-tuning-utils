@@ -110,3 +110,20 @@ behavior and must not be taken as proof that the real host aligns the widget.
 A new PR from Claude is expected (not provided in this workspace yet). Review and test
 it against this issue: it either fixes the anchor placement or it does not. If it does
 not, fix the issue ourselves right after reviewing that PR.
+
+## Conclusion (2026-12-28)
+
+The site's documentation (`widgets.txt`, read again on 2026-12-28) has no field that tells a widget its anchor:
+the `layout` feed carries the viewport, the picture's rectangle, HUD mode and the menu's safe rectangle only, and
+`widget.json` has no position. So a widget cannot follow the anchor by itself, and nothing in its CSS can.
+
+What it can do is sit at a corner that the player names. Both widget targets have a **Corner** setting now (top left,
+top right, bottom left, bottom right, center; the live widgets keep "left side, middle" as their default). The
+widget has the whole stage, so it puts itself where the editor draws its box: 16 px from the edges, 128 px kept free
+at the bottom (`src/common/ui/widget-corner.ts`). With the same corner picked in Arrange overlays the box covers the
+widget, scaling pivots around that corner, and offsets move both alike.
+
+Measured in the built widgets on a 988 x 556 stage, all five corners of the recorder, the full live widget and the dial.
+**Not checked on nfsu2.xyz**, as this workspace cannot reach it; that check decides whether this issue closes.
+
+A question for the site's author: with `anchor` in the `layout` feed the widgets could follow it without a setting.
