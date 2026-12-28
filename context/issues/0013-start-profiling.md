@@ -36,3 +36,20 @@ Define the start-quality profile (what is measured/observed, how it is labelled,
   - `context/formats/site-telemetry-recorder-jsonl-v9.md` and `context/formats/v4-blackbox.md`: v9 race fields include standing start, lap validity, aborted, route key, laps/racers/length, last lap, big race, gaps and input analog fields; v4 records `race.standingStart`, `race.lapValid`, `race.aborted`, `race.routeKey`; `DeltaTracker.startsRolling` reads live standing start.
   - Multiplayer/online context: `context/history/0040-blackbox-5.4.1-pr-review.md` notes the site online balance cap (2026-11-11 `102c8d92`: ECU/turbo cap only in races with other players; offline as original) can change recorded curves; analyzer also documents online races/race sheets and gaps to cars ahead/behind.
 - Gap: no start-quality profile beyond existing experimental race-start metrics; wheelie/hydraulics signatures are not yet detected/mapped; clean wheelie-start recordings and multiplayer behavior rules need collection/verification before implementation.
+
+## Conclusion (2026-12-28): a rating that claims nothing it cannot know
+
+- **Measured against**: the best start with the same car and tune (`src/analyzer/analysis/start-rating.ts`). The best
+  possible start is not known: it depends on grip and the clutch as the game works them out, which the feed does
+  not carry, so there is no "ideal" and no mark out of thin air. Two starts to 100 m without a hit are needed.
+- **Rating**: the best start's time to 100 m as a share of this one's.
+- **Where it was lost**: four parts that add up to the time (until it rolls, to 10 m, 10 to 50 m, 50 to 100 m).
+- **Seen**: throttle after the go, time off the throttle, wheelspin, both front wheels in the air with a rear wheel
+  down, `hydraulics.mode` during the countdown and up to 100 m, nitrous filled up after the go. Observations only;
+  nothing says that a wheelie made a start faster.
+- **Race rules**: hydraulics are blocked in drift and Street X, which shows as "not used". Online races cap the ECU
+  and turbo, but starts are compared within one recorded tune, so a capped car is another tune where the recording
+  has the changed curve.
+
+Still open: clean starts with hydraulics, one with the bonus counted and one without. Until then the hydraulics
+part is tested with made-up data only. Real starts at hand: two (240SX on Bellavista, one on Bayview).

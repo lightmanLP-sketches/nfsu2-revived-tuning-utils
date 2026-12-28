@@ -3,6 +3,7 @@
 // cross an impact, reset, time gap or impossible speed step are cut short.
 
 import { num, spd as spdOf, unit as unitOf } from '../format';
+import { Pull, type PullStep, STANDING_MPS, isInterrupted, rose, whenAt, whenFast } from '../analysis/standing-start';
 import type { PerfResult, PerfSettings, PerfSpecs, Run, RunColumns } from '../model';
 
 const gameSlope = (c: RunColumns, i: number, j: number, dist: number): number =>
@@ -36,6 +37,10 @@ export function perfSpecs(units: string): PerfSpecs {
       };
 }
 
+const shareOf = ({ from, to }: PullStep, at: number): number => (to.at === from.at ? 1 : (at - from.at) / (to.at - from.at));
+const metresAt = (step: PullStep, at: number): number => step.from.metres + (step.to.metres - step.from.metres) * shareOf(step, at);
+const speedAt = (step: PullStep, at: number): number => step.from.speed + (step.to.speed - step.from.speed) * shareOf(step, at);
+
 const pedalOn = (settings: PerfSettings) => Math.max(0.015, settings.pedalOn / 100);
 
 export function perfRun(r: Run, settings: PerfSettings): PerfResult[] {
@@ -50,66 +55,45 @@ export function perfRun(r: Run, settings: PerfSettings): PerfResult[] {
   if (r.perf && r.perf.key === key) return r.perf.list;
   const list: PerfResult[] = [],
     bad = (i: number) =>
-      (!!c.events_impacts && c.events_impacts[i] > c.events_impacts[i - 1]) ||
-      (!!c.events_resets && c.events_resets[i] > c.events_resets[i - 1]) ||
-      t[i] - t[i - 1] > 0.5 ||
-      t[i] < t[i - 1] ||
+      isInterrupted(c, i) ||
+      rose(c.events_impacts, i) ||
       Math.abs(c.speed_mps[i] - c.speed_mps[i - 1]) > Math.max(0.6, 30 * (t[i] - t[i - 1]));
+  /** When a speed was passed on the way to sample `i`. */
+  const movedPast = (i: number, speed: number): number => {
+    const [from, to] = [c.speed_mps[i - 1], c.speed_mps[i]];
+    return t[i - 1] + (t[i] - t[i - 1]) * (from === to ? 0 : Math.max(0, Math.min(1, (speed - from) / (to - from))));
+  };
   const sp = perfSpecs(settings.units);
   const accel = (name: string, a: number, b: number, dist?: number) => {
     for (let i = Math.max(1, lo + 1); i < hi; i++) {
-      const start =
-        a === 0 ? c.speed_mps[i - 1] < 0.5 && c.speed_mps[i] >= 0.5 : k(i - 1) < a && k(i) >= a;
-      if (!start) continue;
-      const startV = a === 0 ? 0.5 : a / 3.6;
-      const spanV = c.speed_mps[i] - c.speed_mps[i - 1];
-      const f0 = spanV === 0 ? 0 : Math.max(0, Math.min(1, (startV - c.speed_mps[i - 1]) / spanV));
-      const t0 = t[i - 1] + (t[i] - t[i - 1]) * f0;
-      let prevT = t0,
-        prevV = startV,
-        prevD = 0,
-        d = 0,
-        top = k(i),
+      const isStart = a === 0 ? c.speed_mps[i - 1] < STANDING_MPS && c.speed_mps[i] >= STANDING_MPS : k(i - 1) < a && k(i) >= a;
+      if (!isStart) continue;
+      const startV = a === 0 ? STANDING_MPS : a / 3.6;
+      const t0 = movedPast(i, startV);
+      const pull = new Pull(c, t0, startV);
+      let top = k(i),
         nos = false,
         t1: number | null = null,
         j = i,
         endD = 0,
         trap = k(i);
       for (; j < hi; j++) {
-        if (bad(j) || (c.brake?.[j] > pOn) || (a === 0 && c.speed_mps[j] < 0.3 && j > i + 5)) break;
-        const v = c.speed_mps[j],
-          vK = k(j),
-          dt = t[j] - prevT;
-        if (dt < 0) break;
-        const stepD = 0.5 * (prevV + v) * dt;
-        d = prevD + stepD;
-        top = Math.max(top, vK);
-        if (vK < top - 7) break;
+        if (bad(j) || c.brake?.[j] > pOn || (a === 0 && c.speed_mps[j] < 0.3 && j > i + 5)) break;
+        const step = pull.to(j);
+        top = Math.max(top, k(j));
+        if (k(j) < top - 7) break;
         if ((c.nitrous_on?.[j] ?? 0) > 0.5) nos = true;
-        if (dist ? d >= dist : vK >= b) {
-          if (dist) {
-            const f = stepD > 0 ? Math.max(0, Math.min(1, (dist - prevD) / stepD)) : 0;
-            t1 = prevT + f * dt;
-            trap = (prevV + (v - prevV) * f) * 3.6;
-            endD = dist;
-          } else {
-            const prevK = prevV * 3.6;
-            const f = vK === prevK ? 0 : Math.max(0, Math.min(1, (b - prevK) / (vK - prevK)));
-            t1 = prevT + f * dt;
-            endD = prevD + f * stepD;
-            trap = b;
-          }
-          break;
-        }
-        prevT = t[j];
-        prevV = v;
-        prevD = d;
+        t1 = dist ? whenAt(step, dist) : k(j) >= b ? whenFast(step, b / 3.6) : null;
+        if (t1 === null) continue;
+        endD = dist ?? metresAt(step, t1);
+        trap = dist ? speedAt(step, t1) * 3.6 : b;
+        break;
       }
       if (t1 != null)
         list.push({
           name,
           kind: 'go',
-          t: t1 - t0,
+          t: t1,
           d: endD,
           trap,
           nos,
@@ -131,37 +115,20 @@ export function perfRun(r: Run, settings: PerfSettings): PerfResult[] {
         )
       )
         continue;
-      const startV = a / 3.6;
-      const f0 = k(i - 1) === k(i) ? 0 : Math.max(0, Math.min(1, (k(i - 1) - a) / (k(i - 1) - k(i))));
-      const t0 = t[i - 1] + (t[i] - t[i - 1]) * f0;
-      const target = b / 3.6;
-      let prevT = t0,
-        prevV = startV,
-        prevD = 0,
-        d = 0,
-        t1: number | null = null,
+      const pull = new Pull(c, movedPast(i, a / 3.6), a / 3.6);
+      let t1: number | null = null,
         j = i,
         endD = 0;
       for (; j < hi; j++) {
         if (bad(j) || !((c.brake?.[j] ?? 0) > pOn || (c.handbrake?.[j] ?? 0) > pOn)) break;
-        const v = c.speed_mps[j],
-          dt = t[j] - prevT;
-        if (dt < 0) break;
-        const stepD = 0.5 * (prevV + v) * dt;
-        d = prevD + stepD;
-        const stopAt = b ? target : 0.01;
-        if (v <= stopAt) {
-          const f = prevV === v ? 1 : Math.max(0, Math.min(1, (prevV - target) / (prevV - v)));
-          t1 = prevT + f * dt;
-          endD = prevD + f * stepD;
-          break;
-        }
-        prevT = t[j];
-        prevV = v;
-        prevD = d;
+        const step = pull.to(j);
+        if (step.to.speed > (b ? b / 3.6 : 0.01)) continue;
+        t1 = whenFast(step, b / 3.6) ?? step.to.at;
+        endD = metresAt(step, t1);
+        break;
       }
-      if (t1 != null && (a - b) / 3.6 / Math.max(0.01, t1 - t0) < 22)
-        list.push({ name, kind: 'stop', t: t1 - t0, d: endD, nos: false, slope: gameSlope(c, i - 1, j, endD), run: r });
+      if (t1 != null && (a - b) / 3.6 / Math.max(0.01, t1) < 22)
+        list.push({ name, kind: 'stop', t: t1, d: endD, nos: false, slope: gameSlope(c, i - 1, j, endD), run: r });
       i = Math.max(i, Math.min(j, hi - 1));
     }
   }

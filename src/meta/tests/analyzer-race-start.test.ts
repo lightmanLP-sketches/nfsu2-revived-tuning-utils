@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raceStarts } from '@nfsu2/analyzer/analysis/race-start';
+import { rateStarts, seenAt } from '@nfsu2/analyzer/analysis/start-rating';
 import type { Run } from '@nfsu2/analyzer/model';
 
 const STEP_S = 0.05;
@@ -63,4 +64,40 @@ test('each start of a recording with a restarted race is found', () => {
     return i < 200 ? {} : { race_time_s: again > 1 ? again - 1 : 0, speed_mps: PULL * Math.max(0, again - 1) };
   }, 400);
   assert.equal(raceStarts(run, 28).length, 2);
+});
+
+const RATED = 100 / 3.6;
+/** Rolls off `late` seconds after the go, then as always. */
+const lateBy = (late: number, extra: (since: number) => Record<string, number> = () => ({})): Run =>
+  take((since) => ({ speed_mps: PULL * Math.max(0, since - late), ...extra(since) }), 260);
+
+test('a start is rated against the best with the same car and tune, and its parts add up', () => {
+  const [good, slow, other] = [lateBy(0), lateBy(0.3), lateBy(1)].map((run) => raceStarts(run, RATED)[0]);
+  const ratings = rateStarts([good, slow, other], (start) => (start === other ? 'another car' : 'this one'));
+  assert.equal(ratings.get(good)?.share, 1);
+  const rating = ratings.get(slow)!;
+  near(rating.share, 5 / 5.3, 0.002);
+  near(rating.phases[0].behind, 0.3);
+  rating.phases.slice(1).forEach(({ behind }) => near(behind, 0));
+  near(rating.phases.reduce((sum, { took }) => sum + took, 0), slow.to100!, 1e-9);
+  assert.equal(ratings.has(other), false, 'one start of a car has nothing to be compared with');
+});
+
+test('a start with a hit is neither rated nor the measure for others', () => {
+  const hit = raceStarts(lateBy(0, (since) => ({ events_impacts: since > 1 ? 1 : 0 })), RATED)[0];
+  const [a, b] = [lateBy(0.2), lateBy(0.4)].map((run) => raceStarts(run, RATED)[0]);
+  const ratings = rateStarts([hit, a, b], () => 'same');
+  assert.equal(ratings.has(hit), false);
+  assert.equal(ratings.get(a)?.share, 1);
+});
+
+test('what was seen at a start: lift, front wheels up, hydraulics, nitrous refilled', () => {
+  const run = take((since) => ({
+    throttle: since > 1 && since < 1.5 ? 0 : 1, wheel_ground_0: since > 0 && since < 0.6 ? 0 : 1, wheel_ground_1: since > 0 && since < 0.6 ? 0 : 1,
+    wheel_ground_2: 1, wheel_ground_3: 1, nitrous: since > 0.5 ? 1.4 : 1,
+  }));
+  (run.c as Record<string, unknown>).hydraulics_mode = Array.from(run.c.time_s, (time) => (time > 1 && time < 1.4 ? 'bounce' : 'off'));
+  const [start] = raceStarts(run, RATED);
+  assert.deepEqual(seenAt(start), ['off the throttle 0.5 s', 'front wheels up 0.6 s', 'hydraulics: bounce', 'nitrous refilled']);
+  assert.deepEqual(seenAt(raceStarts(take(), RATED)[0]), [], 'nothing is claimed that is not in the recording');
 });

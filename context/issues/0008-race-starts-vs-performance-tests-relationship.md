@@ -1,7 +1,7 @@
 # ISSUE-0008 — Evaluate the relationship and usefulness of race starts, performance tests and common/full segments
 
 - **Source:** developer
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / race starts vs performance tests vs common/full segments
 
 ## Complaint
@@ -70,3 +70,18 @@ whether their roles/UI/model should change.
 Record a decision on the roles, necessity and overlap of the three concepts; either
 merge/share the duplicated start measurement and UX, or keep them separate with explicit
 boundaries, labels and regression tests covering their relationship.
+
+## Conclusion (2026-12-28)
+
+Decided by SCANDALOUZ: keep both, with one way of measuring. The five questions:
+
+1. **Both stay.** Race starts answer "how well did I get away at the go", reaction included, on this route.
+   Performance tests answer "what does this car do", from the first movement, on any road, braking too.
+2. **One measurement**: `src/analyzer/analysis/standing-start.ts` has the integration, the crossing of a distance
+   or a speed between samples, the standing threshold and what interrupts a pull. Each keeps its own rules on
+   top: a performance test ends at a hit or a brake, a race start only says that it was hit. Checked on 32
+   recordings: all 211 results are the same as before to the fourth decimal.
+3. **Which starts**: all race starts of the route's recordings, whatever is ticked in Laps, as they are not laps.
+4. **Common / Full stays a lap comparison setting** and does not touch either of them.
+5. **Entry points**: Driving & car, Start for races; Tuning, Performance tests for the car. Each says in a sentence
+   what it times and links to the other; the manual says the same.

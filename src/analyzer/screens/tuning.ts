@@ -227,7 +227,7 @@ export function createTuning(deps: CreateTuningDeps) {
     add(
       h3(
         'Performance tests',
-        'Found automatically in every loaded recording, on any route. Do a standing start or a hard stop from speed while recording and it shows up here. Braking needs the brake held the whole way.',
+        'Found automatically in every loaded recording, on any route. Do a standing start or a hard stop from speed while recording and it shows up here. Braking needs the brake held the whole way. These time the car from its first movement; how well you got away at the go of a race is under <button class="link" data-tab="driving" data-heading="Start">Start</button> on Driving &amp; car.',
       ),
     );
     add(

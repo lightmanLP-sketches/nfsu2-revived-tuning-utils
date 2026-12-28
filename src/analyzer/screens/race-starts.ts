@@ -37,13 +37,20 @@ export class RaceStarts {
     const { add, part, htmlTable } = this.deps;
     const compared = this.deps.starts.compared();
     if (!compared) return;
-    part('Start', 'Experimental. Every race start recorded on this route, timed from the moment the race clock starts.');
+    part('Start', 'Experimental. Every race start recorded on this route, timed from the moment the race clock starts, so your reaction counts. What the car does from standstill by itself, on any road, is under <button class="link" data-tab="tuning" data-heading="Performance tests">Performance tests</button>.');
     add(
       '<p class="dim note">' + EXPERIMENTAL_BADGE('Experimental: measured from the recordings, but new and tried on few starts.') +
         ' ★ is the quickest to 100 m, then the newest ' + MOST_STARTS + '. A start with a hit is no fair comparison.</p>',
     );
     this.chart(compared.shown.slice(0, START_COLOURS.length));
     add('<div class="below">' + htmlTable(compared.table) + '</div>');
+    if (compared.phases)
+      add(
+        '<p class="dim note"><b>Where the time went.</b> Rating: the best start with the same car and tune took this share of its time to 100 m. ' +
+          'The times of the four parts add up to it, with the difference to that best start. Seen is what the recording shows, not why it was slower.</p>' +
+          htmlTable(compared.phases),
+      );
+    else add('<p class="dim note">A rating needs two starts to 100 m without a hit, with the same car and tune.</p>');
   }
 
   /** Speed against time for the first seconds. */

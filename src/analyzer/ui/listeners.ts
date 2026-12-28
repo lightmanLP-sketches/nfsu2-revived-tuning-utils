@@ -158,7 +158,12 @@ export class AppListeners {
       if (el) this.deps.jumpTo(el);
       return;
     }
-    if (d.tab) return this.deps.showTab(d.tab);
+    if (d.tab) {
+      this.deps.showTab(d.tab);
+      const heading = d.heading && [...this.deps.document.querySelectorAll<HTMLElement>('h2.part,h3')].find((each) => each.offsetHeight > 0 && each.textContent?.startsWith(d.heading ?? ''));
+      if (heading) this.deps.jumpTo(heading);
+      return;
+    }
     if (d.act) return this.deps.ACT[d.act]?.();
     if (d.chart) {
       const set = new Set(this.deps.sel.S.charts || []);
