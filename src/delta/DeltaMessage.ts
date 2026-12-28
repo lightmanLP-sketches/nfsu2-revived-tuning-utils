@@ -36,6 +36,7 @@ export interface CarMessage {
   carKey?: string;
   carModel: string;
   track?: unknown;
+  map?: unknown;
   state: CarState;
   race?: RaceInfo;
   events?: { lapsCompleted?: number };
@@ -89,6 +90,7 @@ export function readCarMessage(value: unknown): CarMessage | null {
     carKey: typeof value.carKey === 'string' ? value.carKey : value.carKey === undefined ? undefined : String(value.carKey),
     carModel: typeof value.carModel === 'string' ? value.carModel : '',
     track: value.track,
+    map: value.map,
     state: readState(value.state),
     race,
     events,

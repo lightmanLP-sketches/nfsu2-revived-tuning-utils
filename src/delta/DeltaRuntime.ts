@@ -5,6 +5,7 @@ import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { DeltaRouteSelector } from '@nfsu2/common/bridge/PageBridge';
 import { DeltaLapStore, type DeltaListItem, type DeltaTarget } from './DeltaLapStore';
 import { DeltaTracker } from './DeltaTracker';
+import type { RoamStretch, RoamSummary } from './roam/RoamStore';
 
 const FEED_EVENT = 'nfsu2-blackbox-feed';
 
@@ -25,7 +26,13 @@ export interface DeltaPageApi {
   bytes(): Promise<number>;
   backup(): Promise<LapRecord[]>;
   restore(list: unknown[]): Promise<{ added: number; skipped: number; bad: number }>;
+  /** Every saved time: laps and free roam. */
   clear(): void;
+  setRoam(on: boolean): void;
+  roam(): RoamSummary;
+  clearRoam(): void;
+  backupRoam(): RoamStretch[];
+  restoreRoam(list: unknown): number;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -51,6 +58,21 @@ export class DeltaService {
     this.store.setTarget(mode, pick);
   }
 
+  setSave(on: boolean): void {
+    this.store.setSave(on);
+    this.tracker.roamStore.setSave(on);
+  }
+
+  /** Whether free roam is timed. */
+  setRoam(on: boolean): void {
+    if (this.tracker.roam.on !== on) this.tracker.roam.setOn(on);
+  }
+
+  clearRoam(): void {
+    this.tracker.roamStore.clear();
+    this.tracker.roam.end();
+  }
+
   /** Wire the feed and (unless the host injects this service directly) the page API. */
   install(options: { publish?: boolean } = {}): void {
     const publish = options.publish !== false;
@@ -62,17 +84,25 @@ export class DeltaService {
       get: (id) => this.store.get(id),
       setTarget: (mode, pick) => this.store.setTarget(mode, pick),
       target: () => this.store.getTarget(),
-      setSave: (on) => this.store.setSave(on),
+      setSave: (on) => this.setSave(on),
       saving: () => this.store.saving,
       remove: (id) => this.store.remove(id),
       forget: (id) => this.store.forget(id),
       rename: (id, title) => this.store.rename(id, title),
       removeRun: (runId) => this.store.removeRun(runId),
       keepFastest: (count, keepIds) => this.store.keepFastest(count, keepIds),
-      bytes: () => this.store.bytes(),
+      bytes: async () => (await this.store.bytes()) + this.tracker.roamStore.summary().bytes,
       backup: () => this.store.backup(),
       restore: (list) => this.store.restore(list),
-      clear: () => this.store.clear(),
+      clear: () => {
+        this.store.clear();
+        this.clearRoam();
+      },
+      setRoam: (on) => this.setRoam(on),
+      roam: () => this.tracker.roamStore.summary(),
+      clearRoam: () => this.clearRoam(),
+      backupRoam: () => this.tracker.roamStore.backup(),
+      restoreRoam: (list) => this.tracker.roamStore.restore(list),
     };
     if (publish) window.SLPTuningUtils_NFSU2Delta = api;
     window.addEventListener(FEED_EVENT, (event) => {

@@ -124,6 +124,14 @@ export interface DeltaFlash {
   note?: string;
 }
 
+/** Free roam: the stretch of street under way and the one before it. */
+export interface DeltaStretch {
+  note?: 'off' | 'no-map' | 'waiting';
+  isKnown?: boolean;
+  isNew?: boolean;
+  split?: { time: number; gap: number | null; isBest: boolean; at: number } | null;
+}
+
 export interface DeltaSnapshot {
   status: 'idle' | 'learning' | 'ok' | 'off' | 'roam';
   delta?: number;
@@ -132,6 +140,8 @@ export interface DeltaSnapshot {
   mode?: string;
   flash?: DeltaFlash | null;
   saved?: number;
+  roam?: boolean;
+  stretch?: DeltaStretch;
   on?: unknown;
 }
 

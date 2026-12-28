@@ -33,8 +33,9 @@ export class SettingsFileSection {
       if (isExportableSettingKey(key)) all[key] = settingsStorage.getItem(key);
     }
     const bests = await new DeltaLapRecordStore().readAll();
+    const roam = this.ctx.delta()?.backupRoam() ?? [];
     const blob = new Blob([
-      JSON.stringify({ kind: 'nfsu2-blackbox-settings', version: 3, saved: new Date().toISOString(), data: all, bests }, null, 1),
+      JSON.stringify({ kind: 'nfsu2-blackbox-settings', version: 3, saved: new Date().toISOString(), data: all, bests, roam }, null, 1),
     ], { type: 'application/json' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -66,6 +67,7 @@ export class SettingsFileSection {
             try { await recordStore.write(lap); } catch (_) { /* Session only if storage failed. */ }
           }
         }
+        this.ctx.delta()?.restoreRoam(data.roam);
         await settingsStorage.settled();
         say('SETTINGS LOADED · RELOADING');
         setTimeout(() => location.reload(), 900);

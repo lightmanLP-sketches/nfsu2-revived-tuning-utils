@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** open
+- **Status:** fixed
 - **Area:** delta times / free roam / maps / vector geometry / anchors
 
 ## Complaint
@@ -40,3 +40,16 @@ Choose and document the vector-map -> graph -> anchor/split design, then prototy
   - `context/history/0028-blackbox-5.1.3-diff.md`: live delta sector splits use game sector crossings (split shown ~4 s, clean/fast/slow markers, pips, last sector at finish) and delta storage has a free-roam runs legacy group.
   - `context/history/0026-analyzer-v5-game-verification.md`: `feeds.txt` sector fields are 1-based, `valid` means clean lap, missing field is not clean; all crossings of a lap must be clean before sector times enter consistency.
 - Gap: docs describe track/map geometry, widths, centreline, calibration, game sectors and race-only delta, but define no vector-map graph node/edge format, no cross/intersection node extractor, no distance-anchor/split IDs or determinism tests for free-roam deltas.
+
+## Conclusion (2026-12-28)
+
+Built, optional and on by default ("Delta in free roam too"). The design and what was measured are in
+[HIST-0046](../history/0046-free-roam-delta.md). In short:
+
+- graph: the game's own roads and joints of the open city; anchors: 267 fixed gates across its streets, away from
+  crossings, named by their coordinates; splits: the stretch between two gates, per car and direction
+- same input, same output: `src/meta/scripts/roam_gates.py` writes the same file every time, and everyone gets that file
+- map choice by the feed's `map` and `track`; no gates, no delta (other cities, race tracks driven in free roam)
+- race delta: untouched, with a test that a race over the same streets leaves free roam's times alone
+
+Open for later: gates for the site's other cities need their `RoutesFreeRoam.bin`.

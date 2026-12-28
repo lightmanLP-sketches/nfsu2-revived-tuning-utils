@@ -1,8 +1,8 @@
 // Times each race lap from the live car feed and compares it with the lap chosen
 // in the DeltaLapStore (best, newest, picked or the ideal built by DeltaIdealBuilder).
-// Races only: free roam is not timed. The lap boundary is detected from lap counters,
+// Races only: free roam is RoamTracker's. The lap boundary is detected from lap counters,
 // the finish flag, or crossing the starting point after a full lap.
-import { distance, nearestPoint } from './DeltaGeometry';
+import { distance, nearestPoint, shareAlong } from './DeltaGeometry';
 import { DeltaIdealBuilder } from './DeltaIdealBuilder';
 import { DeltaLapStore } from './DeltaLapStore';
 import { readCarMessage, type CarMessage, type RaceInfo } from './DeltaMessage';
@@ -178,9 +178,7 @@ export class RaceTracker {
     const a = points[hit.i];
     const b = points[Math.min(points.length - 1, hit.i + 1)];
     const lengthSquared = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
-    const fraction = lengthSquared
-      ? Math.max(-1, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / lengthSquared))
-      : 0;
+    const fraction = shareAlong(a, b, x, y);
     const referenceTime = a[2] + (b[2] - a[2]) * fraction - points[run.index0][2];
     const ideal = this.ideals.current;
     const route = run.ref.id === 'ideal' && ideal && run.ref === ideal.f

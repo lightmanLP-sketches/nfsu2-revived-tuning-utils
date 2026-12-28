@@ -26,7 +26,7 @@ export class BlackboxSettingsService {
     const context = new BlackboxSettingsContext(panel, repository.store, () => repository.save());
     const { store, save } = context;
     const delta = context.delta();
-    if (delta) { delta.setSave(store.dSave !== false); delta.setTarget(store.dTarget, store.dPick); }
+    if (delta) { delta.setSave(store.dSave !== false); delta.setRoam(store.dRoam !== false); delta.setTarget(store.dTarget, store.dPick); }
 
     const look = new ThemeLook(context);
     const maker = new ThemeMaker(context, look);

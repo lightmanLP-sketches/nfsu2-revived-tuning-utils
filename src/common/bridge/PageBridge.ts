@@ -36,6 +36,7 @@ export interface DeltaState {
   saved?: number;
   roam?: boolean;
   flash?: unknown;
+  stretch?: unknown;
   on?: DeltaPointState;
 }
 

@@ -104,6 +104,7 @@ export function installLiveWidget(): void {
     }
     const target = settings.delta_target === 'newest' || settings.delta_target === 'ideal' ? settings.delta_target : 'best';
     deltaHost.setTarget(target, '');
+    delta.setRoam(settings.delta_roam !== false);
   };
 
   applySettings(initial);

@@ -191,7 +191,7 @@ export function installBrakingPoint(api?: LiveAddonApi, hostOpts?: BrakingOption
   }
 
   const LABEL = 'CORNER GUIDE';
-  const idle = (d) => (d.status === 'ok' ? 'nothing ahead' : d.status === 'roam' ? 'races only' : 'needs a lap to race');
+  const idle = (d) => (d.status === 'roam' || d.stretch ? 'races only' : d.status === 'ok' ? 'nothing ahead' : 'needs a lap to race');
   live.addPart({
     id: 'cue',
     name: 'Braking point (corner guide)',
@@ -201,7 +201,7 @@ export function installBrakingPoint(api?: LiveAddonApi, hostOpts?: BrakingOption
     // a lit cue fills the whole part: the free layout keeps its whole box (no trimming)
     fullBox: true,
     // shown once there is a lap to race against (left out before that, instead of a "–")
-    ready: (d) => d.status === 'ok' || d.status === 'off',
+    ready: (d) => !d.stretch && (d.status === 'ok' || d.status === 'off'),
     styles: [
       { id: 'lamps', label: 'Text and lamps', height: 38 },
       { id: 'big', label: 'Big countdown', height: 50 },

@@ -99,6 +99,8 @@ interface DeltaState {
   flash?: DeltaFlash | null;
   saved?: number;
   roam?: boolean;
+  /** free roam only: what the stretch under way and the one before it are like */
+  stretch?: import('@nfsu2/delta/roam/RoamTracker').RoamState;
 }
 
 interface Window {

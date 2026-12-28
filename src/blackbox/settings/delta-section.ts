@@ -117,10 +117,12 @@ export class DeltaSection {
       : 'the 10 newest laps of each car are kept for this session only';
     const { store } = this;
     return `<details class="${classes.sec} bxc-delta" data-csec="delta"${store.sec.delta ? ' open' : ''}><summary class="${classes.sum}">Delta times</summary>
-        <div class="${classes.note} bxc-races">Delta times and the braking point work <b>in races only</b>; free roam is not timed. <b>How it works:</b> every lap you drive in a race is timed by itself, nothing to press. Each race keeps its laps by car: your fastest lap with each car is your <b>best</b> (a faster lap replaces it at once), with a best of its own for laps from a standing start, and ${keptText}, to race your newest or one you pick. The delta shows how far ahead (−) or behind (+) of that lap you are as you drive; the braking point (corner guide) follows that same lap. A lap much shorter than your other laps there (a lobby left or ended early) is not counted. With <b>Save delta times</b> on, all of this is still there after a restart.</div>
+        <div class="${classes.note} bxc-races"><b>In races</b> every lap is timed by itself, nothing to press. Each race keeps its laps by car: your fastest lap with each car is your <b>best</b> (a faster lap replaces it at once), with a best of its own for laps from a standing start, and ${keptText}, to race your newest or one you pick. The delta shows how far ahead (−) or behind (+) of that lap you are as you drive; the braking point (corner guide) follows that same lap. A lap much shorter than your other laps there (a lobby left or ended early) is not counted. With <b>Save delta times</b> on, all of this is still there after a restart.</div>
         <label class="${classes.line}">Race against ${select('dTarget', [['best', 'Your best lap'], ['ideal', 'Your ideal lap'], ['newest', 'Your newest lap'], ['pick', 'A lap you pick']], store.dTarget)}</label>
         <div class="${classes.note}" data-cv="dtnote"></div>
         <div class="bxc-fold" data-cv="pickfold"></div>
+        <label class="${classes.line}"><input type="checkbox" data-cc="dRoam"> Delta in free roam too</label>
+        <div class="${classes.note}"><b>In free roam</b> there are no laps, so Bayview's streets are cut into stretches by fixed gates, the same for everyone. Each stretch is timed by itself and raced against your best drive over it with this car (or your newest, when you race against your newest lap). The delta is the total since you set off; it starts at the first gate you pass and is over when you stop for more than 3 seconds. The braking point stays with races, and other cities have no gates yet.</div>
         <label class="${classes.line}"><input type="checkbox" data-cc="secFlash"> Flash the game's sector times</label>
         <div class="${classes.note}">At each of the game's three sector lines the delta shows that split for a few seconds: its time and how far it is from your best of that sector this session (purple a new best, green quicker, amber slower). The pips at its top left show this lap's sectors so far. The last sector ends at the finish line, so its split shows together with the lap time.</div>
         <label class="${classes.line}"><input type="checkbox" data-cc="bestCsv"> Offer a new best lap to save</label>
@@ -132,7 +134,7 @@ export class DeltaSection {
         <div class="${classes.note}" data-cv="dsnote"></div>
         <div class="${classes.sub}">Saved delta times</div>
         <div class="bxc-fold" data-cv="savedfold"></div>
-        <div class="${classes.row} bxc-row"><button type="button" data-ca="dbackup" title="Save every best and lap to a file of their own (only the delta times)">Back up delta times</button><button type="button" data-ca="drestore" title="Bring delta times back from such a file">Restore delta times</button></div>
+        <div class="${classes.row} bxc-row"><button type="button" data-ca="dbackup" title="Save every best, lap and free roam time to a file of their own (only the delta times)">Back up delta times</button><button type="button" data-ca="drestore" title="Bring delta times back from such a file">Restore delta times</button></div>
         <div class="${classes.note}"><b>Back up</b> saves your delta times, and nothing else, to a file. <b>Restore</b> brings them back from it, here or on another computer, after a mistake or a reinstall: laps you do not have are added, and a best only where you have none of that kind or it is faster than yours; nothing is deleted.</div>
         <label class="${classes.line}"><input type="checkbox" data-cc="sizeCheck"> Check their size once a day (asks above 500 MB)</label></details>`;
   }
@@ -228,11 +230,15 @@ export class DeltaSection {
 
     const savedFold = query('savedfold')!;
     const bytes = all.reduce((total, record) => total + record.bytes, 0);
-    savedFold.innerHTML = !all.length ? '<div class="bxc-empty">Nothing saved yet.</div>'
+    const roam = delta?.roam() ?? { stretches: 0, cars: 0, bytes: 0 };
+    const roamRow = roam.stretches
+      ? `<div class="bxc-run"><span>Free roam<i>${count(roam.stretches, 'stretch', 'stretches')} · ${count(roam.cars, 'car', 'cars')} · ${sizeText(roam.bytes)}</i></span><button type="button" data-ca="clearroam" title="Forget every free roam time">×</button></div>`
+      : '';
+    savedFold.innerHTML = roamRow + (!all.length ? (roamRow ? '' : '<div class="bxc-empty">Nothing saved yet.</div>')
       : `<button type="button" class="bxc-foldbtn${this.folds.saved ? ' open' : ''}" data-fold="saved">${real.length || !races.some((race) => race.old) ? count(real.length, 'race', 'races') + ' · ' + count(lapCount, 'lap', 'laps') : count(all.length, 'old free-roam run', 'old free-roam runs')}<i>${sizeText(bytes)}</i></button>`
         + (!this.folds.saved ? '' : `<div class="bxc-list">${this.filterBox(races.length)}${this.raceTree(races, false, null)}</div>
           <div class="bxc-row"><button type="button" data-ca="keep10" title="In every race, each car keeps its 10 fastest laps; the rest are deleted"${lapCount ? '' : ' disabled'}>Keep 10 fastest</button><button type="button" data-ca="clear" title="Forget every saved best and lap">Clear all</button></div>
-          <div class="bxl-note bxc-note"><b>Keep 10 fastest</b> deletes every lap but the 10 fastest of each car in each race; your best stays, and so do laps you named (✎) and the lap you picked. <b>Clear all</b> deletes every saved delta time, bests included: each race is learned again from your next lap. A lap marked <b>standing start</b> was timed from a standstill (the start of a race) and is slower than a flying lap. ✎ names a lap (to tell tunes apart); × deletes one lap (if it was your best, the next fastest becomes the best). Recordings and CSV files are never touched.</div>`);
+          <div class="bxl-note bxc-note"><b>Keep 10 fastest</b> deletes every lap but the 10 fastest of each car in each race; your best stays, and so do laps you named (✎) and the lap you picked. <b>Clear all</b> deletes every saved delta time, bests and free roam included: each race is learned again from your next lap. A lap marked <b>standing start</b> was timed from a standstill (the start of a race) and is slower than a flying lap. ✎ names a lap (to tell tunes apart); × deletes one lap (if it was your best, the next fastest becomes the best). Recordings and CSV files are never touched.</div>`));
     if (this.filterText) this.applyFilter(element);
     if (typing && typing.view) {
       const box = query(typing.view)?.querySelector<HTMLInputElement>('[data-filter]');
@@ -274,6 +280,11 @@ export class DeltaSection {
     if (name === 'dTarget') {
       this.store.dTarget = control.value;
       this.delta()?.setTarget(this.store.dTarget, this.store.dPick);
+      return 'changed';
+    }
+    if (name === 'dRoam') {
+      this.store.dRoam = (control as HTMLInputElement).checked;
+      this.delta()?.setRoam(this.store.dRoam);
       return 'changed';
     }
     if (name === 'dSave') {
@@ -336,16 +347,22 @@ export class DeltaSection {
       return 'changed';
     }
     if (button.dataset.ca === 'clear') {
-      if (!delta || !window.confirm('Forget every saved best and lap?')) return 'done';
+      if (!delta || !window.confirm('Forget every saved best and lap, and every free roam time?')) return 'done';
       delta.clear();
+      return 'changed';
+    }
+    if (button.dataset.ca === 'clearroam') {
+      if (!delta || !window.confirm('Forget every free roam time, of every car? Race laps are kept.')) return 'done';
+      delta.clearRoam();
       return 'changed';
     }
     if (button.dataset.ca === 'dbackup') {
       if (!delta) return 'done';
       delta.backup().then((laps) => {
-        if (!laps.length) { say('NO DELTA TIMES TO BACK UP YET'); return; }
+        const roam = delta.backupRoam();
+        if (!laps.length && !roam.length) { say('NO DELTA TIMES TO BACK UP YET'); return; }
         const blob = new Blob([
-          JSON.stringify({ kind: 'nfsu2-blackbox-delta', version: 1, saved: new Date().toISOString(), laps }),
+          JSON.stringify({ kind: 'nfsu2-blackbox-delta', version: 1, saved: new Date().toISOString(), laps, roam }),
         ], { type: 'application/json' });
         const anchor = document.createElement('a');
         anchor.href = URL.createObjectURL(blob);
@@ -353,7 +370,7 @@ export class DeltaSection {
         (document.body || document.documentElement).appendChild(anchor);
         anchor.click();
         setTimeout(() => { URL.revokeObjectURL(anchor.href); anchor.remove(); }, 2000);
-        say(`DELTA TIMES BACKED UP · ${laps.length} ${laps.length === 1 ? 'LAP' : 'LAPS'}`);
+        say(`DELTA TIMES BACKED UP · ${laps.length} ${laps.length === 1 ? 'LAP' : 'LAPS'}${roam.length ? ` · ${roam.length} FREE ROAM` : ''}`);
       });
       return 'done';
     }
@@ -367,8 +384,9 @@ export class DeltaSection {
             : data && data.kind === 'nfsu2-blackbox-settings' ? data.bests : null;
           if (!Array.isArray(laps)) throw new Error('not a BLACKBOX delta times backup');
           const result = await delta.restore(laps);
-          say(result.added
-            ? `DELTA TIMES RESTORED · ${result.added} ADDED${result.skipped ? ` · ${result.skipped} ALREADY HERE OR SLOWER` : ''}${result.bad ? ` · ${result.bad} COULD NOT BE READ` : ''}`
+          const added = result.added + delta.restoreRoam(data.roam);
+          say(added
+            ? `DELTA TIMES RESTORED · ${added} ADDED${result.skipped ? ` · ${result.skipped} ALREADY HERE OR SLOWER` : ''}${result.bad ? ` · ${result.bad} COULD NOT BE READ` : ''}`
             : result.bad && !result.skipped
               ? 'NONE OF THE DELTA TIMES IN THAT FILE COULD BE READ'
               : 'NOTHING NEW IN THAT FILE: YOU HAVE THOSE DELTA TIMES ALREADY');

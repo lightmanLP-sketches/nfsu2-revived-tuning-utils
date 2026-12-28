@@ -33,6 +33,8 @@ export interface SettingsStore {
   dTarget: string;
   dPick: string;
   dSave: boolean;
+  /** delta times in free roam too */
+  dRoam: boolean;
   sizeCheck: boolean;
   /** the live delta flashes the game's sector times */
   secFlash: boolean;
@@ -70,6 +72,11 @@ export interface DeltaApi {
   backup(): Promise<LapRecord[]>;
   restore(list: any[]): Promise<{ added: number; skipped: number; bad: number }>;
   clear(): void;
+  setRoam(on: boolean): void;
+  roam(): { stretches: number; cars: number; bytes: number };
+  clearRoam(): void;
+  backupRoam(): unknown[];
+  restoreRoam(list: unknown): number;
   inRace?(message: any): boolean;
 }
 

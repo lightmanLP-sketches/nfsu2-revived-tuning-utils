@@ -5,7 +5,7 @@ export function distance(ax: number, ay: number, bx: number, by: number): number
 }
 
 export function nearestPoint(
-  points: DeltaPoint[],
+  points: readonly (readonly number[])[],
   x: number,
   y: number,
   from: number,
@@ -23,6 +23,13 @@ export function nearestPoint(
     }
   }
   return { i: best, d: Math.sqrt(bestDistance) };
+}
+
+/** How far a place is on the way from one point to the next: 0 at the first, 1 at the second, -1 as far before it. */
+export function shareAlong(from: readonly number[], to: readonly number[], x: number, y: number): number {
+  const [stepX, stepY] = [to[0] - from[0], to[1] - from[1]];
+  const lengthSquared = stepX ** 2 + stepY ** 2;
+  return lengthSquared ? Math.max(-1, Math.min(1, ((x - from[0]) * stepX + (y - from[1]) * stepY) / lengthSquared)) : 0;
 }
 
 interface RaceLike {

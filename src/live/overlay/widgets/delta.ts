@@ -7,6 +7,12 @@ const SPLIT_WITH_LAP_MS = 2500;
 const SPLIT_BEFORE_LAP_MS = 2000;
 const LONG_SECTOR_MS = 60000;
 const NARROW_WIDTH = 230;
+const STRETCH_SPLIT_MS = 3000;
+const ROAM_NOTES = {
+  off: 'free roam is off in Delta times',
+  'no-map': 'free roam: timed in Bayview only',
+  waiting: 'free roam: starts at the next gate',
+};
 
 const isTight = (split: SectorSplit, width: number): boolean => width < NARROW_WIDTH || (split.timeMs ?? 0) >= LONG_SECTOR_MS;
 const hasGap = (split: SectorSplit): boolean => split.isClean && split.deltaMs !== null;
@@ -48,6 +54,19 @@ export class DeltaWidget implements LiveWidget {
       : null;
   }
 
+  /** Free roam's second line: the stretch just finished for a moment, then what the one under way is raced against. */
+  private drawStretch({ surface, telemetry }: WidgetRenderContext, { stretch, best, tag }: DeltaSnapshot): void {
+    const { colors: C } = surface;
+    const split = stretch?.split;
+    if (split && telemetry.now - split.at < STRETCH_SPLIT_MS) {
+      const isFirst = split.gap === null;
+      const text = isFirst ? `new stretch  ${split.time.toFixed(2)}` : `${split.isBest ? 'best stretch' : 'stretch'}  ${(split.gap ?? 0) <= 0 ? '−' : '+'}${Math.abs(split.gap ?? 0).toFixed(2)}`;
+      surface.text(text, 8, 27, 9, split.isBest && !isFirst ? C.go : C.fg, 'left', 800);
+      return;
+    }
+    surface.text(stretch?.isKnown && best ? `free roam · ${tag === 'newest' ? 'newest' : 'best'} ${best.toFixed(2)}` : 'free roam · new street', 8, 27, 9, C.soft);
+  }
+
   private drawFull(context: WidgetRenderContext): void {
     const { surface, telemetry, width } = context;
     const g = surface.context;
@@ -71,8 +90,7 @@ export class DeltaWidget implements LiveWidget {
     }
     if (delta.status === 'roam') {
       surface.label('DELTA', 8, 13, 9, C.soft);
-      surface.label('free roam', width - 8, 13, 8, C.soft, 'right');
-      surface.text('races only: not timed in free roam', 8, 30, 10, C.soft);
+      surface.text(ROAM_NOTES[delta.stretch?.note ?? 'waiting'], 8, 30, 10, C.soft);
       return;
     }
     if (delta.flash) {
@@ -96,7 +114,9 @@ export class DeltaWidget implements LiveWidget {
     }
     if (delta.status !== 'ok') {
       if (telemetry.now > telemetry.arrangeUntil) return;
-      const note = delta.status === 'learning'
+      const note = delta.stretch
+        ? 'new street: learning this stretch'
+        : delta.status === 'learning'
         ? (delta.mode === 'newest' ? 'learning this lap, no earlier lap yet' : 'learning this lap, no best yet')
         : delta.status === 'off'
           ? 'off the best lap’s route'
@@ -107,8 +127,9 @@ export class DeltaWidget implements LiveWidget {
     }
     const ahead = (delta.delta ?? 0) <= 0;
     surface.label('DELTA', 8, 13, 9, C.soft);
-    this.drawPips(context, 54);
-    if (delta.best !== null && delta.best !== undefined) {
+    if (delta.stretch) this.drawStretch(context, delta);
+    else this.drawPips(context, 54);
+    if (!delta.stretch && delta.best !== null && delta.best !== undefined) {
       const tag = delta.tag === 'newest' ? 'newest' : delta.tag === 'picked' ? 'picked' : delta.tag === 'ideal' ? 'ideal' : delta.tag === 'standing best' ? 'standing best' : 'best';
       surface.text(`${tag} ${telemetry.lapClock(delta.best)}`, 8, 27, 9, C.soft);
     }
@@ -139,7 +160,7 @@ export class DeltaWidget implements LiveWidget {
       return;
     }
     if (delta.status === 'roam') {
-      surface.text(surface.bare ? 'races only' : 'DELTA  races only', 8, 16, 10, C.soft);
+      surface.text(surface.bare ? 'free roam' : 'DELTA  free roam', 8, 16, 10, C.soft);
       return;
     }
     if (delta.flash) {
