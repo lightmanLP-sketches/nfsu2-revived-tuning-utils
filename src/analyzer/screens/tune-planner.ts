@@ -2,10 +2,12 @@
 // engine, the gears and the brakes become when they are moved. The arithmetic is in
 // analysis/tune-plan.ts; nothing here is written back to a recording. With a save loaded, the plan
 // can be written into a copy of it.
+import { automaticShifts } from '../features/gearbox';
+import { raceStoryOf } from '../features/race-story';
 import type { HistoryEntry } from '../features/history';
 import type { TorqueScreen } from '../features/dyno-card';
 import { TORQUE_STEP, horsepower } from '../features/dyno-card';
-import { type Outcome, type PlannedSlider, type SliderKey, TunePlan, columnKey } from '../analysis/tune-plan';
+import { type Outcome, type PlannedSlider, type SliderKey, TunePlan, columnKey, stepOf } from '../analysis/tune-plan';
 import { COLUMNS, sliderFor } from '../analysis/game-tuning';
 import { moveColumn } from '../analysis/torque-columns';
 import { SAME_TORQUE, SAME_VALUE, movedSliders } from '../analysis/tune-sliders';
@@ -59,8 +61,6 @@ const FIELDS: readonly [title: string, fields: Field[]][] = [
   ]],
 ];
 const SCREENS: readonly [slider: 'ecu' | 'turbo', name: string][] = [['ecu', 'ECU'], ['turbo', 'Turbo']];
-/** the game moves a slider in hundredths */
-const NOTCHES = 100;
 const RPM_TO_RAD_S = (2 * Math.PI) / 60;
 /** the words by which a recording names the Dyno slot it was driven with, in the order of RACE_TYPES; anything else is the first */
 const RACE_WORDS: readonly [RegExp, number][] = [[/drag/i, 1], [/drift/i, 2], [/street/i, 3], [/url/i, 4]];
@@ -70,9 +70,13 @@ const isSaved = (run: Run): boolean => run.id.startsWith(SAVED_ID);
 const NITROUS = { slider: 'nos_duration', mirror: 'nos_torque', sum: 200 };
 const GRAPH = { width: 450, height: 120, top: 8 };
 
-const notchOf = ({ rule }: PlannedSlider, value: number): number => (rule.span ? Math.round(((value - rule.middle) / rule.span) * NOTCHES) : 0);
-const valueAt = ({ rule }: PlannedSlider, notch: number): number =>
-  Math.max(rule.least, Math.min(rule.most, rule.middle + (notch / NOTCHES) * rule.span));
+/** Presses of the game's own slider away from where it was; a press past an end stops there. */
+const pressesTo = (slider: PlannedSlider, value: number): number => {
+  const presses = (value - slider.was) / stepOf(slider);
+  return Math.sign(presses) * Math.ceil(Math.abs(presses) - 0.01);
+};
+const valueAfter = (slider: PlannedSlider, presses: number): number =>
+  Math.max(slider.rule.least, Math.min(slider.rule.most, slider.was + presses * stepOf(slider)));
 
 const signed = (value: number, digits = 0): string => (value > 0 ? '+' : value < 0 ? '−' : '±') + Math.abs(value).toFixed(digits);
 const powerAt = (outcome: Outcome, i: number): number => (outcome.torque[i] * outcome.revs[i] * RPM_TO_RAD_S) / 1000;
@@ -122,13 +126,26 @@ export class TunePlanner {
     return (
       '<div class="card planner" data-planner="' + esc(car) + '"><div class="row" style="margin-top:0"><label>Start from <select data-plan-start>' + options.join('') +
       '</select></label><button data-plan-reset title="Put every slider back to where it was">Undo my moves</button><button data-plan-copy>Copy as text</button></div>' +
-      '<div data-plan-results>' + this.results(plan, this.movedOf(run)) + '</div><div class="dgrid">' +
+      '<div data-plan-results>' + this.results(plan, this.movedOf(run)) + '</div>' + TunePlanner.conditions(run) + '<div class="dgrid">' +
       SCREENS.map(([slider, name]) => plan.sliders.has(columnKey(slider, 0))
         ? '<div class="dbox"><h4>' + name + '</h4><div class="plangraph" data-plan-graph="' + slider + '">' + this.graph(plan, slider, name, this.movedOf(run)) + '</div></div>'
         : '').join('') +
       FIELDS.map(([title, fields]) => this.fieldBox(title, fields, plan, this.movedOf(run))).join('') +
       '</div>' + this.exportBox(car, run, plan) + '<p class="dim small note">Drag a column of the ECU or turbo graph, or move a slider. As in the game, the ECU and turbo only move torque about: what one column gains the others give up. Engine, gears, top speed and brakes are worked out the way the game does it. Springs, shocks, sway bars, ride height, steering, tire grip and downforce have no figure here: how much they change the handling is not known, so they are only for writing down a whole tune. The gears keep their own ratios.</p></div>'
     );
+  }
+
+  /** What about the recording a plan starts from limits its figures. */
+  private static conditions(run: Run): string {
+    const notes: string[] = [];
+    const automatic = automaticShifts(run);
+    const redLine = run.c.rpm_redline?.[0];
+    if (automatic)
+      notes.push('Automatic gearbox: in this recording it changed up at about ' + Math.round(automatic.revs / 50) * 50 + ' rpm' + (redLine ? ' (red line ' + redLine + ')' : '') +
+        '. What the engine makes above that only counts in top gear, whatever the peak says.');
+    if (raceStoryOf(run))
+      notes.push('Recorded in an online race: there the site can limit the ECU and turbo and even out the cars, so the engine here may be weaker than on your Dyno.');
+    return notes.map((note) => '<p class="dim small">' + note + '</p>').join('');
   }
 
   private current(car: string, starts: Run[]): Run {
@@ -147,10 +164,10 @@ export class TunePlanner {
       const slider = plan.sliders.get(field.key);
       if (!slider || slider.rule.most <= slider.rule.least) return [];
       const now = moved.get(field.key) ?? slider.was;
-      const [from, to] = [notchOf(slider, slider.rule.least), notchOf(slider, slider.rule.most)];
+      const [from, to] = [pressesTo(slider, slider.rule.least), pressesTo(slider, slider.rule.most)];
       return [
         '<label class="planrow' + (moved.has(field.key) ? ' moved' : '') + '"><span>' + field.name + '</span><span class="planslider"><input type="range" data-plan="' + field.key +
-        '" min="' + from + '" max="' + to + '" value="' + notchOf(slider, now) + '"><span class="ends"><span>' + field.ends[0] + '</span><span>' + field.ends[1] + '</span></span></span><em>' + this.text(field, now) + '</em></label>',
+        '" min="' + from + '" max="' + to + '" value="' + pressesTo(slider, now) + '"><span class="ends"><span>' + field.ends[0] + '</span><span>' + field.ends[1] + '</span></span></span><em>' + this.text(field, now) + '</em></label>',
       ];
     });
     return rows.length ? '<div class="dbox"><h4>' + title + '</h4>' + rows.join('') + '</div>' : '';
@@ -258,10 +275,9 @@ export class TunePlanner {
       else moved.set(key, value);
       return moved.get(key) ?? slider.was;
     };
-    const set = (key: SliderKey, notch: number): number => {
+    const set = (key: SliderKey, presses: number): number => {
       const slider = plan.sliders.get(key);
-      if (!slider) return notch;
-      return keep(key, notch === notchOf(slider, slider.was) ? slider.was : valueAt(slider, notch), SAME_VALUE);
+      return slider ? keep(key, valueAfter(slider, presses), SAME_VALUE) : presses;
     };
     const setColumns = (slider: string, values: number[]): void =>
       values.forEach((value, i) => keep(columnKey(slider, i), value, SAME_TORQUE));
@@ -320,7 +336,9 @@ export class TunePlanner {
       if (!drag) return;
       const area = (graph.querySelector('.dcolumns') as HTMLElement).getBoundingClientRect();
       const top = Number((graph.querySelector('.dscale span') as HTMLElement).textContent);
-      setColumns(slider, moveColumn(rules, drag.from, drag.column, top * (1 - (event.clientY - area.top) / area.height)));
+      const [began, step] = [drag.from[drag.column], stepOf(planned[drag.column])];
+      const wanted = top * (1 - (event.clientY - area.top) / area.height);
+      setColumns(slider, moveColumn(rules, drag.from, drag.column, began + Math.round((wanted - began) / step) * step));
       draw();
     };
     graph.onpointerdown = (event) => {
@@ -341,7 +359,7 @@ export class TunePlanner {
       event.stopPropagation();
       const column = Number(target.dataset.column);
       const values = now();
-      setColumns(slider, moveColumn(rules, values, column, values[column] + (step * rules[column].span) / NOTCHES));
+      setColumns(slider, moveColumn(rules, values, column, values[column] + step * stepOf(planned[column])));
       draw();
       graph.querySelector<HTMLElement>('[data-column="' + target.dataset.column + '"]')?.focus();
     };

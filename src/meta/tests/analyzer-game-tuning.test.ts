@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CarInfo } from '@nfsu2/analyzer/car-info';
 import { CarTuning, shownValue, sliderFor } from '@nfsu2/analyzer/analysis/game-tuning';
-import { TunePlan } from '@nfsu2/analyzer/analysis/tune-plan';
+import { TunePlan, stepOf } from '@nfsu2/analyzer/analysis/tune-plan';
+import { automaticShifts } from '@nfsu2/analyzer/features/gearbox';
 import { tuneChanges, tuneKey } from '@nfsu2/analyzer/analysis/tuning';
 import type { Run } from '@nfsu2/analyzer/model';
 
@@ -128,4 +129,20 @@ test('the same car saved as CSV and compressed is one tune', () => {
   assert.equal(tuneKey(as(full, ratios[0])), tuneKey(as(short, ratios[1])));
   assert.deepEqual(tuneChanges(as(full, ratios[0]), as(short, ratios[1])), []);
   assert.notEqual(tuneKey(as(full, ratios[0])), tuneKey(as(full + 0.01, ratios[0])));
+});
+
+test('the planner moves sliders by the steps of the game', () => {
+  const rule = { middle: 10, span: -4, least: 7, most: 12 };
+  assert.ok(Math.abs(stepOf({ key: 'final_drive', rule, was: 10 }) - 0.12) < 1e-9, '3 hundredths of the span, whichever way it runs');
+  assert.equal(stepOf({ key: 'ecu.3', rule, was: 10 }), 0.5, 'a tenth of the range on the graph screens');
+  assert.equal(stepOf({ key: 'nos_duration', rule, was: 10 }), 0.5);
+});
+
+test('the revs at which the automatic gearbox changes up are read from the recording', () => {
+  const gears = [1, 2, 2, 3, 3, 4, 4, 5, 5, 4];
+  const run = (manual: number): Run => ({ n: gears.length, c: {
+    gear: gears, rpm: [8600, 5000, 8300, 5000, 8350, 5000, 8400, 5000, 6000, 6000], manual: gears.map(() => manual), throttle: gears.map(() => 1),
+  } } as unknown as Run);
+  assert.deepEqual(automaticShifts(run(0)), { revs: 8350, count: 3 }, 'first gear, where the wheels spin, is left out');
+  assert.equal(automaticShifts(run(1)), null);
 });

@@ -1,9 +1,11 @@
 // What the newer features add to the Ask Claude data.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { adviceLines, sectorLines, steeringNote, tuneDataNote } from '@nfsu2/analyzer/features/ask-data';
+import { existsSync } from 'node:fs';
+import { FROM_THE_GAME, gameSheet } from '@nfsu2/analyzer/features/game-sheet';
+import { adviceLines, conditionsNote, sectorLines, steeringNote, tuneDataNote } from '@nfsu2/analyzer/features/ask-data';
 import type { SetupAdvice } from '@nfsu2/analyzer/features/setup-advice';
-import type { Segment } from '@nfsu2/analyzer/model';
+import type { Run, Segment } from '@nfsu2/analyzer/model';
 
 const lapWithSteering = (steer: number[] | undefined): Segment => ({ c: { steer } }) as unknown as Segment;
 
@@ -27,7 +29,18 @@ test('setup advice goes along with its certainty and what was left out, as plain
   assert.equal(adviceLines({ items: [] } as unknown as SetupAdvice), 'Nothing stands out.');
 });
 
-test('the data says how the game uses its sliders, and what the player may have typed', () => {
-  const note = tuneDataNote(['Springs front']);
-  assert.match(note, /values the player sees on the game's Dyno.*labels are swapped.*Springs front\.$/);
+test('what is said about the game names its record, and what is not known is said too', () => {
+  for (const { text, source } of FROM_THE_GAME) assert.ok(existsSync(source), source + ' is missing: ' + text);
+  const sheet = gameSheet();
+  assert.match(sheet, /labels are swapped/);
+  const order = ['FROM THE GAME', 'FROM THE ANALYZER', 'NOT KNOWN'].map((heading) => sheet.indexOf(heading));
+  assert.ok(order[0] === 0 && order[1] > 0 && order[2] > order[1]);
+  assert.match(tuneDataNote(['Springs front']), /Setup values the player may have typed: Springs front\.$/);
+});
+
+test('the gearbox and other players are said per recording', () => {
+  const gears = [2, 3, 3, 4, 4, 5];
+  const run = { id: 'a', name: 'Take 1', n: 6, c: { gear: gears, rpm: [8300, 5000, 8300, 5000, 8300, 5000], manual: gears.map(() => 0), throttle: gears.map(() => 1) } } as unknown as Run;
+  assert.equal(conditionsNote([run]), 'Take 1: automatic gearbox, changed up at about 8300 rpm.');
+  assert.equal(conditionsNote([{ ...run, c: { ...run.c, manual: gears.map(() => 1) } } as unknown as Run]), '');
 });

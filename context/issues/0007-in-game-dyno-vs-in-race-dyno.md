@@ -40,3 +40,8 @@ Questions to settle:
 Decide whether to keep the in-game Dyno screen reconstruction as the main view, add a
 game-accurate in-race Dyno estimate, or replace one with the other; document the chosen
 contract, wording and verification before implementing.
+
+## Note (2026-12-28)
+
+Asked together with the other open wishes, SCANDALOUZ did not pick a dyno from real driving for this round. The Dyno
+card and the planner stay what they are: the game's Dyno screen, labelled as such. The question stays open.

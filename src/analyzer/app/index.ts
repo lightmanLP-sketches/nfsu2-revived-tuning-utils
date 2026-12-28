@@ -1068,7 +1068,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       bestShift,
       notebookTable: history.notebookTable,
       brakeTable,
-      startTable: () => starts.compared()?.table ?? null,
+      startTable: () => starts.compared(),
       sectorReport: () => laps.sectorConsistency(),
       adviceFor,
       sheets,

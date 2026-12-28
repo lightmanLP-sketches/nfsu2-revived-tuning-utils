@@ -1,7 +1,7 @@
 # ISSUE-0006 — Dyno research findings that may affect the analyzer need a decision
 
 - **Source:** agent-sourced by dev
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / Dyno / research follow-ups
 
 ## Complaint
@@ -54,3 +54,10 @@ test run.
 
 For each item: verify against the game/site where possible, then either implement the
 shared rule/warning, or record the decision that it is out of scope with the reason.
+
+## Conclusion (2026-12-28)
+
+All six items are decided, with the measurements, in
+[HIST-0045](../history/0045-dyno-research-decisions.md): the automatic gearbox is said from the recording, the planner
+moves by the game's own steps, peaks between the points differ by at most 0.3% and stay as they are, online caps are
+said and not modelled, the test run is out of scope, and the bugs the site fixed are not reproduced.

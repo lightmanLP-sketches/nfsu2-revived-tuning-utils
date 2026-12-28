@@ -23,6 +23,19 @@ export interface PlannedSlider {
   /** where the recording had it, on the game's scale */
   was: number;
 }
+/** what one press moves a slider in the game, as a share of its span */
+const PRESS = 0.03;
+/** the ECU, turbo and nitrous screens move by a tenth of the way from end to end */
+const GRAPH_PRESSES = 10;
+
+/**
+ * How far one press moves a slider in the game (on its own scale). The graph screens step by a
+ * tenth of their range (`runtime/tunegraph.c`); the others by 3 hundredths, which is how far
+ * apart the values in a real save are. Finer values could not be set in the game.
+ */
+export const stepOf = ({ key, rule }: PlannedSlider): number =>
+  key.includes('.') || key.startsWith('nos_') ? (rule.most - rule.least) / GRAPH_PRESSES : PRESS * Math.abs(rule.span);
+
 export interface Outcome {
   /** N·m at the revs of the engine curve */
   torque: number[];

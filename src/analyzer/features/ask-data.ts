@@ -4,6 +4,7 @@
 import type { ConsistencyReport } from '../analysis/game-sectors';
 import { isKeyboardSteering } from '../analysis/setup-evidence';
 import { fmtT } from '../format';
+import { automaticShifts } from './gearbox';
 import type { Run, Segment } from '../model';
 import { CONFIDENCE_WORDS } from '../screens/setup-advice';
 import type { RaceSheetLibrary } from './race-sheet-library';
@@ -13,10 +14,22 @@ import type { SetupAdvice } from './setup-advice';
 
 const RACES_IN_DATA = 4;
 
-/** What the data says about a tune, and what the game does with it. */
+/** What the data says about a tune; what the game does with it is in game-sheet.ts. */
 export const tuneDataNote = (setupNames: string[]): string =>
-  "Tune data: recordings from BLACKBOX 5 carry the car's Dyno sliders, given here with the values the player sees on the game's Dyno (springs, shocks, sway bars, tire grip and downforce run from 0 to 10; the ECU and turbo are N·m per thousand revs). A car or recording that lacks what this needs has only a short name for its set of sliders: then ask the player for the values that matter. How the game uses them: the nine columns of the ECU and turbo always add up to the same, so torque taken from one is given to all nine alike; the Brake Bias labels are swapped, so moving it toward “Front” brakes the rear wheels more, and the front share is (1 - bias) / 2; downforce does not change the car's drag; tire grip is at its highest unless the player lowered it. Where recorded, the data also has the parts fitted (level 0 to 3 each, ★ a Unique part), reported brake torque per wheel, the surface under each wheel and the game's own sector times. The recorder also saves what the game reports about the car: power, torque curve, weight, drivetrain, gear ratios, final drive, nitrous fitted and peak boost (these tell tunes apart). Car data may be absent in a recording. Setup values the player may have typed: " +
+  "Tune data: recordings from BLACKBOX 5 carry the car's Dyno sliders and the parts fitted (level 0 to 3 each, ★ a Unique part). A car or recording that lacks them has only a short name for its set of sliders: then ask the player for the values that matter. The recorder also saves what the game reports about the car: power, torque curve, weight, drivetrain, gear ratios, final drive, nitrous fitted and peak boost (these tell tunes apart). Car data may be absent in a recording. Setup values the player may have typed: " +
   setupNames.join(', ') + '.';
+
+/** What limits the figures of these recordings: the gearbox and who else was racing. */
+export const conditionsNote = (runs: Run[]): string =>
+  runs
+    .flatMap((run) => {
+      const automatic = automaticShifts(run);
+      return [
+        ...(automatic ? [run.name + ': automatic gearbox, changed up at about ' + Math.round(automatic.revs) + ' rpm.'] : []),
+        ...(raceStoryOf(run) ? [run.name + ': an online race.'] : []),
+      ];
+    })
+    .join('\n');
 
 export const steeringNote = (laps: Segment[]): string =>
   laps.some((lap) => lap.c.steer) && isKeyboardSteering(laps)

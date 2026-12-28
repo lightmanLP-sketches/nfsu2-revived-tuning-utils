@@ -8,7 +8,8 @@ import type { ShiftSuggestion } from './features/gears';
 import type { GearData } from './features/gears';
 import type { CarInfo } from './car-info';
 import type { ConsistencyReport } from './analysis/game-sectors';
-import { adviceLines, raceLines, sectorLines, steeringNote, tuneDataNote } from './features/ask-data';
+import { adviceLines, conditionsNote, raceLines, sectorLines, steeringNote, tuneDataNote } from './features/ask-data';
+import { gameSheet } from './features/game-sheet';
 import type { RaceSheetLibrary } from './features/race-sheet-library';
 import { raceStoryOf } from './features/race-story';
 import type { SetupAdvice } from './features/setup-advice';
@@ -114,7 +115,7 @@ export interface ClaudeDeps {
   history: ClaudeHistory;
   brakeTable: TableBuilder;
   /** the race starts of the route; null without any */
-  startTable: () => TableModel | null;
+  startTable: () => { table: TableModel; phases: TableModel | null } | null;
   sectorReport: () => ConsistencyReport | null;
   adviceFor: (car: string) => SetupAdvice | null;
   sheets: RaceSheetLibrary;
@@ -312,7 +313,9 @@ export class ClaudeAsk {
   return [
     'Telemetry from the browser game NFSU2.XYZ (a Need for Speed Underground 2 style racer), recorded at about 60 samples per second.',
     'Route: ' + this.deps.routeLine() + '. ' + (this.deps.circuit() ? 'Circuit, timed lap by lap.' : 'Point-to-point run.') + ' Speeds in ' + this.deps.unit() + '. Times in seconds. Balance: oversteer counts cornering time with body slip angle over ' + S.overAngle + ' degrees or countersteer; understeer counts time with the front tires\' slip angle over ' + S.underDeg + ' degrees above the rears\' while steering (fronts past 5 degrees). Slip angles come from each axle\'s sideways tire slip; airborne moments, landings, hits, handbrake and wheels off the ground are left out. Balance by corner phase splits it into entry (braking or turning in), mid-corner and exit (on the throttle while unwinding).',
+    section('About the game and this data', gameSheet()),
     tuneDataNote(this.deps.SETUP),
+    section('Conditions of the recordings', conditionsNote(cars)),
     steeringNote(few),
     'Channel notes: steering -1 full left to 1 full right; throttle and brake 0-1; body slip angle positive when the nose points left of the direction of travel; tire side slip in m/s; impacts are hits on walls or cars, bumps are ground hits and jump landings. Laps the driver left out are not in this data.',
     tip,
@@ -340,7 +343,7 @@ export class ClaudeAsk {
     part('Handling by corner speed', this.deps.handlingTable(few)),
     part('Balance by corner phase', this.deps.phaseTable(few)),
     part('Suspension', this.deps.suspensionTable(few)),
-    starts ? part('Race starts (from the start of the race clock; ★ best to 100 m)', starts) : '',
+    starts ? part('Race starts (from the start of the race clock; ★ best to 100 m)', starts.table) + (starts.phases ? part('Race starts: where the time went, and what was seen', starts.phases) : '') : '',
     part('Tires and brakes (brake balance: how the tune splits the braking between the axles)', this.deps.brakeTable(few)),
     section('The game\'s sector times: consistency', sectorLines(this.deps.sectorReport())),
     part('Setups and notes', this.deps.setupTable()),
@@ -374,7 +377,8 @@ export class ClaudeAsk {
       '- Base every claim on the DATA below. Quote corner names, distances in km, times in seconds and speeds with units. Work out differences yourself and check the arithmetic.',
       '- Before blaming the car, check the driving: compare the same corner across laps. Before blaming the driving, check whether every lap shows the same thing.',
       '- A loss on a straight usually starts at the exit of the corner before it. A higher minimum speed with a later or slower exit is not an improvement.',
-      '- Say what is measured, what you infer, and what you cannot know from this data (racing line width, weather, traffic, anything not listed). Say so when there are too few laps.',
+      '- Say what is measured, what you infer, and what you cannot know from this data (the section on the game lists what is not known, and which figures are the analyzer\'s own reading). Say so when there are too few laps.',
+      '- Use the section on the game before your own memory of it, and never state a number for the game that is not in the DATA.',
       '- This is an arcade-style racing game, so prefer conclusions that the numbers show over real-world rules of thumb, and flag where you rely on a rule of thumb.',
       '- Be specific and actionable. No filler, no praise that the data does not support.',
       '- Write plain text with short headings and simple lists. No markdown tables.',

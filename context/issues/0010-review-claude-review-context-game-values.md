@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / Claude reviews / game values / game systems context
 
 ## Complaint
@@ -39,3 +39,22 @@ Audit the context against the game sources and update or replace inaccurate, mis
 - `context/history/0040-blackbox-5.4.1-pr-review.md`: records Ask Claude receiving real Dyno slider values and race-start table; snapshot-aware optional car-data wording aligned; setup advice check question.
 - Review-related history is spread across `context/history/INDEX.md` entries (`0001-analyzer-code-review-2026-12-14.md`, `0002-analyzer-refactor.md`, `0003-analyzer-start-alignment.md`, `0036-analyzer-deduplication.md`, `0026-analyzer-v5-game-verification.md`, PR review notes) and has no single Claude-review context contract.
 - Gap: the docs hold verified game values and explicit heuristic labels across verification notes, but there is no single reviewed inventory/contract stating what context is provided to Claude for reviews, which claims are game-sourced vs heuristic, and which gaps remain; review and consolidate before changing Claude-facing context.
+
+## Conclusion (2026-12-28)
+
+The game's side of what Claude is told now lives in one file, `src/analyzer/features/game-sheet.ts`, in three parts
+that Claude gets under those headings: **from the game** (each statement names the record in this repository that
+shows it), **from the analyzer** (its own reading, not to be presented as the game's), and **not known**. A test
+fails when a statement's record is missing.
+
+Found and put right in the audit:
+
+- "reported brake torque per wheel" went along as a measured force; it is the tune's brake balance
+- the tips' directions were only implied; now it says what the game's tips cover, and that they have no figures
+- missing: slider steps, the automatic gearbox, tire curve and grip limit, hydraulics, online limits, kerbs and
+  tracks laid as grass; all are in with their records
+- Claude was told to look the game up; it is now also told to use this sheet before its own memory and never to
+  state a number for the game that is not in the data
+- new per recording: automatic gearbox and its shift revs, online race; race starts with ratings and what was seen
+
+The records in `context/` stay the longer source; the sheet is their short form for the reader who asks.
