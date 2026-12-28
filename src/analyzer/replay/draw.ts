@@ -686,7 +686,7 @@ export function createRaceDraw(deps: RaceDrawDeps) {
       return { s, ...carAt(s, tt == null ? s.t[s.n - 1] : tt) };
     });
     const roadLaps = [...new Set<Segment>([...list, ...(o.valid || []).slice(0, 6)])],
-      pts = (o.pts || road.linePoints(lead, 0, len(), 3).map((p) => [p[0], p[1], p[2]])) as BandPoint[];
+      pts = (o.pts || road.linePoints(lead, 0, len(), 3)) as BandPoint[];
     const mode = o.cam || 'track',
       zm = o.zoomMul || 1;
     let k,

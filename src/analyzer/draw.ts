@@ -84,11 +84,20 @@ export function createDraw(deps: {
   function fit(cv: HTMLCanvasElement, h: number): [CanvasRenderingContext2D, number] {
     const d = Math.min(devicePixelRatio || 1, 2),
       w = cv.clientWidth || 600;
-    cv.width = w * d;
-    cv.height = h * d;
-    cv.style.height = h + 'px';
+    const pixelWidth = Math.round(w * d),
+      pixelHeight = Math.round(h * d);
+    // Resizing the backing store clears the canvas and reallocates it; replay
+    // redraws every frame at the same size, so only touch it when it changes.
+    if (cv.width !== pixelWidth || cv.height !== pixelHeight) {
+      cv.width = pixelWidth;
+      cv.height = pixelHeight;
+    }
+    if (cv.style.height !== h + 'px') cv.style.height = h + 'px';
     const g = cv.getContext('2d') as CanvasRenderingContext2D;
-    g.scale(d, d);
+    g.setTransform(d, 0, 0, d, 0, 0);
+    // A resized canvas used to come back blank; drawing over the old frame would
+    // leave the previous chart or replay in the spots the new one does not paint.
+    g.clearRect(0, 0, w, h);
     return [g, w];
   }
   function canvas(w: number, h: number, k = 1, bg?: string): [HTMLCanvasElement, CanvasRenderingContext2D] {

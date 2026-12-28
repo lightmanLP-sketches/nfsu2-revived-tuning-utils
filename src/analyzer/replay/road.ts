@@ -106,7 +106,24 @@ export interface RoadDeps {
 export function createRoad(deps: RoadDeps) {
   const { ref, len, at, S, theme } = deps;
   const gameRoad = () => deps.centre?.points() ?? null;
-  const bandCache = new Map<string, RoadBand>();
+  interface BandEntry {
+    ref: Segment;
+    laps: RoadLine[];
+    a: number;
+    b: number;
+    step: number;
+    mult: number;
+    gameRoad: readonly (readonly number[])[] | null;
+    routeLaps: RoadLine[];
+    band: RoadBand;
+  }
+  const bandCache: BandEntry[] = [];
+  const sameLines = (a: readonly RoadLine[], b: readonly RoadLine[]): boolean => {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  };
+  const lineCache: { lap: RoadLine; a: number; b: number; step: number; mult: number; ref: RoadLine | null; points: BandPoint[] }[] = [];
   let barrierCache: { key: string; track: unknown; list: { ends: Barrier; metres: number }[] } = { key: '', track: null, list: [] };
 
   function roadCols(): RoadCols {
@@ -203,12 +220,28 @@ export function createRoad(deps: RoadDeps) {
 
   /** One lap's line between a and b; `mult` widens sideway differences smoothly. */
   function linePoints(s: RoadLine, a: number, b: number, step: number, mult = 1): BandPoint[] {
+    // A whole-track line is asked for on every replay frame; it only changes when
+    // the lap, the stretch or the widening setting does. Short queries (corner
+    // close-ups ask one point at a time) skip the cache.
+    const writable = b - a >= 50;
+    const refLap = writable && mult !== 1 ? ref() : null;
+    if (writable) {
+      for (const entry of lineCache) {
+        if (entry.lap === s && entry.a === a && entry.b === b && entry.step === step && entry.mult === mult && entry.ref === refLap) {
+          return entry.points;
+        }
+      }
+    }
     const out: BandPoint[] = [];
     for (let x = a; x <= b + 0.01; x += step) {
       const px = at(s, s.c.pos_x, x),
         py = at(s, s.c.pos_y, x);
       if (px == null || py == null) continue;
       out.push([...spreadAt(px, py, x, mult), x]);
+    }
+    if (writable) {
+      if (lineCache.length >= 12) lineCache.shift();
+      lineCache.push({ lap: s, a, b, step, mult, ref: refLap, points: out });
     }
     return out;
   }
@@ -396,15 +429,28 @@ export function createRoad(deps: RoadDeps) {
   /** ONE road for the track between a and b, however many lines are on it. */
   function roadBand(laps: RoadLine[], a: number, b: number, step: number, mult = 1): RoadBand {
     const R = ref(),
-      road = gameRoad();
-    const key =
-      R.key + '|' + R.n + '|' + laps.map((s) => s.key + ':' + s.n).join(',') + '|' + a.toFixed(1) + '|' + b.toFixed(1) + '|' + step + '|' + mult + '|' + (road?.length ?? 0) + '|' + (deps.laps?.() ?? []).map((lap) => lap.key).join();
-    const hit = bandCache.get(key);
-    if (hit) return hit;
+      road = gameRoad(),
+      routeLaps = deps.laps?.() ?? [];
+    // Compared field by field rather than through a built key: a composite
+    // string key allocates and is hashed on every frame, and two laps' names
+    // may collide with the separator.
+    for (const entry of bandCache) {
+      if (
+        entry.ref === R &&
+        entry.a === a &&
+        entry.b === b &&
+        entry.step === step &&
+        entry.mult === mult &&
+        entry.gameRoad === road &&
+        sameLines(entry.laps, laps) &&
+        sameLines(entry.routeLaps, routeLaps)
+      )
+        return entry.band;
+    }
     const places = Array.from({ length: Math.max(2, Math.floor((b - a) / step) + 1) }, (_, i) => Math.min(b, a + i * step));
     const band = road ? gameBand(road, laps, places, step, mult) : { whole: lapBand(laps, places, step, mult), driven: null };
-    if (bandCache.size > CACHED_BANDS) bandCache.clear();
-    bandCache.set(key, band);
+    if (bandCache.length >= CACHED_BANDS) bandCache.shift();
+    bandCache.push({ ref: R, laps: [...laps], a, b, step, mult, gameRoad: road, routeLaps: [...routeLaps], band });
     return band;
   }
 

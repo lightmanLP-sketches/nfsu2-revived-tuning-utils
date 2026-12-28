@@ -18,8 +18,10 @@ import {
 import { profiler } from '@nfsu2/common/diag/Profiler';
 import {
   applyCalibration,
+  applyCalibrationInSlices,
   blankNumericToNull,
   blankNumericToNullInSlices,
+  fillOlderTakesInSlices,
   inputKind,
   inputRanges,
   isInfoColumn,
@@ -31,7 +33,7 @@ import { takeBestLap, takeCarInfos, takeDriver, takeRecordedAt } from './car-inf
 import { takeTrackOutline } from './track-outline';
 import { canonicalInfoColumn, infoColumnName } from '@nfsu2/common/telemetry/compat/format/blackbox/InfoColumns';
 import { DEF } from './settings/defaults';
-import { LOST, lostGround } from './analysis/lost-ground';
+import { LOST, lostGround, lostGroundInSlices } from './analysis/lost-ground';
 import type { CellValue, Run, RunColumns, StoredRun } from './model';
 import { SoaTableBuilder } from '@nfsu2/common/telemetry/soa/TelemetryTable';
 import type { TelemetryColumns, TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
@@ -476,7 +478,54 @@ export function makeRunFromTake(rec: StoredRun, take: TelemetryTake, calibration
   return run;
 }
 
-/** Cooperative live-take path: yields while analyzer-only column passes run. */
+/** Cumulative distance along the track, in slices: gaps over 25 m and lost ground are left out. */
+async function distancesInSlices(
+  c: RunColumns,
+  n: number,
+  offTrack: Uint8Array | null,
+  pause: () => Promise<void>,
+): Promise<number[]> {
+  const d = new Array<number>(n).fill(0);
+  for (let i = 1; i < n; i++) {
+    if (i > 0 && (i & 0x3fff) === 0) await pause();
+    const step = Math.hypot(c.pos_x[i] - c.pos_x[i - 1], c.pos_y[i] - c.pos_y[i - 1]);
+    d[i] = d[i - 1] + (step < 25 && offTrack?.[i] !== LOST ? step : 0);
+  }
+  return d;
+}
+
+/**
+ * Column passes and Run construction in slices, shared by CSV takes and live
+ * takes: yields between every chunk so neither the game nor the analyzer UI
+ * freezes while a take is prepared.
+ */
+async function buildRunInSlices(
+  rec: StoredRun,
+  columns: Columns,
+  seen: { text?: string },
+  calibration: Calibration,
+  options: { prepared?: boolean; infoRows?: number[] },
+  pause: () => Promise<void>,
+): Promise<Run> {
+  const c = columns as unknown as RunColumns;
+  if (!options.prepared) await blankNumericToNullInSlices(c, pause);
+  await fillOlderTakesInSlices(c, pause);
+  const ranges = inputRanges(c);
+  await applyCalibrationInSlices(c, calibration, pause);
+  const n = c.time_s.length;
+  const offTrack = await lostGroundInSlices({ c, n } as unknown as Parameters<typeof lostGroundInSlices>[0], pause);
+  const distances = await distancesInSlices(c, n, offTrack, pause);
+  return buildRun(rec, columns, seen, calibration, {
+    ...options,
+    prepared: true,
+    calibrated: true,
+    ranges,
+    offTrack,
+    distances,
+  });
+}
+
+/** Cooperative live-take path: yields between every analyzer column pass. */
 export async function makeRunFromTakeInSlices(
   rec: StoredRun,
   take: TelemetryTake,
@@ -485,25 +534,22 @@ export async function makeRunFromTakeInSlices(
 ): Promise<Run> {
   const prepare = async (): Promise<Run> => {
     validateTake(rec, take);
-    const columns = analyzerColumns(take);
-    await blankNumericToNullInSlices(columns as unknown as RunColumns, pause);
-    fillOlderTakes(columns as unknown as RunColumns);
-    await pause();
-    const run = buildRun(rec, columns, {}, calibration, { prepared: true, infoRows: take.infoRows });
+    const run = await buildRunInSlices(rec, analyzerColumns(take), {}, calibration, { infoRows: take.infoRows }, pause);
     run.sourceTake = take;
     return run;
   };
   return __PROFILE__ ? profiler.timeAsync('view.buildRun', prepare) : prepare();
 }
 
-/** `makeRun`, reading the take in slices. */
+/** `makeRun`, reading and building the take in slices. */
 export async function makeRunInSlices(
   rec: StoredRun,
   pause: () => Promise<void>,
   calibration: Calibration = DEFAULT_CALIBRATION,
 ): Promise<Run> {
   const seen: { text?: string } = {};
-  return buildRun(rec, await parseInSlices(rec.text, rec.name, seen, pause), seen, calibration);
+  const columns = await parseInSlices(rec.text, rec.name, seen, pause);
+  return buildRunInSlices(rec, columns, seen, calibration, {}, pause);
 }
 
 /** A parsed take turned into the run the rest of the analyzer works on. */
@@ -512,7 +558,14 @@ function buildRun(
   columns: Columns,
   seen: { text?: string },
   fallback: Calibration = DEFAULT_CALIBRATION,
-  options: { prepared?: boolean; infoRows?: number[] } = {},
+  options: {
+    prepared?: boolean;
+    calibrated?: boolean;
+    infoRows?: number[];
+    ranges?: Record<string, [number, number] | null>;
+    offTrack?: Uint8Array | null;
+    distances?: number[];
+  } = {},
 ): Run {
   // The reader keeps a few text columns (surfaces, names) beside the numbers;
   // everything that computes reads a numeric column.
@@ -533,9 +586,9 @@ function buildRun(
   const outline = takeTrackOutline(c);
   const info_snapshots = takeCarInfos(c, options.infoRows);
   const info = info_snapshots[0]?.info ?? null;
-  const ranges = inputRanges(c);
+  const ranges = options.ranges ?? inputRanges(c);
   const calibration: Calibration = (rec.calibration as Calibration | undefined) || fallback;
-  applyCalibration(c, calibration);
+  if (!options.calibrated) applyCalibration(c, calibration);
   const r: Run = {
     id: rec.id,
     name: rec.name,
@@ -571,11 +624,14 @@ function buildRun(
   r.when = isNaN(when) ? null : when;
   // Cumulative distance along the track: gaps over 25 m are left out, and so is what the car
   // did between leaving a place and being put back there, which is no way forward.
-  r.offTrack = lostGround(r);
-  r.d = new Array<number>(n).fill(0);
-  for (let i = 1; i < n; i++) {
-    const step = Math.hypot(c.pos_x[i] - c.pos_x[i - 1], c.pos_y[i] - c.pos_y[i - 1]);
-    r.d[i] = r.d[i - 1] + (step < 25 && r.offTrack?.[i] !== LOST ? step : 0);
+  r.offTrack = options.offTrack !== undefined ? options.offTrack : lostGround(r);
+  if (options.distances) r.d = options.distances;
+  else {
+    r.d = new Array<number>(n).fill(0);
+    for (let i = 1; i < n; i++) {
+      const step = Math.hypot(c.pos_x[i] - c.pos_x[i - 1], c.pos_y[i] - c.pos_y[i - 1]);
+      r.d[i] = r.d[i - 1] + (step < 25 && r.offTrack?.[i] !== LOST ? step : 0);
+    }
   }
   // FIX 1 (parse): a recorder that starts mid-launch has no standstill prefix.
   // The old findIndex() then returns 0 and the run looks like a standing start,

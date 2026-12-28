@@ -46,28 +46,48 @@ function surfaceOf({ t, c }: Lap, wheel: number, sample: number): string {
   return '';
 }
 
-const wheelsOff = (lap: Lap, sample: number, beside: Set<string>): string[] =>
-  WHEELS.map((wheel) => surfaceOf(lap, wheel, sample)).filter((surface) => beside.has(surface));
+/** Fills `out` with the wheels off at this sample (count alone when `out` is null). */
+const wheelsOffInto = (lap: Lap, sample: number, beside: Set<string>, out: string[] | null): number => {
+  let count = 0;
+  if (out) out.length = 0;
+  for (const wheel of WHEELS) {
+    const surface = surfaceOf(lap, wheel, sample);
+    if (!beside.has(surface)) continue;
+    count++;
+    if (out) out.push(surface);
+  }
+  return count;
+};
 
 function mostCommon(surfaces: string[]): string {
-  const count = (surface: string): number => surfaces.filter((other) => other === surface).length;
-  return surfaces.reduce((best, surface) => (count(surface) > count(best) ? surface : best));
+  let best = surfaces[0],
+    top = 0;
+  for (const surface of surfaces) {
+    let count = 0;
+    for (const other of surfaces) if (other === surface) count++;
+    if (count > top) {
+      top = count;
+      best = surface;
+    }
+  }
+  return best;
 }
 
 /** What the label by this car says at a sample; null while it is on the road. */
 export function offRoadMoment(lap: Lap, sample: number, beside: Set<string>): OffRoadMoment | null {
   if (!beside.size || !lap.c.wheel_surface_0) return null;
   const { t } = lap;
-  const isStillOff = wheelsOff(lap, sample, beside).length >= FEWEST_WHEELS;
+  const isStillOff = wheelsOffInto(lap, sample, beside, null) >= FEWEST_WHEELS;
+  const scratch: string[] = [];
   // from the newest sample back: the first stay that lasted long enough, most wheels first
   const longEnough = (fewest: number): { surface: string; ended: number } | null => {
     let ended = -1;
     let surfaces: string[] = [];
     for (let i = sample; i >= 0; i--) {
-      const off = wheelsOff(lap, i, beside);
-      if (off.length >= fewest) {
+      const offCount = wheelsOffInto(lap, i, beside, scratch);
+      if (offCount >= fewest) {
         if (ended < 0) ended = i;
-        surfaces.push(...off);
+        for (const surface of scratch) surfaces.push(surface);
         if (t[ended] - t[i] >= SHORTEST_S) return { surface: mostCommon(surfaces), ended };
       } else {
         ended = -1;

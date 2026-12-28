@@ -118,7 +118,12 @@ type TrackCentreDeps = {
 };
 
 export class TrackCentre {
-  private cache: { key: string; points: CentrePoint[] | null; track: GameTrack | null } = { key: '', points: null, track: null };
+  private cache: { lap: Segment | null; runs: Run[]; points: CentrePoint[] | null; track: GameTrack | null } = {
+    lap: null,
+    runs: [],
+    points: null,
+    track: null,
+  };
 
   constructor(private readonly deps: TrackCentreDeps) {}
 
@@ -136,12 +141,12 @@ export class TrackCentre {
     const lap = this.deps.ref();
     if (!lap) return { points: null, track: null };
     const runs = this.deps.runs();
-    const key = [lap.key, lap.n, ...runs.map((run) => run.id)].join('|');
-    if (this.cache.key !== key) {
+    const sameRuns = this.cache.lap === lap && this.cache.runs.length === runs.length && this.cache.runs.every((run, i) => run === runs[i]);
+    if (!sameRuns) {
       const track = this.trackOf(lap);
       const outline = this.find(lap, runs);
       const middle = !outline && track ? middleOfRoads(track, lap) : [];
-      this.cache = { key, track, points: outline ?? (middle.length >= MIN_POINTS ? smooth(middle) : null) };
+      this.cache = { lap, runs: [...runs], track, points: outline ?? (middle.length >= MIN_POINTS ? smooth(middle) : null) };
     }
     return this.cache;
   }

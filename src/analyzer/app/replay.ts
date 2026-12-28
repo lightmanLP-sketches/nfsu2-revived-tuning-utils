@@ -199,7 +199,7 @@ export class ReplayController {
     return this.sel.S.pedalOn / 100;
   }
 
-  cameraOpts(list: Segment[], extra: ReplayFrameOptions = {}): ReplayFrameOptions {
+  cameraOpts(list: Segment[], extra: ReplayFrameOptions = {}, off = this.graphics.clipOff(list)): ReplayFrameOptions {
     return {
       trail: this.cam.trail,
       cam: this.cam.mode,
@@ -216,7 +216,7 @@ export class ReplayController {
     minimap: true,
     splits: true,
     leader: this.clock.leader,
-    off: this.graphics.clipOff(list),
+    off,
     t: this.clock.clock,
     ...extra,
     };
@@ -245,19 +245,25 @@ export class ReplayController {
     [g, w] = this.fit(cv as unknown as HTMLCanvasElement, H);
   this.hits = [];
   this.camMem.live = this.playing;
-  const ms = this.moments(list),
-    now = this.graphics.drawRace(g, 0, 0, w, H, list, this.clock.clock, this.graphics.momentOpts(list, { ...this.cameraOpts(list, { moments: ms, hit: this.hits }), marks: this.sel.S.marks ? ms : null }));
+  const off = this.graphics.clipOff(list),
+    span = this.graphics.span(list, off),
+    ms = this.moments(list),
+    now = this.graphics.drawRace(g, 0, 0, w, H, list, this.clock.clock, this.graphics.momentOpts(list, { ...this.cameraOpts(list, { moments: ms, hit: this.hits }, off), marks: this.sel.S.marks ? ms : null }));
   const hud = this.$('hud');
-  if (hud) hud.innerHTML = this.cam.cards ? this.hudView.hudHtml(list, now) : '';
+  if (hud) {
+    const html = this.cam.cards ? this.hudView.hudHtml(list, now) : '';
+    if (hud.innerHTML !== html) hud.innerHTML = html;
+  }
   this.hudView.gapGraph(list, now);
   const scrub = this.$('scrub') as HTMLInputElement | null;
   if (scrub) {
-    scrub.max = String(this.graphics.span(list));
+    const max = String(span);
+    if (scrub.max !== max) scrub.max = max;
     scrub.value = String(this.clock.clock);
   }
   const cl = this.$('clock');
   if (cl) cl.textContent = fmtT(this.clock.clock);
-  const on = this.graphics.momentNow(list, this.clock.clock, { leader: this.clock.leader, off: this.graphics.clipOff(list), sync: this.cam.sync, moments: ms });
+  const on = this.graphics.momentNow(list, this.clock.clock, { leader: this.clock.leader, off, sync: this.cam.sync, moments: ms });
   const ticks = this.$('ticks');
   if (ticks)
     ticks.querySelectorAll<HTMLElement>(':scope>button').forEach((b) => {
@@ -275,8 +281,9 @@ export class ReplayController {
   private readonly tick = (now: number): void => {
   if (!this.playing || this.isTorn()) return;
   const list = this.selected(),
-    d = this.graphics.span(list),
-    q = this.graphics.momentNow(list, this.clock.clock, { leader: this.clock.leader, off: this.graphics.clipOff(list), sync: this.cam.sync, moments: this.moments(list) }),
+    off = this.graphics.clipOff(list),
+    d = this.graphics.span(list, off),
+    q = this.graphics.momentNow(list, this.clock.clock, { leader: this.clock.leader, off, sync: this.cam.sync, moments: this.moments(list) }),
     slow = q ? 1 + (this.sel.S.slowrate - 1) * q.w : 1;
   this.clock.clock = Math.min(d, this.clock.clock + (Math.max(0, now - this.last) / 1000) * this.clock.rate * slow);
   this.last = now;

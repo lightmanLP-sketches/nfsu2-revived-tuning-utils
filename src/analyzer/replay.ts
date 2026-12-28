@@ -85,12 +85,9 @@ export function createReplayGraphics(deps: {
   /* when a clip is on, every lap's clock starts where it reaches the clip */
   const clipOff = (list) => (clip() ? Object.fromEntries(list.map((s) => [s.key, at(s, s.t, clip().a) || 0])) : startOff(list));
 
-  function span(list) {
-    if (!clip()) {
-      const o = startOff(list);
-      return Math.max(1, duration(list) - (o ? o[list[0].key] || 0 : 0));
-    }
-    const off = clipOff(list);
+  function span(list, knownOff?) {
+    const off = knownOff ?? clipOff(list);
+    if (!clip()) return Math.max(1, duration(list) - (off ? off[list[0].key] || 0 : 0));
     return Math.max(
       1,
       ...list.map((s) => {

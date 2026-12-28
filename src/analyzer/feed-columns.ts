@@ -41,6 +41,33 @@ export function fillOlderTakes(c: RunColumns): void {
   }
 }
 
+/** Cooperative variant of `fillOlderTakes`, yielding between chunks. */
+export async function fillOlderTakesInSlices(c: RunColumns, pause: () => Promise<void>): Promise<void> {
+  for (const name of WRITTEN_ON_CHANGE) {
+    const column = c[name];
+    if (!column) continue;
+    let needsWrite = false;
+    for (let row = 0; row < column.length; row++) {
+      const cell = column[row];
+      if (cell === '' || cell === null || cell === EMPTIED) {
+        needsWrite = true;
+        break;
+      }
+      if (row > 0 && (row & 0x3fff) === 0) await pause();
+    }
+    if (!needsWrite) continue;
+    const copy = column instanceof Float64Array ? new Float64Array(column) : column.slice();
+    c[name] = copy;
+    let last: Channel[number] = null;
+    for (let row = 0; row < copy.length; row++) {
+      const cell = copy[row];
+      if (cell === '' || cell === null) copy[row] = last;
+      else last = copy[row] = cell === EMPTIED ? null : cell;
+      if (row > 0 && (row & 0x3fff) === 0) await pause();
+    }
+  }
+}
+
 /** Car-fact columns are canonical snake_case `info_*` on the first row only. */
 export function isInfoColumn(name: string): boolean {
   return isCanonicalInfoColumn(name);
@@ -124,7 +151,7 @@ export async function blankNumericToNullInSlices(c: RunColumns, pause: () => Pro
     for (let i = 0; i < a.length; i++) {
       if (a[i] === '') hasEmpty = true;
       else if (typeof a[i] === 'number') any = true;
-      if ((i & 0x3FFF) === 0) await pause();
+      if (i > 0 && (i & 0x3FFF) === 0) await pause();
     }
     if (!any) {
       delete c[key];
@@ -132,11 +159,10 @@ export async function blankNumericToNullInSlices(c: RunColumns, pause: () => Pro
       const copy = a.slice();
       for (let i = 0; i < copy.length; i++) {
         if (copy[i] === '') copy[i] = null;
-        if ((i & 0x3FFF) === 0) await pause();
+        if (i > 0 && (i & 0x3FFF) === 0) await pause();
       }
       c[key] = copy;
     }
-    await pause();
   }
 }
 
@@ -217,5 +243,31 @@ export function applyCalibration(c: RunColumns, cal: Calibration): void {
     c.steer = c.steer.map((v) =>
       typeof v !== 'number' || Math.abs(v) < lo ? 0 : Math.abs(v) >= hi ? Math.sign(v) : v,
     );
+  }
+}
+
+/** Cooperative variant of `applyCalibration`, yielding between chunks. */
+export async function applyCalibrationInSlices(c: RunColumns, cal: Calibration, pause: () => Promise<void>): Promise<void> {
+  const replace = async (key: string, map: (v: Channel[number]) => Channel[number]): Promise<void> => {
+    const a = c[key];
+    if (!a) return;
+    const out = a instanceof Float64Array ? new Float64Array(a.length) : new Array(a.length);
+    for (let i = 0; i < a.length; i++) {
+      out[i] = map(a[i]);
+      if (i > 0 && (i & 0x3fff) === 0) await pause();
+    }
+    (c as Record<string, Channel>)[key] = out as Channel;
+  };
+  for (const [key, dead, top] of [
+    ['throttle', cal.thrDead, cal.thrMax],
+    ['brake', cal.brkDead, cal.brkMax],
+    ['handbrake', cal.brkDead, cal.brkMax],
+  ] as [string, number, number][]) {
+    const lo = dead / 100, hi = top / 100;
+    await replace(key, (v) => (typeof v !== 'number' || v < lo ? 0 : v >= hi ? 1 : v));
+  }
+  if (c.steer) {
+    const lo = cal.strDead / 100, hi = cal.strMax / 100;
+    await replace('steer', (v) => (typeof v !== 'number' || Math.abs(v) < lo ? 0 : Math.abs(v) >= hi ? Math.sign(v) : v));
   }
 }
