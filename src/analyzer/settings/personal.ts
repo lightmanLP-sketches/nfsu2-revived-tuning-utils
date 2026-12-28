@@ -63,6 +63,7 @@ export const PERSONAL = [
   'lineWidth',
   'idealLine',
   'showBarriers',
+  'showStreets',
   'cornerPlayer',
   'declutter',
   'driverName',

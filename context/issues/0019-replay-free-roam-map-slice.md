@@ -2,7 +2,7 @@
 
 - **Kind:** task
 - **Source:** user
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / replay / Bayview free roam / road map graph
 
 ## Request
@@ -53,3 +53,30 @@ Real Bayview free roam take added under `dataset/misc/`:
   the cut must use the game's real road widths/geometry and joint connectivity.
 - Exact trim distance around the route and how turns/roundabouts/dual carriageways are
   counted as one intersection.
+
+## Done (2026-12-29)
+
+The replay of a free roam drive shows the streets that lead off the one driven, paler than the road itself, in all four
+cities and not only in Bayview (HIST-0050). Tick "City streets" next to the cameras, on by default.
+
+**The open questions.** The graph is exported: `game_tracks.py` writes the joints of each city's free roam next to the
+road geometry that was already there (36 KB for four cities); points, widths and curves are the same the road band
+uses, so both line up. The cut is worked out at run time in `src/analyzer/replay/street-piece.ts`:
+
+- from every place where the drive touches a road, the joints are followed outwards, so all turns of a crossing come
+  along whole and keep their inner contours; a roundabout or two carriageways count as one crossing by themselves;
+- a street goes on 38 m from the road driven, and at least 14 m after the crossing; it never runs into the next one;
+- its lanes end on one straight line;
+- the other carriageway (up to 12 m of median) belongs to the road; a bridge 4.5 m above or below does not;
+- outside Bayview the graph often joins roads across open ground of a crossing which it does not describe. A street
+  behind such a gap is left out: it would float.
+
+**Performance.** Worked out once per reference lap (11 to 40 ms for 1 to 2 km of driving) and part of the ground layer
+of ISSUE-0018. Processor slowed down 4 times: 60 frames/s on the whole track, 55 with Follow, 56 with Chase. Race tracks
+are unchanged, compared pixel by pixel.
+
+**Checked with** the real Bayview drive `dataset/tests/telemetry.csv` and made-up drives along the road data of all
+four cities. The fixture above is an LFS object that was not available where this was made, and no real recordings
+exist from the other three cities yet.
+
+Guards: `src/meta/tests/analyzer-street-piece.test.ts`.

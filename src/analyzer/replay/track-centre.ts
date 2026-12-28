@@ -5,7 +5,9 @@
 // is also where the road's width comes from: the outline has none.
 import type { Run, Segment } from '../model';
 import type { TrackOutline } from '../track-outline';
-import { type GameTrack, gameTrack, mapByRoads } from './game-tracks';
+import { catmullRom } from './catmull-rom';
+import { type GameTrack, gameTrack, mapByRoads, streetNetwork } from './game-tracks';
+import { type DrivenPlace, type StreetStrip, cutStreets } from './street-piece';
 import { LOST } from '../analysis/lost-ground';
 
 export type CentrePoint = [x: number, y: number];
@@ -23,10 +25,6 @@ const LOST_M = 30;
 const ON_THE_ROADS = 0.8;
 /** between two points of a centre line made from the roads (m) */
 const ROAD_POINT_M = 20;
-
-/** Catmull-Rom through four neighbouring points, `t` from the second to the third. */
-export const catmullRom = (p0: number, p1: number, p2: number, p3: number, t: number): number =>
-  0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3);
 
 function smooth(points: CentrePoint[]): CentrePoint[] {
   const at = (i: number): CentrePoint => points[Math.max(0, Math.min(points.length - 1, i))];
@@ -50,9 +48,9 @@ export function distanceToPiece(x: number, y: number, [ax, ay]: readonly number[
 }
 
 /** Every track the take was on: one started before the race loads begins on another. */
-const tracksOf = (run: Run): Set<string> => {
+const tracksOf = ({ c }: Pick<Run, 'c'>): Set<string> => {
   const tracks = new Set<string>();
-  const column = run.c.track;
+  const column = c.track;
   if (!column) return tracks;
   for (let i = 0; i < column.length; i++) {
     const cell = column[i];
@@ -111,6 +109,26 @@ function middleOfRoads(track: GameTrack, lap: Segment): CentrePoint[] {
   return middles.map((point, i): CentrePoint => [(at(i - 1)[0] + 2 * point[0] + at(i + 1)[0]) / 4, (at(i - 1)[1] + 2 * point[1] + at(i + 1)[1]) / 4]);
 }
 
+/** m between the places of a drive that the streets around it are looked for at */
+const DRIVEN_PLACE_M = 4;
+/** half the road (m) where the car was beside every road of the network */
+const NO_ROAD_HALF_M = 6;
+
+/** The way a drive took, with the road under it. */
+function drivenPlaces(track: GameTrack, lap: Segment): DrivenPlace[] {
+  const places: DrivenPlace[] = [];
+  let next = 0;
+  for (let i = 0; i < lap.n; i++) {
+    if (lap.d[i] < next || lap.offTrack?.[i] === LOST) continue;
+    const left = leftOf(lap, i, 5);
+    if (!left[0] && !left[1]) continue;
+    const sides = roadAcross(track, lap, i)?.sides ?? [-NO_ROAD_HALF_M, NO_ROAD_HALF_M];
+    places.push({ x: lap.c.pos_x[i], y: lap.c.pos_y[i], z: lap.c.pos_z?.[i] ?? 0, alongX: left[1], alongY: -left[0], right: sides[0], left: sides[1] });
+    next = lap.d[i] + DRIVEN_PLACE_M;
+  }
+  return places;
+}
+
 type TrackCentreDeps = {
   ref: () => Segment | null;
   /** the recordings of the current route */
@@ -118,6 +136,7 @@ type TrackCentreDeps = {
 };
 
 export class TrackCentre {
+  private piece: { lap: Segment | null; streets: StreetStrip[] } = { lap: null, streets: [] };
   private cache: { lap: Segment | null; runs: Run[]; points: CentrePoint[] | null; track: GameTrack | null } = {
     lap: null,
     runs: [],
@@ -137,7 +156,19 @@ export class TrackCentre {
     return this.current().track;
   }
 
-  private current(): { points: CentrePoint[] | null; track: GameTrack | null } {
+  /** The city's streets around a free roam drive; none for a race, and where the city's network is not known. */
+  streets(): StreetStrip[] {
+    const { lap, track } = this.current();
+    if (!lap || !track) return [];
+    if (this.piece.lap !== lap) {
+      const names = [...tracksOf(lap)];
+      const network = lap.c.pos_z && names.length === 1 ? streetNetwork(Number(names[0])) : null;
+      this.piece = { lap, streets: network ? cutStreets(network, drivenPlaces(track, lap)) : [] };
+    }
+    return this.piece.streets;
+  }
+
+  private current(): { lap?: Segment | null; points: CentrePoint[] | null; track: GameTrack | null } {
     const lap = this.deps.ref();
     if (!lap) return { points: null, track: null };
     const runs = this.deps.runs();

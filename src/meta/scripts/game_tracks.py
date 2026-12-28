@@ -7,8 +7,8 @@ A folder is either TRACKS of your own copy of the game, with its ROUTESL4R* fold
 collection with routes/tracks.tsv (race number, size, address of its Routes file),
 routes/L4R*.bin, routes/tracks/<race>.bin and TRACKS/Paths<race>.bin. A map found in an
 earlier folder is not read again. Writes src/analyzer/replay/game-tracks-data.ts: numbers
-only, a place, a height and two widths per road point, and the ends of each barrier. The
-game's files themselves are never copied into the repository.
+only, a place, a height and two widths per road point, the ends of each barrier, and for the
+cities where their roads meet. The game's files themselves are never copied into the repository.
 
 What the files hold (checked in SPEED2.EXE and against recordings, see
 context/history/0016-0016-track-outline-findings.md):
@@ -16,6 +16,9 @@ context/history/0016-0016-track-outline-findings.md):
   RoutesAll.bin   chunk 0x34121: roads of 0x8C bytes, the point count at +0x34, then points
                   of 0x38 bytes: x, y (float), height at +0x12 (1/8 m), and at +0x14 and
                   +0x16 how far the road reaches to the left and to the right (1/256 m)
+  RoutesFreeRoam.bin (or the city's file in a collection) chunk 0x34122: 4 bytes, then joints of
+                  0x20 bytes: a point of a road (+4, road +8) that meets a point of another road
+                  (+6, road +10), by the roads' numbers (+0x0A in their heads)
   Paths<n>.bin    chunk 0x3414D: barriers of 0x24 bytes: x0 y0 x1 y1, the number of groups at
                   +0x11 and up to four group names (hashed) from +0x14: BARRIERS_<race>
 """
@@ -31,14 +34,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 OUT = REPO / "src/analyzer/replay/game-tracks-data.ts"
-ROADS, BARRIERS = 0x34121, 0x3414D
+ROADS, JOINTS, BARRIERS = 0x34121, 0x34122, 0x3414D
 ROAD_HEAD, POINT = 0x8C, 0x38
-BARRIER = 0x24
+BARRIER, JOINT = 0x24, 0x20
 # whole numbers in the output: places and heights in 1/8 m, widths in 1/4 m
 PLACE, WIDTH = 8, 4
 GROUPS = ("BARRIERS_%d", "PLAYER_BARRIERS_%d")
-# the race number the game gives to driving around a whole map
-FREE_ROAM = {"ROUTESL4RA": 4000}
+# the track number the game gives to driving around a whole city
+FREE_ROAM = {"ROUTESL4RA": 4000, "ROUTESL4RO": 5002, "ROUTESL4RM": 6001, "ROUTESL4RP": 7001}
 ORIGINAL_MAPS = {"ROUTESL4R" + letter for letter in "ABCDFGHR"}
 
 
@@ -49,6 +52,8 @@ class GameMap:
     roads: list[Path]
     # race number: the file with its barriers, when there is one
     races: dict[int, Path | None]
+    # the file of its free roam, for a city
+    city: Path | None = None
 
 
 def chunk(data: bytes, wanted: int, start: int = 0, end: int | None = None) -> bytes:
@@ -92,6 +97,33 @@ def road_records(files: list[Path]) -> list[bytes]:
     return [record for record in found if record]
 
 
+def course(record: bytes) -> tuple[bytes, ...]:
+    """The places, heights and widths of a road's points."""
+    return tuple(record[at:at + 8] + record[at + 0x12:at + 0x18] for at in range(0, len(record), POINT))
+
+
+def joints(city: Path, records: list[bytes]) -> list[int]:
+    """Where the roads open in free roam meet: road, point, other road, other point; roads by their place in `records`."""
+    data = city.read_bytes()
+    # the same road differs between files in what else its points say, not in where it goes
+    places = {course(record): place for place, record in enumerate(records)}
+    body, at = chunk(data, ROADS), 0
+    roads: dict[int, int] = {}
+    while at + ROAD_HEAD <= len(body):
+        number, = struct.unpack_from("<h", body, at + 0x0A)
+        count, = struct.unpack_from("<H", body, at + 0x34)
+        at += ROAD_HEAD
+        roads[number] = places[course(body[at:at + count * POINT])]
+        at += count * POINT
+    met = chunk(data, JOINTS)[4:]
+    found = set()
+    for place in range(0, len(met) - JOINT + 1, JOINT):
+        point, other_point, road, other_road = struct.unpack_from("<4H", met, place + 4)
+        # the file has most of them once from each side
+        found.add(tuple(sorted(((roads[road], point), (roads[other_road], other_point)))))
+    return [number for pair in sorted(found) for end in pair for number in end]
+
+
 def road_numbers(records: list[bytes]) -> list[int]:
     """Per road its point count, then per point x, y and height as steps from the point before, and both widths in one number."""
     out: list[int] = []
@@ -133,7 +165,8 @@ def game_maps(root: Path) -> list[GameMap]:
     for folder in sorted(root.glob("ROUTESL4*")):
         races: dict[int, Path | None] = {int(found[1]): file for file in folder.iterdir() if (found := re.fullmatch(r"Paths(\d+)\.bin", file.name))}
         if races and (folder / "RoutesAll.bin").exists():
-            maps.append(GameMap(folder.name, [folder / "RoutesAll.bin"], races))
+            city = folder / "RoutesFreeRoam.bin" if folder.name in FREE_ROAM else None
+            maps.append(GameMap(folder.name, [folder / "RoutesAll.bin"], races, city))
     return maps
 
 
@@ -144,7 +177,7 @@ def collected_maps(root: Path) -> list[GameMap]:
         number, _, address = line.split("\t")
         name = address.split("/")[-2]
         whole = root / "routes" / f"{name.removeprefix('ROUTES')}.bin"
-        entry = maps.setdefault(name, GameMap(name, [whole] if whole.exists() else [], {}))
+        entry = maps.setdefault(name, GameMap(name, [whole] if whole.exists() else [], {}, whole if name in FREE_ROAM and whole.exists() else None))
         paths = root / f"TRACKS/Paths{number}.bin"
         entry.races[int(number)] = paths if paths.exists() else None
         if not whole.exists():
@@ -174,6 +207,7 @@ def main() -> None:
             f"    roads: '{packed('h', road_numbers(records))}',\n"
             f"    barriers: '{packed('h', ends)}',\n"
             f"    barriersOf: {{ {per_race} }},\n"
+            + (f"    freeRoam: {{ track: {FREE_ROAM[name]}, joints: '{packed('H', joints(entry.city, records))}' }},\n" if entry.city else "") +
             "  },\n"
         )
         print(f"{name}: {len(numbers)} races, {len(records)} roads, {len(ends) // 4} barriers")

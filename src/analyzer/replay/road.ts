@@ -10,7 +10,8 @@ import type { Channel, NumericChannel, Segment, Settings, ThemePalette } from '.
 import { CAR_HALF_M, drivenRoad, filled, sidewaysOf } from './driven-road';
 import { isOffRoad, offRoadSurfaces } from './road-surface';
 import type { Barrier } from './game-tracks';
-import { TrackCentre, catmullRom, distanceToPiece } from './track-centre';
+import { catmullRom } from './catmull-rom';
+import { TrackCentre, distanceToPiece } from './track-centre';
 
 export interface RoadCols {
   edge: string;
@@ -85,6 +86,8 @@ const GENTLE = 0.6;
 /** how far beside the screen a road still is drawn, and how many points further each stretch of it goes */
 const OFF_SCREEN_PX = 40;
 const MORE_POINTS = 2;
+/** how much of the page shows through the streets beside the one driven */
+const STREET_FAINT = 0.4;
 /** how much of the page shows through the part of the road that is only assumed */
 const FAINT = 0.55;
 
@@ -465,13 +468,19 @@ export function createRoad(deps: RoadDeps) {
    * line drawn on the road: zoomed out, that is more than HOLD_M metres, and the road gets
    * the difference, so no line pokes out of it at any zoom.
    */
-  function roadDraw(g: CanvasRenderingContext2D, band: RoadBand, P: ToScreen, k: number, linePx = 0, minPx = 7, screen?: Screen): void {
+  function roadDraw(g: CanvasRenderingContext2D, band: RoadBand, P: ToScreen, k: number, linePx = 0, minPx = 7, screen?: Screen, beside: readonly BandPoint[][] = []): void {
     const { edge, fill } = roadCols();
     const page = theme().bg;
     const faint = (colour: string): string => (band.driven && page ? blend(colour, page, FAINT) : colour);
     const whole = bandOnScreen(band.whole, P, k, linePx, minPx, screen);
     const edgePx = Math.max(1.25, Math.min(2.5, 0.45 * k));
+    // all edges first, then all ground: so a street opens into the road without a line across, and
+    // where two streets part, the edge follows the turn between them
+    const streets = beside.flatMap((strip) => bandOnScreen(strip, P, k, 0, 1, screen));
+    const beyond = (colour: string): string => (page ? blend(colour, page, STREET_FAINT) : colour);
+    for (const stretch of streets) fillBand(g, stretch, beyond(edge), edgePx);
     for (const stretch of whole) fillBand(g, stretch, faint(edge), edgePx);
+    for (const stretch of streets) fillBand(g, stretch, beyond(fill));
     for (const stretch of whole) fillBand(g, stretch, faint(fill));
     if (band.driven) for (const stretch of bandOnScreen(band.driven, P, k, linePx, minPx, screen)) fillBand(g, stretch, fill);
   }
@@ -646,6 +655,19 @@ export function createRoad(deps: RoadDeps) {
 
   const barriersShown = (): boolean => S().showBarriers && barriersOnLap().length > 0;
 
+  /** The city's streets that lead off a free roam drive, as bands; none where they are not known or not wanted. */
+  let streetBands: { strips: readonly unknown[]; bands: BandPoint[][] } = { strips: [], bands: [] };
+  function streets(): BandPoint[][] {
+    const strips = S().showStreets ? deps.centre?.streets() ?? [] : [];
+    if (streetBands.strips !== strips) streetBands = { strips, bands: strips.map((strip) => strip.map(([x, y, width]): BandPoint => [x, y, width - ROAD_M])) };
+    return streetBands.bands;
+  }
+
+  const streetsTick = (): string =>
+    deps.centre?.streets().length
+      ? '<label title="The streets that lead off the one you drove, cut from the city\'s own map"><input type="checkbox" data-streets' + (S().showStreets ? ' checked' : '') + '> City streets</label>'
+      : '';
+
   /** The tick that shows them, where the race has any. */
   const barriersTick = (): string =>
     barriersOnLap().length
@@ -718,6 +740,7 @@ export function createRoad(deps: RoadDeps) {
       (deps.centre?.gameTrack()
         ? "The road is the game's own, course and width, read from its track files. Sidewalks, grass and walls beside it are not drawn." +
           (deps.centre.gameTrack()?.isOriginal ? '' : " This map was added to the game: its width is what the map's maker set.") +
+          (streets().length ? " The paler streets are the city's own too, from the same files: each is cut a short way after the crossing." : '') +
           (barriersShown() ? ' The <b style="color:' + BARRIER_COLOUR + '">orange lines</b> are the barriers the game closes side roads with in this race.' : '')
         : gameRoad()
         ? "The road is the game's own: its outline of the track (recordings from BLACKBOX 5 carry it), smoothed through its points. The game gives the road's centre line but not its width. <b>Solid grey is where cars in your recordings were on the road</b>; the faint part beside it is an assumed width, cut back where a wheel touched a sidewalk or grass. More laps show more of the road."
@@ -731,6 +754,6 @@ export function createRoad(deps: RoadDeps) {
 
   return {
     ROAD_M, SPREAD_M, roadCols, strokePath, refIdx, refHeading, refFrame, spreadAt, linePoints, roadBand, roadDraw, roadNote, looks,
-    gameRoad, gameTrack: () => deps.centre?.gameTrack() ?? null, gameSides, edgesAt, directionArrow, sectorLines, barriersDraw, barriersShown, barriersTick, BARRIER_COLOUR,
+    gameRoad, gameTrack: () => deps.centre?.gameTrack() ?? null, gameSides, edgesAt, directionArrow, sectorLines, barriersDraw, barriersShown, barriersTick, streets, streetsTick, BARRIER_COLOUR,
   };
 }

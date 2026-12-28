@@ -544,6 +544,8 @@ export interface Settings {
   idealLine: boolean;
   /** the race's barriers beside the road, on every map */
   showBarriers: boolean;
+  /** the city's streets around a free roam drive in the replay */
+  showStreets: boolean;
   cornerPlayer: CornerPlayerOptions;
   cornerPlayerOpen: boolean;
   declutter: boolean;

@@ -14,6 +14,23 @@ export interface GameMapData {
   roads: string;
   barriers: string;
   barriersOf: Readonly<Record<number, string>>;
+  /** of a city: the track number of driving around in it, and where its streets meet (road, point, other road, other point) */
+  freeRoam?: { track: number; joints: string };
+}
+
+/** A point of a road, metres; `left` and `right` are how far the road reaches from it, seen along the road. */
+export interface RoadPoint {
+  x: number;
+  y: number;
+  z: number;
+  left: number;
+  right: number;
+}
+
+/** A city's roads and the pairs of their points that meet. */
+export interface StreetNetwork {
+  roads: readonly (readonly RoadPoint[])[];
+  joints: readonly (readonly [road: number, point: number, otherRoad: number, otherPoint: number])[];
 }
 
 /** A piece of road between two of its points, metres; widths at both ends to the left and right of a to b. */
@@ -49,6 +66,42 @@ const JOINT_M = 2;
 const bytesOf = (text: string): ArrayBuffer =>
   inflateSync(Uint8Array.from(atob(text), (character) => character.charCodeAt(0))).slice().buffer;
 
+function roadsOf(map: GameMapData): RoadPoint[][] {
+  const numbers = new Int16Array(bytesOf(map.roads));
+  const roads: RoadPoint[][] = [];
+  let at = 0;
+  while (at < numbers.length) {
+    const count = numbers[at++];
+    let [x, y, z] = [0, 0, 0];
+    roads.push(Array.from({ length: count }, (_, i) => {
+      const [stepX, stepY, stepZ, sides] = numbers.subarray(at + i * NUMBERS_PER_POINT, at + (i + 1) * NUMBERS_PER_POINT);
+      [x, y, z] = [x + stepX, y + stepY, z + stepZ];
+      return { x: x / PLACES_PER_M, y: y / PLACES_PER_M, z: z / PLACES_PER_M, left: (sides & 0xff) / WIDTHS_PER_M, right: ((sides >> 8) & 0xff) / WIDTHS_PER_M };
+    }));
+    at += count * NUMBERS_PER_POINT;
+  }
+  return roads;
+}
+
+const cities = new Map<number, StreetNetwork | null>();
+
+/** The streets of a city by the track number of its free roam; null for a race and for maps that are no city. */
+export function streetNetwork(track: number): StreetNetwork | null {
+  const cached = cities.get(track);
+  if (cached !== undefined) return cached;
+  const map = GAME_MAPS.find(({ freeRoam }) => freeRoam?.track === track);
+  let network: StreetNetwork | null = null;
+  if (map?.freeRoam) {
+    const numbers = new Uint16Array(bytesOf(map.freeRoam.joints));
+    network = {
+      roads: roadsOf(map),
+      joints: Array.from({ length: numbers.length / 4 }, (_, i): StreetNetwork['joints'][number] => [numbers[i * 4], numbers[i * 4 + 1], numbers[i * 4 + 2], numbers[i * 4 + 3]]),
+    };
+  }
+  cities.set(track, network);
+  return network;
+}
+
 export class GameTrack {
   private readonly cells = new Map<string, RoadPiece[]>();
   readonly barriers: readonly Barrier[];
@@ -57,7 +110,7 @@ export class GameTrack {
   /** `track` null: its roads only, as the barriers belong to one race. */
   constructor(map: GameMapData, track: number | null) {
     this.isOriginal = map.isOriginal;
-    this.addRoads(new Int16Array(bytesOf(map.roads)));
+    this.addRoads(roadsOf(map));
     const ends = new Int16Array(bytesOf(map.barriers));
     const used = track !== null && map.barriersOf[track] ? new Uint16Array(bytesOf(map.barriersOf[track])) : new Uint16Array();
     this.barriers = Array.from(used, (line): Barrier => {
@@ -66,22 +119,12 @@ export class GameTrack {
     });
   }
 
-  private addRoads(numbers: Int16Array): void {
-    let at = 0;
-    while (at < numbers.length) {
-      const count = numbers[at++];
-      let [x, y, z] = [0, 0, 0];
-      const points = Array.from({ length: count }, (_, i) => {
-        const [stepX, stepY, stepZ, sides] = numbers.subarray(at + i * NUMBERS_PER_POINT, at + (i + 1) * NUMBERS_PER_POINT);
-        [x, y, z] = [x + stepX, y + stepY, z + stepZ];
-        return { x: x / PLACES_PER_M, y: y / PLACES_PER_M, z: z / PLACES_PER_M, left: (sides & 0xff) / WIDTHS_PER_M, right: ((sides >> 8) & 0xff) / WIDTHS_PER_M };
-      });
-      at += count * NUMBERS_PER_POINT;
-      for (let i = 1; i < count; i++) {
+  private addRoads(roads: RoadPoint[][]): void {
+    for (const points of roads)
+      for (let i = 1; i < points.length; i++) {
         const [a, b] = [points[i - 1], points[i]];
         this.addPiece({ ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, left: [a.left, b.left], right: [a.right, b.right] });
       }
-    }
   }
 
   private addPiece(piece: RoadPiece): void {

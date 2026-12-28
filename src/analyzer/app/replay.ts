@@ -403,6 +403,7 @@ export class ReplayController {
             ])) +
         this.idealLine.checkbox() +
         this.graphics.road.barriersTick() +
+        this.graphics.road.streetsTick() +
         '<span style="margin-left:auto"></span><button data-zoom="1.3" title="Zoom in (+)">+</button><button data-zoom="0.77" title="Zoom out (−)">−</button>' +
         this.fullBtn() +
         '</div>' +
