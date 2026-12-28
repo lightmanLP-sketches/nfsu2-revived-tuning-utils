@@ -5,6 +5,7 @@
 import { hasLocalizedReverseName } from '@nfsu2/common/telemetry/reverse-tracks';
 import { canonicalTrackName } from '@nfsu2/common/telemetry/track-names';
 import { med, pctl } from './format';
+import { LOST } from './analysis/lost-ground';
 import type { Channel, ClampWindow, Corner, ManualCorner, RouteGroup, Run, RunColumns, Segment, StartLine, TrimRange } from './model';
 
 export interface Crossing {
@@ -105,6 +106,7 @@ export function makeSeg(
     slipR: null,
     excluded: false,
     x: [],
+    offTrack: run.offTrack?.slice(i0, i1 + 1) ?? null,
   };
   const avg = (a: string, b: string): number[] | null => {
     const ca = c[a],
@@ -365,6 +367,11 @@ export function align(segs: Segment[], A?: Segment): void {
       best = 0;
     s.x = [];
     for (let i = 0; i < s.n; i++) {
+      // off the track it may be near a later piece of road: it is still where it left
+      if (s.offTrack?.[i] === LOST) {
+        s.x.push(best);
+        continue;
+      }
       let lo = Math.max(j - 50, 0),
         hi = Math.min(j + 250, A.n),
         m = 1e18;

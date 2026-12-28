@@ -39,6 +39,7 @@ export interface RoadLine {
   n: number;
   x: number[];
   c: RoadLineColumns;
+  offTrack?: Uint8Array | null;
   win?: { a: number; b: number };
 }
 /** The road as drawn: `driven` is the part of it where cars were on the road; null when that is all of it. */
@@ -215,10 +216,10 @@ export function createRoad(deps: RoadDeps) {
   /** Every recorded point of the lines between a and b, as drawn, that was on the road. */
   function* pointsOnRoad(lines: RoadLine[], a: number, b: number, mult: number): Generator<BandPoint> {
     const surfaces = offRoadSurfaces(lines);
-    for (const { c, x: along, n } of lines)
+    for (const { c, x: along, n, offTrack } of lines)
       for (let i = 0; i < n; i++) {
         const x = along[i];
-        if (x < a - 0.01 || x > b + 0.01 || c.pos_x[i] == null || isOffRoad(c, i, surfaces)) continue;
+        if (x < a - 0.01 || x > b + 0.01 || c.pos_x[i] == null || offTrack?.[i] || isOffRoad(c, i, surfaces)) continue;
         yield [...spreadAt(c.pos_x[i], c.pos_y[i], x, mult), x];
       }
   }

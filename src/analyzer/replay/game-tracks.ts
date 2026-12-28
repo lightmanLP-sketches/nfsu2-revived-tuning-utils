@@ -54,11 +54,12 @@ export class GameTrack {
   readonly barriers: readonly Barrier[];
   readonly isOriginal: boolean;
 
-  constructor(map: GameMapData, track: number) {
+  /** `track` null: its roads only, as the barriers belong to one race. */
+  constructor(map: GameMapData, track: number | null) {
     this.isOriginal = map.isOriginal;
     this.addRoads(new Int16Array(bytesOf(map.roads)));
     const ends = new Int16Array(bytesOf(map.barriers));
-    const used = map.barriersOf[track] ? new Uint16Array(bytesOf(map.barriersOf[track])) : new Uint16Array();
+    const used = track !== null && map.barriersOf[track] ? new Uint16Array(bytesOf(map.barriersOf[track])) : new Uint16Array();
     this.barriers = Array.from(used, (line): Barrier => {
       const [x0, y0, x1, y1] = ends.subarray(line * 4, line * 4 + 4);
       return [x0 / PLACES_PER_M, y0 / PLACES_PER_M, x1 / PLACES_PER_M, y1 / PLACES_PER_M];
@@ -160,6 +161,17 @@ export class GameTrack {
 }
 
 const known = new Map<number, GameTrack | null>();
+let everyMap: GameTrack[] | null = null;
+
+/**
+ * The map whose roads fit best, for a recording that does not name its track: `fit` is the share
+ * of the checked places that are on a map's roads, at least `least` of them have to be.
+ */
+export function mapByRoads(fit: (map: GameTrack) => number, least: number): GameTrack | null {
+  everyMap ??= GAME_MAPS.map((map) => new GameTrack(map, null));
+  const best = everyMap.map((map) => ({ map, share: fit(map) })).reduce((a, b) => (b.share > a.share ? b : a));
+  return best.share >= least ? best.map : null;
+}
 
 /** The game's own roads for a race by its number; null when its map is not in the files. */
 export function gameTrack(track: number): GameTrack | null {

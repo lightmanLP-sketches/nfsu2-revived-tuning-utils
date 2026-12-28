@@ -164,6 +164,8 @@ export interface Run {
   car: string;
   when: number | null;
   d: number[];
+  /** the samples that are not on the track (analysis/lost-ground.ts); null when all are */
+  offTrack: Uint8Array | null;
   i0: number;
   restSamples: number;
   partialStart: boolean;
@@ -298,6 +300,8 @@ export interface Segment {
   tRaw?: number[];
   d: number[];
   x: number[];
+  /** as on the run, for this lap's samples */
+  offTrack: Uint8Array | null;
   kmh: number[];
   car: string;
   complete: boolean;

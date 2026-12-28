@@ -1,7 +1,7 @@
 # ISSUE-0009 — Exclude resets and jumps from the track by a heuristic
 
 - **Source:** user
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / track map / outline / road band / jumps and resets
 
 ## Complaint
@@ -43,3 +43,16 @@ The Deadfall Junction recordings carry no `track`/`map` metadata, so `TrackCentr
 ### Jumps and resets finding
 
 The same recording has a cumulative `events.resets` change from `1` to `2` at sample 3716 (`t ≈ 294.22 s`). There the car jumps about 34 m and then 46 m in the next sample; existing distance building ignores steps over 25 m in `d`, but the raw points still take part in trail/map smoothing. A heuristic for resets and large jumps (including canyon/ramp jumps) still needs to be defined and tested later; nothing is implemented here by request.
+
+## Conclusion (2026-12-28)
+
+Both findings are handled, see [REG-90019](../regressions/90019-falls-and-resets-in-the-track.md):
+
+- **Resets, falls and long jumps** are found from the recording (`src/analyzer/analysis/lost-ground.ts`) and left
+  out of the road and of the distance. The blob is gone on the recording of this issue.
+- **Recordings without `track`** are matched by their course: the map with roads under at least 80% of 40 places
+  of the lap is taken (`mapByRoads`, 0.1 s, once). Deadfall Junction finds its own roads that way. The barriers stay
+  out, as they belong to one race and the course does not say which.
+
+Not decided by measurement: whether a long jump that is part of the track should have a gap in the road under it.
+The recordings cannot tell a canyon from a crest, so the road is drawn through, at its normal width.

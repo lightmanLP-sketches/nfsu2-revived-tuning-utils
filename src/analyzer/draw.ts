@@ -2,6 +2,7 @@
 // The palette (TH), the reference lap and the route length stay owned by
 // app.ts, so everything here reads them through the accessors it was built with.
 import { amax, amin, km } from './format';
+import { LOST } from './analysis/lost-ground';
 import { cell, textCols } from './tables';
 import type { AtQuery, CanvasFit, LabelText, Projector, SegmentQuery, SpeedText, UnitText, WorldPoint } from './contracts';
 import type { CarEvent, Channel, NosBurst, ReplayMoment, Segment, TableModel, ThemePalette } from './model';
@@ -217,7 +218,8 @@ export function createDraw(deps: {
   };
   const refPoints = (): WorldPoint[] => {
     const p: WorldPoint[] = [];
-    for (let i = 0; i < ref().n && ref().d[i] <= len(); i += 3) p.push([ref().c['pos_x'][i], ref().c['pos_y'][i], i]);
+    for (let i = 0; i < ref().n && ref().d[i] <= len(); i += 3)
+      if (ref().offTrack?.[i] !== LOST) p.push([ref().c['pos_x'][i], ref().c['pos_y'][i], i]);
     return p;
   };
   const MODES = {

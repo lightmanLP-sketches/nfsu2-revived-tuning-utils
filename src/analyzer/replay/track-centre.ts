@@ -5,7 +5,8 @@
 // is also where the road's width comes from: the outline has none.
 import type { Run, Segment } from '../model';
 import type { TrackOutline } from '../track-outline';
-import { type GameTrack, gameTrack } from './game-tracks';
+import { type GameTrack, gameTrack, mapByRoads } from './game-tracks';
+import { LOST } from '../analysis/lost-ground';
 
 export type CentrePoint = [x: number, y: number];
 
@@ -87,9 +88,10 @@ function roadAcross(track: GameTrack, lap: Segment, i: number): { sides: [number
   return sides && { sides, left };
 }
 
-function isOnRoads(track: GameTrack, lap: Segment): boolean {
+/** The share of the checked places of a lap where this map has a road. */
+function shareOnRoads(track: GameTrack, lap: Segment): number {
   const found = Array.from({ length: CHECKED_SAMPLES }, (_, k) => roadAcross(track, lap, Math.floor((k * (lap.n - 1)) / (CHECKED_SAMPLES - 1))));
-  return found.filter(Boolean).length >= ON_THE_ROADS * CHECKED_SAMPLES;
+  return found.filter(Boolean).length / CHECKED_SAMPLES;
 }
 
 /** The middle of the road under a lap, for recordings that carry no outline. */
@@ -97,7 +99,7 @@ function middleOfRoads(track: GameTrack, lap: Segment): CentrePoint[] {
   const middles: CentrePoint[] = [];
   let next = 0;
   for (let i = 0; i < lap.n; i++) {
-    if (lap.d[i] < next) continue;
+    if (lap.d[i] < next || lap.offTrack?.[i] === LOST) continue;
     const across = roadAcross(track, lap, i);
     if (!across) continue;
     const middle = (across.sides[0] + across.sides[1]) / 2;
@@ -145,9 +147,12 @@ export class TrackCentre {
   }
 
   private trackOf(lap: Segment): GameTrack | null {
-    for (const name of lap.run ? tracksOf(lap.run) : []) {
+    const names = lap.run ? tracksOf(lap.run) : new Set<string>();
+    // older recordings do not say which track they are from; their course does
+    if (!names.size) return mapByRoads((map) => shareOnRoads(map, lap), ON_THE_ROADS);
+    for (const name of names) {
       const track = gameTrack(Number(name));
-      if (track && isOnRoads(track, lap)) return track;
+      if (track && shareOnRoads(track, lap) >= ON_THE_ROADS) return track;
     }
     return null;
   }

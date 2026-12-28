@@ -1,5 +1,6 @@
 // Replay drawing: the road, each car and its trail, race tower, tags,
 // dashboard, nitro/tire effects and key-moment pins.
+import { LOST } from '../analysis/lost-ground';
 import type { AtQuery, CanvasText, LabelText, SegmentPick, SpeedText } from '../contracts';
 import type { ReplayFrameOptions, Segment, Settings, ThemePalette } from '../model';
 import type { BandPoint, createRoad } from './road';
@@ -557,7 +558,8 @@ export function createRaceDraw(deps: RaceDrawDeps) {
       py = s.c.pos_y,
       from = nosIndex(s, c.t - (far ? 4 : 3)),
       pts: number[][] = [];
-    for (let j = from; j < c.i; j += 2) pts.push([...P(px[j], py[j]), j]);
+    // a fall and the jump back to the road are no line that was driven
+    for (let j = from; j < c.i; j += 2) if (s.offTrack?.[j] !== LOST) pts.push([...P(px[j], py[j]), j]);
     pts.push([...P(c.x, c.y), c.i]);
     if (pts.length < 2) return;
     const line = (col, w, a = 1) => {

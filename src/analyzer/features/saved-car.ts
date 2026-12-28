@@ -112,7 +112,7 @@ export function savedRun(save: GameSave, car: SavedCar, race: number): Run | nul
     text: '', setup: {}, notes: '', routeName: '', fin: null, excl: [], why: '', date: null, trim: null,
     info, info_snapshots: [{ at: 0, info }], outline: null, recorded_at: null, best_lap: null, driver: '',
     seen: {}, input: { pedals: false, steer: false },
-    c: { time_s: [], pos_x: [], pos_y: [], speed_mps: [], rpm_redline: redLine ? [redLine] : [], rpm_max: info.curve_rpm.slice(-1) }, n: 0, car: car.model, when: null, d: [],
+    c: { time_s: [], pos_x: [], pos_y: [], speed_mps: [], rpm_redline: redLine ? [redLine] : [], rpm_max: info.curve_rpm.slice(-1) }, n: 0, car: car.model, when: null, d: [], offTrack: null,
     i0: 0, restSamples: 0, partialStart: false, standing: false,
   };
 }

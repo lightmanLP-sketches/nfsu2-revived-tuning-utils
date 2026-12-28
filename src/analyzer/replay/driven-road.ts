@@ -62,11 +62,11 @@ export function drivenRoad(centre: readonly (readonly number[])[], sideways: rea
   const loose = offRoadSurfaces(used);
   const reach = Math.max(3, Math.ceil(SEARCH_M / step));
   const until = from + (count - 1) * step;
-  for (const { c, x: along, n } of used) {
+  for (const { c, x: along, n, offTrack } of used) {
     const surfaceAt = (wheel: number, i: number): string => String(c['wheel_surface_' + wheel]?.[i] ?? '');
     const isLoose = (wheels: number[], i: number): boolean => wheels.some((wheel) => loose.has(surfaceAt(wheel, i)));
     for (let i = 0; i < n; i++) {
-      if (along[i] < from - step || along[i] > until + step || c.pos_x[i] == null) continue;
+      if (along[i] < from - step || along[i] > until + step || c.pos_x[i] == null || offTrack?.[i]) continue;
       if ([...LEFT_WHEELS, ...RIGHT_WHEELS].every((wheel) => isAirSurface(surfaceAt(wheel, i)))) continue;
       const near = Math.max(0, Math.min(count - 1, Math.round((along[i] - from) / step)));
       const place = nearestPlace(centre, near, reach, c.pos_x[i], c.pos_y[i]);

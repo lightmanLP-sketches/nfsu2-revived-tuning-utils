@@ -65,6 +65,7 @@ export function average(
     color,
     x,
     d: x,
+    offTrack: null,
     n: x.length,
     c,
     t,

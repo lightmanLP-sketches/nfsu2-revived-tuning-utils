@@ -31,6 +31,7 @@ import { takeBestLap, takeCarInfos, takeDriver, takeRecordedAt } from './car-inf
 import { takeTrackOutline } from './track-outline';
 import { canonicalInfoColumn, infoColumnName } from '@nfsu2/common/telemetry/compat/format/blackbox/InfoColumns';
 import { DEF } from './settings/defaults';
+import { LOST, lostGround } from './analysis/lost-ground';
 import type { CellValue, Run, RunColumns, StoredRun } from './model';
 import { SoaTableBuilder } from '@nfsu2/common/telemetry/soa/TelemetryTable';
 import type { TelemetryColumns, TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
@@ -560,6 +561,7 @@ function buildRun(
     car: c.car_model ? String(c.car_model[0]) : 'Unknown car',
     when: null,
     d: [],
+    offTrack: null,
     i0: 0,
     restSamples: 0,
     partialStart: false,
@@ -567,11 +569,13 @@ function buildRun(
   };
   const when = Date.parse(recorded_at || rec.date || '');
   r.when = isNaN(when) ? null : when;
-  // Cumulative distance, ignoring gaps over 25 m so a teleport does not count.
+  // Cumulative distance along the track: gaps over 25 m are left out, and so is what the car
+  // did between leaving a place and being put back there, which is no way forward.
+  r.offTrack = lostGround(r);
   r.d = new Array<number>(n).fill(0);
   for (let i = 1; i < n; i++) {
     const step = Math.hypot(c.pos_x[i] - c.pos_x[i - 1], c.pos_y[i] - c.pos_y[i - 1]);
-    r.d[i] = r.d[i - 1] + (step < 25 ? step : 0);
+    r.d[i] = r.d[i - 1] + (step < 25 && r.offTrack?.[i] !== LOST ? step : 0);
   }
   // FIX 1 (parse): a recorder that starts mid-launch has no standstill prefix.
   // The old findIndex() then returns 0 and the run looks like a standing start,

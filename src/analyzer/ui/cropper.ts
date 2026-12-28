@@ -4,6 +4,7 @@
 import type { Action, CanvasFit, CanvasText, ElementLookup, EscapeHtml, KmText, LabelText, NumberText, Projector, Sel, SpeedText, UnitText } from '../contracts';
 import type { RouteGroup, Run, Segment, ThemePalette } from '../model';
 import { sprintSeg } from '../routes';
+import { LOST } from '../analysis/lost-ground';
 import { type CropEnd, type CropPoints, gameTimeOf, lengthOf, moved, pointsOn, preciseTime, readTime, solve, speedAt, timeBetween } from './crop-solver';
 
 type CropperDeps = {
@@ -238,7 +239,9 @@ export class Cropper {
     const { item } = this;
     const height = Math.max(190, Math.min(300, viewHeight() - 520));
     const [g, width] = fit($('crmap') as unknown as HTMLCanvasElement, height);
-    const points = Array.from({ length: Math.ceil(item.n / 3) }, (_, i): [number, number, number] => [item.c.pos_x[i * 3], item.c.pos_y[i * 3], item.d[i * 3]]);
+    const points = Array.from({ length: Math.ceil(item.n / 3) }, (_, i) => i * 3)
+      .filter((i) => item.offTrack?.[i] !== LOST)
+      .map((i): [number, number, number] => [item.c.pos_x[i], item.c.pos_y[i], item.d[i]]);
     const at = (this.place = projector(points, 0, 0, width, height, 24));
     g.lineJoin = g.lineCap = 'round';
     for (const isTimed of [false, true]) {

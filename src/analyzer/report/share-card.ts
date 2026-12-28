@@ -4,6 +4,7 @@ import type { CanvasText, KmText, NumberText, Projector, SpeedText, TimeText, Un
 import type { RouteGroup, Segment, SegmentStats, ThemePalette } from '../model';
 import { CREDITS } from '../credits';
 import { amax, amin } from '../format';
+import { LOST } from '../analysis/lost-ground';
 
 type ShareCardDeps = {
   canvas: (w: number, h: number, scale?: number, bg?: string) => [HTMLCanvasElement, CanvasRenderingContext2D];
@@ -147,7 +148,7 @@ export class ShareCard {
     const { text, hue, num, spd, unit, projector } = this.deps;
     const theme = this.deps.theme();
     const [xs, ys] = [lap.c.pos_x, lap.c.pos_y];
-    const points = lap.kmh.flatMap((kmh, i): [number, number, number][] => (i % 2 ? [] : [[xs[i], ys[i], kmh]]));
+    const points = lap.kmh.flatMap((kmh, i): [number, number, number][] => (i % 2 || lap.offTrack?.[i] === LOST ? [] : [[xs[i], ys[i], kmh]]));
     const [slowest, fastest] = [amin(lap.kmh), amax(lap.kmh)];
     const at = projector(points, TRACK.x, TRACK.y, TRACK.w, TRACK.h, TRACK.pad);
     g.lineCap = g.lineJoin = 'round';
