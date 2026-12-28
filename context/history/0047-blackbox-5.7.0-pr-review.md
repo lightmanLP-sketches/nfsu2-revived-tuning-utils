@@ -66,3 +66,4 @@ the whole log at finalization if `experimental/main` moves during review.
 ## Status
 
 - Initial whole-PR overview written; commit-by-commit review starts with PR commit #1 `60f3b44`.
+- Reviewed through PR commit #1 `60f3b44`: cherry-picked clean as `fc5e7ab`; no code adaptation needed. `assertBuildFlagsReplaced` plus merged `define` in `bundleOutputs` fix the 5.6.0 `__PROFILE__` start failure; REG-90018 and index row kept with PR ID. Typecheck clean, build ok for all targets (5.6.0), 428/429 tests pass — only `history-index` fails while HIST-0045/0046 are pending in later PR commits #6/#7 (this review record is HIST-0047, after the whole PR). Commit `Review 1: record clean cherry-pick of build flag fix`.
