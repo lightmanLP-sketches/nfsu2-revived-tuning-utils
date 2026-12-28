@@ -1,7 +1,7 @@
 # ISSUE-0003 — Analyzer displays invented calculations and values not grounded in the game
 
 - **Source:** developer
-- **Status:** open (all items answered below; waiting for the developer's review)
+- **Status:** fixed
 - **Area:** analyzer / game verification / heuristics
 
 ## Complaint

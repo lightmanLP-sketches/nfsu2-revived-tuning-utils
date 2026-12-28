@@ -18,7 +18,7 @@ when verified they go to `context/regressions/`.
 |---|---|---|---|---|---|
 | [ISSUE-0001](0001-one-shared-settings-and-recordings-storage.md) | Settings and recordings must share one storage across all builds | issue | developer | fixed | storage / settings / recordings |
 | [ISSUE-0002](0002-widget-deltas-bundle-blackbox.md) | Experimental live widgets drag Blackbox delta code with them | issue | developer | fixed | live telemetry / experimental widgets / delta architecture |
-| [ISSUE-0003](0003-analyzer-invented-calculations-not-game-grounded.md) | Analyzer displays invented calculations and values not grounded in the game | issue | developer | open | analyzer / game verification / heuristics |
+| [ISSUE-0003](0003-analyzer-invented-calculations-not-game-grounded.md) | Analyzer displays invented calculations and values not grounded in the game | issue | developer | fixed | analyzer / game verification / heuristics |
 | [ISSUE-0004](0004-async-telemetry-save-freezes-game.md) | Saving telemetry as ZIP hung the game; all telemetry writers need async paths | issue | user | fixed | blackbox / recorder save, telemetry export |
 | [ISSUE-0005](0005-widget-alignment-top-left-drift.md) | Arrange overlay anchors do not move the widget to the anchor (only relative to itself); top-left inset drift; hotkey toast appeared in the widget | issue | user | open | blackbox / widget target placement, hotkey notice |
 | [ISSUE-0006](0006-dyno-research-affects-analysis.md) | Dyno research findings that may affect the analyzer need a decision | issue | agent-sourced by dev | fixed | analyzer / Dyno / research follow-ups |
