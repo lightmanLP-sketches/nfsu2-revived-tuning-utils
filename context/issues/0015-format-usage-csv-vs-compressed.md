@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** open
+- **Status:** fixed
 - **Area:** recordings / export formats / best-lap CSV / compression
 
 ## Complaint
@@ -28,3 +28,10 @@ by default (`bestFormat: 'auto'`), and a separate format can be chosen for lap
 times (`auto` / `csv` / `zip` / `jsonl`, in the Delta times section and the widget
 settings). The row button is `Save` instead of `CSV` / `Save CSV`; the save itself
 follows the chosen format.
+
+## Conclusion (2026-12-29)
+
+Fixed. Recorder saves already use the selected telemetry format (`csv` / `zip` /
+`jsonl`), best laps now follow the recorder format by default and can override it
+with `bestFormat`, the offer button says `Save`, and the analyzer accepts all
+three formats. The settings copy and widget settings expose the lap format too.
