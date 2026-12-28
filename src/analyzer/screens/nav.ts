@@ -40,5 +40,5 @@ export function navHtml(list: TabSpec[], tab: string): string {
             t[1] +
             '</button>',
         )
-    .join('') + `<div class="navfoot"><b>BLACKBOX ${ANALYZER_VERSION}</b><br>by ${CREDITS.replace('&', '&amp;')}</div>`;
+    .join('') + `<div class="navfoot"><b>BLACKBOX Analyzer ${ANALYZER_VERSION}</b><br>by ${CREDITS.replace('&', '&amp;')}</div>`;
 }

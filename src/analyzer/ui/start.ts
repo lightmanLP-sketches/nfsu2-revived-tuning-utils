@@ -63,7 +63,7 @@ export function createStart(deps: CreateStartDeps) {
   /* ================= start ================= */
   (async () => {
     applyLook();
-    ($('drop').querySelector('.dropcredit') as HTMLElement).textContent = `BLACKBOX ${ANALYZER_VERSION} · by ${CREDITS}`;
+    ($('drop').querySelector('.dropcredit') as HTMLElement).textContent = `BLACKBOX Analyzer ${ANALYZER_VERSION} · by ${CREDITS}`;
     const logo = document.querySelector('header h1 .logo');
     if (logo) logo.innerHTML = BRAND_SVG;
     // the charts are drawn with the page's font: they wait until it is there
