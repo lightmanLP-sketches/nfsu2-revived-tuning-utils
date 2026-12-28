@@ -103,6 +103,7 @@ export function installLiveWidget(): void {
       state.style[id] = list.some((option) => option.id === wanted) ? wanted as string : list[0].id;
     }
     const target = settings.delta_target === 'newest' || settings.delta_target === 'ideal' ? settings.delta_target : 'best';
+    delta.setEnabled(settings.delta_enabled !== false);
     deltaHost.setTarget(target, '');
     delta.setRoam(settings.delta_roam !== false);
   };

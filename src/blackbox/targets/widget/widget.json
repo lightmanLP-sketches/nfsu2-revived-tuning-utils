@@ -67,6 +67,13 @@
       "group": "Recording"
     },
     {
+      "key": "delta_enabled",
+      "label": "Enable delta times",
+      "type": "bool",
+      "default": true,
+      "group": "Recording"
+    },
+    {
       "key": "stop_throttle",
       "label": "Stop when off throttle",
       "type": "bool",

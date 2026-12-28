@@ -134,6 +134,7 @@ export interface DeltaStretch {
 
 export interface DeltaSnapshot {
   status: 'idle' | 'learning' | 'ok' | 'off' | 'roam';
+  disabled?: boolean;
   delta?: number;
   best?: number | null;
   tag?: string;

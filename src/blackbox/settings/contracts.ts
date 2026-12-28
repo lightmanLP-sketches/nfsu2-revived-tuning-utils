@@ -32,6 +32,7 @@ export interface SettingsStore {
   themeAnalyzer: string;
   dTarget: string;
   dPick: string;
+  dEnabled: boolean;
   dSave: boolean;
   /** delta times in free roam too */
   dRoam: boolean;
@@ -63,6 +64,8 @@ export interface DeltaApi {
   target(): any;
   setSave(on: boolean): void;
   saving(): boolean;
+  setEnabled(on: boolean): void;
+  enabled(): boolean;
   remove(id: string): boolean;
   forget(id: string): boolean;
   rename(id: string, title: string): boolean;

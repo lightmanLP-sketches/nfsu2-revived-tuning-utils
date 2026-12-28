@@ -117,6 +117,8 @@ export class DeltaSection {
       : 'the 10 newest laps of each car are kept for this session only';
     const { store } = this;
     return `<details class="${classes.sec} bxc-delta" data-csec="delta"${store.sec.delta ? ' open' : ''}><summary class="${classes.sum}">Delta times</summary>
+        <label class="${classes.line}"><input type="checkbox" data-cc="dEnabled"> Enable delta times</label>
+        <div class="${classes.note}">Off stops all delta timing and recording: races, free roam, sector flashes and the braking point; live overlays hide the delta. Saved delta times are left untouched and come back when you turn it on again.</div>
         <div class="${classes.note} bxc-races"><b>In races</b> every lap is timed by itself, nothing to press. Each race keeps its laps by car: your fastest lap with each car is your <b>best</b> (a faster lap replaces it at once), with a best of its own for laps from a standing start, and ${keptText}, to race your newest or one you pick. The delta shows how far ahead (−) or behind (+) of that lap you are as you drive; the braking point (corner guide) follows that same lap. A lap much shorter than your other laps there (a lobby left or ended early) is not counted. With <b>Save delta times</b> on, all of this is still there after a restart.</div>
         <label class="${classes.line}">Race against ${select('dTarget', [['best', 'Your best lap'], ['ideal', 'Your ideal lap'], ['newest', 'Your newest lap'], ['pick', 'A lap you pick']], store.dTarget)}</label>
         <div class="${classes.note}" data-cv="dtnote"></div>
@@ -280,6 +282,11 @@ export class DeltaSection {
     if (name === 'dTarget') {
       this.store.dTarget = control.value;
       this.delta()?.setTarget(this.store.dTarget, this.store.dPick);
+      return 'changed';
+    }
+    if (name === 'dEnabled') {
+      this.store.dEnabled = (control as HTMLInputElement).checked;
+      this.delta()?.setEnabled(this.store.dEnabled);
       return 'changed';
     }
     if (name === 'dRoam') {

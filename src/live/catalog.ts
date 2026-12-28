@@ -26,7 +26,7 @@ export class LiveCatalog {
   ) {
     this.withDelta = withDelta;
     this.ready = {
-      delta: (delta) => Boolean(delta.flash) || delta.status === 'ok' || delta.status === 'off' || Boolean(this.sectorFlash()),
+      delta: (delta) => !delta.disabled && (Boolean(delta.flash) || delta.status === 'ok' || delta.status === 'off' || Boolean(this.sectorFlash())),
     };
     createDefaultWidgets(withDelta).forEach((widget) => this.register(widget));
     this.PRESETS.Minimal = ['dial'];

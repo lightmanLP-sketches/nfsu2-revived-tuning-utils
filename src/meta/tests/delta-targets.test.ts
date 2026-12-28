@@ -188,6 +188,27 @@ test('a lap can be named and deleted; deleting the best lap makes the next faste
 
 
 
+test('master switch cuts delta timing and recording off until turned back on', async () => {
+  const w = world();
+  const { D, send } = await w.boot();
+  await tick();
+  w.drive(send, D, [30]);
+  await tick();
+  const before = D.list().map((r) => r.id).sort();
+  D.setEnabled(false);
+  assert.equal(D.enabled(), false);
+  assert.deepEqual(D.read(), { status: 'idle', disabled: true });
+  w.drive(send, D, [20]);
+  await tick();
+  assert.deepEqual(D.list().map((r) => r.id).sort(), before, 'no laps or bests recorded while off');
+  assert.deepEqual(D.read(), { status: 'idle', disabled: true });
+  D.setEnabled(true);
+  assert.equal(D.enabled(), true);
+  w.drive(send, D, [28]);
+  await tick();
+  assert.ok(D.list().some((r) => r.lap && Math.abs(r.time - lapTime(28)) < 0.3), 'timing resumes after turning it back on');
+});
+
 test('with saving off nothing is written, and a session best merges back when it is on', async () => {
   const w = world();
   let { D, send } = await w.boot();

@@ -28,6 +28,7 @@ interface DeltaPointState {
 
 export interface DeltaState {
   status: 'idle' | 'learning' | 'ok' | 'off' | 'roam';
+  disabled?: boolean;
   delta?: number;
   time?: number;
   best?: number | null;

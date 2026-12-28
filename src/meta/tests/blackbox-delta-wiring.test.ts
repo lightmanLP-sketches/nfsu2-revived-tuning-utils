@@ -14,6 +14,7 @@ test('Blackbox startup installs delta timing before the feed and recorder menu o
   const settings = readFileSync('src/blackbox/settings/index.ts', 'utf8');
   assert.match(settings, /deltaSection: new DeltaSection\(context\)/);
   assert.match(settings, /new SizeCheckScheduler\(context\)\.install\(\)/);
+  assert.match(settings, /delta\.setEnabled/);
   assert.match(settings, /delta\.setSave/);
   assert.match(settings, /delta\.setTarget/);
 

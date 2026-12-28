@@ -89,6 +89,7 @@ interface DeltaFlash {
 
 /** What SLPTuningUtils_NFSU2Delta.read() answers. */
 interface DeltaState {
+  disabled?: boolean;
   status: 'idle' | 'learning' | 'ok' | 'off' | 'roam';
   delta?: number;
   time?: number;

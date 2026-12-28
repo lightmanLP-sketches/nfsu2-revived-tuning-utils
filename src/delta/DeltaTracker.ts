@@ -7,6 +7,7 @@ import { RoamStore } from './roam/RoamStore';
 import { RoamTracker } from './roam/RoamTracker';
 
 export class DeltaTracker {
+  private enabled = true;
   private readonly race: RaceTracker;
   readonly roamStore: RoamStore;
   readonly roam: RoamTracker;
@@ -18,7 +19,17 @@ export class DeltaTracker {
     store.onReferenceInvalidated = (record, force) => this.race.invalidateReference(record, force);
   }
 
+  setEnabled(on: boolean): void {
+    if (this.enabled === on) return;
+    this.enabled = on;
+    if (!on) {
+      this.race.reset();
+      this.roam.leave();
+    }
+  }
+
   handleCarMessage(message: unknown): void {
+    if (!this.enabled) return;
     this.race.handleCarMessage(message);
     if (this.race.inRace(message)) {
       this.roam.leave();

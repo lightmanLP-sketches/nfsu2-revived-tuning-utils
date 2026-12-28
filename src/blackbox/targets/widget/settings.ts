@@ -31,6 +31,7 @@ export function installWidgetSettings(ui: BlackboxUi): void {
     if (common && typeof common.set === 'function') {
       common.set('themeRec', theme);
       common.set('themeAnalyzer', analyzerTheme);
+      common.set('dEnabled', settings.delta_enabled !== false);
       if (common.get('bestFormat') !== bestFormat) common.set('bestFormat', bestFormat);
     } else {
       document.documentElement.setAttribute('data-bx-rec', theme);

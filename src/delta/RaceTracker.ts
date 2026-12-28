@@ -139,6 +139,16 @@ export class RaceTracker {
     this.finishHandler.finishUnclean(run, time);
   }
 
+  reset(): void {
+    this.run = null;
+    this.previous = null;
+    this.lastRun = null;
+    this.output = { status: 'idle' };
+    this.flash = null;
+    this.roaming = false;
+    this.shownStatus = '';
+  }
+
   private abandon(): void {
     if (this.run) this.tell({ phase: 'abandon' });
     if (this.run && this.run.len > 100) this.lastRun = this.run;

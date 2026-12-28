@@ -18,6 +18,8 @@ export interface DeltaPageApi {
   target(): DeltaTarget;
   setSave(on: boolean): void;
   saving(): boolean;
+  setEnabled(on: boolean): void;
+  enabled(): boolean;
   remove(id: string): boolean;
   forget(id: string): boolean;
   rename(id: string, title: string): boolean;
@@ -41,9 +43,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export class DeltaService {
   readonly store = new DeltaLapStore();
   readonly tracker = new DeltaTracker(this.store);
+  private active = true;
 
   read(): DeltaState {
-    return this.tracker.readState();
+    return this.active ? this.tracker.readState() : { status: 'idle', disabled: true };
+  }
+
+  setEnabled(on: boolean): void {
+    if (this.active === on) return;
+    this.active = on;
+    this.tracker.setEnabled(on);
+  }
+
+  enabled(): boolean {
+    return this.active;
   }
 
   list(): DeltaListItem[] {
@@ -86,6 +99,8 @@ export class DeltaService {
       target: () => this.store.getTarget(),
       setSave: (on) => this.setSave(on),
       saving: () => this.store.saving,
+      setEnabled: (on) => this.setEnabled(on),
+      enabled: () => this.enabled(),
       remove: (id) => this.store.remove(id),
       forget: (id) => this.store.forget(id),
       rename: (id, title) => this.store.rename(id, title),

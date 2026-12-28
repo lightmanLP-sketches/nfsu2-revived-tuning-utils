@@ -668,6 +668,10 @@ function liveWidgetSpecs(widgetDir) {
     { key: 'cue_lift', label: 'Show LIFT cues', type: 'bool', default: true, group: 'Corner guide' },
     { key: 'cue_throttle', label: 'Show THROTTLE/NOS cues', type: 'bool', default: true, group: 'Corner guide' },
   ];
+  const enabledSetting = {
+    key: 'delta_enabled', label: 'Enable delta times', type: 'bool', default: true, group: 'Delta',
+    help: 'Off stops all delta timing and recording: races, free roam, sector flashes and the braking point.',
+  };
   const deltaSetting = {
     key: 'delta_target', label: 'Race against', type: 'select', group: 'Delta',
     options: [
@@ -696,6 +700,7 @@ function liveWidgetSpecs(widgetDir) {
     })),
     ...rpmZoneSettings,
     ...cueSettings,
+    enabledSetting,
     deltaSetting,
     roamSetting,
   ];
@@ -722,7 +727,7 @@ function liveWidgetSpecs(widgetDir) {
     }
     if (part.id === 'dial' || part.id === 'rpm' || part.id === 'speed') settings.push(...rpmZoneSettings);
     if (part.id === 'cue') settings.push(...cueSettings);
-    if (part.id === 'delta') settings.push(deltaSetting, roamSetting);
+    if (part.id === 'delta') settings.push(enabledSetting, deltaSetting, roamSetting);
     specs.push({
       source: Object.assign({}, base, {
         id: 'lightmanlp.nfsu2-live-' + part.id,
