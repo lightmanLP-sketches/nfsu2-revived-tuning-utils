@@ -5,7 +5,7 @@
 import { esc, fmtT, km, med, num, spd as spdOf, unit as unitOf } from '../format';
 import { DEF, PAL, SETUP } from '../settings/defaults';
 import { migrateSavedSettings } from '../settings/migrate';
-import { makeRun, makeRunFromTake, makeRunFromTakeInSlices, makeRunInSlices, record } from '../parse';
+import { makeRunFromTakeInSlices, makeRunInSlices, record } from '../parse';
 import { createDraw } from '../draw';
 import { createLayout } from '../report/layout';
 import { createParts } from '../report/parts';
@@ -888,7 +888,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   let jobStop = null,
     target = null,
     lapsOpen = false;
-  const { job, painted, breathe, busy } = createBusy({ $, view: viewState, msg });
+  const { job, painted, breathe, busy } = createBusy({ $, view: viewState, msg, besideGame: EMBED || Boolean(HOST) });
   const { split: splitImpl } = createColumns({ add, view: viewState });
   const referenceLap = new ReferenceLap({
     sel,
@@ -1372,6 +1372,30 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   });
 
   /* ---------- backup ---------- */
+  /** which reading of all recordings is the latest: an older one still under way is dropped */
+  let reading = 0;
+  /** Reads every recording anew, as the pedal settings are applied while reading, and then goes on. */
+  const reparseAll = (then: Action): void => {
+    const mine = ++reading;
+    void (async () => {
+      const fresh = new Map<string, Run>();
+      if (ALL.length) job('Reading the recordings again…');
+      for (const run of [...ALL]) {
+        const again = run.sourceTake
+          ? await makeRunFromTakeInSlices(record(run), run.sourceTake, S, breathe)
+          : await makeRunInSlices(record(run), breathe, S);
+        if (mine !== reading || isTorn()) return;
+        fresh.set(run.id, again);
+      }
+      // names, notes and crops may have changed while it was reading
+      ALL = ALL.map((run) => {
+        const again = fresh.get(run.id);
+        return again ? Object.assign(again, record(run)) : run;
+      });
+      job('');
+      then();
+    })();
+  };
   const { saveBackup, unzipText, fromBackup } = createBackup({
     groups: () => S.groups,
     all: () => ALL,
@@ -1383,10 +1407,11 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     settings: () => S,
     DEF,
     onSettings: () => {
-      ALL = ALL.map((r) => makeRun(record(r), S, r.sourceTake));
-      refresh(true);
-      render();
-      toast('Settings loaded from the file.');
+      reparseAll(() => {
+        refresh(true);
+        render();
+        toast('Settings loaded from the file.');
+      });
     },
   });
 
@@ -1454,9 +1479,6 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     sel,
     viewState,
   });
-  const reparseAll = () => {
-    ALL = ALL.map((r) => makeRun(record(r), S, r.sourceTake));
-  };
   const settingsUI = createSettingsActions({
     $,
     document,
@@ -1653,6 +1675,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     REPORT,
     load,
     toast,
+    job,
     tellWhatsNew: () => tellWhatsNew(sel, keep, toast),
     getTorn: () => isTorn(),
     sel,

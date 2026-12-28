@@ -86,7 +86,7 @@ type CreateListenersDeps = {
   features: import('./feature-actions').FeatureActions;
   clearPanel: { open: Action };
   settingsUI: import('./settings-actions').SettingsUi;
-  reparseAll: Action;
+  reparseAll: (then: Action) => void;
   getREPORT: () => boolean;
   view: View;
   sel: Sel;
@@ -448,9 +448,12 @@ export class AppListeners {
       if (k === 'theme') this.deps.announceTheme();
       this.deps.keep();
       if (/^(thr|brk|str)/.test(k)) {
-        this.deps.reparseAll();
-        this.deps.refresh(true);
-      } else this.deps.refresh();
+        return this.deps.reparseAll(() => {
+          this.deps.refresh(true);
+          this.deps.render();
+        });
+      }
+      this.deps.refresh();
       return this.deps.render();
     }
     const simple = {

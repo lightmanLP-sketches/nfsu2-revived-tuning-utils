@@ -110,12 +110,50 @@ export async function parseInSlices(
 export interface Reader {
   /** the take's columns; complete only once `finish()` has handed them over */
   columns: Columns;
-  /** rows still to read, the header excluded */
-  remaining: number;
   /** read up to `rows` more rows; true while rows are left */
   step(rows: number): boolean;
   /** the finished take, or the error the file deserves */
   finish(): Columns;
+  /** the same, pausing between the columns */
+  finishInSlices(pause: () => Promise<void>): Promise<Columns>;
+}
+
+const LINES_MEASURED = 40;
+const ROWS_SPARE = 1.05;
+
+/** About how many rows a take has, by the length of its first ones. */
+function rowsExpected(text: string): number {
+  // the first line is the header; the ones after it are short for a take that begins at a standstill
+  const begin = text.indexOf('\n') + 1;
+  let end = begin;
+  let lines = 0;
+  while (begin && lines < LINES_MEASURED) {
+    const lineBreak = text.indexOf('\n', end);
+    if (lineBreak < 0) break;
+    end = lineBreak + 1;
+    lines++;
+  }
+  return lines ? Math.ceil((text.length / ((end - begin) / lines)) * ROWS_SPARE) : 0;
+}
+
+/** The lines of a text one after the other: splitting a long take at once copies all of it in one go. */
+class LineReader {
+  /** where the next line begins; past the end when there is none */
+  private at = 0;
+
+  constructor(private readonly text: string) {}
+
+  get isDone(): boolean {
+    return this.at > this.text.length;
+  }
+
+  next(): string {
+    const lineBreak = this.text.indexOf('\n', this.at);
+    const end = lineBreak < 0 ? this.text.length : lineBreak;
+    const line = this.text.slice(this.at, end);
+    this.at = end + 1;
+    return line;
+  }
 }
 
 /**
@@ -163,7 +201,7 @@ export function openReader(text: string, name: string): Reader {
   const miss = NEED.filter((column) => !known.has(column));
   if (miss.length) throw new Error(name + ' is not a Blackbox recording or a race sheet: it is missing ' + miss.join(', '));
 
-  const builder = new SoaTableBuilder();
+  const builder = new SoaTableBuilder(rowsExpected(text));
   const sinks: (Sink | null)[] = new Array(width).fill(null);
   // Compat resolves every recording/feed column to canonical snake_case names.
   // Only dynamic car-fact `info_*` columns are added beside them.
@@ -174,8 +212,8 @@ export function openReader(text: string, name: string): Reader {
     seenName.add(column.name);
     sinks[column.index] = { index: builder.addColumn(column.name), scale: column.scale };
   }
-  const lines = text.split('\n');
-  let next = 1;
+  const lines = new LineReader(text);
+  lines.next();
   let finished: Columns | null = null;
 
   /** read one whole line, or drop a malformed row from every kept column */
@@ -215,20 +253,21 @@ export function openReader(text: string, name: string): Reader {
     get columns(): Columns {
       return finished ?? {};
     },
-    get remaining() {
-      return lines.length - next;
-    },
     step(rows: number) {
-      const until = Math.min(lines.length, next + rows);
-      for (; next < until; next++) {
-        const line = lines[next];
+      for (let row = 0; row < rows && !lines.isDone; row++) {
+        const line = lines.next();
         if (line) readLine(line);
       }
-      return next < lines.length;
+      return !lines.isDone;
     },
     finish() {
       if (builder.length < 2) throw new Error(name + ' has no driving data');
       finished = builder.build(name).columns;
+      return finished;
+    },
+    async finishInSlices(pause) {
+      if (builder.length < 2) throw new Error(name + ' has no driving data');
+      finished = (await builder.buildAsync(name, { checkpoint: pause })).columns;
       return finished;
     },
   };
@@ -241,7 +280,8 @@ export function openReader(text: string, name: string): Reader {
  * wrong cell count is.
  */
 function openJsonlReader(text: string, name: string): Reader {
-  const lines = text.split('\n');
+  const lines = new LineReader(text);
+  lines.next();
   const head = jsonlHeader(text);
   if (!head) throw new Error(name + ' is not a telemetry JSONL');
 
@@ -251,7 +291,9 @@ function openJsonlReader(text: string, name: string): Reader {
   let probe: unknown = null;
   if (!declared.length) {
     try {
-      probe = JSON.parse(lines[1] || '');
+      const first = new LineReader(text);
+      first.next();
+      probe = JSON.parse(first.next());
     } catch {
       probe = null;
     }
@@ -269,7 +311,7 @@ function openJsonlReader(text: string, name: string): Reader {
   const miss = NEED.filter((column) => !first.has(column));
   if (miss.length) throw new Error(name + ' is not a telemetry JSONL (missing ' + miss.join(', ') + ')');
 
-  const builder = new SoaTableBuilder();
+  const builder = new SoaTableBuilder(rowsExpected(text));
   const handles: { field: JsonField; index: number }[] = [];
   const seenColumns = new Set<string>();
   for (const column of [...CANONICAL_COLUMNS, ...V4_COLUMNS]) {
@@ -326,9 +368,7 @@ function openJsonlReader(text: string, name: string): Reader {
     handles.push({ field: { key: sourceKey, name, scale: 1 }, index: builder.addColumn(name) });
   }
 
-  let next = 1;
   let row = 0;
-  const total = lines.length;
   let finished: Columns | null = null;
 
   function readLine(line: string): void {
@@ -356,20 +396,21 @@ function openJsonlReader(text: string, name: string): Reader {
     get columns(): Columns {
       return finished ?? {};
     },
-    get remaining() {
-      return total - next;
-    },
     step(rows: number) {
-      const until = Math.min(total, next + rows);
-      for (; next < until; next++) {
-        const line = lines[next];
+      for (let read = 0; read < rows && !lines.isDone; read++) {
+        const line = lines.next();
         if (line) readLine(line.charCodeAt(line.length - 1) === 13 ? line.slice(0, -1) : line);
       }
-      return next < total;
+      return !lines.isDone;
     },
     finish() {
       if (builder.length < 2) throw new Error(name + ' has no driving data');
       finished = builder.build(name).columns;
+      return finished;
+    },
+    async finishInSlices(pause) {
+      if (builder.length < 2) throw new Error(name + ' has no driving data');
+      finished = (await builder.buildAsync(name, { checkpoint: pause })).columns;
       return finished;
     },
   };
@@ -423,8 +464,8 @@ export function readColumns(text: string, name: string): Columns {
   return reader.finish();
 }
 
-/** How many rows one slice reads: a few milliseconds of work per frame. */
-export const SLICE = 4096;
+/** How many rows are read before asking whether it is time for a pause: well under a millisecond's work each. */
+export const SLICE = 64;
 
 /**
  * Read a take in slices, handing the thread back between them, so loading a
@@ -439,7 +480,7 @@ export async function readColumnsInSlices(
 ): Promise<Columns> {
   const reader = openReader(text, name);
   while (reader.step(SLICE)) await pause();
-  return reader.finish();
+  return reader.finishInSlices(pause);
 }
 
 export function makeRun(rec: StoredRun, calibration: Calibration = DEFAULT_CALIBRATION, source?: TelemetryTake): Run {
@@ -487,7 +528,7 @@ async function distancesInSlices(
 ): Promise<number[]> {
   const d = new Array<number>(n).fill(0);
   for (let i = 1; i < n; i++) {
-    if (i > 0 && (i & 0x3fff) === 0) await pause();
+    if (i > 0 && (i & 0x7ff) === 0) await pause();
     const step = Math.hypot(c.pos_x[i] - c.pos_x[i - 1], c.pos_y[i] - c.pos_y[i - 1]);
     d[i] = d[i - 1] + (step < 25 && offTrack?.[i] !== LOST ? step : 0);
   }

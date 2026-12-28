@@ -32,7 +32,8 @@ export class TelemetryColumnBuilder {
   private storage: ColumnStorage;
   private rows = 0;
 
-  constructor(name: string) {
+  /** `expectedRows`: room made at once for a take whose length is about known, instead of growing over and over */
+  constructor(name: string, private readonly expectedRows = 0) {
     this.storage = { name, kind: null, capacity: 0, missing: false, numbers: null, flags: null, texts: null };
   }
 
@@ -83,7 +84,7 @@ export class TelemetryColumnBuilder {
 
   private allocate(kind: ColumnKind, extraRows: number): void {
     const column = this.storage;
-    const capacity = grownCapacity(this.rows + extraRows + 1);
+    const capacity = Math.max(this.expectedRows, grownCapacity(this.rows + extraRows + 1));
     column.kind = kind;
     column.capacity = capacity;
     column.missing = false;
@@ -96,7 +97,7 @@ export class TelemetryColumnBuilder {
   private promoteToText(): void {
     const column = this.storage;
     const oldKind = column.kind;
-    const capacity = grownCapacity(this.rows + 1);
+    const capacity = Math.max(this.expectedRows, grownCapacity(this.rows + 1));
     const texts = new Array<string | null>(capacity).fill(null);
     for (let index = 0; index < this.rows; index++) {
       if (oldKind === 'number') {
@@ -242,6 +243,8 @@ export class SoaTableBuilder {
   private columns: TelemetryColumnBuilder[] = [];
   private rowCount = 0;
 
+  constructor(private readonly expectedRows = 0) {}
+
   get length(): number {
     return this.rowCount;
   }
@@ -251,7 +254,7 @@ export class SoaTableBuilder {
   }
 
   addColumn(name: string): number {
-    const column = new TelemetryColumnBuilder(name);
+    const column = new TelemetryColumnBuilder(name, this.expectedRows);
     column.advance(this.rowCount);
     this.columns.push(column);
     return this.columns.length - 1;
@@ -306,7 +309,7 @@ export class SoaTableBuilder {
   }
 
   /** Cooperative finalize: yields between columns so a long take does not block the game. */
-  async buildAsync(sourceName?: string, work: CooperativeWork = new CooperativeWork()): Promise<TelemetryTable> {
+  async buildAsync(sourceName?: string, work: Pick<CooperativeWork, 'checkpoint'> = new CooperativeWork()): Promise<TelemetryTable> {
     const columns: TelemetryColumnRecord = {};
     for (const column of this.columns) {
       columns[column.name] = column.finalize();

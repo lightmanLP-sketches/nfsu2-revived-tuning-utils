@@ -23,7 +23,7 @@ type SettingsActionsDeps = {
   msg: (t: string) => void;
   saveFile: (name: string, blob: Blob) => Promise<unknown>;
   stampName: (base: string, ext: string) => string;
-  reparseAll: () => void;
+  reparseAll: (then: () => void) => void;
   themeEditor: ThemeEditor;
 };
 
@@ -53,10 +53,11 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
     if (!q) return;
     Object.assign(sel.S, JSON.parse(JSON.stringify(q)));
     keep();
-    reparseAll();
-    refresh(true);
-    render();
-    toast('Preset “' + name + '” loaded.');
+    reparseAll(() => {
+      refresh(true);
+      render();
+      toast('Preset “' + name + '” loaded.');
+    });
   }
 
   const actions: Record<string, Action> = {
@@ -152,9 +153,10 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       };
       sel.S = { ...DEF, ...kept };
       keep();
-      reparseAll();
-      refresh(true);
-      render();
+      reparseAll(() => {
+        refresh(true);
+        render();
+      });
     },
   };
 

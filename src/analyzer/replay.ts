@@ -222,6 +222,7 @@ export function createReplayGraphics(deps: {
     !s.c.gear ? '–' : s.c.gear[i] < 0 ? 'R' : s.c.gear[i] === 0 ? 'N' : String(s.c.gear[i]);
 
   return {
+    look: TH,
     duration,
     indexAt,
     drawRace,

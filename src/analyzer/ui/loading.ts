@@ -4,13 +4,15 @@
 // everything it touches in the app comes in through the deps below, and the runs,
 // laps and current route it feeds arrive as the `sel` struct.
 import type { Sel } from '../contracts';
+import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
 import type { JobOptions } from './busy';
 import type { Run, StoredRun, TrimRange } from '../model';
 import { SaveError, isSaveFile } from '../game-save';
 import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import type { SaveShelf } from '../features/save-shelf';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
-import { isRaceSheet, readRaceSheets, readZipIfCompressed, telemetryRecorderCsvAdapter } from '@nfsu2/common/telemetry/compat/index';
+import { isInfoColumn } from '../feed-columns';
+import { isRaceSheet, numberText, readRaceSheets, readZipIfCompressed, telemetryRecorderCsvAdapter } from '@nfsu2/common/telemetry/compat/index';
 
 export interface LoadFile {
   name: string;
@@ -46,11 +48,23 @@ type CreateLoadingDeps = {
   openResults: () => void;
 };
 
+/**
+ * A take out of a compressed file as its saved text will give it back: car facts are rounded there,
+ * and tunes are told apart by them, so before and after a reload they have to be the same numbers.
+ */
+function asSaved(take: TelemetryTake): TelemetryTake {
+  const columns = Object.entries(take.columns).map(([name, column]): [string, TelemetryTake['columns'][string]] =>
+    [name, isInfoColumn(name) ? Array.from(column, (cell) => (typeof cell === 'number' ? Number(numberText(cell)) : cell)) : column]);
+  return { ...take, n: take.n, columns: Object.fromEntries(columns) };
+}
+
 /** Imports recordings/backups and turns them into runs in the session library. */
 const HINT_AFTER_MS = 1800;
 
 export class RecordingLoader {
   private pendingGroup: string | null = null;
+  /** the files taken in before these: one load at a time, as the page stays usable meanwhile */
+  private before: Promise<void> = Promise.resolve();
 
   constructor(private readonly deps: CreateLoadingDeps) {}
 
@@ -58,20 +72,27 @@ export class RecordingLoader {
     this.pendingGroup = group;
   }
 
-  async load(files: LoadFile[]): Promise<void> {
+  load(files: LoadFile[]): Promise<void> {
+    const group = this.pendingGroup;
+    this.pendingGroup = null;
+    const loaded = this.before.then(() => this.loadNow(files, group));
+    this.before = loaded.catch(() => undefined);
+    return loaded;
+  }
+
+  private async loadNow(files: LoadFile[], group: string | null): Promise<void> {
     const { sel, torn, makeRun, breathe, saveRun, job, painted, unzipText, fromBackup, refresh, render, msg, keep } =
       this.deps;
     const errors: string[] = [];
     const added: Run[] = [];
     const touched: Run[] = [];
-    const group = this.pendingGroup;
-    this.pendingGroup = null;
+    let isStopped = false;
     const when = (f: LoadFile): string => f.name.match(/\d{4}-\d\d-\d\d_[\d-]+/)?.[0] || '0 ' + f.name;
     const ordered = [...files].sort((a, b) => when(a).localeCompare(when(b)));
     // torn is set by teardown when the host removes this analyzer. Any await
     // below can straddle that, so each one checks before doing more work: a
     // closed View must not keep parsing a take or drawing a screen behind the game.
-    const take = async (rec: StoredRun, live?: TelemetryTake): Promise<boolean> => {
+    const take = async (rec: StoredRun, live?: TelemetryTake, isSaved = !live): Promise<boolean> => {
       if (torn()) return false;
       const dup = rec.text ? sel.ALL.find((r) => r.text === rec.text) : null;
       if (dup) {
@@ -80,12 +101,14 @@ export class RecordingLoader {
       }
       const r = await makeRun(rec, breathe, live);
       if (torn()) return false;
+      // the text is all that is needed from here on; the take would keep its memory
+      if (isSaved) r.sourceTake = undefined;
       while (sel.ALL.some((q) => q.id === r.id)) r.id += 'b';
       sel.ALL.push(r);
       added.push(r);
       touched.push(r);
       // A live View take stays in memory only: it has no CSV text to restore.
-      if (!live) await saveRun(r);
+      if (isSaved) await saveRun(r);
       return true;
     };
     const labelOf = (fileName: string): string => {
@@ -99,7 +122,8 @@ export class RecordingLoader {
     const saves: string[] = [];
     for (const f of ordered) {
       if (torn()) return;
-      job('Loading ' + ++n + ' of ' + files.length + '…', { block: true });
+      if (isStopped) break;
+      job('Loading ' + ++n + ' of ' + files.length + '…', { stop: files.length > 1 ? () => (isStopped = true) : undefined });
       await painted();
       if (torn()) return;
       try {
@@ -120,13 +144,13 @@ export class RecordingLoader {
           continue;
         }
         let txt = '';
-        let compressedTake = false;
+        let compressedTake: TelemetryTake | undefined;
         if (/\.zip$/i.test(f.name)) {
           const bytes = f.arrayBuffer ? await f.arrayBuffer() : await (f as File).arrayBuffer();
           const takeFromZip = await readZipIfCompressed(bytes);
           if (takeFromZip) {
-            txt = telemetryRecorderCsvAdapter.write(takeFromZip, 'csv');
-            compressedTake = true;
+            txt = await telemetryRecorderCsvAdapter.writeAsync(takeFromZip, 'csv', new CooperativeWork());
+            compressedTake = asSaved(takeFromZip);
           } else {
             txt = await unzipText(f as File);
           }
@@ -151,7 +175,7 @@ export class RecordingLoader {
             id: Date.now() + '-' + String(n).padStart(3, '0'),
             name: labelOf(f.name),
             text: txt,
-          })) &&
+          }, compressedTake, true)) &&
           !group
         )
           errors.push(f.name + ' is already loaded');
@@ -187,6 +211,7 @@ export class RecordingLoader {
       const short = touched.filter((r) => r.d[r.n - 1] < 200);
       if (short.length) errors.push(short.map((r) => r.name).join(', ') + ': under 200 m, too short to analyze');
     }
+    if (n < files.length) errors.push('Stopped after ' + n + ' of ' + files.length + ' files');
     job('Working out laps and routes…', { block: true });
     await painted();
     if (torn()) {

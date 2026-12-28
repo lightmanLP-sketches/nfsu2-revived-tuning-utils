@@ -88,16 +88,15 @@ export function createDraw(deps: {
       pixelHeight = Math.round(h * d);
     // Resizing the backing store clears the canvas and reallocates it; replay
     // redraws every frame at the same size, so only touch it when it changes.
-    if (cv.width !== pixelWidth || cv.height !== pixelHeight) {
+    const g = cv.getContext('2d') as CanvasRenderingContext2D;
+    // Every picture begins on a blank canvas with nothing set: line ends and dashes of the last one
+    // must not show in this one. Older browsers only do that when the size is set.
+    if (cv.width !== pixelWidth || cv.height !== pixelHeight || !g.reset) {
       cv.width = pixelWidth;
       cv.height = pixelHeight;
-    }
+    } else g.reset();
     if (cv.style.height !== h + 'px') cv.style.height = h + 'px';
-    const g = cv.getContext('2d') as CanvasRenderingContext2D;
     g.setTransform(d, 0, 0, d, 0, 0);
-    // A resized canvas used to come back blank; drawing over the old frame would
-    // leave the previous chart or replay in the spots the new one does not paint.
-    g.clearRect(0, 0, w, h);
     return [g, w];
   }
   function canvas(w: number, h: number, k = 1, bg?: string): [HTMLCanvasElement, CanvasRenderingContext2D] {

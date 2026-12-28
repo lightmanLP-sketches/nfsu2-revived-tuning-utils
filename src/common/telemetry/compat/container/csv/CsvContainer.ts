@@ -105,6 +105,19 @@ export function parseCsvTable(input: string): CsvTable {
   return step.value;
 }
 
+/** The column names alone: telling one file from another must not read all of it. */
+export function csvHeader(input: string): string[] {
+  let from = input.charCodeAt(0) === 0xFEFF ? 1 : 0;
+  while (from < input.length) {
+    const lineBreak = input.indexOf('\n', from);
+    const to = lineBreak < 0 ? input.length : lineBreak;
+    const line = input.slice(from, to).replace(/\r$/, '');
+    if (line.trim() !== '') return splitCsvRow(line).map((name) => name.trim());
+    from = to + 1;
+  }
+  return [];
+}
+
 export async function parseCsvTableAsync(input: string, work: CooperativeWork = new CooperativeWork()): Promise<CsvTable> {
   const steps = parseCsvTableSteps(input);
   let step = steps.next();
@@ -117,6 +130,10 @@ export async function parseCsvTableAsync(input: string, work: CooperativeWork = 
 
 export class CsvContainer extends TelemetryContainer<CsvTable, string> {
   readonly id = 'csv';
+
+  header(input: string): string[] {
+    return csvHeader(input);
+  }
 
   parse(input: string): CsvTable {
     return parseCsvTable(input);

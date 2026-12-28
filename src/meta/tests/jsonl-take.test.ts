@@ -116,8 +116,9 @@ test('a JSONL take is read in slices like any other', async () => {
   );
   assert.equal(r.n, 6);
   assert.equal(r.car, 'COROLLA');
-  // six samples fit in one slice, so the loop never needs to pause
-  assert.equal(pauses, 0);
+  // the reader does not decide: it asks after every few rows and between the columns, and the page's
+  // own clock says whether the frame's share of work is used up
+  assert.ok(pauses > 0);
 });
 
 test('the raw trace recorder spelling converts radians and byte car_model', () => {

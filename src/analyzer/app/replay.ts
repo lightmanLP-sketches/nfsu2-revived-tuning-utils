@@ -44,6 +44,7 @@ type CreateReplayDeps = {
 /** Owns replay playback, camera/hud state, DOM handlers and the Replay tab view. */
 export class ReplayController {
   private playing = false;
+  private isFrameDue = false;
   private last = 0;
   private readonly cam = {
     mode: 'track',
@@ -232,6 +233,16 @@ export class ReplayController {
       : '<button data-full title="Full screen">⛶ Full screen</button>';
   }
 
+  /** Draws with the next frame: a mouse sends its moves and wheel steps more often than the screen shows any. */
+  private frameSoon(): void {
+    if (this.isFrameDue || this.playing) return;
+    this.isFrameDue = true;
+    requestAnimationFrame(() => {
+      this.isFrameDue = false;
+      if (!this.isTorn()) this.replayFrame();
+    });
+  }
+
   replayFrame() {
   const cv = this.$('ghost');
   if (!cv) return;
@@ -265,11 +276,15 @@ export class ReplayController {
   if (cl) cl.textContent = fmtT(this.clock.clock);
   const on = this.graphics.momentNow(list, this.clock.clock, { leader: this.clock.leader, off, sync: this.cam.sync, moments: ms });
   const ticks = this.$('ticks');
-  if (ticks)
+  // (tickBar draws the buttons anew and takes the mark with it)
+  const lit = on && on.w > 0.5 ? String(on.m.n) : '';
+  if (ticks && ticks.dataset.lit !== lit) {
+    ticks.dataset.lit = lit;
     ticks.querySelectorAll<HTMLElement>(':scope>button').forEach((b) => {
       const onIt = on && on.w > 0.5 && (b.dataset.mgroup ? b.dataset.mgroup.split(',').includes(String(on.m.n)) : +b.dataset.mjump === on.m.n);
       b.classList.toggle('on', !!onIt);
     });
+  }
   }
 
   stop() {
@@ -327,7 +342,7 @@ export class ReplayController {
 
   camZoom(f: number): void {
   this.cam.zoom = Math.max(0.3, Math.min(8, this.cam.zoom * f));
-  this.replayFrame();
+  this.frameSoon();
   }
 
   render(): void {
@@ -509,7 +524,7 @@ export class ReplayController {
       }
       this.cam.px = e.clientX - drag[0];
       this.cam.py = e.clientY - drag[1];
-      this.replayFrame();
+      this.frameSoon();
     };
     cv.onpointerup = (e) => {
       const moved = drag && Math.hypot(e.clientX - drag[2], e.clientY - drag[3]) > 6;

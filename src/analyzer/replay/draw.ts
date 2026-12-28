@@ -7,6 +7,7 @@ import type { BandPoint, createRoad } from './road';
 import { clusterMarks, drawMarkPin } from '../display/pins';
 import type { IdealLine } from './ideal-line';
 import { lineScale } from '../display/line-width';
+import { StillLayer } from '../display/still-layer';
 import { placeLabel } from './label-place';
 import { type LabelPlace, besideTheRoad, drawOffRoadLabel, offRoadMoment } from './off-road';
 
@@ -665,6 +666,34 @@ export function createRaceDraw(deps: RaceDrawDeps) {
     return !s.c.gear ? '–' : s.c.gear[i] < 0 ? 'R' : s.c.gear[i] === 0 ? 'N' : s.c.gear[i];
   }
 
+  /** The ground of the whole-track camera, and the little map of the others. */
+  const ground = new StillLayer();
+  const smallMap = new StillLayer();
+
+  /** The lines a lap starts and a run ends at. */
+  function startAndFinish(g: CanvasRenderingContext2D, R: Segment, P: (x: number, y: number) => [number, number]): void {
+    for (const [d, txt] of [
+      [0, 'START'],
+      [len(), isCircuit() ? '' : 'FINISH'],
+    ] as [number, string][]) {
+      if (!txt) continue;
+      const { left, right } = road.edgesAt(Math.min(d, R.d[R.n - 1])),
+        a = P(...left),
+        b = P(...right);
+      g.strokeStyle = '#fff';
+      g.lineWidth = 3;
+      g.setLineDash([5, 5]);
+      g.beginPath();
+      g.moveTo(...a);
+      g.lineTo(...b);
+      g.stroke();
+      g.setLineDash([]);
+      // on opposite sides, as a run can end where it began
+      const [u, v] = d ? a : b;
+      text(g, txt, u + 5, v - 5, 11, TH().fg, 700);
+    }
+  }
+
   function drawRace(
     g: CanvasRenderingContext2D,
     X: number,
@@ -755,33 +784,22 @@ export function createRaceDraw(deps: RaceDrawDeps) {
     g.rect(X, Y, W, H);
     g.clip();
     // the road holds the trail's own line; the braking glow around it may spill over the edge
-    road.roadDraw(g, road.roadBand(idealLine?.among(roadLaps) ?? roadLaps, 0, len(), 5), P, k, 2.5 * lineScale(S()));
-    if (R) {
-      road.barriersDraw(g, P, 0, len());
-      if (isCircuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len());
-      road.directionArrow(g, P, Math.min(len() * 0.03, 60) + 12, Math.max(7, Math.min(12, road.ROAD_M * k * 0.6)));
-      if (idealLine?.isShown()) idealLine.draw(g, P, 0, len());
-    }
-    for (const [d, txt] of [
-      [0, 'START'],
-      [len(), isCircuit() ? '' : 'FINISH'],
-    ] as [number, string][]) {
-      if (!txt || !R) continue;
-      const { left, right } = road.edgesAt(Math.min(d, R.d[R.n - 1])),
-        a = P(...left),
-        b = P(...right);
-      g.strokeStyle = '#fff';
-      g.lineWidth = 3;
-      g.setLineDash([5, 5]);
-      g.beginPath();
-      g.moveTo(...a);
-      g.lineTo(...b);
-      g.stroke();
-      g.setLineDash([]);
-      // on opposite sides, as a run can end where it began
-      const [u, v] = d ? a : b;
-      text(g, txt, u + 5, v - 5, 11, TH().fg, 700);
-    }
+    const band = road.roadBand(idealLine?.among(roadLaps) ?? roadLaps, 0, len(), 5),
+      lineWidth = 2.5 * lineScale(S());
+    const paintGround = (g: CanvasRenderingContext2D): void => {
+      road.roadDraw(g, band, P, k, lineWidth, undefined, [X, Y, W, H]);
+      if (R) {
+        road.barriersDraw(g, P, 0, len());
+        if (isCircuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len());
+        road.directionArrow(g, P, Math.min(len() * 0.03, 60) + 12, Math.max(7, Math.min(12, road.ROAD_M * k * 0.6)));
+        if (idealLine?.isShown()) idealLine.draw(g, P, 0, len());
+        startAndFinish(g, R, P);
+      }
+    };
+    // the camera on the whole track stands still, so the ground does too
+    if (mode === 'track' && !fc)
+      ground.draw(g, [X, Y, W, H], [k, cx, cy, ox, oy, band, lineWidth, R, len(), isCircuit(), sectorCuts()?.join() ?? '', road.barriersShown(), idealLine?.isShown() ? idealLine.line() : null, ...road.looks()], paintGround);
+    else paintGround(g);
     if (o.focus && o.focus.m) {
       const m = o.focus.m;
       g.globalAlpha = 0.34 * o.focus.w;
@@ -861,14 +879,17 @@ export function createRaceDraw(deps: RaceDrawDeps) {
         c = amin(ys),
         d = amax(ys),
         M = (x: number, y: number): [number, number] => [mx + mw / 2 + (x - (a + b) / 2) * Math.min((mw - 20) / (b - a || 1), (mh - 20) / (d - c || 1)), my + mh / 2 - (y - (c + d) / 2) * Math.min((mw - 20) / (b - a || 1), (mh - 20) / (d - c || 1))];
-      g.globalAlpha = 0.88;
-      g.fillStyle = TH().card;
-      g.fillRect(mx, my, mw, mh);
-      g.globalAlpha = 1;
-      g.strokeStyle = TH().dim;
-      g.lineWidth = 2;
-      road.strokePath(g, pts.map((p) => M(p[0], p[1])));
-      g.stroke();
+      smallMap.draw(g, [mx, my, mw, mh], [pts, TH().card, TH().dim], (g) => {
+        g.lineCap = g.lineJoin = 'round';
+        g.globalAlpha = 0.88;
+        g.fillStyle = TH().card;
+        g.fillRect(mx, my, mw, mh);
+        g.globalAlpha = 1;
+        g.strokeStyle = TH().dim;
+        g.lineWidth = 2;
+        road.strokePath(g, pts.map((p) => M(p[0], p[1])));
+        g.stroke();
+      });
       for (const c of cars) {
         g.fillStyle = c.s.color;
         g.beginPath();

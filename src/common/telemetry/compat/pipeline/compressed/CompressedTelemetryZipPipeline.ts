@@ -53,8 +53,8 @@ export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
   detect(input: PipelineInput): boolean {
     if (typeof input === 'string' || !isZip(input)) return false;
     try {
-      const files = this.container.parse(input).files;
-      if (!files[META_ENTRY] || !files[PARQUET_ENTRY]) return false;
+      const { files, names } = this.container.peek(input, META_ENTRY);
+      if (!files[META_ENTRY] || !names.includes(PARQUET_ENTRY)) return false;
       const meta = parseContainerMetadata(new TextDecoder().decode(files[META_ENTRY]));
       return meta.format === this.format.format && meta.version === this.format.version;
     } catch {
@@ -62,7 +62,7 @@ export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
     }
   }
 
-  async read(input: PipelineInput, sourceName?: string): Promise<TelemetryTake> {
+  async read(input: PipelineInput, sourceName?: string, work: CooperativeWork = new CooperativeWork()): Promise<TelemetryTake> {
     if (typeof input === 'string') throw new Error((sourceName || 'take') + ' is not a compressed ZIP');
     const files = this.container.parse(input).files;
     const metaBytes = files[META_ENTRY];
@@ -76,7 +76,7 @@ export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
       parquetBytes.byteOffset,
       parquetBytes.byteOffset + parquetBytes.byteLength,
     ) as ArrayBuffer;
-    const frames = await this.table.read(buffer);
+    const frames = await this.table.read(buffer, work);
     const columns: TelemetryColumns = {};
     for (const name of TELEMETRY_COLUMNS) {
       if (isMetaColumn(name)) continue;

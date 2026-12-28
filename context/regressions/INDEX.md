@@ -94,6 +94,7 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-90017](90017-tampermonkey-linter-noise.md) | Tampermonkey editor showed ESLint noise for minified userscripts | fixed | build / userscript, editor lint |
 | [REG-90018](90018-build-flag-left-in-output.md) | Every tool stopped on start: a build flag was left in the outputs | fixed | build / userscripts, extensions, widgets, analyzer |
 | [REG-90019](90019-falls-and-resets-in-the-track.md) | A fall and a reset were drawn as road | fixed | analyzer / track map, road band, distance along the lap |
+| [REG-90020](90020-race-sheet-check-read-whole-recording.md) | Telling a race sheet from a recording read the whole recording at once | fixed | analyzer / loading, responsiveness |
 | [REG-0079](0079-live-free-parity.md) | Free layout parts missed the stacked resize corner and See-through alpha | fixed | live telemetry / free layout, widget parity |
 | [REG-0080](0080-widget-idle-and-off-parts.md) | Widget target stayed visible in menus and full widget showed all parts when all were off | fixed | live telemetry / widget target visibility, turned-off parts |
 | [REG-0081](0081-ci-not-centralized.md) | CI was not centralized and master failed building experimental with master node_modules | fixed | build / CI / centralized rebuild, worktree dependencies |

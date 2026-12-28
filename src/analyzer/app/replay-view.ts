@@ -6,6 +6,7 @@ import type { ReplayMoment, Segment } from '../model';
 import type { ChartKit } from '../contracts';
 import type { createDraw } from '../draw';
 import type { createReplayGraphics } from '../replay';
+import { StillLayer } from '../display/still-layer';
 import { esc, fmtT, num } from '../format';
 
 type ReplayHudDeps = {
@@ -106,6 +107,9 @@ export class ReplayHudView {
       .join('');
   }
 
+  /** the curves of the gap graph; only the cars' marks on them move */
+  private readonly gaps = new StillLayer();
+
   gapGraph(list: Segment[], now: number[]): void {
     const { $, fit, view, sel, clock, at, drawLines, diffChannel, graphics, seek } = this.deps;
     const cv = $('gapg');
@@ -117,7 +121,9 @@ export class ReplayHudView {
     const [g, w] = fit(cv as unknown as HTMLCanvasElement, H);
     const x0 = view.clip ? view.clip.a : 0;
     const x1 = view.clip ? view.clip.b : sel.LEN;
-    drawLines(g, 0, 0, w, H, others.map((s) => ({ color: s.color, f: diffChannel(lead, s) })), x0, x1, true);
+    const { line, dim, fg, upright } = graphics.look();
+    this.gaps.draw(g, [0, 0, w, H], [lead, ...others, ...others.map((s) => s.color), x0, x1, line, dim, fg, upright], (still) =>
+      drawLines(still, 0, 0, w, H, others.map((s) => ({ color: s.color, f: diffChannel(lead, s) })), x0, x1, true));
     const X = (d: number): number => 46 + ((w - 50) * (d - x0)) / (x1 - x0 || 1);
     list.forEach((s, n) => {
       const x = X(s.x[now[n]]);
@@ -173,5 +179,6 @@ export class ReplayHudView {
     }
     el.style.height = html ? '28px' : '0';
     el.innerHTML = html;
+    el.dataset.lit = '';
   }
 }

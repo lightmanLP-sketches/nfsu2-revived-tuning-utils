@@ -47,6 +47,7 @@ export interface RoadBand {
   whole: BandPoint[];
   driven: BandPoint[] | null;
 }
+type Screen = readonly [x: number, y: number, width: number, height: number];
 type ToScreen = (x: number, y: number) => [number, number];
 
 export const ROAD_M = 15;
@@ -79,6 +80,11 @@ const BARRIER_ROOM_M = 1;
 const BARRIER_COLOUR = '#ff5a36';
 /** from this thickness barriers are drawn striped */
 const STRIPED_PX = 4;
+/** the inner edge of a bend may get this much shorter than the middle line before it counts as tight */
+const GENTLE = 0.6;
+/** how far beside the screen a road still is drawn, and how many points further each stretch of it goes */
+const OFF_SCREEN_PX = 40;
+const MORE_POINTS = 2;
 /** how much of the page shows through the part of the road that is only assumed */
 const FAINT = 0.55;
 
@@ -459,21 +465,50 @@ export function createRoad(deps: RoadDeps) {
    * line drawn on the road: zoomed out, that is more than HOLD_M metres, and the road gets
    * the difference, so no line pokes out of it at any zoom.
    */
-  function roadDraw(g: CanvasRenderingContext2D, band: RoadBand, P: ToScreen, k: number, linePx = 0, minPx = 7): void {
+  function roadDraw(g: CanvasRenderingContext2D, band: RoadBand, P: ToScreen, k: number, linePx = 0, minPx = 7, screen?: Screen): void {
     const { edge, fill } = roadCols();
     const page = theme().bg;
     const faint = (colour: string): string => (band.driven && page ? blend(colour, page, FAINT) : colour);
-    const whole = bandOnScreen(band.whole, P, k, linePx, minPx);
+    const whole = bandOnScreen(band.whole, P, k, linePx, minPx, screen);
     const edgePx = Math.max(1.25, Math.min(2.5, 0.45 * k));
-    fillBand(g, whole, faint(edge), edgePx);
-    fillBand(g, whole, faint(fill));
-    if (band.driven) fillBand(g, bandOnScreen(band.driven, P, k, linePx, minPx), fill);
+    for (const stretch of whole) fillBand(g, stretch, faint(edge), edgePx);
+    for (const stretch of whole) fillBand(g, stretch, faint(fill));
+    if (band.driven) for (const stretch of bandOnScreen(band.driven, P, k, linePx, minPx, screen)) fillBand(g, stretch, fill);
   }
 
-  /** The band as [x, y, half its width] in pixels, with enough points for a smooth edge. */
-  function bandOnScreen(band: BandPoint[], P: ToScreen, k: number, linePx: number, minPx: number): BandPoint[] {
+  /** What a theme and its own colours make of the road: what a kept picture of it depends on. */
+  const looks = (): unknown[] => [...Object.values(roadCols()), theme().bg, theme().fg];
+
+  /** The band in pixels, as the stretches of it that are on the screen; without one, all of it. */
+  function bandOnScreen(band: BandPoint[], P: ToScreen, k: number, linePx: number, minPx: number, screen?: Screen): BandPoint[][] {
     const pad = Math.max(0, linePx - HOLD_M * k);
     const mapped = band.map(([x, y, width]): BandPoint => [...P(x, y), Math.max(minPx, (ROAD_M + width) * k + 2 * pad) / 2]);
+    return (screen ? stretchesOn(mapped, screen) : [mapped]).map(smoothed);
+  }
+
+  /** The stretches of a band that reach into a part of the screen, each with a little more at both ends. */
+  function stretchesOn(points: BandPoint[], [left, top, width, height]: Screen): BandPoint[][] {
+    const isNear = (a: BandPoint, b: BandPoint): boolean => {
+      const room = Math.max(a[2], b[2]) + OFF_SCREEN_PX;
+      return Math.max(a[0], b[0]) > left - room && Math.min(a[0], b[0]) < left + width + room
+        && Math.max(a[1], b[1]) > top - room && Math.min(a[1], b[1]) < top + height + room;
+    };
+    const stretches: [from: number, to: number][] = [];
+    for (let i = 1; i < points.length; i++) {
+      if (!isNear(points[i - 1], points[i])) continue;
+      const [from, to] = [Math.max(0, i - 1 - MORE_POINTS), Math.min(points.length - 1, i + MORE_POINTS)];
+      const last = stretches[stretches.length - 1];
+      if (last && from <= last[1]) last[1] = to;
+      else stretches.push([from, to]);
+    }
+    const [first, end] = [points[0], points[points.length - 1]];
+    const isRing = Math.hypot(end[0] - first[0], end[1] - first[1]) < first[2] / 4;
+    // a circuit seen in part: where its two ends meet, one goes on under the other
+    return stretches.map(([from, to]) => [...(isRing && !from && stretches.length > 1 ? points.slice(-1 - MORE_POINTS, -1) : []), ...points.slice(from, to + 1)]);
+  }
+
+  /** The band as [x, y, half its width], with enough points for a smooth edge. */
+  function smoothed(mapped: BandPoint[]): BandPoint[] {
     const points: BandPoint[] = [];
     for (let i = 0; i < mapped.length; i++) {
       const point = mapped[i];
@@ -494,32 +529,61 @@ export function createRoad(deps: RoadDeps) {
   }
 
   /**
-   * Fills a band as one shape: a circle at every point and a piece between each two. All of
-   * them turn the same way round, so where they overlap in a tight bend the shape stays whole.
-   * The two ends are flat, unless they meet.
+   * Fills a band as one shape: ribbons along its two edges, and where a bend is too tight for
+   * its inner edge a circle at the point, with a ribbon of its own on either side. All of them turn
+   * the same way round, so where they overlap the shape stays whole. The two ends are flat, unless they meet.
    */
   function fillBand(g: CanvasRenderingContext2D, points: BandPoint[], colour: string, wider = 0): void {
-    const [first, last] = [points[0], points[points.length - 1]];
+    const count = points.length;
+    const [first, last] = [points[0], points[count - 1]];
     const isRing = Math.hypot(last[0] - first[0], last[1] - first[1]) < first[2] / 4;
+    // the direction to the left of each piece, and its length
+    const pieces: [x: number, y: number, length: number][] = [];
+    for (let i = 1; i < count; i++) {
+      const [dx, dy] = [points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]];
+      const length = Math.hypot(dx, dy);
+      const before = pieces[pieces.length - 1];
+      pieces.push(length < 0.01 ? [before?.[0] ?? 0, before?.[1] ?? 1, length] : [-dy / length, dx / length, length]);
+    }
+    const isGentle = (i: number): boolean => {
+      const [a, b] = [pieces[i - 1], pieces[i]];
+      return Math.hypot(a[0] - b[0], a[1] - b[1]) * (points[i][2] + wider) < GENTLE * Math.min(a[2], b[2]);
+    };
     g.beginPath();
-    points.forEach(([x, y, half], i) => {
-      const radius = half + wider;
-      if (isRing || (i && i < points.length - 1)) {
-        g.moveTo(x + radius, y);
-        g.arc(x, y, radius, 0, 2 * Math.PI, true);
+    const circle = ([x, y, half]: BandPoint): void => {
+      g.moveTo(x + half + wider, y);
+      g.arc(x, y, half + wider, 0, 2 * Math.PI, true);
+    };
+    let lefts: [number, number][] = [];
+    let rights: [number, number][] = [];
+    const edge = (i: number, nx: number, ny: number): void => {
+      const [x, y, half] = points[i];
+      const reach = half + wider;
+      lefts.push([x + nx * reach, y + ny * reach]);
+      rights.push([x - nx * reach, y - ny * reach]);
+    };
+    // fill() closes each open shape itself
+    const ribbon = (): void => {
+      lefts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      for (let i = rights.length - 1; i >= 0; i--) g.lineTo(rights[i][0], rights[i][1]);
+      [lefts, rights] = [[], []];
+    };
+    if (isRing) circle(first);
+    for (let i = 0; i < count; i++) {
+      const [before, after] = [pieces[i - 1], pieces[i]];
+      if (before && after && isGentle(i)) {
+        const length = Math.hypot(before[0] + after[0], before[1] + after[1]) || 1;
+        edge(i, (before[0] + after[0]) / length, (before[1] + after[1]) / length);
+        continue;
       }
-      if (!i) return;
-      const [px, py, before] = points[i - 1];
-      const length = Math.hypot(x - px, y - py);
-      if (length < 0.01) return;
-      const [nx, ny] = [-(y - py) / length, (x - px) / length];
-      const from = before + wider;
-      g.moveTo(px + nx * from, py + ny * from);
-      g.lineTo(x + nx * radius, y + ny * radius);
-      g.lineTo(x - nx * radius, y - ny * radius);
-      g.lineTo(px - nx * from, py - ny * from);
-      // fill() closes each open subpath itself; closing every one here made a whole-track replay spend most of its frame in closePath
-    });
+      if (before) {
+        edge(i, before[0], before[1]);
+        ribbon();
+      }
+      if (before && after) circle(points[i]);
+      if (after) edge(i, after[0], after[1]);
+    }
+    if (isRing) circle(last);
     g.fillStyle = colour;
     g.fill();
   }
@@ -666,7 +730,7 @@ export function createRoad(deps: RoadDeps) {
   }
 
   return {
-    ROAD_M, SPREAD_M, roadCols, strokePath, refIdx, refHeading, refFrame, spreadAt, linePoints, roadBand, roadDraw, roadNote,
+    ROAD_M, SPREAD_M, roadCols, strokePath, refIdx, refHeading, refFrame, spreadAt, linePoints, roadBand, roadDraw, roadNote, looks,
     gameRoad, gameTrack: () => deps.centre?.gameTrack() ?? null, gameSides, edgesAt, directionArrow, sectorLines, barriersDraw, barriersShown, barriersTick, BARRIER_COLOUR,
   };
 }

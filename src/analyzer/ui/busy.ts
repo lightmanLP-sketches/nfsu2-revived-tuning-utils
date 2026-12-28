@@ -2,6 +2,7 @@
 // lets the spinner reach the screen before heavy work starts. jobStop is
 // reassigned by app.ts (the stop button and teardown), so it travels in the
 // `view` struct.
+import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
 import type { Action, ElementLookup, HtmlBuilder, View } from '../contracts';
 
 export interface JobOptions {
@@ -14,7 +15,13 @@ type CreateBusyDeps = {
   /** the view state, for the jobStop the stop button clears */
   view: View;
   msg: (text: string) => void;
+  /** the game runs in the same window: it gets more of each frame */
+  besideGame: boolean;
 };
+
+/** ms of work per frame; the rest of the frame is the page's (and the game's) */
+const SLICE_ALONE_MS = 11;
+const SLICE_BESIDE_GAME_MS = 5;
 
 export function createBusy(deps: CreateBusyDeps) {
   const { $, view: viewState, msg } = deps;
@@ -43,8 +50,9 @@ export function createBusy(deps: CreateBusyDeps) {
       setTimeout(go, 120);
     });
 
-  /* hand the thread back for a moment, so what is already on screen can paint */
-  const breathe = () => new Promise<void>((ok) => setTimeout(ok, 0));
+  /* long work asks this often; it only waits for the next frame once its share of this one is used up */
+  const work = new CooperativeWork({ budgetMs: deps.besideGame ? SLICE_BESIDE_GAME_MS : SLICE_ALONE_MS });
+  const breathe = () => work.checkpoint();
 
   /* run fn behind the spinner and the veil, and report whatever it throws */
   async function busy(text: string, fn: () => Promise<void> | void): Promise<void> {

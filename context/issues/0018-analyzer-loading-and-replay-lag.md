@@ -2,7 +2,7 @@
 
 - **Kind:** issue
 - **Source:** user
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / UI responsiveness / loading / replay
 
 ## Complaint
@@ -258,3 +258,40 @@ passes (458/458). Slicing yields only when a chunk is actually crossed, so tiny 
 record zero pauses (existing slice contract in `jsonl-take.test.ts`). The shared
 `lostGroundInSlices` takes the same `{ c, n }` course shape as the synchronous
 `lostGround`, keeping one algorithm for both paths.
+
+## Measured and finished (2026-12-29)
+
+Baseline first (0.1): the built analyzer in Chromium, processor slowed down 4 times, canvas drawn by the processor (the
+worst case), two recordings of 32 and 55 MB of CSV.
+
+| | before (c1eb763b) | after |
+|---|---|---|
+| both recordings loaded | 20.1 s | 9.0 s |
+| time in blocks over 50 ms while loading | 17.1 s | 3.0 s |
+| longest block while reading | 6.2 s | 0.4 s |
+| replay, whole track | 12 frames/s | 50 |
+| replay, Follow | 8.5 frames/s | 51 |
+| replay, Chase | 10 frames/s | 58 |
+
+(Divide the blocks by 4 for an ordinary machine: reading stays at or under 0.1 s.)
+
+**Loading.** The largest block was none of the suspects: the check for race sheets read the whole file (REG-90020).
+Also done from the list: 1.2 (time slices by the clock, a smaller share next to the game), 1.3 (no veil while files are
+read: tabs, scrolling and settings work, more files can be dropped, and Stop ends it after the file under way), 1.4 (the
+route last looked at is read and shown first), 1.7 (a compressed take goes in directly; its text is written in
+slices, only for saving), 1.8 (lines are walked, columns get their room at once), and a change of the pedal settings
+no longer reads all recordings in one block.
+
+**Replay.** The cost was painting, not calculating: a circle at every 5 pixels of road, three times per frame. The
+whole-track camera's ground is painted once and copied (2.2, `display/still-layer.ts`), so are the curves of the gap
+graph (2.5) and the small map; the moving cameras paint only the road on the screen; and a road is filled as ribbons
+along its edges, with circles only in bends too tight for them. Mouse moves and wheel steps are drawn once per
+frame (2.7), the timeline's buttons are touched only when another moment lights up (2.6). `fit()` resets the whole
+state of a canvas again, which a plain clear does not. The pictures are the same as before: 18 frames compared
+pixel by pixel, no difference beyond edge smoothing.
+
+**Left as it is, on purpose:** the first drawing of a screen after loading is one block (1.1 s slowed down, about
+0.27 s on an ordinary machine), once per load (1.6); laps and routes are worked out in one block of 0.06 s (1.5);
+the text of a recording stays in memory (3.1), as exports, backups and the check for duplicates need it.
+
+Guards (3.3): `src/meta/tests/analyzer-responsive.test.ts`.

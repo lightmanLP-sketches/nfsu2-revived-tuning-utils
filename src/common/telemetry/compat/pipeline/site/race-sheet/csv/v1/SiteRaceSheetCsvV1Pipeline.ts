@@ -16,7 +16,7 @@ export class SiteRaceSheetCsvV1Pipeline extends RaceSheetPipeline {
   };
 
   detect(input: string): boolean {
-    return siteRaceSheetCsvV1Format.accepts(csvContainer.parse(input).header);
+    return siteRaceSheetCsvV1Format.accepts(csvContainer.header(input));
   }
 
   read(input: string): RaceSheet[] {

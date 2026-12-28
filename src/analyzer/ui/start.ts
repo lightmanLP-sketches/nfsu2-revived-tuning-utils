@@ -11,6 +11,7 @@ import type { Action, ElementLookup, Sel, StateFlag, View } from '../contracts';
 import type { Settings, StoredRun } from '../model';
 import type { RecordStore } from '@nfsu2/common/storage/RecordStore';
 import type { LoadFile } from './loading';
+import type { JobOptions } from './busy';
 import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 
 type CreateStartDeps = {
@@ -34,6 +35,7 @@ type CreateStartDeps = {
   REPORT: boolean;
   load: (files: LoadFile[]) => Promise<void>;
   toast: (text: string) => void;
+  job: (text: string, options?: JobOptions) => void;
   /** says once what a new version brings */
   tellWhatsNew: Action;
   /** the teardown flag; not part of the selection struct, so it stays a plain dep */
@@ -98,17 +100,35 @@ export function createStart(deps: CreateStartDeps) {
       if (getTorn()) return;
       viewState.tab = sel.S.tab || 'overview';
     }
-    for (const rec of recs.sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const lastRoute = REPORT ? null : sel.S.route || null;
+    const isInOrder = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : 1);
+    recs.sort(isInOrder);
+    // a route goes by the id of its first recording: with that one the last screen is back at once
+    const first = recs.findIndex((rec) => rec.id === lastRoute);
+    if (first > 0) recs.unshift(...recs.splice(first, 1));
+    let isStopped = false;
+    for (const [i, rec] of recs.entries()) {
       if (getTorn()) return;
+      if (isStopped) break;
       try {
         sel.ALL.push(await makeRun(rec, breathe));
       } catch (e) {
         msg('One saved recording could not be read and was skipped.');
       }
-      await breathe();
+      if (getTorn()) return;
+      if (i === recs.length - 1) break;
+      if (!i && first >= 0) {
+        sel.routeId = lastRoute;
+        refresh();
+        render();
+      }
+      deps.job(`Loading ${i + 2} of ${recs.length} saved recordings…`, { stop: () => (isStopped = true) });
     }
-    if (getTorn()) return;
-    if (!REPORT) sel.routeId = sel.S.route || null;
+    deps.job('');
+    if (isStopped) msg('Stopped. The recordings that were not read are still saved: reload the page for them.');
+    sel.ALL.sort(isInOrder);
+    // the route picked while the others were being read stays
+    if (!REPORT) sel.routeId = sel.routeId || lastRoute;
     refresh();
     render();
     if (EMBED) embedPost({ type: EMBED_MESSAGE.READY });

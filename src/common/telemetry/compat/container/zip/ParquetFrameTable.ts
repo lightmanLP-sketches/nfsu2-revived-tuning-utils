@@ -1,6 +1,6 @@
 // Parquet frame table inside the compressed telemetry container. Only frame
 // columns live here; metadata columns stay in meta.json.
-import { parquetReadObjects } from 'hyparquet';
+import { parquetMetadataAsync, parquetRead, parquetSchema } from 'hyparquet';
 import { ByteWriter, parquetWrite, type ColumnSource } from 'hyparquet-writer';
 import type { TelemetryCell, TelemetryColumnData, TelemetryColumns } from '../../format/schema/TelemetrySchema';
 import { compactColumn } from '../../../soa/TelemetryTable';
@@ -35,6 +35,7 @@ function columnType(data: (TelemetryCell | null)[]): 'DOUBLE' | 'STRING' {
 }
 
 const COLUMN_CHUNK = 1024;
+const COLUMNS_AT_ONCE = 8;
 
 class YieldingByteWriter extends ByteWriter {
   constructor(private readonly work: CooperativeWork) {
@@ -154,17 +155,36 @@ export class ParquetFrameTable {
     return writer.getBuffer() as ArrayBuffer;
   }
 
-  async read(bytes: ArrayBuffer): Promise<TelemetryColumns> {
-    const rows = (await parquetReadObjects({ file: bytes })) as Record<string, unknown>[];
-    const raw: Record<string, TelemetryCell[]> = {};
-    for (const row of rows) {
-      for (const name of Object.keys(row)) {
-        if (!raw[name]) raw[name] = [];
-        raw[name].push(fromParquetCell(row[name]));
+  /** Reads a few columns of one row group at a time, so that a long take leaves room for the page between them. */
+  async read(bytes: ArrayBuffer, work: CooperativeWork = new CooperativeWork()): Promise<TelemetryColumns> {
+    const metadata = await parquetMetadataAsync({ byteLength: bytes.byteLength, slice: (start, end) => bytes.slice(start, end) });
+    const names = parquetSchema(metadata).children.map((child) => child.element.name);
+    const rowCount = Number(metadata.num_rows);
+    const raw = new Map(names.map((name) => [name, new Array<TelemetryCell>(rowCount).fill('')]));
+    let rowStart = 0;
+    for (const group of metadata.row_groups) {
+      const rowEnd = rowStart + Number(group.num_rows);
+      for (let first = 0; first < names.length; first += COLUMNS_AT_ONCE) {
+        await parquetRead({
+          file: bytes,
+          metadata,
+          columns: names.slice(first, first + COLUMNS_AT_ONCE),
+          rowStart,
+          rowEnd,
+          onChunk: ({ columnName, columnData, rowStart: at }) => {
+            const cells = raw.get(columnName);
+            for (let row = 0; cells && row < columnData.length; row++) cells[at + row] = fromParquetCell(columnData[row]);
+          },
+        });
+        await work.checkpoint();
       }
+      rowStart = rowEnd;
     }
     const out: TelemetryColumns = {};
-    for (const name of Object.keys(raw)) out[name] = compactColumn(raw[name]);
+    for (const [name, cells] of raw) {
+      out[name] = compactColumn(cells);
+      await work.checkpoint();
+    }
     return out;
   }
 }

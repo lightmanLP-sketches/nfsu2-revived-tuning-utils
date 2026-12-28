@@ -191,10 +191,10 @@ export async function readZip(input: Uint8Array | ArrayBuffer): Promise<Telemetr
 }
 
 /** Read a ZIP only when it is our compressed telemetry, otherwise null. */
-export async function readZipIfCompressed(input: Uint8Array | ArrayBuffer): Promise<TelemetryTake | null> {
+export async function readZipIfCompressed(input: Uint8Array | ArrayBuffer, work?: CooperativeWork): Promise<TelemetryTake | null> {
   if (!isZip(input)) return null;
-  if (compressedV3BlackboxZipPipeline.detect(input)) return compressedV3BlackboxZipPipeline.read(input);
-  if (compressedV4BlackboxZipPipeline.detect(input)) return compressedV4BlackboxZipPipeline.read(input);
+  if (compressedV3BlackboxZipPipeline.detect(input)) return compressedV3BlackboxZipPipeline.read(input, undefined, work);
+  if (compressedV4BlackboxZipPipeline.detect(input)) return compressedV4BlackboxZipPipeline.read(input, undefined, work);
   return null;
 }
 

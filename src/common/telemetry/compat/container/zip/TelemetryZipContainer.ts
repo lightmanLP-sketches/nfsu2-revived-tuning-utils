@@ -63,6 +63,18 @@ export class TelemetryZipContainer extends TelemetryContainer<ZipEntries, Uint8A
     return { files: unzipSync(bytes) };
   }
 
+  /** One entry unpacked and the names of all: enough to tell whose file it is without unpacking a long take. */
+  peek(input: Uint8Array | ArrayBuffer, wanted: string): ZipEntries & { names: string[] } {
+    const names: string[] = [];
+    const files = unzipSync(input instanceof Uint8Array ? input : new Uint8Array(input), {
+      filter: ({ name }) => {
+        names.push(name);
+        return name === wanted;
+      },
+    });
+    return { files, names };
+  }
+
   serialize(payload: ZipEntries): Uint8Array {
     return zipSync(payload.files, { level: ZIP_LEVEL });
   }

@@ -53,7 +53,7 @@ export async function fillOlderTakesInSlices(c: RunColumns, pause: () => Promise
         needsWrite = true;
         break;
       }
-      if (row > 0 && (row & 0x3fff) === 0) await pause();
+      if (row > 0 && (row & 0x7ff) === 0) await pause();
     }
     if (!needsWrite) continue;
     const copy = column instanceof Float64Array ? new Float64Array(column) : column.slice();
@@ -63,7 +63,7 @@ export async function fillOlderTakesInSlices(c: RunColumns, pause: () => Promise
       const cell = copy[row];
       if (cell === '' || cell === null) copy[row] = last;
       else last = copy[row] = cell === EMPTIED ? null : cell;
-      if (row > 0 && (row & 0x3fff) === 0) await pause();
+      if (row > 0 && (row & 0x7ff) === 0) await pause();
     }
   }
 }
@@ -151,7 +151,7 @@ export async function blankNumericToNullInSlices(c: RunColumns, pause: () => Pro
     for (let i = 0; i < a.length; i++) {
       if (a[i] === '') hasEmpty = true;
       else if (typeof a[i] === 'number') any = true;
-      if (i > 0 && (i & 0x3FFF) === 0) await pause();
+      if (i > 0 && (i & 0x7ff) === 0) await pause();
     }
     if (!any) {
       delete c[key];
@@ -159,7 +159,7 @@ export async function blankNumericToNullInSlices(c: RunColumns, pause: () => Pro
       const copy = a.slice();
       for (let i = 0; i < copy.length; i++) {
         if (copy[i] === '') copy[i] = null;
-        if (i > 0 && (i & 0x3FFF) === 0) await pause();
+        if (i > 0 && (i & 0x7ff) === 0) await pause();
       }
       c[key] = copy;
     }
@@ -254,7 +254,7 @@ export async function applyCalibrationInSlices(c: RunColumns, cal: Calibration, 
     const out = a instanceof Float64Array ? new Float64Array(a.length) : new Array(a.length);
     for (let i = 0; i < a.length; i++) {
       out[i] = map(a[i]);
-      if (i > 0 && (i & 0x3fff) === 0) await pause();
+      if (i > 0 && (i & 0x7ff) === 0) await pause();
     }
     (c as Record<string, Channel>)[key] = out as Channel;
   };
