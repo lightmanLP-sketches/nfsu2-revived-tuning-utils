@@ -1,6 +1,7 @@
 // Userscript View: the analyzer rendered into a Shadow DOM window. The game
 // page CSP forbids iframes, so the analyzer gets its own root here instead.
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { takeTitle } from '@nfsu2/common/io/takeTitle';
 import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import { pageMount } from '@nfsu2/common/ui/page-mount';
 import { createAnalyzer } from '@nfsu2/analyzer/app/index';
@@ -186,7 +187,7 @@ export class ScriptAnalyzerViewer {
     const host = element.querySelector<HTMLElement>('.bxv-frame')!;
     const grip = element.querySelector<HTMLElement>('.bxv-grip')!;
     const closeButton = element.querySelector<HTMLElement>('.bxv-close')!;
-    fileLabel.textContent = prepare ? name || '' : '';
+    fileLabel.textContent = prepare ? takeTitle(name) : '';
     closeButton.addEventListener('click', () => this.close());
     pageMount.container().appendChild(element);
     const width = Math.min(1100, Math.round(window.innerWidth * 0.8));

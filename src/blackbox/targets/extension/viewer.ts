@@ -2,6 +2,7 @@
 // postMessage protocol. Only this target can do that (the userscript page CSP
 // forbids frames, and a widget has no iframes at all).
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { takeTitle } from '@nfsu2/common/io/takeTitle';
 import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import type { AnalyzerTakePrepare } from '../../ui/control';
 const ANALYZER_URL = 'analyzer.html';
@@ -214,7 +215,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
     // Already open: show the take it holds now and reload it.
     if (this.session) {
       if (take.prepare || take.csv) {
-        this.session.fileLabel.textContent = take.name;
+        this.session.fileLabel.textContent = takeTitle(take.name);
         void this.postTakeToAnalyzer();
       }
       return;
@@ -245,7 +246,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
 
     this.session = { element, frame, ready: false, note, fileLabel, resizeObserver: null };
     frame.src = url;
-    fileLabel.textContent = take.prepare || take.csv ? take.name : '';
+    fileLabel.textContent = take.prepare || take.csv ? takeTitle(take.name) : '';
     closeButton.addEventListener('click', () => this.close());
     this.bindDrag(bar, element);
     this.bindResize(grip, element);
@@ -372,7 +373,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
     } else if (data.type === ANALYZER_MESSAGE.LOADING) {
       session.note.textContent = 'loading\u2026';
     } else if (data.type === ANALYZER_MESSAGE.LOADED) {
-      session.note.textContent = 'loaded ' + String(data.name || '');
+      session.note.textContent = 'loaded ' + takeTitle(String(data.name || ''));
     }
   }
 }
