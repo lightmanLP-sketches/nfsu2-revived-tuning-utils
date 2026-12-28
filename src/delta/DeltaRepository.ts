@@ -6,6 +6,7 @@ import { DELTA_SAVE_KEY } from '@nfsu2/common/storage/keys';
 import { DeltaBestRecordsCompatV1 } from './compat/DeltaBestRecordsCompatV1';
 import { DeltaExtensionLapsCompatV1 } from './compat/DeltaExtensionLapsCompatV1';
 import { DeltaLapRecordStore } from './DeltaRecordStore';
+import { DeferredRecordWriter } from './DeferredRecordWriter';
 import type { DeltaTarget } from './DeltaTypes';
 
 const SAVE_KEY = DELTA_SAVE_KEY;
@@ -25,6 +26,7 @@ export interface DeltaRepositoryHost {
 export class DeltaRepository {
   readonly persistent: boolean;
   private readonly records = new DeltaLapRecordStore();
+  private readonly writes = new DeferredRecordWriter();
   private readonly oldExtension = __TARGET__ === 'extension' ? new DeltaExtensionLapsCompatV1() : null;
   private readonly bestRecordsCompat = new DeltaBestRecordsCompatV1();
 
@@ -33,23 +35,13 @@ export class DeltaRepository {
     try { host.saving = settingsStorage.getItem(SAVE_KEY) !== '0'; } catch (_) { host.saving = true; }
   }
 
-  private idle(callback: () => void): void {
-    try {
-      if (typeof requestIdleCallback === 'function') {
-        requestIdleCallback(callback, { timeout: 2000 });
-        return;
-      }
-    } catch (_) { /* Fall through to timeout. */ }
-    setTimeout(callback, 0);
-  }
-
   put(record: LapRecord): void {
     if (!this.persistent || !this.host.saving || !this.host.hot(record)) return;
     // Capture the points before DeltaLapStore cools the older lap (pts = null).
     const snapshot = Object.assign({}, record, { pts: record.pts });
-    this.idle(() => {
+    this.writes.schedule(record.id, () => {
       if (!this.host.saving || !this.host.refs.includes(record)) return;
-      void this.records.write(snapshot).catch(() => { /* Keep for this page. */ });
+      return this.records.write(snapshot).catch(() => { /* Keep for this page. */ });
     });
   }
 
@@ -165,7 +157,10 @@ export class DeltaRepository {
     const surviving = new Set(kept.map((record) => record.id));
     const oldToWrite = oldExtension.records.filter((record) => !currentIds.has(record.id) && surviving.has(record.id));
     if (this.persistent && (oldToWrite.length || oldExtension.ids.length || moved.length || oldBest.length)) {
-      this.idle(() => { void this.migrateCompat(oldToWrite, oldExtension.ids, moved.slice(), oldBest.length > 0); });
+      this.writes.schedule('compat-migrate', () => {
+        if (!this.host.saving) return;
+        return this.migrateCompat(oldToWrite, oldExtension.ids, moved.slice(), oldBest.length > 0);
+      });
     }
     this.host.refs.forEach((record) => {
       this.host.lenOf(record);
@@ -205,13 +200,13 @@ export class DeltaRepository {
   updateStoredTitle(record: LapRecord, title: string | undefined): void {
     if (!this.persistent || !this.host.saving) return;
     // Let an earlier idle write of this lap land before reading it back.
-    this.idle(() => {
-      void this.records.read(record.id, false).then((value) => {
-        if (!value) return;
-        if (title) value.title = title;
-        else delete value.title;
-        return this.records.write(value);
-      }).catch(() => { /* Fine. */ });
+    this.writes.schedule('title:' + record.id, async () => {
+      if (!this.host.saving) return;
+      const value = await this.records.read(record.id, false);
+      if (!value) return;
+      if (title) value.title = title;
+      else delete value.title;
+      await this.records.write(value);
     });
   }
 
@@ -230,6 +225,7 @@ export class DeltaRepository {
 
   clearStorage(): void {
     if (!this.persistent) return;
+    this.writes.clear();
     void this.records.clear();
     this.oldExtension?.clearAll();
     this.bestRecordsCompat.clear();

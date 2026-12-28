@@ -1,6 +1,7 @@
 // The times of free roam: per car and stretch of street the best drive and the newest one.
 // Kept apart from the race laps, one record per stretch, through the same shared storage.
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { DeferredRecordWriter } from '../DeferredRecordWriter';
 
 export const ROAM_RECORD_PREFIX = 'record:delta:roam:';
 
@@ -65,6 +66,7 @@ export class RoamStore {
   private readonly stretches = new Map<string, RoamStretch>();
   /** the same stretches by car and the gate they begin at */
   private readonly starts = new Map<string, RoamStretch[]>();
+  private readonly writes = new DeferredRecordWriter();
   private readonly persistent = settingsStorage.hasBackend();
   private saving: boolean;
 
@@ -76,6 +78,7 @@ export class RoamStore {
   setSave(on: boolean): void {
     if (on === this.saving) return;
     this.saving = on;
+    if (!on) this.writes.clear();
     if (on) void this.load().then(() => this.stretches.forEach((stretch) => this.write(stretch)));
   }
 
@@ -111,6 +114,7 @@ export class RoamStore {
   clear(): void {
     this.stretches.clear();
     this.starts.clear();
+    this.writes.clear();
     if (this.persistent) void settingsStorage.clearRecords(ROAM_RECORD_PREFIX).catch(() => { /* cleared for this session */ });
   }
 
@@ -165,6 +169,11 @@ export class RoamStore {
 
   private write(stretch: RoamStretch): void {
     if (!this.persistent || !this.saving) return;
-    void settingsStorage.writeRecord(ROAM_RECORD_PREFIX + keyOf(stretch), JSON.stringify(stretch)).catch(() => { /* kept for this session */ });
+    const key = keyOf(stretch);
+    const snapshot = { ...stretch };
+    this.writes.schedule(key, () => {
+      if (!this.saving) return;
+      return settingsStorage.writeRecord(ROAM_RECORD_PREFIX + key, JSON.stringify(snapshot)).catch(() => { /* kept for this session */ });
+    });
   }
 }

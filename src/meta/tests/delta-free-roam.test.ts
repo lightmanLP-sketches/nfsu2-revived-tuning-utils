@@ -192,6 +192,7 @@ test('kept in the storage, read back, and a damaged record costs only itself', a
     assert.equal(store.keep('miata', 'MX5', '0,0+', '300,0+', way(10, 2)), false);
     assert.equal(store.keep('miata', 'MX5', '0,0+', '300,0+', way(60, 3, 900)), false);
     assert.deepEqual([store.find('miata', '0,0+', '300,0+')?.best.time, store.find('miata', '0,0+', '300,0+')?.newest.time], [9, 10], 'a detour is not the newest drive');
+    await new Promise((resolve) => setTimeout(resolve, 20));
     await settingsStorage.settled();
     assert.equal(stored.size, 1);
     stored.set(ROAM_RECORD_PREFIX + 'broken', '{"car":');
@@ -205,6 +206,8 @@ test('kept in the storage, read back, and a damaged record costs only itself', a
     await settingsStorage.settled();
     assert.deepEqual([again.summary().stretches, stored.size], [0, 0]);
     assert.equal(again.restore([...backup, { car: 'x' }, null]), 1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settingsStorage.settled();
     assert.equal(again.restore(backup), 0, 'twice adds nothing');
     assert.equal(again.restore(undefined), 0, 'a backup from before free roam was timed');
 
@@ -221,4 +224,37 @@ test('what is not a stretch is not taken', () => {
   const good = { car: 'miata', model: '', from: '0,0+', to: '-300,12-', best: { time: 9, length: 300, when: 1, points: [[0, 0, 0], [1, 1, 9]] }, newest: { time: 9, length: 300, when: 1, points: [[0, 0, 0], [1, 1, 9]] } };
   assert.ok(isStretch(good));
   for (const bad of [{ from: '<b>' }, { to: 5 }, { car: 'x'.repeat(200) }, { best: { ...good.best, time: 0 } }, { newest: { ...good.newest, points: [[0, 0, 0], ['1', 1, 9]] } }]) assert.ok(!isStretch({ ...good, ...bad }), JSON.stringify(bad));
+});
+
+test('free roam records are written in idle time, not synchronously on the finish path', async () => {
+  const stored = new Map<string, string>();
+  let writes = 0;
+  await settingsStorage.open([], {
+    load: async (keys) => Object.fromEntries(keys.flatMap((key) => stored.has(key) ? [[key, stored.get(key) ?? '']] : [])),
+    loadAll: async (prefix) => Object.fromEntries([...stored].filter(([key]) => key.startsWith(prefix))),
+    write: async (key, value) => {
+      writes++;
+      if (value === null) stored.delete(key);
+      else stored.set(key, value);
+    },
+    watch: () => {},
+  }, null);
+  const callbacks: Array<() => void> = [];
+  const previousIdle = (globalThis as any).requestIdleCallback;
+  (globalThis as any).requestIdleCallback = (callback: () => void) => { callbacks.push(callback); return callbacks.length; };
+  try {
+    const store = new RoamStore(true);
+    store.keep('miata', 'MX5', '0,0+', '300,0+', { time: 9, length: 300, when: 1, points: [[0, 0, 0], [300, 0, 9]] });
+    assert.equal(writes, 0, 'nothing is serialized or written while finishing a stretch');
+    assert.equal(callbacks.length, 1, 'one idle flush is scheduled');
+    callbacks.shift()!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settingsStorage.settled();
+    assert.equal(writes, 1, 'the record lands once the page is idle');
+    assert.equal(stored.size, 1);
+  } finally {
+    if (previousIdle === undefined) delete (globalThis as any).requestIdleCallback;
+    else (globalThis as any).requestIdleCallback = previousIdle;
+    await settingsStorage.open([], null, null);
+  }
 });
