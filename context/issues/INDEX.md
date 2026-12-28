@@ -34,3 +34,4 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0016](0016-verify-hidden-off-widgets-not-drawn.md) | Check that hidden and turned-off widgets are actually not drawn | task | developer | fixed | live telemetry / overlay drawing / performance |
 | [ISSUE-0017](0017-live-overlay-free-frames-themes-borderless.md) | Live overlay free frames, themes and borderless behavior | issue | developer | fixed | live telemetry / free layout / themes / frames / borderless |
 | [ISSUE-0018](0018-analyzer-loading-and-replay-lag.md) | Analyzer still blocks the UI while loading, and replay now lags | issue | user | open | analyzer / UI responsiveness / loading / replay |
+| [ISSUE-0019](0019-replay-free-roam-map-slice.md) | Replay: draw a real cut-out piece of the Bayview street map for free roam | task | user | open | analyzer / replay / Bayview free roam / road map graph |
