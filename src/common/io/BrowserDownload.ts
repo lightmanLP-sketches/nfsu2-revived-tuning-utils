@@ -85,7 +85,7 @@ export class BrowserDownload {
    * the native Save dialog with CSV and ZIP filters so Windows lets the player
    * pick the format; otherwise download using the configured default format.
    */
-  async saveTake(options: SaveTakeOptions): Promise<void> {
+  async saveTake(options: SaveTakeOptions): Promise<boolean> {
     const csvText = async (): Promise<string> => (typeof options.csv === 'function' ? await options.csv() : options.csv);
     const picker = saveDialog();
     const defaultExt = options.format === 'zip' ? '.zip' : options.format === 'jsonl' ? '.jsonl' : '.csv';
@@ -110,14 +110,15 @@ export class BrowserDownload {
         const writable = await handle.createWritable();
         await writable.write(blob);
         await writable.close();
-        return;
+        return true;
       } catch (error) {
-        if ((error as { name?: string })?.name === 'AbortError') return;
+        if ((error as { name?: string })?.name === 'AbortError') return false;
         // Native picker blocked or unavailable here: fall back to a download.
       }
     }
     if (options.format === 'zip') this.saveBytes(await options.zip(), options.baseName + '.zip', 'application/zip');
     else if (options.format === 'jsonl') this.saveText(await options.jsonl(), options.baseName + '.jsonl', 'application/x-ndjson;charset=utf-8');
     else this.saveText(await csvText(), options.baseName + '.csv', 'text/csv;charset=utf-8');
+    return true;
   }
 }

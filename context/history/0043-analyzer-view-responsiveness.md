@@ -13,3 +13,7 @@
 - `makeRunFromTakeInSlices` yields during analyzer-only column passes.
 - The widget and userscript analyzer hosts show the light window and defer mounting the analyzer plus loading the take until after paint.
 - CSV save is no longer synchronous: the recorder panel builds CSV with `buildRecorderCsvAsync`, and `BrowserDownload.saveTake` accepts an async CSV provider. The synchronous `state.csv` getter that froze the game on Save is not used on the save path.
+
+## Unified take saving
+
+Panel Save and best-lap Save now share one `TakeSaveFlow` (`src/blackbox/ui/TakeSaveFlow.ts`): lazy CSV/JSONL/ZIP providers, optional host Save dialog first (`ask`), cooperative builds, and the same direct-download fallback when the host has no dialog. Manual best-lap Save delegates through `SLPTuningUtils_NFSU2Rec.saveLap(..., ask=true)` so the Save dialog appears before any serialization; auto-save still skips the dialog. `BrowserDownload.saveTake` returns whether the user actually saved, so a cancelled dialog leaves the lap offer in place.

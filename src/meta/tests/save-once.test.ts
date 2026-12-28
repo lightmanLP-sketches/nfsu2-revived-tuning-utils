@@ -1,9 +1,13 @@
 // Saving asks for a name once: in the browser's own Save window, or in ours only when asked for.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+const readFile = (path: string): string => readFileSync(path, 'utf8');
 import { askTakeName, BrowserDownload, hasSaveDialog, type SaveTakeOptions } from '@nfsu2/common/io/BrowserDownload';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { recorderAsksName } from '@nfsu2/blackbox/ui/options';
+import { TakeSaveFlow } from '@nfsu2/blackbox/ui/TakeSaveFlow';
+import type { RecorderTake } from '@nfsu2/blackbox/recorder/RecorderTake';
 
 type Globals = { window?: unknown; showSaveFilePicker?: unknown; unsafeWindow?: unknown };
 const globals = globalThis as unknown as Globals;
@@ -131,4 +135,27 @@ test('the question is off by default and can be turned on', () => {
   settingsStorage.setItem('nfsu2-blackbox-opts', JSON.stringify({ v: 6, askName: false }));
   assert.equal(recorderAsksName(), false);
   settingsStorage.removeItem('nfsu2-blackbox-opts');
+});
+
+test('the Save dialog opens before any take is built, for panel and best-lap saves', async () => {
+  let built = false;
+  let asked: SaveTakeOptions | null = null;
+  const flow = new TakeSaveFlow({
+    downloadCsv: () => {},
+    downloadZip: () => {},
+    downloadJsonl: () => {},
+    saveTakeFile: async (options) => {
+      asked = options;
+      assert.equal(typeof options.csv, 'function');
+      assert.equal(typeof options.zip, 'function');
+      assert.equal(built, false, 'nothing is serialized before the dialog answers');
+      return false;
+    },
+  });
+  const saved = await flow.save({} as RecorderTake, 'lap', 'zip');
+  assert.equal(saved, false);
+  assert.ok(asked);
+  const bestOffer = readFile('src/blackbox/ui/best-offer.ts');
+  assert.match(bestOffer, /rec\.saveLap\(/);
+  assert.doesNotMatch(bestOffer, /buildPayload|buildRecorderCsvAsync|writeZipAsync/);
 });

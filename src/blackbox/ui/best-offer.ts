@@ -5,12 +5,7 @@
 // times out: it waits until you get to it. The last three unsaved bests are kept:
 // the newest in full, the two before it as one short line each. A lap goes once it is
 // saved; the save key (U by default, the recorder's ⚙ → Keys) saves the newest one.
-import { CooperativeWork, blackboxV4JsonlAdapter, writeZipAsync } from '@nfsu2/common/telemetry/compat/index';
-import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { BestLapOffer as BestLapEntry } from '../recorder/BestLapRecorder';
-import { buildRecorderCsvAsync } from '../recorder/RecorderCsv';
-import { buildRecorderTelemetryTakeAsync } from '../recorder/RecorderTelemetry';
-import { RECORDER_FORMAT } from '../recorder/RecorderFields';
 import { recorderSaveFormat } from './options';
 
 type LapFormat = 'csv' | 'zip' | 'jsonl';
@@ -142,33 +137,17 @@ export class BestLapOffer {
     window.SLPTuningUtils_NFSU2Rec?.refresh();
   }
 
-  private async buildPayload(entry: OfferState, format: LapFormat): Promise<string | Uint8Array> {
-    if (!entry.take) throw new Error('the lap was not recorded');
-    const work = new CooperativeWork();
-    if (format === 'csv') {
-      const build = (): Promise<string> => buildRecorderCsvAsync(entry.take!, work);
-      return __PROFILE__ ? profiler.timeAsync('save.csv', build) : build();
-    }
-    const buildTake = (): ReturnType<typeof buildRecorderTelemetryTakeAsync> => buildRecorderTelemetryTakeAsync(entry.take!, 'lap.csv', work);
-    const take = await (__PROFILE__ ? profiler.timeAsync('save.prepare', buildTake) : buildTake());
-    if (format === 'jsonl') {
-      const build = (): Promise<string> => blackboxV4JsonlAdapter.writeAsync(take, 'jsonl', work);
-      return __PROFILE__ ? profiler.timeAsync('save.jsonl', build) : build();
-    }
-    const build = (): Promise<Uint8Array> => writeZipAsync(take, RECORDER_FORMAT.version, work);
-    return __PROFILE__ ? profiler.timeAsync('save.zip', build) : build();
-  }
-
   private async saveEntry(entry: OfferState, auto: boolean): Promise<boolean> {
     if (!entry || !entry.take || entry.saved || entry.saving || !window.SLPTuningUtils_NFSU2Rec) return false;
     entry.saving = true;
-    const startedAt = performance.now();
+    this.show();
+    let saved = false;
     try {
       const format = this.lapFormat();
-      const payload = await this.buildPayload(entry, format);
-      const deliver = (): void => window.SLPTuningUtils_NFSU2Rec!.deliver(format, payload, this.fileName(entry, format));
-      if (__PROFILE__) profiler.time('save.deliver', deliver);
-      else deliver();
+      const rec = window.SLPTuningUtils_NFSU2Rec;
+      if (typeof rec.saveLap !== 'function') throw new Error('saving is unavailable');
+      saved = await rec.saveLap(entry.take, entry.name, format, !auto) !== false;
+      if (!saved) return false;
       this.best.saved(entry.id);
       if (auto) {
         window.SLPTuningUtils_NFSU2Say?.('BEST LAP SAVED BY ITSELF · ' + this.fileName(entry, format).toUpperCase());
@@ -183,8 +162,8 @@ export class BestLapOffer {
       window.SLPTuningUtils_NFSU2Say?.('BEST LAP SAVE FAILED: ' + message.toUpperCase());
       return false;
     } finally {
-      if (__PROFILE__) profiler.record('save.total', performance.now() - startedAt);
       entry.saving = false;
+      if (!saved && !entry.saved) this.show();
     }
   }
 
