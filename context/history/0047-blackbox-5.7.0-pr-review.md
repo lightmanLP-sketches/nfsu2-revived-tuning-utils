@@ -1,0 +1,68 @@
+# BLACKBOX 5.7.0 PR review — running summary
+
+PR: **BLACKBOX 5.7.0** (`pr/blackbox-5.7.0`, bundle branch `blackbox-5.7.0`), 9 commits on base
+`555a5d2` (`experimental/main`, 5.6.0). Side-car manual pictures (`manual-files/resources/user_manual/images/`)
+and the released feature PDF (`BLACKBOX-5.7.0-feature-documentation.pdf`) accompany the bundle.
+
+Review runs commit by commit: cherry-pick each PR commit onto `experimental/main`, adapt in numbered
+`Review N:` commits, keep `.tmp/review-current-commit.md` for the current commit. Checks after each step:
+`npm run typecheck`, `npm test`, affected builds.
+
+## Initial whole-PR overview (before commit-by-commit review)
+
+9 PR commits, 102 files, +2637/-320, plus manual side-car pictures and PDF. No telemetry recording fields,
+locked format versions or compat manifests change: **build fix, live overlay/menu behavior, widget option,
+analyzer reading/UI (lost ground, race starts, Dyno sheet), free roam delta timing, versions, manual**.
+No commits outside the PR need reconciling at start: base `555a5d2` is the current
+`experimental/main` head and the PR is a fast-forward series on it.
+
+1. **Build flag fix (REG-90018, `60f3b44`)**
+   - `src/meta/scripts/build.mjs`: merges caller `define` with `__PROFILE__` instead of letting
+     `...options` replace the whole object, and `assertBuildFlagsReplaced` fails the build when any
+     output still holds a flag. Fixes 5.6.0 outputs stopping on "`__PROFILE__` is not defined".
+2. **Live overlay See-through / Backing split and layout (`516e3ee`, ISSUE-0017)**
+   - `live/types.ts`, `live/store.ts`, `live/compat/LiveSettingsCompat.ts`: `alpha` + `plate` replaced by
+     `opacity` (whole widget, min 0.15) and `backing` (background only), with live settings compat
+     migration (`LIVE_SETTINGS_VERSION`); menu/controls, paint, stack layout, free layout and widget host
+     updated; borderless hover shows outline/name; wide layout keeps part sizes (`stack-layout.ts`).
+   - Common panel CSS, Blackbox theme look, dev-tools and recorder-panel test updated; manual chapter 05.
+3. **Widget Corner setting (ISSUE-0005, `11ecc8e`)**
+   - `common/ui/widget-corner.ts`, `blackbox/targets/widget/settings.ts` + `widget.json`,
+     `live/targets/widget/host.ts`, build manifest wiring and targets test: widgets get a hand-set Corner
+     that matches the site's Arrange overlays; issue note added.
+4. **Lost ground in maps/laps (ISSUE-0009, REG-90019, `d0452a4`)**
+   - `analyzer/analysis/lost-ground.ts`: displacement steps and resets are not road and add no distance;
+     affected parse/routes/model/share-card/replay road, driven-road, track-centre, game-tracks, draw and
+     UI cropper; new `analyzer-lost-ground.test.ts`, REG-90019, manual troubleshooting/issue notes.
+5. **Race starts and standing starts (ISSUE-0008, ISSUE-0013, `42966e5`)**
+   - `analyzer/analysis/standing-start.ts` shared pull timing (`Pull`, `isInterrupted`, `STANDING_MPS`),
+     `race-start.ts` reworked, new `start-rating.ts` (rating against best same car/tune, phases to 100 m),
+     `features/performance.ts` reuses the shared pull; race-starts feature/screen, help/UI text, tests
+     updated and `analyzer-race-start.test.ts` extended; manual chapter 08.
+6. **Dyno research decisions and Ask Claude game sheet (ISSUE-0006, ISSUE-0010, `d1a7486`)**
+   - `analyzer/features/game-sheet.ts` (all game statements with history sources, analyzer-only items and
+     unknowns), `features/gearbox.ts` (automatic-gearbox shift revs from a recording), tune planner uses
+     the game's slider steps and reports automatic/online conditions, Ask Claude data/context updates,
+     tests `analyzer-ask-data` / `analyzer-game-tuning`; history 0045, issue notes, manual chapters 08/09.
+7. **Free roam delta times (ISSUE-0011, `92246a3`)**
+   - `meta/scripts/roam_gates.py` + generated `delta/roam/gates-data.ts` (267 fixed Bayview gates from
+     the game's road network), `RoamGates`, `RoamStore` (best/newest per car and stretch under shared
+     settings storage), `RoamTracker`; delta runtime/tracker/message/geometry/race-tracker wiring,
+     PageBridge state `stretch`; Blackbox `dRoam` setting (default on) and delta section/backup/restore
+     (`roam` field in delta backup and settings export, version numbers unchanged); live delta widget
+     and braking point/menu/widget host; build wiring, `delta-free-roam.test.ts`, history 0046, issue
+     notes, manual chapters 06/13.
+8. **Versions (`8c53021`)**
+   - analyzer, blackbox and live 5.7.0; delta and common 5.2.0; `src/user_manual/screenshots.py` version.
+9. **Manual free roam picture (`a29b17c`)**
+   - Manual chapter 06 references the new `e-delta-roam.jpg`; the picture and the other four refreshed
+     manual images arrive in the bundle side-car.
+
+## Branch state and overlap with newer `experimental/main`
+
+Base is `555a5d2`; there are no `experimental/main` commits outside the PR at review start. Recheck
+the whole log at finalization if `experimental/main` moves during review.
+
+## Status
+
+- Initial whole-PR overview written; commit-by-commit review starts with PR commit #1 `60f3b44`.
