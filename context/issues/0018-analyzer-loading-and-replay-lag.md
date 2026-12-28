@@ -210,3 +210,51 @@ findings to confirm against profiles.
 - **3.2 Video export and screenshots** share `drawRace`, so 2.2/2.3 speed them up too.
 - **3.3 Regression guards:** a test that `buildRun` stages pause cooperatively, a replay
   frame-cost benchmark/threshold, and a `context/regressions/` record.
+
+## Implementation progress (2026-12-29)
+
+Safe, behaviour-preserving optimizations from the analysis above, applied in slices:
+
+### Loading path
+
+- **Run construction sliced (`parse.ts`, `feed-columns.ts`, `analysis/lost-ground.ts`).**
+  `makeRunInSlices` and `makeRunFromTakeInSlices` now share `buildRunInSlices`: the
+  analyzer column passes (`blankNumericToNullInSlices`, `fillOlderTakesInSlices`,
+  `applyCalibrationInSlices`), lost-ground detection and the cumulative-distance loop all
+  yield between chunks. `lostGround` keeps its synchronous API and drains the same
+  generator that `lostGroundInSlices` awaits, so the two paths cannot drift apart.
+  `buildRun` stays the single synchronous builder; the sliced path passes precomputed
+  ranges, off-track marks and distances through its options.
+
+### Replay path
+
+- **Canvas resize per frame (`draw.ts` `fit`).** `cv.width`/`cv.height` were assigned on
+  every `replayFrame()` and `gapGraph()` call, reallocating the backing store and resetting
+  the context each frame. The backing store is now sized only when the pixel size actually
+  changes; the transform is reset and the canvas cleared explicitly, preserving the old
+  blank-canvas contract for every chart and replay caller.
+- **No per-frame geometry/string cache keys (`replay/road.ts`).** `linePoints` is cached
+  (bounded list, identity/field comparison) so the whole-track line is not rebuild from
+  `at`/`spreadAt` every frame. `roadBand` and `TrackCentre` caches no longer build composite
+  string keys by concatenation; entries compare the objects and numbers directly. This
+  avoids per-frame string allocation/hashing and separator collisions (compare the
+  composite-key guidance in the Map/composite-key references: string keys allocate and
+  compare by value, object keys compare by identity).
+- **`drawRace` line copy removed (`replay/draw.ts`).** The road line points are used
+  read-only; the per-frame `.map` clone of the cached array is gone.
+- **One frame context (`app/replay.ts`, `replay.ts`).** `tick` and `replayFrame` compute
+  `clipOff` once per frame and share it with `span`, `cameraOpts`, `momentNow` and the
+  scrub maximum; `hud.innerHTML` and `scrub.max` are only written when they change.
+- **Off-road label scans allocate less (`replay/off-road.ts`).** Wheel-off checks fill a
+  reused scratch list and count without `map/filter` arrays per sample; `mostCommon` counts
+  without filtering per element. Behaviour and result are unchanged.
+
+Still open: profiling baseline (0.1), progressive startup rendering (1.4-1.6), unbounded
+veil/cancel UX (1.3), ZIP CSV round-trip (1.7), parser line storage (1.8), static replay
+layer caching (2.2), gap-graph caching (2.5) and DOM/input coalescing (2.6-2.7).
+
+Verification after the first implementation pass: `npm run typecheck` passes and `npm test`
+passes (458/458). Slicing yields only when a chunk is actually crossed, so tiny takes still
+record zero pauses (existing slice contract in `jsonl-take.test.ts`). The shared
+`lostGroundInSlices` takes the same `{ c, n }` course shape as the synchronous
+`lostGround`, keeping one algorithm for both paths.
