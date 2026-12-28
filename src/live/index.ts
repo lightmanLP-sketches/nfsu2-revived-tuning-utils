@@ -138,7 +138,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     menu = ctx.menu = box.querySelector('.bxl-menu') as HTMLDivElement;
     renderLists(ctx);
     const search = menu.querySelector<HTMLInputElement>('.bxl-search');
-    if (search) bindMenuSearch(menu, search, 'details.bxl-sec');
+    if (search) bindMenuSearch(menu, search, 'details.bxl-sec', () => ctx.placeMenu());
     ctx.mainG = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
     // Free layout: every part is its own floating piece in this full-screen layer.
     free = ctx.free = document.createElement('div');

@@ -201,7 +201,7 @@ export class RecorderOptionsMenu {
       );
     }
     const search = this.menu.querySelector<HTMLInputElement>('.bxm-search');
-    if (search) bindMenuSearch(this.menu, search, 'details.bxm-sec');
+    if (search) bindMenuSearch(this.menu, search, 'details.bxm-sec', () => this.place());
     this.menu.querySelectorAll<HTMLElement>('button,input,summary').forEach((element) => {
       if (!element.matches('input[type=text]')) element.tabIndex = -1;
     });

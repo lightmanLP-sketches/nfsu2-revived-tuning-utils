@@ -53,12 +53,13 @@ test('recorder and live options menus have a settings search field', () => {
   const live = read('src/live/index.ts');
   const css = read('src/common/ui/panel.css');
   assert.match(options, /class="bxm-search" placeholder="Search settings"/);
-  assert.match(options, /bindMenuSearch\(this\.menu, search, 'details\.bxm-sec'\)/);
+  assert.match(options, /bindMenuSearch\(this\.menu, search, 'details\.bxm-sec', \(\) => this\.place\(\)\)/);
   assert.match(options, /classList\.contains\('bxm-search'\)\) return;/);
   assert.match(liveMenu, /class="bxl-search" placeholder="Search settings"/);
   assert.match(liveMenu, /data-wlist data-search-group/);
   assert.match(liveMenu, /data-slist data-search-group/);
-  assert.match(live, /bindMenuSearch\(menu, search, 'details\.bxl-sec'\)/);
+  assert.match(live, /bindMenuSearch\(menu, search, 'details\.bxl-sec', \(\) => ctx\.placeMenu\(\)\)/);
+  assert.match(read('src/common/ui/menu-search.ts'), /onFiltered\?\.\(\)/);
   assert.match(live, /classList\.contains\('bxl-search'\)\) return;/);
   assert.match(css, /\[data-search-hidden\] \{ display: none !important; \}/);
   assert.match(css, /#nfsu2-blackbox-live \.bxl-search \{ width: 100%; flex: 1 1 100%;/);

@@ -21,7 +21,7 @@ function filterChild(child: Element, needle: string): boolean {
   return match;
 }
 
-export function bindMenuSearch(menu: HTMLElement, input: HTMLInputElement, sectionSelector: string): void {
+export function bindMenuSearch(menu: HTMLElement, input: HTMLInputElement, sectionSelector: string, onFiltered?: () => void): void {
   const opened = new Map<HTMLDetailsElement, SearchGroup>();
   const run = (): void => {
     const needle = input.value.trim().toLowerCase();
@@ -53,6 +53,7 @@ export function bindMenuSearch(menu: HTMLElement, input: HTMLInputElement, secti
         filterChild(child, needle);
       }
     }
+    onFiltered?.();
   };
   input.addEventListener('input', run);
   input.addEventListener('search', run);
