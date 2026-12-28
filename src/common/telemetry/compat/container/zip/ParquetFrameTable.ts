@@ -94,7 +94,10 @@ export class ParquetFrameTable {
         { key: 'nfsu2.format', value: this.format },
         { key: 'nfsu2.version', value: String(this.version) },
       ],
-      rowGroupSize: [1000, 100000],
+      // Keep every row group small so hyparquet yields between columns and
+      // row groups; one huge trailing group encoded whole columns in a single
+      // main-thread slice and froze the game during saves.
+      rowGroupSize: 1000,
     });
   }
 
