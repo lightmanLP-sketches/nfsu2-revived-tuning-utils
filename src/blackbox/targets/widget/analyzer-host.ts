@@ -6,6 +6,8 @@ import { createAnalyzer } from '@nfsu2/analyzer/app/index';
 import type { LoadFile } from '@nfsu2/analyzer/ui/loading';
 import { ANALYZER_CSS, ANALYZER_MARKUP, ANALYZER_APP } from 'virtual:analyzer-assets';
 import { widgetApi, type WidgetApi, type WidgetModalState } from '@nfsu2/common/widget-api';
+import { afterPaint } from '@nfsu2/common/async/afterPaint';
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { AnalyzerTakePrepare } from '../../ui/control';
 
 const PANEL_ID = 'nfsu2-blackbox';
@@ -39,6 +41,8 @@ interface AnalyzerHostBridge {
 
 export class WidgetAnalyzerHost {
   private view: AnalyzerView | null = null;
+  private visible = false;
+  private showToken = 0;
   private readonly api: WidgetApi | undefined;
 
   constructor() {
@@ -122,26 +126,35 @@ export class WidgetAnalyzerHost {
     return this.view;
   }
 
-  private setVisible(visible: boolean): void {
+  private revealHost(): void {
     const panel = document.getElementById(PANEL_ID);
-    if (visible) {
-      const current = this.view || this.mount();
-      current.root.style.display = '';
-      current.back.hidden = false;
-      document.body.classList.add(HOST_CLASS);
-      if (panel) panel.hidden = true;
-      document.documentElement.style.overflow = 'auto';
-      this.api?.refreshInteractive?.();
-      return;
-    }
-    if (!this.view) return;
-    if (typeof this.view.load.pause === 'function') this.view.load.pause();
-    this.view.root.style.display = 'none';
-    this.view.back.hidden = true;
+    document.body.classList.add(HOST_CLASS);
+    if (panel) panel.hidden = true;
+    document.documentElement.style.overflow = 'auto';
+    this.api?.refreshInteractive?.();
+  }
+
+  private restoreHost(): void {
+    const panel = document.getElementById(PANEL_ID);
     document.body.classList.remove(HOST_CLASS);
     document.documentElement.style.overflow = 'hidden';
     if (panel) panel.hidden = false;
     this.api?.refreshInteractive?.();
+  }
+
+  private setVisible(visible: boolean): void {
+    this.visible = visible;
+    this.showToken++;
+    if (visible) {
+      this.revealHost();
+      return;
+    }
+    if (this.view) {
+      if (typeof this.view.load.pause === 'function') this.view.load.pause();
+      this.view.root.style.display = 'none';
+      this.view.back.hidden = true;
+    }
+    this.restoreHost();
   }
 
   private hide(): void {
@@ -155,12 +168,21 @@ export class WidgetAnalyzerHost {
     this.hide();
   }
 
-  show(prepare: AnalyzerTakePrepare | null, name: string): void {
-    this.setVisible(true);
+  private async mountAndLoad(token: number, prepare: AnalyzerTakePrepare | null, name: string): Promise<void> {
+    await afterPaint();
+    if (!this.visible || token !== this.showToken) return;
+    if (!this.view) {
+      const mount = (): AnalyzerView => this.mount();
+      this.view = __PROFILE__ ? profiler.time('view.mount', mount) : mount();
+    }
     const current = this.view;
-    if (!current) return;
-
-    if (!prepare) return; // opened without a take: empty, to load recordings into
+    if (!current || !this.visible || token !== this.showToken) return;
+    current.root.style.display = '';
+    current.back.hidden = false;
+    if (!prepare) {
+      window.dispatchEvent(new Event('resize'));
+      return;
+    }
     const take: LoadFile = { name: name || 'blackbox.csv', take: prepare };
     Promise.resolve(current.load([take])).catch((error) => {
       console.error('[nfsu2-blackbox] analyzer:', error);
@@ -169,11 +191,22 @@ export class WidgetAnalyzerHost {
     window.dispatchEvent(new Event('resize'));
   }
 
+  show(prepare: AnalyzerTakePrepare | null, name: string): void {
+    this.visible = true;
+    const token = ++this.showToken;
+    this.revealHost();
+    void this.mountAndLoad(token, prepare, name);
+  }
+
   open(prepare: AnalyzerTakePrepare | null, name: string): void {
-    if (this.api && typeof this.api.openModal === 'function') {
-      if (!this.api.openModal({ title: 'Analyzer' })) return;
-    }
-    this.show(prepare, name);
+    const runOpen = (): void => {
+      if (this.api && typeof this.api.openModal === 'function') {
+        if (!this.api.openModal({ title: 'Analyzer' })) return;
+      }
+      this.show(prepare, name);
+    };
+    if (__PROFILE__) profiler.time('view.open', runOpen);
+    else runOpen();
   }
 }
 

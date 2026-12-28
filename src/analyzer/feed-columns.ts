@@ -21,11 +21,22 @@ export function fillOlderTakes(c: RunColumns): void {
   for (const name of WRITTEN_ON_CHANGE) {
     const column = c[name];
     if (!column) continue;
-    let last: Channel[number] = null;
+    let needsWrite = false;
     for (let row = 0; row < column.length; row++) {
       const cell = column[row];
-      if (cell === '' || cell === null) column[row] = last;
-      else last = column[row] = cell === EMPTIED ? null : cell;
+      if (cell === '' || cell === null || cell === EMPTIED) {
+        needsWrite = true;
+        break;
+      }
+    }
+    if (!needsWrite) continue;
+    const copy = column instanceof Float64Array ? new Float64Array(column) : column.slice();
+    c[name] = copy;
+    let last: Channel[number] = null;
+    for (let row = 0; row < copy.length; row++) {
+      const cell = copy[row];
+      if (cell === '' || cell === null) copy[row] = last;
+      else last = copy[row] = cell === EMPTIED ? null : cell;
     }
   }
 }
@@ -76,20 +87,56 @@ const NUMERIC_COLUMNS = new Set([
 
 export function blankNumericToNull(c: RunColumns): void {
   for (const key of Object.keys(c)) {
+    if (isInfoColumn(key)) continue;
     const a = c[key];
     if (!Array.isArray(a)) continue;
-    const info = isInfoColumn(key);
-    const numeric = info
-      ? a.some((v) => typeof v === 'number')
-      : NUMERIC_COLUMNS.has(key) || a.some((v) => typeof v === 'number');
+    const numeric = NUMERIC_COLUMNS.has(key) || a.some((v) => typeof v === 'number');
     if (!numeric) continue;
     let any = false;
+    let hasEmpty = false;
     for (let i = 0; i < a.length; i++) {
-      if (a[i] === '') a[i] = null;
+      if (a[i] === '') hasEmpty = true;
       else if (typeof a[i] === 'number') any = true;
     }
     // An entirely blank optional numeric column is absent, not a measured zero.
-    if (!any && !info) delete c[key];
+    if (!any) {
+      delete c[key];
+      continue;
+    }
+    if (hasEmpty) {
+      const copy = a.slice();
+      for (let i = 0; i < copy.length; i++) if (copy[i] === '') copy[i] = null;
+      c[key] = copy;
+    }
+  }
+}
+
+/** Cooperative variant of blankNumericToNull for a live run being prepared. */
+export async function blankNumericToNullInSlices(c: RunColumns, pause: () => Promise<void>): Promise<void> {
+  for (const key of Object.keys(c)) {
+    if (isInfoColumn(key)) continue;
+    const a = c[key];
+    if (!Array.isArray(a)) continue;
+    const numeric = NUMERIC_COLUMNS.has(key) || a.some((v) => typeof v === 'number');
+    if (!numeric) continue;
+    let any = false;
+    let hasEmpty = false;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === '') hasEmpty = true;
+      else if (typeof a[i] === 'number') any = true;
+      if ((i & 0x3FFF) === 0) await pause();
+    }
+    if (!any) {
+      delete c[key];
+    } else if (hasEmpty) {
+      const copy = a.slice();
+      for (let i = 0; i < copy.length; i++) {
+        if (copy[i] === '') copy[i] = null;
+        if ((i & 0x3FFF) === 0) await pause();
+      }
+      c[key] = copy;
+    }
+    await pause();
   }
 }
 

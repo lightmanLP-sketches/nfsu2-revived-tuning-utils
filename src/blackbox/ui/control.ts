@@ -14,7 +14,8 @@ import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { SaveTakeOptions } from '@nfsu2/common/io/BrowserDownload';
 import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import type { RecorderTake } from '../recorder/RecorderTake';
-import { buildRecorderTelemetryTakeAsync } from '../recorder/RecorderTelemetry';
+import { buildRecorderTelemetryTakeAsync, buildRecorderTelemetryViewAsync } from '../recorder/RecorderTelemetry';
+import { buildRecorderCsvAsync } from '../recorder/RecorderCsv';
 
 export type AnalyzerTakePrepare = () => Promise<TelemetryTake>;
 
@@ -168,8 +169,10 @@ export class BlackboxUiController implements BlackboxUi {
       this.actions.openAnalyzer(null, '');
       return;
     }
+    const prepare = (): ReturnType<typeof buildRecorderTelemetryViewAsync> =>
+      buildRecorderTelemetryViewAsync(take, fileName || 'take.csv');
     this.actions.openAnalyzer(
-      () => buildRecorderTelemetryTakeAsync(take, fileName || 'take.csv'),
+      () => (__PROFILE__ ? profiler.timeAsync('view.prepare', prepare) : prepare()),
       fileName,
     );
   }
@@ -279,8 +282,17 @@ export class BlackboxUiController implements BlackboxUi {
   private async saveTakeWith(baseName: string): Promise<void> {
     const startedAt = performance.now();
     const format = recorderSaveFormat();
-    const csv = (): string => this.state.csv;
     const work = new CooperativeWork();
+    let csvText: string | null = null;
+    const loadCsv = async (): Promise<string> => {
+      if (csvText !== null) return csvText;
+      const take = this.recorder.takeSnapshot();
+      if (!take) return '';
+      const build = (): Promise<string> => buildRecorderCsvAsync(take, work);
+      csvText = await (__PROFILE__ ? profiler.timeAsync('save.csv', build) : build());
+      return csvText;
+    };
+    const csv = (): Promise<string> => loadCsv();
     let loadedTake: ReturnType<typeof this.recorder.telemetryTakeAsync> | null = null;
     const loadTake = (): ReturnType<typeof this.recorder.telemetryTakeAsync> => {
       if (loadedTake) return loadedTake;
@@ -306,14 +318,12 @@ export class BlackboxUiController implements BlackboxUi {
       }
       if (format === 'zip') {
         if (this.actions.downloadZip) this.actions.downloadZip(await zip(), baseName + '.zip');
-        else this.actions.downloadCsv(csv(), baseName + '.csv');
+        else this.actions.downloadCsv(await csv(), baseName + '.csv');
       } else if (format === 'jsonl') {
         if (this.actions.downloadJsonl) this.actions.downloadJsonl(await jsonl(), baseName + '.jsonl');
-        else this.actions.downloadCsv(csv(), baseName + '.csv');
+        else this.actions.downloadCsv(await csv(), baseName + '.csv');
       } else {
-        const saveCsv = (): void => this.actions.downloadCsv(csv(), baseName + '.csv');
-        if (__PROFILE__) profiler.time('save.csv', saveCsv);
-        else saveCsv();
+        this.actions.downloadCsv(await csv(), baseName + '.csv');
       }
     } finally {
       if (__PROFILE__) profiler.record('save.total', performance.now() - startedAt);

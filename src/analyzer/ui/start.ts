@@ -45,12 +45,13 @@ type CreateStartDeps = {
 };
 function liveTakeOf(value: unknown): TelemetryTake | null {
   if (!value || typeof value !== 'object') return null;
-  const candidate = value as { columns?: unknown; n?: unknown; sourceName?: unknown };
+  const candidate = value as { columns?: unknown; n?: unknown; sourceName?: unknown; infoRows?: unknown };
   if (!candidate.columns || typeof candidate.columns !== 'object' || typeof candidate.n !== 'number' || candidate.n < 2) return null;
   return {
     columns: candidate.columns as TelemetryTake['columns'],
     n: candidate.n,
     sourceName: typeof candidate.sourceName === 'string' ? candidate.sourceName : undefined,
+    infoRows: Array.isArray(candidate.infoRows) ? candidate.infoRows.filter((row): row is number => typeof row === 'number') : undefined,
   };
 }
 

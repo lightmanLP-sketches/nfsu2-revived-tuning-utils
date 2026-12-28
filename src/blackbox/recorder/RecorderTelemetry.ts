@@ -22,6 +22,7 @@ interface TakePlan {
   columns: Column[];
   layout: RecorderTakeLayout;
   infoSources: Map<number, InfoSource>;
+  infoRows: number[];
   feed: TelemetryTable;
 }
 
@@ -39,7 +40,13 @@ function planColumns(take: RecorderTake): Omit<TakePlan, 'feed'> & { layout: Rec
       if (entry) infoSources.set(infoOffset + index, { kind: 'extra', source: entry.source });
     }
   }
-  return { columns: resolved.columns, layout, infoSources };
+  // Sparse car facts are only written on the first row and on snapshot rows;
+  // filling every row of every info column was the expensive part of View.
+  const infoRows: number[] = [];
+  for (let row = 0; row < take.rows.length; row++) {
+    if (row === 0 || take.infoSnapshots[row]) infoRows.push(row);
+  }
+  return { columns: resolved.columns, layout, infoSources, infoRows };
 }
 
 function planTake(take: RecorderTake): TakePlan {
@@ -107,9 +114,27 @@ async function scaledFeedColumnAsync(plan: TakePlan, column: Column, work: Coope
 
 function fillInfoColumn(take: RecorderTake, plan: TakePlan, column: Column): TelemetryColumn {
   const source = plan.infoSources.get(column.index);
-  const values = new Array<TelemetryCell>(take.rows.length);
-  for (let row = 0; row < take.rows.length; row++) values[row] = cellFromText(infoText(take, source, row), column.scale);
+  const values = new Array<TelemetryCell>(take.rows.length).fill('');
+  for (const row of plan.infoRows) {
+    const text = infoText(take, source, row);
+    if (text !== '') values[row] = cellFromText(text, column.scale);
+  }
   return compactColumn(values);
+}
+
+function fillInfoColumnView(take: RecorderTake, plan: TakePlan, column: Column): TelemetryColumn {
+  const source = plan.infoSources.get(column.index);
+  // Holes stand for blank cells: the analyzer knows the snapshot rows and never
+  // needs every info_* column materialized over the whole take. Metadata columns
+  // that stay in the run (recorded_at, best_lap) keep their dense blank cells.
+  const values = column.name.startsWith('info_')
+    ? new Array<TelemetryCell>(take.rows.length)
+    : new Array<TelemetryCell>(take.rows.length).fill('');
+  for (const row of plan.infoRows) {
+    const text = infoText(take, source, row);
+    if (text !== '') values[row] = cellFromText(text, column.scale);
+  }
+  return values;
 }
 
 async function fillInfoColumnAsync(
@@ -119,10 +144,10 @@ async function fillInfoColumnAsync(
   work: CooperativeWork,
 ): Promise<TelemetryColumn> {
   const source = plan.infoSources.get(column.index);
-  const values = new Array<TelemetryCell>(take.rows.length);
-  for (let row = 0; row < take.rows.length; row++) {
-    values[row] = cellFromText(infoText(take, source, row), column.scale);
-    if ((row & 0xFF) === 0) await work.checkpoint();
+  const values = new Array<TelemetryCell>(take.rows.length).fill('');
+  for (const row of plan.infoRows) {
+    const text = infoText(take, source, row);
+    if (text !== '') values[row] = cellFromText(text, column.scale);
   }
   await work.checkpoint();
   return compactColumn(values);
@@ -159,4 +184,26 @@ export async function buildRecorderTelemetryTakeAsync(
   }
   await work.checkpoint(true);
   return new TelemetryTable(columns, take.rows.length, sourceName);
+}
+
+/** Zero-copy canonical view of a live take for the analyzer (nothing is serialized or copied). */
+export async function buildRecorderTelemetryViewAsync(
+  take: RecorderTake,
+  sourceName?: string,
+  work: CooperativeWork = new CooperativeWork(),
+): Promise<TelemetryTake> {
+  if (!take.rows.length) throw new Error((sourceName || 'take') + ' has no driving data');
+  const plan = await (__PROFILE__ ? profiler.timeAsync('view.prepare.feed', () => planTakeAsync(take, work)) : planTakeAsync(take, work));
+  const columns: TelemetryColumnRecord = {};
+  for (const column of plan.columns) {
+    const buildColumn = (): Promise<TelemetryColumn> => (
+      column.index < plan.layout.feedColumns.length
+        ? scaledFeedColumnAsync(plan, column, work)
+        : Promise.resolve(fillInfoColumnView(take, plan, column))
+    );
+    columns[column.name] = await (__PROFILE__ ? profiler.timeAsync('view.prepare.column', buildColumn) : buildColumn());
+    await work.checkpoint();
+  }
+  await work.checkpoint(true);
+  return { columns, n: take.rows.length, sourceName, infoRows: plan.infoRows };
 }

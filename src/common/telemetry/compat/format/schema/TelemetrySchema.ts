@@ -18,6 +18,8 @@ export interface TelemetryTake {
   n: number;
   /** source file name, kept for diagnostics */
   sourceName?: string;
+  /** rows carrying car-info snapshots, when the producer knows them (live recorder views) */
+  infoRows?: number[];
 }
 
 /** The internal columns, in export order. */

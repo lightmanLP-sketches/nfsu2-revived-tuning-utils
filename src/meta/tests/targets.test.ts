@@ -121,7 +121,7 @@ test('analyzer viewer sends takes only to the extension frame origin', () => {
   assert.match(viewer, /frameOrigin/);
   assert.match(viewer, /event\.origin !== frameOrigin/);
   const host = read('src/blackbox/targets/widget/analyzer-host.ts');
-  assert.match(host, /if \(!prepare\) return;/);
+  assert.match(host, /if \(!prepare\) \{/);
   const script = read('src/blackbox/targets/script/viewer.ts');
   assert.match(script, /if \(!prepare\)/);
 });

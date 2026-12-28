@@ -5,7 +5,7 @@ import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { askTakeName, BrowserDownload } from '@nfsu2/common/io/BrowserDownload';
 import { startBlackbox } from '../../ui/start';
 import { createExtensionViewer } from './viewer';
-import { buildRecorderTelemetryTakeAsync } from '../../recorder/RecorderTelemetry';
+import { buildRecorderTelemetryViewAsync } from '../../recorder/RecorderTelemetry';
 
 
 // The fonts ship with the extension as files.
@@ -29,7 +29,7 @@ function start(): void {
       const take = ui.recorder.takeSnapshot();
       const name = ui.recorder.outputFileName();
       return {
-        prepare: take ? () => buildRecorderTelemetryTakeAsync(take, name || 'take.csv') : null,
+        prepare: take ? () => buildRecorderTelemetryViewAsync(take, name || 'take.csv') : null,
         name,
       };
     });

@@ -5,7 +5,7 @@
 import { esc, fmtT, km, med, num, spd as spdOf, unit as unitOf } from '../format';
 import { DEF, PAL, SETUP } from '../settings/defaults';
 import { migrateSavedSettings } from '../settings/migrate';
-import { makeRun, makeRunFromTake, makeRunInSlices, record } from '../parse';
+import { makeRun, makeRunFromTake, makeRunFromTakeInSlices, makeRunInSlices, record } from '../parse';
 import { createDraw } from '../draw';
 import { createLayout } from '../report/layout';
 import { createParts } from '../report/parts';
@@ -53,6 +53,7 @@ import { tellWhatsNew } from '../ui/whats-new';
 import type { Action, AnalyzerElement, Clock, ElementLookup, LinkedChart, LossRow, Run, Scope, Segment, SegmentPick, SelectedSegments, Sel, Settings, Themeish, View } from '../contracts';
 import type { Corner, ReplayFrameOptions, ReplayMoment, RouteGroup, StoredRun, ThemeFile, ThemePalette } from '../model';
 import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { FoldOptions } from '../display/tables';
 import { RaceSheetLibrary } from '../features/race-sheet-library';
 import { ShareText } from '../features/share-text';
@@ -984,12 +985,16 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   });
   const refresh = frame.refresh.bind(frame);
   const showTab = frame.showTab.bind(frame);
-  const render = frame.render.bind(frame);
+  const renderFrame = frame.render.bind(frame);
+  const render = (): void => {
+    if (__PROFILE__) profiler.time('view.render', renderFrame);
+    else renderFrame();
+  };
   const loader = new RecordingLoader({
     torn: () => isTorn(),
     sel,
     makeRun: (rec: StoredRun, pause: () => Promise<void>, take?: TelemetryTake) =>
-      take ? Promise.resolve(makeRunFromTake(rec, take, S)) : makeRunInSlices(rec, pause, S),
+      take ? makeRunFromTakeInSlices(rec, take, S, pause) : makeRunInSlices(rec, pause, S),
     breathe,
     saveRun,
     job,
@@ -1641,7 +1646,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     setEmbedParentOrigin,
     records,
     makeRun: (rec: StoredRun, pause: () => Promise<void>, take?: TelemetryTake) =>
-      take ? Promise.resolve(makeRunFromTake(rec, take, S)) : makeRunInSlices(rec, pause, S),
+      take ? makeRunFromTakeInSlices(rec, take, S, pause) : makeRunInSlices(rec, pause, S),
     breathe,
     refresh: (reset?: boolean) => refresh(reset),
     render: () => render(),

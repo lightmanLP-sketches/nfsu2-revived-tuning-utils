@@ -201,12 +201,26 @@ function infoAtRow(c: RunColumns, row: number): CarInfo {
  * Returns `[]` when the take carries no usable car fact. Call `takeRecordedAt`
  * / `takeBestLap` first, because this removes all `info_*` columns.
  */
-export function takeCarInfos(c: RunColumns): CarInfoSnapshot[] {
+export function takeCarInfos(c: RunColumns, knownRows?: number[]): CarInfoSnapshot[] {
   const cols = Object.keys(c).filter(isInfoColumn);
   let rows = 0;
   for (const key of cols) rows = Math.max(rows, c[key]?.length || 0);
+  const candidates = new Set<number>();
+  if (knownRows) {
+    for (const row of knownRows) if (row >= 0 && row < rows) candidates.add(row);
+  } else {
+    // Sparse car facts: only inspect rows that actually carry an info_* value.
+    for (const key of cols) {
+      const column = c[key];
+      if (!column) continue;
+      for (let row = 0; row < column.length; row++) {
+        const cell = column[row];
+        if (cell !== '' && cell != null && cell !== '~') candidates.add(row);
+      }
+    }
+  }
   const out: CarInfoSnapshot[] = [];
-  for (let row = 0; row < rows; row++) {
+  for (const row of [...candidates].sort((a, b) => a - b)) {
     const info = infoAtRow(c, row);
     const present =
       Object.values(info).some((value) => (Array.isArray(value) ? value.length > 0 : value != null));

@@ -53,7 +53,7 @@ export interface SaveTakeOptions {
   baseName: string;
   format: 'csv' | 'zip' | 'jsonl';
   /** CSV text or a lazy provider so ZIP/JSONL saves never build the CSV first. */
-  csv: string | (() => string);
+  csv: string | (() => string | Promise<string>);
   jsonl: () => string | Promise<string>;
   zip: () => Uint8Array | Promise<Uint8Array>;
 }
@@ -86,7 +86,7 @@ export class BrowserDownload {
    * pick the format; otherwise download using the configured default format.
    */
   async saveTake(options: SaveTakeOptions): Promise<void> {
-    const csvText = (): string => (typeof options.csv === 'function' ? options.csv() : options.csv);
+    const csvText = async (): Promise<string> => (typeof options.csv === 'function' ? await options.csv() : options.csv);
     const picker = saveDialog();
     const defaultExt = options.format === 'zip' ? '.zip' : options.format === 'jsonl' ? '.jsonl' : '.csv';
     if (picker) {
@@ -106,7 +106,7 @@ export class BrowserDownload {
           ? new Blob([await options.zip() as BlobPart], { type: 'application/zip' })
           : isJsonl
             ? new Blob([await options.jsonl()], { type: 'application/x-ndjson;charset=utf-8' })
-            : new Blob([csvText()], { type: 'text/csv;charset=utf-8' });
+            : new Blob([await csvText()], { type: 'text/csv;charset=utf-8' });
         const writable = await handle.createWritable();
         await writable.write(blob);
         await writable.close();
@@ -118,6 +118,6 @@ export class BrowserDownload {
     }
     if (options.format === 'zip') this.saveBytes(await options.zip(), options.baseName + '.zip', 'application/zip');
     else if (options.format === 'jsonl') this.saveText(await options.jsonl(), options.baseName + '.jsonl', 'application/x-ndjson;charset=utf-8');
-    else this.saveText(csvText(), options.baseName + '.csv', 'text/csv;charset=utf-8');
+    else this.saveText(await csvText(), options.baseName + '.csv', 'text/csv;charset=utf-8');
   }
 }

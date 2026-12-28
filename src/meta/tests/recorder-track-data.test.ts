@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRecorder } from '@nfsu2/blackbox/recorder/Recorder';
-import { makeRun, makeRunFromTake } from '@nfsu2/analyzer/parse';
+import { makeRun, makeRunFromTake, makeRunFromTakeInSlices } from '@nfsu2/analyzer/parse';
+import { buildRecorderTelemetryTakeAsync, buildRecorderTelemetryViewAsync } from '@nfsu2/blackbox/recorder/RecorderTelemetry';
 import { readZip, telemetryRecorderCsvAdapter, writeZipAsync } from '@nfsu2/common/telemetry/compat/index';
 
 const plain = (value: unknown): unknown => {
@@ -154,4 +155,28 @@ test('analyzer builds the same View run straight from a take without CSV', () =>
   assert.equal(liveRun.n, csvRun.n);
   assert.equal(liveRun.sourceTake, take);
   same(take.columns, before, 'the live take columns stay untouched');
+});
+
+test('View take is a zero-copy canonical view with sparse info columns', async () => {
+  const recorder = sampleRecorder();
+  const snapshot = recorder.takeSnapshot()!;
+  const view = await buildRecorderTelemetryViewAsync(snapshot, 'a.csv');
+  const full = await buildRecorderTelemetryTakeAsync(snapshot, 'a.csv');
+  assert.ok(view.columns.time_s instanceof Float64Array);
+  assert.ok(full.columns.time_s instanceof Float64Array);
+  assert.equal((view.columns.time_s as Float64Array).buffer, (full.columns.time_s as Float64Array).buffer);
+  assert.equal(view.columns.info_driver.length, view.n);
+  assert.equal(Object.keys(view.columns.info_driver).length, 1, 'info column stays sparse');
+  assert.deepEqual(view.infoRows, [0]);
+
+  const csvRun = makeRun({ id: 'a', name: 'a.csv', text: recorder.state.csv });
+  const before = plain(view.columns);
+  const liveRun = makeRunFromTake({ id: 'a', name: 'a.csv', text: '' }, view);
+  const slicedRun = await makeRunFromTakeInSlices({ id: 'a', name: 'a.csv', text: '' }, view);
+  same(liveRun.c, csvRun.c);
+  same(slicedRun.c, csvRun.c);
+  same(slicedRun.info, csvRun.info);
+  same(slicedRun.outline, csvRun.outline);
+  same(view.columns, before, 'the view columns stay untouched');
+  assert.equal(liveRun.c.time_s, view.columns.time_s, 'unchanged dense columns stay aliased');
 });

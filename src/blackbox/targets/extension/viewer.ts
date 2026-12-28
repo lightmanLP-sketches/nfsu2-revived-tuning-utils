@@ -162,7 +162,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
       const payload = live
         ? {
             type: ANALYZER_MESSAGE.TAKE,
-            take: { columns: live.columns, n: live.n, sourceName: live.sourceName },
+            take: { columns: live.columns, n: live.n, sourceName: live.sourceName, infoRows: live.infoRows },
             name: take.name,
           }
         : { type: ANALYZER_MESSAGE.TAKE, csv: take.csv, name: take.name };

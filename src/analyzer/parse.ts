@@ -15,9 +15,11 @@ import {
   toColumns,
   type JsonField,
 } from '@nfsu2/common/telemetry/compat-in';
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import {
   applyCalibration,
   blankNumericToNull,
+  blankNumericToNullInSlices,
   inputKind,
   inputRanges,
   isInfoColumn,
@@ -446,8 +448,7 @@ export function makeRun(rec: StoredRun, calibration: Calibration = DEFAULT_CALIB
   return buildRun(rec, parse(rec.text, rec.name, seen), seen, calibration);
 }
 
-/** Build a run straight from a live take's canonical columns, without CSV text. */
-export function makeRunFromTake(rec: StoredRun, take: TelemetryTake, calibration: Calibration = DEFAULT_CALIBRATION): Run {
+function validateTake(rec: StoredRun, take: TelemetryTake): void {
   if (!take || !take.columns || !take.n) throw new Error((rec.name || 'take') + ' has no driving data');
   for (const name of NEED) {
     const column = take.columns[name];
@@ -455,16 +456,43 @@ export function makeRunFromTake(rec: StoredRun, take: TelemetryTake, calibration
       throw new Error((rec.name || 'take') + ' is missing ' + name);
     }
   }
-  // buildRun applies calibration and consumes car-info columns in place, so
-  // the recorder's cached take stays untouched for a later export or save.
-  const columns: Columns = {};
-  for (const name of Object.keys(take.columns)) {
-    const column = take.columns[name];
-    columns[name] = column instanceof Float64Array ? new Float64Array(column) : column.slice();
-  }
-  const run = buildRun(rec, columns, {}, calibration);
+}
+
+/**
+ * A zero-copy analyzer copy of a live take: the record is shallow-copied and
+ * only columns that buildRun mutates are copied later (copy-on-write in the
+ * transforms), so dense recorder arrays are never cloned just to view a run.
+ */
+function analyzerColumns(take: TelemetryTake): Columns {
+  return { ...take.columns } as Columns;
+}
+
+/** Build a run straight from a live take's canonical columns, without CSV text. */
+export function makeRunFromTake(rec: StoredRun, take: TelemetryTake, calibration: Calibration = DEFAULT_CALIBRATION): Run {
+  validateTake(rec, take);
+  const run = buildRun(rec, analyzerColumns(take), {}, calibration, { infoRows: take.infoRows });
   run.sourceTake = take;
   return run;
+}
+
+/** Cooperative live-take path: yields while analyzer-only column passes run. */
+export async function makeRunFromTakeInSlices(
+  rec: StoredRun,
+  take: TelemetryTake,
+  calibration: Calibration = DEFAULT_CALIBRATION,
+  pause: () => Promise<void> = async () => undefined,
+): Promise<Run> {
+  const prepare = async (): Promise<Run> => {
+    validateTake(rec, take);
+    const columns = analyzerColumns(take);
+    await blankNumericToNullInSlices(columns as unknown as RunColumns, pause);
+    fillOlderTakes(columns as unknown as RunColumns);
+    await pause();
+    const run = buildRun(rec, columns, {}, calibration, { prepared: true, infoRows: take.infoRows });
+    run.sourceTake = take;
+    return run;
+  };
+  return __PROFILE__ ? profiler.timeAsync('view.buildRun', prepare) : prepare();
 }
 
 /** `makeRun`, reading the take in slices. */
@@ -478,23 +506,31 @@ export async function makeRunInSlices(
 }
 
 /** A parsed take turned into the run the rest of the analyzer works on. */
-function buildRun(rec: StoredRun, columns: Columns, seen: { text?: string }, fallback: Calibration = DEFAULT_CALIBRATION): Run {
+function buildRun(
+  rec: StoredRun,
+  columns: Columns,
+  seen: { text?: string },
+  fallback: Calibration = DEFAULT_CALIBRATION,
+  options: { prepared?: boolean; infoRows?: number[] } = {},
+): Run {
   // The reader keeps a few text columns (surfaces, names) beside the numbers;
   // everything that computes reads a numeric column.
   const c = columns as unknown as RunColumns,
     n = c.time_s.length;
   if (seen.text) rec = Object.assign({}, rec, { text: seen.text });
-  // Every feed column is written on every row; no blank/~ compression to undo.
-  // Sparse numeric cells are "no value", not empty text.
-  blankNumericToNull(c);
-  fillOlderTakes(c);
+  if (!options.prepared) {
+    // Every feed column is written on every row; no blank/~ compression to undo.
+    // Sparse numeric cells are "no value", not empty text.
+    blankNumericToNull(c);
+    fillOlderTakes(c);
+  }
   // Optional car data (see car-info.ts): metadata first, then every car-fact
   // snapshot; `takeCarInfos` removes all info_* columns from c.
   const recorded_at = takeRecordedAt(c);
   const best_lap = takeBestLap(c);
   const driver = takeDriver(c);
   const outline = takeTrackOutline(c);
-  const info_snapshots = takeCarInfos(c);
+  const info_snapshots = takeCarInfos(c, options.infoRows);
   const info = info_snapshots[0]?.info ?? null;
   const ranges = inputRanges(c);
   const calibration: Calibration = (rec.calibration as Calibration | undefined) || fallback;
