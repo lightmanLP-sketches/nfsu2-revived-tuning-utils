@@ -22,16 +22,26 @@ So two related regressions remain or got worse:
 
 ## Context
 
-- The earlier flow recorded in [HIST-0043](../history/0043-analyzer-view-responsiveness.md)
-  requires both game input and analyzer UI to stay responsive. Only analysis work may
-  be throttled; `prepare`, Run construction, recorded-library loading, lap/route work
-  and heavy rendering must run in small slices with yields between them.
-- ISSUE-0004 covered async telemetry saving and cooperative export; that work is
-  separate and already fixed.
-- PR 5.7.0 added analyzer lost-ground detection and course-based map matching
-  (`src/analyzer/analysis/lost-ground.ts`, `parse.ts` `buildRun`/`r.offTrack`,
-  `replay/track-centre.ts` `mapByRoads`, replay/road/draw filters), plus new analyzer
-  race-start/Dyno code. The timing of the new lag coincides with that integration.
+The first complaint behind this work was that the analyzer and the game must not lag:
+neither the game input nor the analyzer UI may freeze while the analyzer opens, loads
+or analyses a take. Earlier fixes addressed parts of it:
+
+- **ISSUE-0004** (fixed): saving telemetry as ZIP/JSONL froze the game on the main
+  thread; cooperative async writers, `requestAnimationFrame` yields and a shown Save
+  failure were added, guarded by an async-write test and a Playwright Firefox check.
+- **HIST-0043** (decision record): View must not serialize a take to CSV just to read
+  it back; keep a zero-copy canonical view; show the light analyzer shell before heavy
+  work; throttle analysis in small slices with event-loop yields; keep game input and
+  analyzer UI live; add profiling around `view.open`, `view.mount`, `view.prepare`,
+  `view.buildRun` and `view.render`. Implementation added
+  `buildRecorderTelemetryViewAsync`, `makeRunFromTakeInSlices`, cooperative CSV save
+  and deferred mounting/loading after paint. The intended invariant is explicitly:
+  **analysis may take longer, but neither the game nor the analyzer UI may freeze.**
+- **PR 5.7.0 integration** then added analyzer lost-ground detection and course-based
+  map matching (`src/analyzer/analysis/lost-ground.ts`, `parse.ts`
+  `buildRun`/`r.offTrack`, `replay/track-centre.ts` `mapByRoads`, replay/road/draw
+  filters), plus analyzer race-start/Dyno work. The user reports this made things
+  worse: loading still does not give control, and replay now lags as well.
 
 ## Current observations (to verify with profiling)
 
