@@ -143,7 +143,17 @@ const cssTextLfPlugin = {
   },
 };
 
-async function bundleOutputs(options) {
+/** Build-time flags the sources read as bare names; one left in an output stops the tool on its first line. */
+const BUILD_FLAGS = ['__PROFILE__', '__TARGET__', '__LIVE_FULL__', '__LIVE_PARTS__'];
+
+function assertBuildFlagsReplaced(outputFiles) {
+  for (const file of outputFiles) {
+    const left = BUILD_FLAGS.filter((flag) => new RegExp(`(?<!typeof )\\b${flag}\\b`).test(file.text));
+    if (left.length) throw new Error(`${path.basename(file.path)}: build flag not replaced: ${left.join(', ')}`);
+  }
+}
+
+async function bundleOutputs({ define, ...options }) {
   const result = await esbuild.build({
     bundle: true,
     format: 'iife',
@@ -152,11 +162,12 @@ async function bundleOutputs(options) {
     write: false,
     logLevel: 'silent',
     legalComments: 'none',
-    define: { __PROFILE__: PROFILE_BUILD ? 'true' : 'false', ...(options.define || {}) },
     ...options,
+    define: { __PROFILE__: PROFILE_BUILD ? 'true' : 'false', ...define },
     plugins: [...(options.plugins || []), cssTextLfPlugin],
     loader: { '.woff2': 'binary', ...(options.loader || {}) },
   });
+  assertBuildFlagsReplaced(result.outputFiles);
   return result.outputFiles;
 }
 
