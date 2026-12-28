@@ -30,7 +30,7 @@ SETTINGS = {"skin": 1, "level": "full"}
 # on the track map of Head to head (css px)
 WHEEL_AT = {"x": 90, "y": 70}
 # moved on the tune planner, presses of the left arrow
-PLANNED = {"final_drive": 20, "brake_bias": 20}
+PLANNED = {"final_drive": 7, "brake_bias": 7}
 THEMES = ["ug", "menu", "min", "retro", "digi", "claude"]
 
 # A section of a screen: from its heading to the next one.
