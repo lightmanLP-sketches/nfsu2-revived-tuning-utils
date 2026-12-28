@@ -53,6 +53,7 @@ export class BlackboxUiController implements BlackboxUi {
   private promptElement: HTMLElement | null = null;
   private promptTimer = 0;
   private columnSignature = '';
+  private pendingSaves = 0;
   private readonly saver: TakeSaveFlow;
 
   constructor(
@@ -307,10 +308,23 @@ export class BlackboxUiController implements BlackboxUi {
   }
 
   private saveTakeInBackground(baseName: string): void {
-    void this.saveTakeWith(baseName).catch((error) => {
+    this.pendingSaves += 1;
+    this.updatePanel();
+    void this.runTakeSave(baseName);
+  }
+
+  private async runTakeSave(baseName: string): Promise<void> {
+    // Let the panel paint its Saving… state before the cooperative build starts.
+    await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+    try {
+      await this.saveTakeWith(baseName);
+    } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       window.SLPTuningUtils_NFSU2Say?.('SAVE FAILED: ' + message.toUpperCase());
-    });
+    } finally {
+      this.pendingSaves = Math.max(0, this.pendingSaves - 1);
+      this.updatePanel();
+    }
   }
 
   private saveTakeAs(name?: string): boolean {
@@ -331,14 +345,17 @@ export class BlackboxUiController implements BlackboxUi {
     this.panel.classList.toggle('bx-idle', !shouldShowGameplayOverlay(state.latestMessage));
     this.put(elements.recordButton, 'textContent', state.recording ? 'Stop' : 'Record');
     const hasTake = this.recorder.hasTake();
-    this.put(elements.downloadButton, 'disabled', !hasTake);
+    const saving = this.pendingSaves > 0;
+    this.put(elements.downloadButton, 'disabled', !hasTake || saving);
     this.put(elements.viewButton, 'disabled', false);
 
     const holdsPreviousTake = state.recording && hasTake;
-    this.put(elements.downloadLabel, 'textContent', holdsPreviousTake ? 'Save (last)' : 'Save');
-    this.put(elements.downloadButton, 'title', holdsPreviousTake
-      ? 'The previous take, recorded before this one - Stop to finish this run'
-      : hasTake ? 'Download the take' : 'Record a take first');
+    this.put(elements.downloadLabel, 'textContent', saving ? 'Saving…' : holdsPreviousTake ? 'Save (last)' : 'Save');
+    this.put(elements.downloadButton, 'title', saving
+      ? 'Saving the take…'
+      : holdsPreviousTake
+        ? 'The previous take, recorded before this one - Stop to finish this run'
+        : hasTake ? 'Download the take' : 'Record a take first');
     this.put(elements.viewButton, 'title', holdsPreviousTake
       ? 'View the previous take'
       : hasTake ? 'Open the take in the analyzer' : 'Open the analyzer (drop your CSV files into it)');

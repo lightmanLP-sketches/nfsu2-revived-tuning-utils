@@ -211,7 +211,9 @@ test('the Save (last) state keeps the panel width of the normal Save state', () 
   const css = read('src/common/ui/panel.css');
   assert.match(panel, /class="bx-dl-text">Save<\/span><span class="bx-dl-reserve" aria-hidden="true">Save \(last\)<\/span>/);
   assert.match(panel, /downloadLabel: panel\.querySelector\('\.bx-dl-text'\)/);
-  assert.match(control, /this\.put\(elements\.downloadLabel, 'textContent', holdsPreviousTake \? 'Save \(last\)' : 'Save'\)/);
+  assert.match(control, /this\.put\(elements\.downloadLabel, 'textContent', saving \? 'Saving…' : holdsPreviousTake \? 'Save \(last\)' : 'Save'\)/);
+  assert.match(control, /this\.put\(elements\.downloadButton, 'disabled', !hasTake \|\| saving\)/);
+  assert.match(control, /this\.pendingSaves \+= 1;\r?\n    this\.updatePanel\(\);/);
   assert.match(css, /#nfsu2-blackbox \.bx-dl \{ display: grid; justify-items: center; align-items: center; \}/);
   assert.match(css, /#nfsu2-blackbox \.bx-dl-text, #nfsu2-blackbox \.bx-dl-reserve \{ grid-area: 1 \/ 1; \}/);
   assert.match(css, /#nfsu2-blackbox \.bx-dl-reserve \{ visibility: hidden; pointer-events: none; \}/);
