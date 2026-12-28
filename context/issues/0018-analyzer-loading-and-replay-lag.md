@@ -22,9 +22,27 @@ So two related regressions remain or got worse:
 
 ## Context
 
-The first complaint behind this work was that the analyzer and the game must not lag:
-neither the game input nor the analyzer UI may freeze while the analyzer opens, loads
-or analyses a take. Earlier fixes addressed parts of it:
+The first complaint behind this work (pi session 2026-12-27/28, «UI»):
+
+> в профайл билде (и возможно в обычном) какие то беды с view. нажимаю, профисаю с
+> зеленой кнопкой, начинает грузиться окно, в фоне управление лагает.
+
+> и я до самой страницы дозагрузиться не могу
+
+> о, дозагрузился наконец то. на коротенькой записи. при этом курсор хотя бы работает
+
+> так, ну и остальное. не должно все лагать еще до того, как окно анализатора
+> показалось. не должно окно анализатора мешать управлять машинкой. мы скорее окно
+> протротлим, чем будем висеть.
+
+> тормозить самому окну то зачем? пусть анализ тормозит
+
+> ну, не совсем наоборот. и игра, и юи
+
+The intended rule is therefore: **both the game/car control and the analyzer UI stay
+responsive; only the analysis computation is throttled/sliced.** The analyzer window must
+appear and respond before heavy work, must not block the user until a heavy result is ready,
+and must not make the game page or driving input lag. Earlier fixes addressed parts of it:
 
 - **ISSUE-0004** (fixed): saving telemetry as ZIP/JSONL froze the game on the main
   thread; cooperative async writers, `requestAnimationFrame` yields and a shown Save
