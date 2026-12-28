@@ -159,7 +159,8 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   const caller = read('.github/workflows/ci.yml');
   assert.match(build, /const RELEASE = PROJECT\.release;/);
   assert.match(build, /const OUT = path\.join\(ROOT, 'build'\);/);
-  assert.doesNotMatch(build, /process\.argv/);
+  assert.match(build, /const PROFILE_BUILD = process\.argv\.includes\('--profile'\);/);
+  assert.doesNotMatch(build, /--experimental/);
   assert.doesNotMatch(build, /EXPERIMENTAL/);
   assert.doesNotMatch(build, /build', CHANNEL/);
   assert.match(build, /const RELEASE_BASE = RELEASE\.latest\s*\? `\$\{REPO_URL\}\/releases\/latest\/download`\s*: `\$\{REPO_URL\}\/releases\/download\/\$\{RELEASE\.tag\}`;/);

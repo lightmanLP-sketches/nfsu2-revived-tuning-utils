@@ -1,12 +1,16 @@
 // Keeps the rows of the race lap being driven (a second, silent recorder) so
-// that when delta reports a new best, the lap can be offered as a CSV for the
-// analyzer. Races only; the CSV carries best_lap with the lap time.
+// that when delta reports a new best, the lap can be offered to save for the
+// analyzer in the chosen format. Races only; the take carries best_lap with the
+// lap time. Serializing is deferred to the save/view action and stays cooperative.
 import { createRecorder, type Recorder } from './Recorder';
 import { suggestedName } from './PlaceFormatter';
 import { takeFacts } from './RecorderFeed';
+import type { RecorderTake } from './RecorderTake';
+import { canonicalRouteName } from '@nfsu2/common/telemetry/track-names';
 export interface BestLapOffer {
   id: number;
-  csv: string | null;
+  /** The lap's recorded rows, ready to be written as CSV, ZIP or JSONL without blocking the game. */
+  take: RecorderTake | null;
   name: string;
   time: number;
   race: string;
@@ -75,31 +79,33 @@ export class BestLapRecorder {
     }
 
     const bare = detail.race ? String(detail.race).replace(/\|[rf]$/, '') : '';
-    const fromKey = bare && /\|r$/.test(String(detail.race)) && !/\brev(erse|ersed)?\b/i.test(bare)
-      ? bare + ' (reverse)'
-      : bare;
-    let csv: string | null = null;
+    const fromKey = canonicalRouteName(detail.routeKey)
+      || (bare && /\|r$/.test(String(detail.race)) && !/\brev(erse|ersed)?\b/i.test(bare)
+        ? bare + ' (reverse)'
+        : bare);
+    let take: RecorderTake | null = null;
     let name = '';
     const place: { place?: string; car?: string } = this.keep.state.place || {};
     try {
       if (this.keep.state.recording && this.keep.state.rows.length >= 60) {
         this.lapMark = String(Math.round(detail.time * 1000) / 1000);
         this.keep.stop();
-        csv = this.keep.state.csv;
+        take = this.keep.takeSnapshot();
         const placeName = (place.place || fromKey || 'Race') + ' best lap ' + lapClock(detail.time);
-        name = suggestedName({ place: placeName, roam: false, car: place.car || detail.model || '' }) + '.csv';
+        name = suggestedName({ place: placeName, roam: false, car: place.car || detail.model || '' });
       }
     } catch (error) {
-      csv = null;
-      console.warn('BLACKBOX: the best lap could not be made into a CSV', error);
+      take = null;
+      console.warn('BLACKBOX: the best lap could not be kept', error);
     }
     this.lapMark = '';
     this.forget();
+    // Drop the recorder's reference to the take: the offer keeps its own snapshot.
     this.keep.state.csv = '';
     const race = place.place || fromKey;
     const offer: BestLapOffer = {
       id: ++this.sequence,
-      csv,
+      take,
       name,
       time: detail.time,
       race,

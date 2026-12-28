@@ -4,21 +4,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { installBestLap } from '@nfsu2/blackbox/recorder/BestLapRecorder';
+import { buildRecorderCsvAsync } from '@nfsu2/blackbox/recorder/RecorderCsv';
+import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
 
-function withWindow<T>(win: any, fn: () => T): T {
+async function withWindow<T>(win: any, fn: () => T | Promise<T>): Promise<T> {
   const previous = (globalThis as any).window;
   (globalThis as any).window = win;
-  try { return fn(); } finally { (globalThis as any).window = previous; }
+  try { return await fn(); } finally { (globalThis as any).window = previous; }
 }
 
-test('a new best lap is captured with best_lap and its offer metadata', () => {
+test('a new best lap is captured with best_lap and its offer metadata', async () => {
   const listeners: Record<string, Array<(event: any) => void>> = {};
   const win: any = {
     addEventListener(type: string, fn: (event: any) => void) { (listeners[type] ||= []).push(fn); },
     SLPTuningUtils_NFSU2Common: { get: (k: string) => (k === 'bestCsv' ? true : undefined) },
   };
   const emit = (type: string, detail: any) => (listeners[type] || []).forEach((fn) => fn({ detail }));
-  withWindow(win, () => {
+  await withWindow(win, async () => {
     installBestLap();
     const best = win.SLPTuningUtils_NFSU2BestLap;
     emit('nfsu2-blackbox-feed', { nfsu2: 'route', track: 7, closed: true, points: [[0, 0], [50, 0], [50, 50]] });
@@ -40,11 +42,13 @@ test('a new best lap is captured with best_lap and its offer metadata', () => {
     assert.equal(p.time, 30.123);
     assert.equal(p.race, 'Track 1');
     assert.match(p.name, /Track 1 best lap 0m30\.12s/);
-    assert.ok(p.csv.includes('best_lap'));
-    assert.ok(p.csv.includes('30.123'));
+    assert.ok(p.take, 'the lap rows are kept as a take, not serialized at the finish line');
+    const csv = await buildRecorderCsvAsync(p.take, new CooperativeWork({ budgetMs: 0 }));
+    assert.ok(csv.includes('best_lap'));
+    assert.ok(csv.includes('30.123'));
     // like any take: without the outline there is no game road and no ideal line (REG-0072)
-    assert.match(p.csv, /info_route_points/);
-    assert.match(p.csv, /sector_crossings/);
+    assert.match(csv, /info_route_points/);
+    assert.match(csv, /sector_crossings/);
     assert.equal(p.saved, false);
 
     // "Not a real lap" removes the run from delta times and drops the offer.
@@ -69,5 +73,13 @@ test('best-lap capture and offer are wired into Blackbox startup', () => {
   assert.match(css, /\.bx-bestrow/);
   assert.match(readFileSync('src/blackbox/ui/best-offer.ts', 'utf8'), /Not a real lap/);
   assert.match(readFileSync('src/blackbox/settings/delta-section.ts', 'utf8'), /bestAuto/);
+  const two = readFileSync('src/blackbox/settings/delta-section.ts', 'utf8');
+  assert.match(two, /bestFormat/);
+  assert.match(readFileSync('src/blackbox/ui/best-offer.ts', 'utf8'), /Save/);
+  assert.doesNotMatch(readFileSync('src/blackbox/ui/best-offer.ts', 'utf8'), /Save CSV/);
+  const widget = JSON.parse(readFileSync('src/blackbox/targets/widget/widget.json', 'utf8'));
+  const bestFormat = widget.settings.find((item: { key: string }) => item.key === 'best_format');
+  assert.equal(bestFormat.default, 'auto');
+  assert.deepEqual(bestFormat.options.map((option: { value: string }) => option.value), ['auto', 'csv', 'zip', 'jsonl']);
   assert.match(readFileSync('src/blackbox/ui/updater.ts', 'utf8'), /compareVersions/);
 });

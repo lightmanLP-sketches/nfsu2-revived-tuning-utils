@@ -5,11 +5,13 @@ import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
 import { askTakeName, BrowserDownload } from '@nfsu2/common/io/BrowserDownload';
 import { LIVE_KEYS, RECORDER_KEYS } from '@nfsu2/common/storage/keys';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { installProfiler } from '@nfsu2/common/diag/ProfilerMonitor';
 import { startBlackbox } from '../../ui/start';
 import { open as openAnalyzer } from './viewer';
 
 installStyleShim();
 loadInlineFonts();
+if (__PROFILE__) installProfiler();
 
 // The site blocks <style> elements; the shim above adopts this one as a
 // constructable stylesheet instead of adding it to the DOM.

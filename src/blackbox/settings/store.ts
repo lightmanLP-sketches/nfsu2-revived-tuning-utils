@@ -19,6 +19,7 @@ export const DEFAULTS: SettingsStore = {
   dSave: true,
   sizeCheck: true,
   bestCsv: true,
+  bestFormat: 'auto',
   bestAuto: false,
   secFlash: true,
   autoUpdate: true,
@@ -63,6 +64,7 @@ export function checkStore(store: SettingsStore): SettingsStore {
   });
   if (!['best', 'ideal', 'newest', 'pick'].includes(store.dTarget)) store.dTarget = 'best';
   if (typeof store.dPick !== 'string' || !/^[\w-]{0,64}$/.test(store.dPick)) store.dPick = '';
+  if (!['auto', 'csv', 'zip', 'jsonl'].includes(store.bestFormat)) store.bestFormat = 'auto';
   BOOLEAN_KEYS.forEach((key) => {
     if (typeof store[key] !== 'boolean') store[key] = DEFAULTS[key] as boolean;
   });

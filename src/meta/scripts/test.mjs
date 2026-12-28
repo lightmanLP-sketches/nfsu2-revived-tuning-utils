@@ -18,6 +18,7 @@ await build({
   bundle: true,
   platform: 'node',
   format: 'esm',
+  define: { __PROFILE__: 'false' },
   outExtension: { '.js': '.mjs' },
   logLevel: 'warning',
 });

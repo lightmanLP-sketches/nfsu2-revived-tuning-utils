@@ -8,6 +8,7 @@
 // This file builds the overlay and wires its pieces together; `ctx` is the composition
 // root holding the settings (state), elements, current canvas/colours and latest feed.
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import { loadState, STORE_KEY } from './store';
 import { createCatalog, SPEEDO } from './catalog';
 import { HISTORY_MS } from './overlay/TelemetryFrame';
@@ -430,23 +431,27 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   // --- the game's messages and the page -------------------------------------------
 
   listenCarFeed((m) => {
-    if (!m) return;
-    if (m.nfsu2 === 'car-info') { ctx.carInfo = m; return; }
-    if (m.nfsu2 === 'sector') { ctx.sectors.take(m); ctx.dirty = true; return; }
-    if (m.nfsu2 !== 'car') return;
-    const firstMessage = !ctx.message;
-    ctx.message = m;
-    const visible = shouldShowLiveOverlay(m);
-    box.classList.toggle('bxl-idle', !visible);
-    ctx.free?.classList.toggle('bxl-idle', !visible);
-    ctx.dirty = true;
-    ctx.nosSeen = Math.max(ctx.nosSeen, Number.isFinite(Number(m.nitrous)) ? Number(m.nitrous) : 0);
-    if (!state.open) return;
-    if (firstMessage) { ctx.refreshControls(); ctx.place(); loop.wake(); }
-    const time = performance.now();
-    const history = ctx.history;
-    history.push({ time, speed: numeric(m.speed) * 3.6, r: numeric(m.rpm) / revsOf(m, ctx.carInfo).limit, t: numeric(m.throttle), b: numeric(m.brake) });
-    while (history.length && time - history[0].time > HISTORY_MS) history.shift();
+    const handle = (): void => {
+      if (!m) return;
+      if (m.nfsu2 === 'car-info') { ctx.carInfo = m; return; }
+      if (m.nfsu2 === 'sector') { ctx.sectors.take(m); ctx.dirty = true; return; }
+      if (m.nfsu2 !== 'car') return;
+      const firstMessage = !ctx.message;
+      ctx.message = m;
+      const visible = shouldShowLiveOverlay(m);
+      box.classList.toggle('bxl-idle', !visible);
+      ctx.free?.classList.toggle('bxl-idle', !visible);
+      ctx.dirty = true;
+      ctx.nosSeen = Math.max(ctx.nosSeen, Number.isFinite(Number(m.nitrous)) ? Number(m.nitrous) : 0);
+      if (!state.open) return;
+      if (firstMessage) { ctx.refreshControls(); ctx.place(); loop.wake(); }
+      const time = performance.now();
+      const history = ctx.history;
+      history.push({ time, speed: numeric(m.speed) * 3.6, r: numeric(m.rpm) / revsOf(m, ctx.carInfo).limit, t: numeric(m.throttle), b: numeric(m.brake) });
+      while (history.length && time - history[0].time > HISTORY_MS) history.shift();
+    };
+    if (__PROFILE__) profiler.time('live.feed', handle);
+    else handle();
   });
 
   window.addEventListener('resize', () => { if (state.open) { ctx.place(); ctx.placeMenu(); ctx.dirty = true; draw(); } });

@@ -97,7 +97,7 @@ export class DeltaRepository {
     const newest = new Map<string, LapRecord>();
     this.host.refs.forEach((record) => {
       if (record.kind !== 'lap' || record.inv) return;
-      const key = record.car + '\u0001' + record.race;
+      const key = record.car + '\u0001' + (record.rkey || record.race);
       const current = newest.get(key);
       if (!current || (record.when || 0) > (current.when || 0)) newest.set(key, record);
     });

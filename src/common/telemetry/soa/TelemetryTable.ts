@@ -1,6 +1,7 @@
 // Universal telemetry SoA: columns are compact typed arrays when dense numeric,
 // otherwise column arrays; row builders grow columns and finalize them once.
 import type { TelemetryCell, TelemetryColumnData } from '../compat/format/schema/TelemetrySchema';
+import { CooperativeWork } from '../../async/CooperativeWork';
 
 export type DenseNumericColumn = Float64Array;
 export type TelemetryColumn = TelemetryColumnData;
@@ -301,6 +302,17 @@ export class SoaTableBuilder {
   build(sourceName?: string): TelemetryTable {
     const columns: TelemetryColumnRecord = {};
     for (const column of this.columns) columns[column.name] = column.finalize();
+    return new TelemetryTable(columns, this.rowCount, sourceName);
+  }
+
+  /** Cooperative finalize: yields between columns so a long take does not block the game. */
+  async buildAsync(sourceName?: string, work: CooperativeWork = new CooperativeWork()): Promise<TelemetryTable> {
+    const columns: TelemetryColumnRecord = {};
+    for (const column of this.columns) {
+      columns[column.name] = column.finalize();
+      await work.checkpoint();
+    }
+    await work.checkpoint(true);
     return new TelemetryTable(columns, this.rowCount, sourceName);
   }
 }

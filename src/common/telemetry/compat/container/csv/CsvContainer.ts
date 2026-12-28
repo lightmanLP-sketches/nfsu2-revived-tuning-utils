@@ -63,7 +63,7 @@ function* parseCsvTableSteps(input: string): Generator<void, CsvTable, void> {
     row = [];
   };
   for (let index = 0; index < text.length; index++) {
-    if ((index & 0xFFFF) === 0) yield;
+    if ((index & 0x3FFF) === 0) yield;
     const character = text[index];
     if (quoted) {
       if (character === '"' && text[index + 1] === '"') {

@@ -3,6 +3,7 @@
 // reference key) arrive as arguments. routeSegs is the one function that writes
 // back to its argument: it records g.finish.
 import { hasLocalizedReverseName } from '@nfsu2/common/telemetry/reverse-tracks';
+import { canonicalTrackName } from '@nfsu2/common/telemetry/track-names';
 import { med, pctl } from './format';
 import type { Channel, ClampWindow, Corner, ManualCorner, RouteGroup, Run, RunColumns, Segment, StartLine, TrimRange } from './model';
 
@@ -487,10 +488,13 @@ export function gameName(r: Run): string {
     track = Number(first('track'));
   if (race) {
     const rev = first('race_reverse');
+    const backwards = rev === 'true' || rev === 1;
+    const canonical = canonicalTrackName(track, backwards, ' (reverse)');
+    if (canonical) return canonical;
     const named =
       hasLocalizedReverseName(track) ||
       /\brev(erse|ersed)?\b/i.test(String(race));
-    return String(race) + ((rev === 'true' || rev === 1) && !named ? ' (reverse)' : '');
+    return String(race) + (backwards && !named ? ' (reverse)' : '');
   }
   const map = first('map');
   if (!map && !track) return '';

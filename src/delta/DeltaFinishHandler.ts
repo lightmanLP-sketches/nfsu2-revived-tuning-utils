@@ -31,7 +31,7 @@ export class DeltaFinishHandler {
     if (typical && run.len < typical * 0.85) {
       this.host.setFlash({ time, best: null, at: performance.now(), note: 'lap not counted: shorter than a full lap here' });
       this.host.setLastRun(run);
-      this.host.tell({ phase: 'end', time, best: false, race: run.race, model: run.model, short: true });
+      this.host.tell({ phase: 'end', time, best: false, race: run.race, routeKey: run.routeKey, model: run.model, short: true });
       return;
     }
     if (run.invalid) {
@@ -49,6 +49,7 @@ export class DeltaFinishHandler {
       time,
       best: flash.saved,
       race: run.race,
+      routeKey: run.routeKey,
       model: run.model,
       gain: flash.best as number | null,
       run: run.uid,
@@ -68,7 +69,7 @@ export class DeltaFinishHandler {
     this.host.store.keepLap(run, time);
     this.host.setLastRun(run);
     this.host.tell({
-      phase: 'end', time, best: false, race: run.race, model: run.model, run: run.uid,
+      phase: 'end', time, best: false, race: run.race, routeKey: run.routeKey, model: run.model, run: run.uid,
       invalid: true, standing: run.rolling === false,
     });
   }

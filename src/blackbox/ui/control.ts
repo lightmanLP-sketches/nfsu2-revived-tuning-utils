@@ -10,6 +10,7 @@ import { recorderAsksName, recorderSaveFormat } from './options';
 import { RECORDER_FORMAT } from '../recorder/RecorderFields';
 import { blackboxV4JsonlAdapter, CooperativeWork, writeZipAsync } from '@nfsu2/common/telemetry/compat/index';
 import { shouldShowGameplayOverlay } from '@nfsu2/common/gameplay-visibility';
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { SaveTakeOptions } from '@nfsu2/common/io/BrowserDownload';
 
 export interface BlackboxActions {
@@ -145,6 +146,18 @@ export class BlackboxUiController implements BlackboxUi {
     this.panel.addEventListener('bx-refit', () => { this.columnSignature = ''; });
   }
 
+  private deliverFile(format: 'csv' | 'zip' | 'jsonl', payload: string | Uint8Array, fileName: string): void {
+    if (format === 'zip' && this.actions.downloadZip && payload instanceof Uint8Array) {
+      this.actions.downloadZip(payload, fileName);
+      return;
+    }
+    if (format === 'jsonl' && this.actions.downloadJsonl && typeof payload === 'string') {
+      this.actions.downloadJsonl(payload, fileName);
+      return;
+    }
+    this.actions.downloadCsv(typeof payload === 'string' ? payload : '', fileName.replace(/\.(zip|jsonl)$/i, '.csv'));
+  }
+
   private bindRecorderActions(): void {
     this.recorder.onChange.push(() => this.updatePanel());
     setInterval(() => {
@@ -162,6 +175,7 @@ export class BlackboxUiController implements BlackboxUi {
       saveAs: (name?: string) => this.saveTakeAs(name),
       prompt: (options?: StopPromptOptions) => this.showStopPrompt(options),
       download: (csv: string, name: string) => this.actions.downloadCsv(csv, name),
+      deliver: (format: 'csv' | 'zip' | 'jsonl', payload: string | Uint8Array, name: string) => this.deliverFile(format, payload, name),
       view: (csv: string, name: string) => this.actions.openAnalyzer(csv, name),
       refresh: () => this.updatePanel(),
     };
@@ -247,26 +261,46 @@ export class BlackboxUiController implements BlackboxUi {
   }
 
   private async saveTakeWith(baseName: string): Promise<void> {
+    const startedAt = performance.now();
     const format = recorderSaveFormat();
     const csv = (): string => this.state.csv;
     const work = new CooperativeWork();
     let loadedTake: ReturnType<typeof this.recorder.telemetryTakeAsync> | null = null;
-    const loadTake = (): ReturnType<typeof this.recorder.telemetryTakeAsync> =>
-      loadedTake ?? (loadedTake = this.recorder.telemetryTakeAsync('take.csv', work));
-    const zip = async (): Promise<Uint8Array> => writeZipAsync(await loadTake(), RECORDER_FORMAT.version, work);
-    const jsonl = async (): Promise<string> => blackboxV4JsonlAdapter.writeAsync(await loadTake(), 'jsonl', work);
-    if (this.actions.saveTakeFile) {
-      await this.actions.saveTakeFile({ baseName, format, csv, jsonl, zip });
-      return;
-    }
-    if (format === 'zip') {
-      if (this.actions.downloadZip) this.actions.downloadZip(await zip(), baseName + '.zip');
-      else this.actions.downloadCsv(csv(), baseName + '.csv');
-    } else if (format === 'jsonl') {
-      if (this.actions.downloadJsonl) this.actions.downloadJsonl(await jsonl(), baseName + '.jsonl');
-      else this.actions.downloadCsv(csv(), baseName + '.csv');
-    } else {
-      this.actions.downloadCsv(csv(), baseName + '.csv');
+    const loadTake = (): ReturnType<typeof this.recorder.telemetryTakeAsync> => {
+      if (loadedTake) return loadedTake;
+      const load = (): ReturnType<typeof this.recorder.telemetryTakeAsync> => this.recorder.telemetryTakeAsync('take.csv', work);
+      loadedTake = __PROFILE__ ? profiler.timeAsync('save.prepare', load) : load();
+      return loadedTake;
+    };
+    const zip = async (): Promise<Uint8Array> => {
+      const take = await loadTake();
+      const build = (): Promise<Uint8Array> => writeZipAsync(take, RECORDER_FORMAT.version, work);
+      return __PROFILE__ ? profiler.timeAsync('save.zip', build) : build();
+    };
+    const jsonl = async (): Promise<string> => {
+      const take = await loadTake();
+      const build = (): Promise<string> => blackboxV4JsonlAdapter.writeAsync(take, 'jsonl', work);
+      return __PROFILE__ ? profiler.timeAsync('save.jsonl', build) : build();
+    };
+    try {
+      if (this.actions.saveTakeFile) {
+        const deliver = (): Promise<void> => Promise.resolve(this.actions.saveTakeFile!({ baseName, format, csv, jsonl, zip }));
+        await (__PROFILE__ ? profiler.timeAsync('save.deliver', deliver) : deliver());
+        return;
+      }
+      if (format === 'zip') {
+        if (this.actions.downloadZip) this.actions.downloadZip(await zip(), baseName + '.zip');
+        else this.actions.downloadCsv(csv(), baseName + '.csv');
+      } else if (format === 'jsonl') {
+        if (this.actions.downloadJsonl) this.actions.downloadJsonl(await jsonl(), baseName + '.jsonl');
+        else this.actions.downloadCsv(csv(), baseName + '.csv');
+      } else {
+        const saveCsv = (): void => this.actions.downloadCsv(csv(), baseName + '.csv');
+        if (__PROFILE__) profiler.time('save.csv', saveCsv);
+        else saveCsv();
+      }
+    } finally {
+      if (__PROFILE__) profiler.record('save.total', performance.now() - startedAt);
     }
   }
 

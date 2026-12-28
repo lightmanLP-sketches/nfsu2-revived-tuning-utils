@@ -13,6 +13,7 @@ import {
 import { ParquetFrameTable } from '../../container/zip/ParquetFrameTable';
 import { canonicalInfoColumn } from '../../format/blackbox/InfoColumns';
 import { CooperativeWork, encodeUtf8Async } from '../../../../async/CooperativeWork';
+import { profiler } from '../../../../diag/Profiler';
 import { compactColumn, TelemetryTable } from '../../../soa/TelemetryTable';
 import {
   REQUIRED_COLUMNS,
@@ -112,23 +113,31 @@ export class CompressedTelemetryZipPipeline extends TelemetryPipeline {
   }
 
   async writeAsync(take: TelemetryTake, work: CooperativeWork = new CooperativeWork()): Promise<Uint8Array> {
+    const collectMeta = (): Record<string, TelemetryCell[]> => this.metaColumnsFor(take);
+    const metaColumns = __PROFILE__ ? profiler.time('write.meta.columns', collectMeta) : collectMeta();
     const meta: CompressedMeta = {
       format: this.format.format,
       version: this.format.version,
       syntax: this.format.syntax,
       rows: take.n,
-      meta_columns: this.metaColumnsFor(take),
+      meta_columns: metaColumns,
     };
-    const metaText = await serializeContainerMetadataAsync(meta, work);
-    const metaBytes = await encodeUtf8Async(metaText, work);
-    const parquetBytes = new Uint8Array(await this.table.writeAsync(take.columns, undefined, work));
+    const serializeMeta = (): Promise<string> => serializeContainerMetadataAsync(meta, work);
+    const metaText = await (__PROFILE__ ? profiler.timeAsync('write.meta.serialize', serializeMeta) : serializeMeta());
+    const encodeMeta = (): Promise<Uint8Array> => encodeUtf8Async(metaText, work);
+    const metaBytes = await (__PROFILE__ ? profiler.timeAsync('write.meta.encode', encodeMeta) : encodeMeta());
+    const writeTable = (): Promise<ArrayBuffer> => this.table.writeAsync(take.columns, undefined, work);
+    const parquetBytes = new Uint8Array(await (__PROFILE__ ? profiler.timeAsync('write.parquet', writeTable) : writeTable()));
     await work.checkpoint();
+    const collectExtra = (): Record<string, Uint8Array> => this.extraEntriesFor(take);
+    const extra = __PROFILE__ ? profiler.time('write.extra', collectExtra) : collectExtra();
     const files: Record<string, Uint8Array> = {
       [META_ENTRY]: metaBytes,
       [PARQUET_ENTRY]: parquetBytes,
-      ...this.extraEntriesFor(take),
+      ...extra,
     };
-    return this.container.serializeAsync({ files }, work);
+    const serializeZip = (): Promise<Uint8Array> => this.container.serializeAsync({ files }, work);
+    return __PROFILE__ ? profiler.timeAsync('write.zip', serializeZip) : serializeZip();
   }
 
   /** Columns this version's pipeline keeps in meta.json rather than the frame table. */

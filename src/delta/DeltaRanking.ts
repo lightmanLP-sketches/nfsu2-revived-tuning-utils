@@ -55,11 +55,23 @@ export class DeltaRanking {
   }
 
   sameRoute(record: LapRecord, source: DeltaRouteQuery): boolean {
-    return !record.name && record.car === source.car && (source.race || record.race
+    if (record.name || record.car !== source.car) return false;
+    const recordKey = this.routeKeyOf(record);
+    const sourceKey = this.routeKeyOf(source);
+    // The canonical route key outranks the localized race name across languages.
+    if (recordKey && sourceKey) {
+      return recordKey === sourceKey && (!record.rk || !source.rk || record.rk === source.rk);
+    }
+    return source.race || record.race
       ? record.race === source.race && (!record.rk || !source.rk || record.rk === source.rk)
-        && (!record.rkey || !this.routeKeyOf(source) || record.rkey === this.routeKeyOf(source))
       : distance(record.x0, record.y0, source.x0, source.y0) < 40
-        && (!source.dir || record.dir[0] * source.dir[0] + record.dir[1] * source.dir[1] > 0.3));
+        && (!source.dir || record.dir[0] * source.dir[0] + record.dir[1] * source.dir[1] > 0.3);
+  }
+
+  private sameRaceReference(record: LapRecord, race: string | null | undefined, routeKey?: string): boolean {
+    const recordKey = this.routeKeyOf(record);
+    if (recordKey && routeKey) return recordKey === routeKey;
+    return record.race === race;
   }
 
   startsHere(record: LapRecord, source: { x0: number; y0: number }): boolean {
@@ -80,15 +92,15 @@ export class DeltaRanking {
     return lengths.length ? lengths[Math.floor(lengths.length / 2)] : 0;
   }
 
-  findBestFor(refs: LapRecord[], car: string, race: string | undefined, standing: boolean, runId?: string): LapRecord | undefined {
+  findBestFor(refs: LapRecord[], car: string, race: string | undefined, standing: boolean, runId?: string, routeKey?: string): LapRecord | undefined {
     return refs.find((record) => record.kind !== 'lap'
-      && record.car === car && record.race === race && !record.name
+      && record.car === car && this.sameRaceReference(record, race, routeKey) && !record.name
       && (runId !== undefined ? record.run === runId : Boolean(record.ss) === standing));
   }
 
-  findBestForRun(refs: LapRecord[], run: { car: string; race: string | null; rolling: boolean }): LapRecord | undefined {
+  findBestForRun(refs: LapRecord[], run: { car: string; race: string | null; rolling: boolean; routeKey?: string }): LapRecord | undefined {
     return refs.find((record) => record.kind !== 'lap'
-      && record.car === run.car && record.race === run.race && !record.name
+      && record.car === run.car && this.sameRaceReference(record, run.race, run.routeKey) && !record.name
       && Boolean(record.ss) === (run.rolling === false));
   }
 
@@ -101,7 +113,7 @@ export class DeltaRanking {
   keepFastest(refs: LapRecord[], count: number, keepIds?: string[]): { kept: LapRecord[]; gone: LapRecord[] } {
     const groups = new Map<string, LapRecord[]>();
     refs.filter((record) => record.kind === 'lap').forEach((record) => {
-      const key = record.car + '\u0001' + record.race;
+      const key = record.car + '\u0001' + (this.routeKeyOf(record) || record.race);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(record);
     });

@@ -102,3 +102,5 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0086](0086-panel-visible-outside-world.md) | Recorder panel stayed visible in the game menu | fixed | live telemetry, Blackbox recorder / gameplay visibility |
 | [REG-0087](0087-free-theme-frames-borderless.md) | Free theme frames, backing and borderless diverged from stacked | fixed | live telemetry / free layout, themes, frames, backing, borderless |
 | [REG-0088](0088-site-canvas-absolute.md) | Site canvas rules collapsed the live overlay and hid the free cursor | fixed | live telemetry / stacked overlay, free layout, page CSS integration |
+| [REG-0089](0089-best-lap-save-blocked-input.md) | Best-lap capture blocked the game input and always saved CSV | fixed | blackbox / best-lap offer, recorder save, delta times |
+| [REG-0090](0090-localized-track-names.md) | Localized track names leaked into labels, file names and route identity | fixed | blackbox / place names, analyzer naming, delta times |

@@ -59,7 +59,7 @@ test('suggested file names say where and what was driven', () => {
   assert.equal(p.place, 'Olympic Square reverse');
   // a game-localised reverse name already says reverse; do not append English
   notePlace(p, { track: 4001, race: { kind: 'circuit', name: 'Внешнее кольцо (разворот)', reverse: true }, carModel: '240SX' });
-  assert.equal(suggestedName(p, d), 'Внешнее кольцо (разворот) - 240SX 2026-12-14_23-30-05');
+  assert.equal(suggestedName(p, d), 'Outer Ring Reverse - 240SX 2026-12-14_23-30-05');
   notePlace(p, { race: { kind: 'sprint', name: 'A/B: "x"' } });
   assert.equal(suggestedName(p, d), 'A B x - 240SX 2026-12-14_23-30-05');
 });
@@ -111,7 +111,7 @@ test('a take with race and hydraulics data reads the same in the analyzer', () =
   assert.equal(lines[1].split(',')[head.indexOf('race_name')], 'Test Run');
   assert.equal(lines[2].split(',')[head.indexOf('race_name')], 'Test Run');
   assert.equal(lines.length, msgs.length + 1);
-  assert.ok(rec.state.fileName.startsWith('Test Run - '));
+  assert.ok(rec.state.fileName.startsWith('Outer Ring - '));
 
   // every original column keeps its values
   const plain = createRecorder({ checked: false });

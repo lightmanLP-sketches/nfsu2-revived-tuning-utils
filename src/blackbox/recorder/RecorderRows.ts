@@ -1,6 +1,7 @@
 // Owns the dynamic feed columns, scales and sector latch that turn a car
 // message into one CSV row plus its sparse car-info snapshot.
 import { cellText, columnsOf, flatten, isKept } from '@nfsu2/lib/csv';
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import { PlaceTracker } from './PlaceFormatter';
 import { SectorLatch } from './TrackData';
 import { CAR_FIELDS, recorderColumn, recorderScale } from './RecorderFields';
@@ -63,19 +64,24 @@ export class RecorderRows {
   append(message: RecorderCarMessage): void {
     const state = this.state;
     const sample = this.sectors.addTo(message);
-    const flat = flatten(sample);
+    const flat = __PROFILE__ ? profiler.time('recorder.flatten', () => flatten(sample)) : flatten(sample);
     this.ensureColumns(flat);
     if (message.carKey !== undefined) state.carKey = message.carKey;
     if (state.route && message.track !== undefined && String(state.route.track) === String(message.track)) {
       state.routeDriven = state.route;
     }
     this.placeTracker.update(message);
-    state.rows.beginRow();
-    for (let index = 0; index < this.feedColumns.length; index++) {
-      const raw = flat[this.feedColumns[index]];
-      state.rows.setValue(index, typeof raw === 'string' ? cellText(raw) : raw, this.scales[index]);
-    }
-    state.rows.endRow();
-    state.infoSnapshots.push(this.snapshots.next());
+    const writeRow = (): void => {
+      state.rows.beginRow();
+      for (let index = 0; index < this.feedColumns.length; index++) {
+        const raw = flat[this.feedColumns[index]];
+        state.rows.setValue(index, typeof raw === 'string' ? cellText(raw) : raw, this.scales[index]);
+      }
+      state.rows.endRow();
+    };
+    if (__PROFILE__) profiler.time('recorder.rows', writeRow);
+    else writeRow();
+    const nextSnapshot = (): Record<string, string> | null => this.snapshots.next();
+    state.infoSnapshots.push(__PROFILE__ ? profiler.time('recorder.snapshot', nextSnapshot) : nextSnapshot());
   }
 }

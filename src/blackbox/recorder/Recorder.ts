@@ -88,6 +88,11 @@ export class Recorder {
     return this.take !== null;
   }
 
+  /** The finished take's rows and facts, for an async save or a best-lap snapshot. */
+  takeSnapshot(): RecorderTake | null {
+    return this.take;
+  }
+
   private collectExtra(): Record<string, string> {
     const state = this.state;
     return {

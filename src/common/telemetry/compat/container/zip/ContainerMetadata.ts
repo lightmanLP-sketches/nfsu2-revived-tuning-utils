@@ -40,7 +40,7 @@ export function serializeContainerMetadata(meta: CompressedMeta): string {
   return JSON.stringify(meta);
 }
 
-const META_CHUNK_CELLS = 8192;
+const META_CHUNK_CELLS = 2048;
 
 /** JSON-encode metadata in slices so large sparse info_* arrays do not block the game. */
 export async function serializeContainerMetadataAsync(

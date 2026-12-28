@@ -47,6 +47,7 @@ export interface PreviousSample {
 export interface FinishDetail {
   phase: 'start' | 'end' | 'abandon';
   race?: string | null;
+  routeKey?: string;
   time?: number;
   best?: boolean;
   model?: string;

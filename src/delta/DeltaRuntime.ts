@@ -1,6 +1,7 @@
 // Public delta-times service for Blackbox and the live overlay bridge. It owns the
 // lap store, the ideal-lap builder and the live tracker, and publishes the page API.
 import { publishDeltaService } from '@nfsu2/common/page-api';
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { DeltaRouteSelector } from '@nfsu2/common/bridge/PageBridge';
 import { DeltaLapStore, type DeltaListItem, type DeltaTarget } from './DeltaLapStore';
 import { DeltaTracker } from './DeltaTracker';
@@ -76,7 +77,11 @@ export class DeltaService {
     if (publish) window.SLPTuningUtils_NFSU2Delta = api;
     window.addEventListener(FEED_EVENT, (event) => {
       const message: unknown = (event as CustomEvent<unknown>).detail;
-      if (isRecord(message) && message.nfsu2 === 'car') this.tracker.handleCarMessage(message);
+      const handle = (): void => {
+        if (isRecord(message) && message.nfsu2 === 'car') this.tracker.handleCarMessage(message);
+      };
+      if (__PROFILE__) profiler.time('delta.feed', handle);
+      else handle();
     });
     if (!publish) return;
     publishDeltaService({

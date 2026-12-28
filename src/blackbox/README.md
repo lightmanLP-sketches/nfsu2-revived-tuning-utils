@@ -162,9 +162,9 @@ in the site's built-in Telemetry recorder export columns.
   it stays visible and draggable while playing.
 - Rows are held in memory and the file is built on Stop, so a long session uses
   some memory (300,000 rows is about 1 h 20 min at 60 Hz; it stops there and
-  keeps the take, ready for the CSV button).
+  keeps the take, ready for the Save button).
 - **No autosave**: Stop never downloads anything by itself. Download the take
-  with CSV before starting a new recording, since the next Stop replaces it.
+  with Save before starting a new recording, since the next Stop replaces it.
 - The panel never takes keyboard focus (its buttons and checkbox are skipped by
   Tab and give focus back on click), so the game keeps receiving every key.
 - **View** embeds `analyzer.html` in an iframe in a movable window and sends it the
@@ -186,7 +186,7 @@ Each piece is its own module; the folders say what a module is about.
 | `recorder/Recorder.ts` | recording, CSV export, dynamic columns, auto start, idle stop and optional sparse `info_*` snapshots |
 | `recorder/RecorderFeed.ts`, `recorder/RecorderFields.ts` | feed subscription and the field whitelist / approved extra fields |
 | `recorder/LapRecordGuard.ts`, `recorder/PlaceFormatter.ts` | stored lap validation and descriptive file-name formatting |
-| `recorder/BestLapRecorder.ts` | best-lap capture to CSV (`SLPTuningUtils_NFSU2BestLap`) |
+| `recorder/BestLapRecorder.ts` | best-lap capture to a take, saved in the telemetry or best-lap format (`SLPTuningUtils_NFSU2BestLap`) |
 | **../delta/** | shared delta domain service (`SLPTuningUtils_NFSU2Delta`) |
 | `delta/DeltaRuntime.ts`, `delta/DeltaTracker.ts` | page API, feed wiring, timing and targets |
 | `delta/DeltaLapStore.ts`, `delta/DeltaGeometry.ts`, `delta/DeltaIdealBuilder.ts` | saved laps, route geometry/window and ideal lap |

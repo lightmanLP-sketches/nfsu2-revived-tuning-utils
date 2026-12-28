@@ -5,6 +5,8 @@
 // 'route' (the game's track outline) and 'sector' (its sector lines) come with
 // the standings feed, asked for beside the car feed. Standings are kept off the
 // shared document bus (same-world listeners, including the recorder, still see the relay).
+import { profiler } from '../diag/Profiler';
+
 const GAME_KINDS = ['car', 'car-info', 'music', 'standings', 'route', 'sector'];
 const RECORDER_ONLY = 'standings';
 const FEED_KINDS = ['feed-ready', ...GAME_KINDS];
@@ -29,17 +31,34 @@ export class FeedBridge {
     }
   }
 
-  private publish(relayEvent: string, detail: FeedMessage): void {
-    window.dispatchEvent(new CustomEvent(relayEvent, { detail }));
+  private publishNow(relayEvent: string, detail: FeedMessage): void {
+    const dispatch = (): void => { window.dispatchEvent(new CustomEvent(relayEvent, { detail })); };
+    if (__PROFILE__) profiler.time('feed.dispatch', dispatch);
+    else dispatch();
     // Only the separately installed live overlay listens on the shared document bus.
     // Do not stringify and dispatch every car message when it is not present.
     if (detail.nfsu2 === RECORDER_ONLY) return;
     if (!this.liveListening()) return;
-    try {
-      document.dispatchEvent(new CustomEvent(FEED_BUS_EVENT, { detail: JSON.stringify(detail) }));
-    } catch (_) {
-      // A message that cannot be serialised is not useful to the overlay.
+    const send = (): void => {
+      try {
+        document.dispatchEvent(new CustomEvent(FEED_BUS_EVENT, { detail: JSON.stringify(detail) }));
+      } catch (_) {
+        // A message that cannot be serialised is not useful to the overlay.
+      }
+    };
+    if (__PROFILE__) profiler.time('feed.live.bus', send);
+    else send();
+  }
+
+  private publish(relayEvent: string, detail: FeedMessage): void {
+    if (__PROFILE__) {
+      profiler.time('feed.publish', () => {
+        profiler.count('feed.publish.' + detail.nfsu2);
+        this.publishNow(relayEvent, detail);
+      });
+      return;
     }
+    this.publishNow(relayEvent, detail);
   }
 
   connect(relayEvent: string): void {

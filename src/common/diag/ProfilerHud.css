@@ -1,0 +1,30 @@
+/* In-page profiling HUD (profile userscript build only). */
+#nfsu2-profile-hud.bx-prof-hud {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2147483646;
+  width: min(380px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border: 1px solid rgba(59, 214, 230, 0.45);
+  border-radius: 6px;
+  background: rgba(4, 16, 18, 0.92);
+  color: #dff9ff;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  font: 11px/1.35 ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+  pointer-events: auto;
+  user-select: text;
+}
+#nfsu2-profile-hud .bx-prof-title { margin-bottom: 4px; color: #3bd6e6; font-weight: 700; letter-spacing: 0.12em; }
+#nfsu2-profile-hud .bx-prof-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: inherit; font: inherit; }
+#nfsu2-profile-hud .bx-prof-row { display: flex; gap: 6px; margin-top: 6px; }
+#nfsu2-profile-hud .bx-prof-row button {
+  padding: 3px 8px;
+  border: 1px solid rgba(59, 214, 230, 0.45);
+  border-radius: 3px;
+  background: rgba(10, 38, 35, 0.9);
+  color: #eafff4;
+  font: inherit;
+  cursor: pointer;
+}
+#nfsu2-profile-hud .bx-prof-row button:hover { background: rgba(59, 214, 230, 0.2); }

@@ -1,6 +1,7 @@
 // Cooperative scheduling for heavy telemetry export work. The browser shares
 // one main thread with the game, so long serializers yield to the event loop
 // periodically to keep rendering, input and the game's own loop alive.
+import { profiler } from '../diag/Profiler';
 
 export interface CooperativeWorkOptions {
   /** Spend at most this many milliseconds before yielding (default 8). */
@@ -59,8 +60,16 @@ export class CooperativeWork {
   async checkpoint(force = false): Promise<void> {
     this.throwIfCancelled();
     if (!force && !this.shouldYield()) return;
+    const yieldStartedAt = performance.now();
+    const sliceMs = yieldStartedAt - this.lastYieldAt;
     await yieldToEventLoop();
-    this.lastYieldAt = performance.now();
+    const resumedAt = performance.now();
+    this.lastYieldAt = resumedAt;
+    if (__PROFILE__) {
+      profiler.record('coop.slice', sliceMs);
+      profiler.record('coop.yield.wait', resumedAt - yieldStartedAt);
+      profiler.count('coop.yields');
+    }
     this.throwIfCancelled();
   }
 

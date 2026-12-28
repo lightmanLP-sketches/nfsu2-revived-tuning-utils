@@ -23,6 +23,7 @@ await build({
   bundle: true,
   platform: 'node',
   format: 'esm',
+  define: { __PROFILE__: 'false' },
   logLevel: 'warning',
 });
 const run = spawnSync(process.execPath, [outfile, ...args], { stdio: 'inherit' });

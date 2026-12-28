@@ -21,6 +21,8 @@ export function installWidgetSettings(ui: BlackboxUi): void {
     const seconds = Number(settings.stop_seconds);
     options.stopSeconds = Number.isFinite(seconds) ? Math.min(60, Math.max(1, Math.round(seconds))) : 5;
     options.saveFormat = settings.save_format === 'csv' || settings.save_format === 'jsonl' ? settings.save_format : 'zip';
+    const bestFormat = settings.best_format === 'csv' || settings.best_format === 'zip' || settings.best_format === 'jsonl'
+      ? settings.best_format : 'auto';
 
     const wantedTheme = typeof settings.theme === 'string' ? settings.theme : '';
     const theme = THEMES.includes(wantedTheme) ? wantedTheme : 'ug';
@@ -29,6 +31,7 @@ export function installWidgetSettings(ui: BlackboxUi): void {
     if (common && typeof common.set === 'function') {
       common.set('themeRec', theme);
       common.set('themeAnalyzer', analyzerTheme);
+      if (common.get('bestFormat') !== bestFormat) common.set('bestFormat', bestFormat);
     } else {
       document.documentElement.setAttribute('data-bx-rec', theme);
     }

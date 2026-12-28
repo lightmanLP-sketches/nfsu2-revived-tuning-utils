@@ -1,4 +1,5 @@
 import { hasLocalizedReverseName } from '@nfsu2/common/telemetry/reverse-tracks';
+import { canonicalRouteName, canonicalTrackName } from '@nfsu2/common/telemetry/track-names';
 
 /** Where a take was driven, used for its suggested file name. */
 export interface Place {
@@ -14,10 +15,17 @@ export class PlaceTracker {
     const place = this.value;
     const race = message.race;
     if (race && race.kind && race.kind !== 'none' && race.name) {
-      const alreadyNamedReverse =
-        hasLocalizedReverseName(message.track)
-        || /\brev(erse|ersed)?\b/i.test(String(race.name));
-      place.place = race.name + (race.reverse && !alreadyNamedReverse ? ' reverse' : '');
+      const reverse = Boolean(race.reverse);
+      const canonical = canonicalRouteName(race.routeKey, reverse)
+        || canonicalTrackName(message.track, reverse);
+      if (canonical) {
+        place.place = canonical;
+      } else {
+        const alreadyNamedReverse =
+          hasLocalizedReverseName(message.track)
+          || /\brev(erse|ersed)?\b/i.test(String(race.name));
+        place.place = race.name + (reverse && !alreadyNamedReverse ? ' reverse' : '');
+      }
       place.roam = false;
     } else if (!place.place || place.roam) {
       place.place = message.district ? message.district + ' free roam' : 'Free roam';

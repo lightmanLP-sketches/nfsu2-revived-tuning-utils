@@ -39,6 +39,8 @@ export interface SettingsStore {
   /** the menus leave their notes and tips out */
   declutter: boolean;
   bestCsv: boolean;
+  /** 'auto' follows the recorder telemetry format; otherwise csv/zip/jsonl */
+  bestFormat: string;
   bestAuto: boolean;
   autoUpdate: boolean;
   sec: Record<string, boolean>;

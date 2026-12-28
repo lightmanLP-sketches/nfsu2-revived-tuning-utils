@@ -3,10 +3,12 @@
 import cssText from '@nfsu2/common/ui/panel.css';
 import { installStyleShim } from '@nfsu2/common/ui/csp-style-shim';
 import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
+import { installProfiler } from '@nfsu2/common/diag/ProfilerMonitor';
 import { installLive } from '../../index';
 
 installStyleShim();
 loadInlineFonts();
+if (__PROFILE__) installProfiler();
 
 // The site blocks <style> elements; the shim above adopts this one as a
 // constructable stylesheet instead of adding it to the DOM. Standalone live must

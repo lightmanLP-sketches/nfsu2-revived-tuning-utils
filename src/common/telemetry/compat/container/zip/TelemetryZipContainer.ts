@@ -6,6 +6,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { TelemetryContainer } from '../TelemetryContainer';
 import { CooperativeWork } from '../../../../async/CooperativeWork';
+import { profiler } from '../../../../diag/Profiler';
 
 export interface ZipEntries {
   files: Record<string, Uint8Array>;
@@ -78,7 +79,8 @@ export class TelemetryZipContainer extends TelemetryContainer<ZipEntries, Uint8A
       work.throwIfCancelled();
       const bytes = payload.files[name];
       const nameBytes = encoder.encode(name);
-      const deflated = await deflateZipEntry(bytes);
+      const deflate = (): ReturnType<typeof deflateZipEntry> => deflateZipEntry(bytes);
+      const deflated = await (__PROFILE__ ? profiler.timeAsync('zip.deflate', deflate) : deflate());
       const stored = deflated.body.length >= bytes.length;
       const compressed = stored ? bytes : deflated.body;
       const method = stored ? ZIP_METHOD_STORED : ZIP_METHOD_DEFLATE;
@@ -103,20 +105,23 @@ export class TelemetryZipContainer extends TelemetryContainer<ZipEntries, Uint8A
       [0x06054b50, 4], [0, 2], [0, 2], [names.length, 2], [names.length, 2],
       [centralSize, 4], [offset, 4], [0, 2],
     ]);
-    const total = parts.reduce((sum, part) => sum + part.length, 0) + centralSize + end.length;
-    const output = new Uint8Array(total);
-    let writeAt = 0;
-    for (const part of parts) {
-      output.set(part, writeAt);
-      writeAt += part.length;
-      await work.checkpoint();
-    }
-    for (const part of central) {
-      output.set(part, writeAt);
-      writeAt += part.length;
-    }
-    output.set(end, writeAt);
-    return output;
+    const assemble = async (): Promise<Uint8Array> => {
+      const total = parts.reduce((sum, part) => sum + part.length, 0) + centralSize + end.length;
+      const output = new Uint8Array(total);
+      let writeAt = 0;
+      for (const part of parts) {
+        output.set(part, writeAt);
+        writeAt += part.length;
+        await work.checkpoint();
+      }
+      for (const part of central) {
+        output.set(part, writeAt);
+        writeAt += part.length;
+      }
+      output.set(end, writeAt);
+      return output;
+    };
+    return __PROFILE__ ? profiler.timeAsync('zip.assemble', assemble) : assemble();
   }
 }
 

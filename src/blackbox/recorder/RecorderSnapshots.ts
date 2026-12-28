@@ -9,11 +9,17 @@ export type CarInfoMessage = RecorderInfoMessage;
 
 export class RecorderSnapshots {
   private lastSnapshotKey = '';
+  private cachedInfo: CarInfoMessage | null = null;
+  private cachedFacts: Record<string, string> | null = null;
+  private cachedFactsKey = '';
 
   constructor(private readonly state: RecorderState) {}
 
   reset(): void {
     this.lastSnapshotKey = '';
+    this.cachedInfo = null;
+    this.cachedFacts = null;
+    this.cachedFactsKey = '';
   }
 
   handleCarInfo(message: CarInfoMessage | null | undefined): void {
@@ -48,10 +54,16 @@ export class RecorderSnapshots {
   next(): Record<string, string> | null {
     const info = this.active();
     if (!info) return null;
-    const facts = this.snapshotOf(info);
-    const key = this.keyOf(this.state.carKey, facts);
+    if (info !== this.cachedInfo || !this.cachedFacts) {
+      this.cachedInfo = info;
+      this.cachedFacts = this.snapshotOf(info);
+      this.cachedFactsKey = this.keyOf(undefined, this.cachedFacts);
+    }
+    // The facts only change when car-info changes, so serializing them again
+    // for every car frame was the recorder feed's hottest cost.
+    const key = String(this.state.carKey) + '\u0000' + this.cachedFactsKey;
     if (key === this.lastSnapshotKey) return null;
     this.lastSnapshotKey = key;
-    return facts;
+    return this.cachedFacts;
   }
 }

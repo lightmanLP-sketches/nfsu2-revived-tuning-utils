@@ -108,6 +108,31 @@
       ],
       "default": "zip",
       "group": "Saving"
+    },
+    {
+      "key": "best_format",
+      "label": "Best laps as",
+      "type": "select",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Same as recordings"
+        },
+        {
+          "value": "csv",
+          "label": "CSV"
+        },
+        {
+          "value": "zip",
+          "label": "Compressed (ZIP + Parquet)"
+        },
+        {
+          "value": "jsonl",
+          "label": "JSONL"
+        }
+      ],
+      "default": "auto",
+      "group": "Saving"
     }
   ]
 }

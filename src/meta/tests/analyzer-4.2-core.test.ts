@@ -69,7 +69,7 @@ test('4.2 recorder columns: extras, full rows and optional car facts', () => {
   assert.equal(bare.recorded_at, '2026-12-14T23:30:05Z');
   assert.equal(bare.when, Date.parse('2026-12-14T23:30:05Z'));
   // game naming: race name and reverse, then free roam and district
-  assert.equal(gameName(r), 'Test Race (reverse)');
+  assert.equal(gameName(r), 'Resort Loop (reverse)');
   // localised reverse names from game tables already say reverse; no English suffix
   const localized = makeRun({
     id: 'r1b', name: 'localized.csv',
@@ -78,7 +78,7 @@ test('4.2 recorder columns: extras, full rows and optional car facts', () => {
       ['0.1', '4', '1', '0', 'Внешнее кольцо (разворот)', 'true', '4001'],
     ]),
   });
-  assert.equal(gameName(localized), 'Внешнее кольцо (разворот)');
+  assert.equal(gameName(localized), 'Outer Ring Reverse');
   const roam = makeRun({
     id: 'r2', name: 'roam.csv',
     text: csv(['time', 'speed', 'pos.0', 'pos.1', 'map', 'district'], [

@@ -4,6 +4,7 @@
 import { makeCsv } from '@nfsu2/lib/csv';
 import { infoColumnName } from '@nfsu2/common/telemetry/compat/format/blackbox/InfoColumns';
 import type { RecorderTake } from './RecorderTake';
+import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
 
 export interface RecorderTakeLayout {
   feedColumns: string[];
@@ -40,13 +41,14 @@ export function recorderTakeLayout(take: RecorderTake): RecorderTakeLayout {
   };
 }
 
-export function buildRecorderCsv(take: RecorderTake): string {
-  const rows = take.rows;
-  if (!rows.length) return makeCsv(rows.columnNames(), []);
+interface CsvRenderPlan {
+  header: string;
+  suffixOf(snapshot: Record<string, string> | null, isFirstRow: boolean): string;
+}
 
+function csvRenderPlan(take: RecorderTake): CsvRenderPlan {
   const layout = recorderTakeLayout(take);
-  const { feedColumns, infoColumns, snapshotColumns, extraOnly } = layout;
-  const header = layout.header.join(',');
+  const { infoColumns, snapshotColumns, extraOnly } = layout;
   const emptySuffix = ','.repeat(infoColumns.length);
   const suffixCache = new Map<object, string>();
   const suffixOf = (snapshot: Record<string, string> | null, isFirstRow: boolean): string => {
@@ -74,11 +76,35 @@ export function buildRecorderCsv(take: RecorderTake): string {
     ];
     return ',' + values.join(',');
   };
+  return { header: layout.header.join(','), suffixOf };
+}
 
+export function buildRecorderCsv(take: RecorderTake): string {
+  const rows = take.rows;
+  if (!rows.length) return makeCsv(rows.columnNames(), []);
+  const plan = csvRenderPlan(take);
   const lines = new Array<string>(rows.length + 1);
-  lines[0] = header;
+  lines[0] = plan.header;
   for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-    lines[rowIndex + 1] = rows.renderRow(rowIndex).join(',') + suffixOf(take.infoSnapshots[rowIndex], rowIndex === 0);
+    lines[rowIndex + 1] = rows.renderRow(rowIndex).join(',') + plan.suffixOf(take.infoSnapshots[rowIndex], rowIndex === 0);
   }
+  return lines.join('\r\n') + '\r\n';
+}
+
+/** Cooperative CSV build: the same text as buildRecorderCsv, yielding while rows render. */
+export async function buildRecorderCsvAsync(
+  take: RecorderTake,
+  work: CooperativeWork = new CooperativeWork(),
+): Promise<string> {
+  const rows = take.rows;
+  if (!rows.length) return makeCsv(rows.columnNames(), []);
+  const plan = csvRenderPlan(take);
+  const lines = new Array<string>(rows.length + 1);
+  lines[0] = plan.header;
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+    lines[rowIndex + 1] = rows.renderRow(rowIndex).join(',') + plan.suffixOf(take.infoSnapshots[rowIndex], rowIndex === 0);
+    if ((rowIndex & 0x7F) === 0) await work.checkpoint();
+  }
+  await work.checkpoint(true);
   return lines.join('\r\n') + '\r\n';
 }

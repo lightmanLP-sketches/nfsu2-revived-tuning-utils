@@ -102,6 +102,18 @@ just user_manual  # build/user_manual/BLACKBOX-<version>-feature-documentation.p
 
 The raw npm scripts still work directly (`npm run build`, `npm test`, `npm run typecheck`).
 
+### Profiling builds
+
+Profiling is a compile-time build flag: `npm run build -- --profile` (or
+`node src/meta/scripts/build.mjs --profile`) builds the normal output layout
+with `__PROFILE__ = true`, so the userscripts start with the in-page profiler
+enabled and show a small HUD in the bottom-right corner. Normal builds use
+`__PROFILE__ = false` and omit the profiler monitor and instrumentation
+completely. The page API `window.SLPTuningUtils_NFSU2Profile` (profile build
+only) exposes `enable()`, `disable()`, `reset()`, `report()`, `log()`,
+`download()` and `dump()`; the HUD's Download button saves the full
+metrics/events snapshot as JSON.
+
 `build/` is a CI artifact and is not committed. `master` publishes stable assets
 to the `latest` release; `experimental/main` publishes preview assets to `preview`.
 

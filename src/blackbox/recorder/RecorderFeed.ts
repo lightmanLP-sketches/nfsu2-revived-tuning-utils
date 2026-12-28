@@ -1,3 +1,4 @@
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import { FEED_EVENT } from './RecorderFields';
 import type { Recorder } from './Recorder';
 import type { FeedMessage } from '@nfsu2/common/bridge/FeedBridge';
@@ -14,7 +15,11 @@ export function listenCarFeed(recorder: Recorder): void {
   window.addEventListener(FEED_EVENT, (event) => {
     const message = (event as CustomEvent).detail;
     if (!message) return;
-    if (message.nfsu2 === 'car') recorder.handleCarMessage(message);
-    else takeFacts(recorder, message);
+    const handle = (): void => {
+      if (message.nfsu2 === 'car') recorder.handleCarMessage(message);
+      else takeFacts(recorder, message);
+    };
+    if (__PROFILE__) profiler.time('recorder.feed', handle);
+    else handle();
   });
 }

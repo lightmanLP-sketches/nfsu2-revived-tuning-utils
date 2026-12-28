@@ -1,3 +1,5 @@
+import { canonicalRouteName } from '@nfsu2/common/telemetry/track-names';
+
 export function distance(ax: number, ay: number, bx: number, by: number): number {
   return Math.hypot(ax - bx, ay - by);
 }
@@ -52,6 +54,8 @@ export function isInRace(message: RaceMessageLike): boolean {
 }
 
 export function routeLabel(record: LapRecord): string {
+  const canonical = canonicalRouteName(record.rkey, undefined, ' (reverse)');
+  if (canonical) return canonical;
   if (!record.race) return 'Lap without race data';
   const name = record.race.replace(/\|[rf]$/, '');
   return /\|r$/.test(record.race) && !/\brev(erse|ersed)?\b/i.test(name)

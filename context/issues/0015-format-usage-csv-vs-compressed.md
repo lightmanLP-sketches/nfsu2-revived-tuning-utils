@@ -18,3 +18,13 @@
 ## Desired outcome
 
 Decide when saved laps/recordings should stay plain CSV and when compressed output (for example ZIP or gzip) should be used or offered, then align the best-lap offer, recorder saves, analyzer import and settings copy with that decision.
+
+## Note (2026-12-29)
+
+The best-lap row's format is part of this decision too: its button was a literal
+`CSV` / `Save CSV` button with `bestCsv` / `bestAuto` settings. Best laps are
+BLACKBOX recordings, so they now save in the recorder's selected telemetry format
+by default (`bestFormat: 'auto'`), and a separate format can be chosen for lap
+times (`auto` / `csv` / `zip` / `jsonl`, in the Delta times section and the widget
+settings). The row button is `Save` instead of `CSV` / `Save CSV`; the save itself
+follows the chosen format.

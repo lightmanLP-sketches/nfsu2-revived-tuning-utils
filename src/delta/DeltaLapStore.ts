@@ -67,6 +67,13 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     return this.ranking.routeKeyOf(source);
   }
 
+  /** Same race group: the canonical key when both have it, the localized name for older laps. */
+  private sameRaceIdentity(a: LapRecord, b: LapRecord): boolean {
+    const keyA = this.routeKeyOf(a);
+    const keyB = this.routeKeyOf(b);
+    return keyA && keyB ? keyA === keyB : a.race === b.race;
+  }
+
   put(record: LapRecord): void {
     this.repository.put(record);
   }
@@ -144,7 +151,7 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     this.put(record);
     // Only the newest clean lap stays in memory: an unclean one is never raced.
     const sameCarAndRace = this.refs
-      .filter((candidate) => candidate.kind === 'lap' && candidate.car === record.car && candidate.race === record.race)
+      .filter((candidate) => candidate.kind === 'lap' && candidate.car === record.car && this.sameRaceIdentity(candidate, record))
       .reverse();
     const newestClean = sameCarAndRace.find((candidate) => !candidate.inv);
     sameCarAndRace.forEach((candidate) => {
@@ -152,7 +159,7 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     });
     if (!this.extension) {
       const mine = this.refs
-        .filter((candidate) => candidate.kind === 'lap' && candidate.car === record.car && candidate.race === record.race)
+        .filter((candidate) => candidate.kind === 'lap' && candidate.car === record.car && this.sameRaceIdentity(candidate, record))
         .sort((a, b) => (b.when || 0) - (a.when || 0));
       const gone = mine.slice(LOCAL_LAPS).filter((candidate) => candidate.id !== this.target.pick && !candidate.title);
       this.refs = this.refs.filter((candidate) => !gone.includes(candidate));
@@ -164,8 +171,8 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     return this.ranking.typical(this.refs, record);
   }
 
-  findBestFor(car: string, race: string | undefined, standing: boolean, runId?: string): LapRecord | undefined {
-    return this.ranking.findBestFor(this.refs, car, race, standing, runId);
+  findBestFor(car: string, race: string | undefined, standing: boolean, runId?: string, routeKey?: string): LapRecord | undefined {
+    return this.ranking.findBestFor(this.refs, car, race, standing, runId, routeKey);
   }
 
   findBestForRun(run: { car: string; race: string | null; rolling: boolean }): LapRecord | undefined {
@@ -182,14 +189,14 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     this.onReferenceInvalidated?.(record);
     const next = this.refs
       .filter((candidate) => candidate.kind === 'lap' && !candidate.inv && candidate.car === record.car
-        && candidate.race === record.race && !candidate.name && candidate.time !== null && candidate.time > 0
+        && this.sameRaceIdentity(candidate, record) && !candidate.name && candidate.time !== null && candidate.time > 0
         && this.sameKind(candidate, record))
       .sort((a, b) => (a.time || 0) - (b.time || 0))[0];
     if (!next) return;
     this.warm(next, (lap) => {
       if (!this.refs.includes(lap)
         || this.refs.some((candidate) => candidate.kind !== 'lap' && candidate.car === record.car
-          && candidate.race === record.race && !candidate.name && this.sameKind(candidate, record))) return;
+          && this.sameRaceIdentity(candidate, record) && !candidate.name && this.sameKind(candidate, record))) return;
       const replacement = Object.assign({}, lap, { id: this.newId() });
       delete replacement.kind;
       delete replacement.warming;

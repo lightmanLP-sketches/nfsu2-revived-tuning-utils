@@ -123,9 +123,10 @@ export class DeltaSection {
         <div class="bxc-fold" data-cv="pickfold"></div>
         <label class="${classes.line}"><input type="checkbox" data-cc="secFlash"> Flash the game's sector times</label>
         <div class="${classes.note}">At each of the game's three sector lines the delta shows that split for a few seconds: its time and how far it is from your best of that sector this session (purple a new best, green quicker, amber slower). The pips at its top left show this lap's sectors so far. The last sector ends at the finish line, so its split shows together with the lap time.</div>
-        <label class="${classes.line}"><input type="checkbox" data-cc="bestCsv"> Offer a new best lap as a CSV</label>
-        <label class="${classes.line}"><input type="checkbox" data-cc="bestAuto"> Save each new best lap's CSV by itself</label>
-        <div class="${classes.note}">A small row on the recorder (★ New best · Save CSV · View · ✕) waits until you get to it, without a pop-up over the race. With <b>Save … by itself</b> on, the CSV goes to your downloads as soon as the lap ends and the row just says so. <b>Not a real lap</b> on that row deletes it from your delta times (for a best that came from a glitch).</div>
+        <label class="${classes.line}"><input type="checkbox" data-cc="bestCsv"> Offer a new best lap to save</label>
+        <label class="${classes.line}">Save best laps as ${select('bestFormat', [['auto', 'Same as recordings'], ['csv', 'CSV'], ['zip', 'Compressed (ZIP + Parquet)'], ['jsonl', 'JSONL']], store.bestFormat || 'auto')}</label>
+        <label class="${classes.line}"><input type="checkbox" data-cc="bestAuto"> Save each new best lap by itself</label>
+        <div class="${classes.note}">A small row on the recorder (★ New best · Save · View · ✕) waits until you get to it, without a pop-up over the race. With <b>Save … by itself</b> on, the lap goes to your downloads as soon as it is ready and the row just says so. The file is written in the recording format chosen under Save as, unless a separate best-lap format is chosen here. <b>Not a real lap</b> on that row deletes it from your delta times (for a best that came from a glitch).</div>
         <div class="${classes.sub}">Saving</div>
         <label class="${classes.line}"><input type="checkbox" data-cc="dSave"> Save delta times (keep them after a restart)</label>
         <div class="${classes.note}" data-cv="dsnote"></div>
@@ -199,6 +200,8 @@ export class DeltaSection {
     const real = races.filter((race) => !race.old);
     const lapCount = all.filter((record) => record.lap).length;
     const { store } = this;
+    const formatSelect = element.querySelector<HTMLSelectElement>('[data-cc="bestFormat"]');
+    if (formatSelect) formatSelect.value = String(store.bestFormat || 'auto');
     query('dtnote')!.textContent = store.dTarget === 'newest'
       ? 'Each lap is raced against the lap you drove just before it (same car and race).'
       : store.dTarget === 'pick'
@@ -264,6 +267,10 @@ export class DeltaSection {
 
   input(control: HTMLInputElement | HTMLSelectElement): string {
     const name = control.dataset.cc;
+    if (name === 'bestFormat') {
+      this.store.bestFormat = ['csv', 'zip', 'jsonl'].includes(control.value) ? control.value : 'auto';
+      return 'changed';
+    }
     if (name === 'dTarget') {
       this.store.dTarget = control.value;
       this.delta()?.setTarget(this.store.dTarget, this.store.dPick);

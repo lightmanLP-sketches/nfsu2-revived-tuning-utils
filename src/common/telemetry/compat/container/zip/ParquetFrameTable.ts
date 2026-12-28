@@ -6,6 +6,7 @@ import type { TelemetryCell, TelemetryColumnData, TelemetryColumns } from '../..
 import { compactColumn } from '../../../soa/TelemetryTable';
 import { isMetaColumn } from './ContainerMetadata';
 import { CooperativeWork } from '../../../../async/CooperativeWork';
+import { profiler } from '../../../../diag/Profiler';
 
 function toParquetCell(value: TelemetryCell | null | undefined): number | string | null {
   if (value === undefined || value === null || value === '') return null;
@@ -33,7 +34,7 @@ function columnType(data: (TelemetryCell | null)[]): 'DOUBLE' | 'STRING' {
   return sawNumber ? 'DOUBLE' : 'STRING';
 }
 
-const COLUMN_CHUNK = 65536;
+const COLUMN_CHUNK = 1024;
 
 class YieldingByteWriter extends ByteWriter {
   constructor(private readonly work: CooperativeWork) {
@@ -132,12 +133,18 @@ export class ParquetFrameTable {
     const cols = this.frameNames(columns, names);
     if (!cols.length) throw new Error('compressed take has no frame columns');
     const columnData: ColumnSource[] = [];
-    for (const name of cols) {
-      columnData.push(await this.columnSourceAsync(name, columns[name], work));
-    }
+    const collectColumns = async (): Promise<void> => {
+      for (const name of cols) {
+        columnData.push(await this.columnSourceAsync(name, columns[name], work));
+      }
+    };
+    if (__PROFILE__) await profiler.timeAsync('parquet.columns', collectColumns);
+    else await collectColumns();
     await work.checkpoint();
     const writer = new YieldingByteWriter(work);
-    await this.writeParquet(writer, columnData);
+    const encode = (): Promise<void> => Promise.resolve(this.writeParquet(writer, columnData));
+    if (__PROFILE__) await profiler.timeAsync('parquet.encode', encode);
+    else await encode();
     return writer.getBuffer() as ArrayBuffer;
   }
 

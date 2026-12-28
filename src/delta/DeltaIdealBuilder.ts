@@ -122,7 +122,7 @@ export class DeltaIdealBuilder {
   }
 
   async ensure(source: DeltaRouteQuery, onReady: () => void): Promise<void> {
-    const key = source.car + '\u0001' + source.race;
+    const key = source.car + '\u0001' + (source.rkey || source.routeKey || source.race);
     const signature = this.signatureFor(source);
     const current = this.ideal;
     const fits = (candidate: LapRecord): boolean => this.store.sameRoute(candidate, source) && this.store.startsHere(candidate, source);

@@ -63,6 +63,7 @@ const GRANTS = [
   'GM_openInTab',
 ];
 
+const PROFILE_BUILD = process.argv.includes('--profile');
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{1,63}$/;
@@ -151,6 +152,7 @@ async function bundleOutputs(options) {
     write: false,
     logLevel: 'silent',
     legalComments: 'none',
+    define: { __PROFILE__: PROFILE_BUILD ? 'true' : 'false', ...(options.define || {}) },
     ...options,
     plugins: [...(options.plugins || []), cssTextLfPlugin],
     loader: { '.woff2': 'binary', ...(options.loader || {}) },
@@ -521,7 +523,8 @@ async function buildUserScript(tool, manifest, appBundle) {
   });
   const url = `${RELEASE_BASE}/${tool.userScript}`;
   const current = path.join(NEXT, publishedRel(tool));
-  writeText(current, userScriptHeader(tool, manifest, manifest.version, url) + code);
+  const banner = PROFILE_BUILD ? '// PROFILE BUILD: the in-page profiler is enabled automatically.\n' : '';
+  writeText(current, userScriptHeader(tool, manifest, manifest.version, url) + banner + code);
   return current;
 }
 

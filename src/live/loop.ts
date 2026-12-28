@@ -1,5 +1,6 @@
 // The draw loop: in step with the screen, but drawing only when a new message has arrived
 // ('Match the game'), or capped at 30 or 15 times a second. Runs only while open.
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { CarMessage, LiveLoop, LiveSettings, LoopStats } from './types';
 
 export interface LoopContext {
@@ -13,6 +14,7 @@ export class DrawLoop implements LiveLoop {
   readonly stats: LoopStats = { draws: 0, ms: 0, looping: false };
   private readonly frameInterval: () => number;
   private lastDraw = 0;
+  private lastFrameAt = 0;
   private timer = 0;
   private active = false;
 
@@ -26,6 +28,9 @@ export class DrawLoop implements LiveLoop {
 
   private frame = (now: number): void => {
     this.timer = 0;
+    const frameGap = this.lastFrameAt ? now - this.lastFrameAt : 0;
+    this.lastFrameAt = now;
+    if (__PROFILE__ && frameGap > 0 && frameGap < 5000) profiler.record('live.frame.gap', frameGap);
     if (!this.active) {
       this.stats.looping = false;
       return;
@@ -40,7 +45,8 @@ export class DrawLoop implements LiveLoop {
     if (!this.ctx.dirty) return;
     this.lastDraw = now;
     const startedAt = performance.now();
-    this.ctx.draw();
+    if (__PROFILE__) profiler.time('live.draw', () => this.ctx.draw());
+    else this.ctx.draw();
     this.stats.ms += performance.now() - startedAt;
     this.stats.draws++;
   };

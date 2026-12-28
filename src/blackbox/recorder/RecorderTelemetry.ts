@@ -2,6 +2,7 @@
 // take: feed columns come from the shared SoA store and sparse info snapshots
 // are expanded into columns. No CSV reserialization or reparsing.
 import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import { resolveTelemetryColumns } from '@nfsu2/common/telemetry/compat/format/ColumnPlan';
 import { cellFromText } from '@nfsu2/common/telemetry/compat/format/FieldMapping';
 import { READ_PREFER } from '@nfsu2/common/telemetry/compat/format/ReadFieldSets';
@@ -24,7 +25,7 @@ interface TakePlan {
   feed: TelemetryTable;
 }
 
-function planTake(take: RecorderTake): TakePlan {
+function planColumns(take: RecorderTake): Omit<TakePlan, 'feed'> & { layout: RecorderTakeLayout } {
   const layout = recorderTakeLayout(take);
   const resolved = resolveTelemetryColumns(layout.header, READ_PREFER);
   const infoSources = new Map<number, InfoSource>();
@@ -38,7 +39,19 @@ function planTake(take: RecorderTake): TakePlan {
       if (entry) infoSources.set(infoOffset + index, { kind: 'extra', source: entry.source });
     }
   }
-  return { columns: resolved.columns, layout, infoSources, feed: take.feedTable ?? (take.feedTable = take.rows.build()) };
+  return { columns: resolved.columns, layout, infoSources };
+}
+
+function planTake(take: RecorderTake): TakePlan {
+  return { ...planColumns(take), feed: take.feedTable ?? (take.feedTable = take.rows.build()) };
+}
+
+async function planTakeAsync(take: RecorderTake, work: CooperativeWork): Promise<TakePlan> {
+  if (take.feedTable) return { ...planColumns(take), feed: take.feedTable };
+  const buildFeed = (): ReturnType<typeof take.rows.buildAsync> => take.rows.buildAsync(undefined, work);
+  const feed = await (__PROFILE__ ? profiler.timeAsync('prepare.feed', buildFeed) : buildFeed());
+  take.feedTable = feed;
+  return { ...planColumns(take), feed };
 }
 
 function infoText(take: RecorderTake, source: InfoSource | undefined, row: number): string {
@@ -67,6 +80,31 @@ function scaledFeedColumn(plan: TakePlan, column: Column): TelemetryColumn {
   return source.map((cell) => (typeof cell === 'number' ? cell * column.scale : cell));
 }
 
+async function scaledFeedColumnAsync(plan: TakePlan, column: Column, work: CooperativeWork): Promise<TelemetryColumn> {
+  const name = plan.layout.feedColumns[column.index];
+  const source = plan.feed.column(name);
+  if (!source) return [];
+  if (column.scale === 1) return source;
+  if (source instanceof Float64Array) {
+    const scaled = new Float64Array(source.length);
+    for (let row = 0; row < source.length; row++) {
+      const value = source[row];
+      scaled[row] = Number.isNaN(value) ? value : value * column.scale;
+      if ((row & 0xFF) === 0) await work.checkpoint();
+    }
+    await work.checkpoint();
+    return scaled;
+  }
+  const scaled: TelemetryCell[] = new Array(source.length);
+  for (let row = 0; row < source.length; row++) {
+    const cell = source[row];
+    scaled[row] = typeof cell === 'number' ? cell * column.scale : cell;
+    if ((row & 0xFF) === 0) await work.checkpoint();
+  }
+  await work.checkpoint();
+  return scaled;
+}
+
 function fillInfoColumn(take: RecorderTake, plan: TakePlan, column: Column): TelemetryColumn {
   const source = plan.infoSources.get(column.index);
   const values = new Array<TelemetryCell>(take.rows.length);
@@ -84,8 +122,9 @@ async function fillInfoColumnAsync(
   const values = new Array<TelemetryCell>(take.rows.length);
   for (let row = 0; row < take.rows.length; row++) {
     values[row] = cellFromText(infoText(take, source, row), column.scale);
-    if ((row & 0xFFFF) === 0) await work.checkpoint();
+    if ((row & 0xFF) === 0) await work.checkpoint();
   }
+  await work.checkpoint();
   return compactColumn(values);
 }
 
@@ -107,12 +146,15 @@ export async function buildRecorderTelemetryTakeAsync(
   work: CooperativeWork = new CooperativeWork(),
 ): Promise<TelemetryTake> {
   if (!take.rows.length) throw new Error((sourceName || 'take') + ' has no driving data');
-  const plan = planTake(take);
+  const plan = await (__PROFILE__ ? profiler.timeAsync('prepare.plan', () => planTakeAsync(take, work)) : planTakeAsync(take, work));
   const columns: TelemetryColumnRecord = {};
   for (const column of plan.columns) {
-    columns[column.name] = column.index < plan.layout.feedColumns.length
-      ? scaledFeedColumn(plan, column)
-      : await fillInfoColumnAsync(take, plan, column, work);
+    const buildColumn = (): Promise<TelemetryColumn> => (
+      column.index < plan.layout.feedColumns.length
+        ? scaledFeedColumnAsync(plan, column, work)
+        : fillInfoColumnAsync(take, plan, column, work)
+    );
+    columns[column.name] = await (__PROFILE__ ? profiler.timeAsync('prepare.column', buildColumn) : buildColumn());
     await work.checkpoint();
   }
   await work.checkpoint(true);
