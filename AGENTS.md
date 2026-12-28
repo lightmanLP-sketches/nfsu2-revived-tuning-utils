@@ -24,7 +24,7 @@ NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, A
 ## Versioning
 
 - **Major** is shared by the whole project: it lives in `project.json` (`majorVersion`) and is bumped only for global updates.
-- **Minor** marks new features.
+- **Minor** marks new features. When two packages are updated together for compatibility between them, bump **Minor** on both packages.
 - **Patch** marks fixes.
 - Minor and patch are applied individually for every tool that ships its own artifact (for example `src/blackbox/package.json` and `src/live/package.json`), not as one project-wide value.
 
