@@ -4,8 +4,8 @@ import { ANALYZER_VERSION } from '../version';
 import type { Sel } from '../contracts';
 
 const NEWS =
-  'the ideal line works on every recording of a track whose road is known, S-bends and esses are found again, pictures and the share card follow your theme, ' +
-  'videos with their options, clickable pins on the maps, and a Dyno card that shows only what is certain plus the values you type. Help & guide has the tour.';
+  'the analyzer stays usable while it loads (Stop is there too), the replay runs smoothly, free roam drives show the streets around them, ' +
+  'and starts are rated. Help & guide has the tour.';
 const AFTER_THE_FIRST_VIEW_MS = 1200;
 
 export function tellWhatsNew(sel: Sel, keep: () => void, toast: (text: string) => void): void {

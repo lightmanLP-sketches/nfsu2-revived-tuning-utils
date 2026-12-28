@@ -468,7 +468,7 @@ export class RecorderOptionsMenu {
         once(`PRESS ${this.opts.hotkey ? keyName(this.opts.hotkey).toUpperCase() : 'RECORD'} TO RECORD · ⚙ FOR OPTIONS · LIVE FOR TELEMETRY`);
       } else if (seen !== BLACKBOX_VERSION) {
         settingsStorage.setItem('nfsu2-blackbox-hello', BLACKBOX_VERSION);
-        once(`BLACKBOX ${BLACKBOX_VERSION} · SECTOR TIMES ON THE DELTA · ONLY CLEAN LAPS COUNT · RACE SHEETS AND SETUP HELP IN THE ANALYZER`);
+        once(`BLACKBOX ${BLACKBOX_VERSION} · DELTA TIMES IN FREE ROAM, IN ALL FOUR CITIES · A FASTER ANALYZER`);
       }
     } catch (_) { /* storage blocked */ }
   }
