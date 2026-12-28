@@ -1,10 +1,13 @@
-// Persistence boundary for delta laps: extension storage, compat local fallback,
-// hot/cold point handling and idle writes. Ranking rules stay in DeltaRanking.
+// Persistence boundary for delta laps: one record per lap in the shared
+// SettingsStorage layer, hot/cold point handling and idle writes. Ranking rules
+// stay in DeltaRanking and old storage shapes are read through compat adapters.
+import { hasHostBackend } from '@nfsu2/common/storage/backends';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
-import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
 import { DELTA_SAVE_KEY } from '@nfsu2/common/storage/keys';
 import { DeltaBestRecordsCompatV1 } from './compat/DeltaBestRecordsCompatV1';
-import type { DeltaStorageArea, DeltaTarget } from './DeltaTypes';
+import { DeltaExtensionLapsCompatV1 } from './compat/DeltaExtensionLapsCompatV1';
+import { DeltaLapRecordStore } from './DeltaRecordStore';
+import type { DeltaTarget } from './DeltaTypes';
 
 const SAVE_KEY = DELTA_SAVE_KEY;
 
@@ -21,16 +24,14 @@ export interface DeltaRepositoryHost {
 }
 
 export class DeltaRepository {
-  readonly extension: DeltaStorageArea | null;
+  readonly persistent: boolean;
+  private readonly records = new DeltaLapRecordStore();
+  private readonly oldExtension = new DeltaExtensionLapsCompatV1();
   private readonly bestRecordsCompat = new DeltaBestRecordsCompatV1();
-  private compatRecords: LapRecord[] = [];
 
   constructor(private readonly host: DeltaRepositoryHost) {
-    this.extension = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
-      ? chrome.storage.local as DeltaStorageArea
-      : null;
+    this.persistent = hasHostBackend();
     try { host.saving = settingsStorage.getItem(SAVE_KEY) !== '0'; } catch (_) { host.saving = true; }
-    this.compatRecords = this.bestRecordsCompat.read();
   }
 
   private idle(callback: () => void): void {
@@ -44,29 +45,22 @@ export class DeltaRepository {
   }
 
   put(record: LapRecord): void {
-    const extension = this.extension;
-    if (!extension || !this.host.saving || !this.host.hot(record)) return;
-    const points = record.pts;
+    if (!this.persistent || !this.host.saving || !this.host.hot(record)) return;
+    // Capture the points before DeltaLapStore cools the older lap (pts = null).
+    const snapshot = Object.assign({}, record, { pts: record.pts });
     this.idle(() => {
       if (!this.host.saving || !this.host.refs.includes(record)) return;
-      try {
-        extension.set({ ['b:' + record.id]: Object.assign({}, record, { pts: points }) });
-      } catch (_) { /* Extension reloaded: keep for this page. */ }
+      void this.records.write(snapshot).catch(() => { /* Keep for this page. */ });
     });
   }
 
   drop(ids: string[], always = false): void {
-    if (!this.extension || !ids.length || (!this.host.saving && !always)) return;
-    try { this.extension.remove(ids.map((id) => 'b:' + id)); } catch (_) { /* As above. */ }
-  }
-
-  keepLocal(refs: LapRecord[]): void {
-    if (this.extension || !this.host.saving) return;
-    this.bestRecordsCompat.write(refs);
+    if (!this.persistent || !ids.length || (!this.host.saving && !always)) return;
+    void this.records.removeMany(ids).catch(() => { /* Next save retries. */ });
   }
 
   cool(record: LapRecord): void {
-    if (!this.extension || !this.host.saving || record.kind !== 'lap' || !this.host.hot(record) || record.id === this.host.target.pick) return;
+    if (!this.persistent || !this.host.saving || record.kind !== 'lap' || !this.host.hot(record) || record.id === this.host.target.pick) return;
     this.host.lenOf(record);
     record.bytes = record.bytes || this.host.estimate(record);
     record.pts = null;
@@ -77,20 +71,15 @@ export class DeltaRepository {
       then?.(record);
       return;
     }
-    if (!this.extension || record.warming) return;
+    if (!this.persistent || record.warming) return;
     record.warming = true;
-    try {
-      this.extension.get('b:' + record.id, (result: Record<string, unknown>) => {
-        record.warming = false;
-        const value = result && result['b:' + record.id];
-        if (value && lapOk(value)) {
-          record.pts = (value as LapRecord).pts;
-          then?.(record);
-        }
-      });
-    } catch (_) {
+    void this.records.read(record.id).then((stored) => {
       record.warming = false;
-    }
+      if (stored) {
+        record.pts = stored.pts;
+        then?.(record);
+      }
+    }).catch(() => { record.warming = false; });
   }
 
   coolOld(): void {
@@ -108,83 +97,92 @@ export class DeltaRepository {
   }
 
   readStoredPoints(records: LapRecord[], then: (points: DeltaPoint[][]) => void): void {
-    if (!this.extension) {
+    if (!this.persistent) {
       then([]);
       return;
     }
-    try {
-      this.extension.get(records.map((record) => 'b:' + record.id), (result: Record<string, unknown>) => {
-        const points = records
-          .map((record) => result && result['b:' + record.id])
-          .filter((value) => value && lapOk(value))
-          .map((value) => (value as LapRecord).pts as DeltaPoint[]);
-        then(points);
-      });
-    } catch (_) {
-      then([]);
-    }
+    void Promise.all(records.map((record) => this.records.read(record.id)))
+      .then((stored) => {
+        then(stored
+          .filter((record): record is LapRecord => Boolean(record))
+          .map((record) => record.pts as DeltaPoint[]));
+      })
+      .catch(() => then([]));
   }
 
   load(then?: () => void): void {
-    if (this.extension) {
-      try {
-        this.extension.get(null, (all: Record<string, unknown>) => {
-          const stored = Object.entries(all || {})
-            .filter(([key, value]) => key.startsWith('b:') && lapOk(value))
-            .map(([, value]) => value as LapRecord);
-          const moved = this.compatRecords.map((record) => Object.assign({}, record, { id: this.host.newId() }));
-          const fromPage = new Set(moved);
-          const have = new Set(this.host.refs.map((record) => record.id));
-          this.host.refs = [
-            ...this.host.refs,
-            ...stored.filter((record) => !have.has(record.id)).sort((a, b) => (b.when || 0) - (a.when || 0)),
-            ...moved,
-          ];
-          const kept: LapRecord[] = [];
-          const gone: string[] = [];
-          for (const record of this.host.refs) {
-            const twin = record.kind === 'lap' ? null : kept.find((candidate) => candidate.kind !== 'lap'
-              && (record.name || candidate.name
-                ? record.name && candidate.name && record.name.toLowerCase() === candidate.name.toLowerCase()
-                : this.host.sameRoute(candidate, record) && this.host.sameKind(candidate, record)));
-            if (!twin) {
-              kept.push(record);
-              continue;
-            }
-            if (fromPage.has(record)) {
-              const at = moved.indexOf(record);
-              if (at >= 0) moved.splice(at, 1);
-              continue;
-            }
-            if (record.time !== null && (twin.time === null || record.time < twin.time)) {
-              kept[kept.indexOf(twin)] = record;
-              gone.push(twin.id);
-            } else {
-              gone.push(record.id);
-            }
-          }
-          this.host.refs = kept;
-          this.drop(gone);
-          moved.forEach((record) => this.put(record));
-          this.host.refs.forEach((record) => {
-            this.host.lenOf(record);
-            record.bytes = record.bytes || this.host.estimate(record);
-          });
-          this.coolOld();
-          if (this.compatRecords.length) {
-            this.compatRecords = [];
-            this.bestRecordsCompat.clear();
-          }
-          then?.();
-        });
-      } catch (_) {
-        this.host.refs = this.host.refs.concat(this.compatRecords.map((record) => Object.assign({}, record, { id: this.host.newId() })));
-        this.compatRecords = [];
-      }
-    } else {
-      this.host.refs = this.host.refs.concat(this.compatRecords);
-      this.compatRecords = [];
+    void this.loadNow().then(() => then?.(), () => then?.());
+  }
+
+  private async loadNow(): Promise<void> {
+    let current: LapRecord[] = [];
+    let oldExtension = { records: [] as LapRecord[], ids: [] as string[] };
+    if (this.persistent) {
+      try { current = await this.records.readAll(); } catch (_) { current = []; }
+      try { oldExtension = await this.oldExtension.readAll(); } catch (_) { oldExtension = { records: [], ids: [] }; }
     }
+    const oldBest = this.bestRecordsCompat.read();
+    const storedById = new Map<string, LapRecord>();
+    for (const record of oldExtension.records) storedById.set(record.id, record);
+    // The current shared record wins if the same id was already migrated.
+    for (const record of current) storedById.set(record.id, record);
+    const stored = [...storedById.values()];
+    const moved = oldBest.map((record) => Object.assign({}, record, { id: this.host.newId() }));
+    const fromPage = new Set(moved);
+    const have = new Set(this.host.refs.map((record) => record.id));
+    this.host.refs = [
+      ...this.host.refs,
+      ...stored.filter((record) => !have.has(record.id)).sort((a, b) => (b.when || 0) - (a.when || 0)),
+      ...moved,
+    ];
+    const kept: LapRecord[] = [];
+    const gone: string[] = [];
+    for (const record of this.host.refs) {
+      const twin = record.kind === 'lap' ? null : kept.find((candidate) => candidate.kind !== 'lap'
+        && (record.name || candidate.name
+          ? record.name && candidate.name && record.name.toLowerCase() === candidate.name.toLowerCase()
+          : this.host.sameRoute(candidate, record) && this.host.sameKind(candidate, record)));
+      if (!twin) {
+        kept.push(record);
+        continue;
+      }
+      if (fromPage.has(record)) {
+        const at = moved.indexOf(record);
+        if (at >= 0) moved.splice(at, 1);
+        continue;
+      }
+      if (record.time !== null && (twin.time === null || record.time < twin.time)) {
+        kept[kept.indexOf(twin)] = record;
+        gone.push(twin.id);
+      } else {
+        gone.push(record.id);
+      }
+    }
+    this.host.refs = kept;
+    if (gone.length) this.drop(gone);
+    const currentIds = new Set(current.map((record) => record.id));
+    const surviving = new Set(kept.map((record) => record.id));
+    const oldToWrite = oldExtension.records.filter((record) => !currentIds.has(record.id) && surviving.has(record.id));
+    if (this.persistent && (oldToWrite.length || oldExtension.ids.length || moved.length || oldBest.length)) {
+      this.idle(() => { void this.migrateCompat(oldToWrite, oldExtension.ids, moved.slice(), oldBest.length > 0); });
+    }
+    this.host.refs.forEach((record) => {
+      this.host.lenOf(record);
+      record.bytes = record.bytes || this.host.estimate(record);
+    });
+    this.coolOld();
+  }
+
+  private async migrateCompat(oldRecords: LapRecord[], oldIds: string[], moved: LapRecord[], hadOldBest: boolean): Promise<void> {
+    if (!this.persistent || !this.host.saving) return;
+    try {
+      for (const record of oldRecords) await this.records.write(record);
+      if (oldIds.length) this.oldExtension.remove(oldIds);
+    } catch (_) { /* Keep the old keys; the next load retries. */ }
+    try {
+      for (const record of moved) await this.records.write(record);
+      if (hadOldBest) this.bestRecordsCompat.clear();
+    } catch (_) { /* As above. */ }
   }
 
   saveSaving(on: boolean): void {
@@ -192,73 +190,47 @@ export class DeltaRepository {
   }
 
   bytes(refs: LapRecord[], sizeOf: (record: LapRecord) => number): Promise<number> {
-    return new Promise((resolve) => {
-      if (!this.extension || !this.extension.getBytesInUse) {
-        resolve(refs.reduce((total, record) => total + sizeOf(record), 0));
-        return;
-      }
-      try {
-        this.extension.getBytesInUse(refs.map((record) => 'b:' + record.id), (value: number) => resolve(value || 0));
-      } catch (_) {
-        resolve(refs.reduce((total, record) => total + sizeOf(record), 0));
-      }
-    });
+    return Promise.resolve(refs.reduce((total, record) => total + sizeOf(record), 0));
   }
 
-  storedRecords(callback: (records: Record<string, unknown> | null) => void): void {
-    if (!this.extension) {
+  storedRecords(callback: (records: LapRecord[] | null) => void): void {
+    if (!this.persistent) {
       callback(null);
       return;
     }
-    try {
-      this.extension.get(null, (all: Record<string, unknown>) => callback(all || {}));
-    } catch (_) {
-      callback(null);
-    }
+    void this.records.readAll().then((records) => callback(records), () => callback(null));
   }
 
   updateStoredTitle(record: LapRecord, title: string | undefined): void {
-    if (!this.extension || !this.host.saving) return;
-    try {
-      this.extension.get('b:' + record.id, (result: Record<string, unknown>) => {
-        const value = result && result['b:' + record.id] as LapRecord | undefined;
+    if (!this.persistent || !this.host.saving) return;
+    // Let an earlier idle write of this lap land before reading it back.
+    this.idle(() => {
+      void this.records.read(record.id, false).then((value) => {
         if (!value) return;
         if (title) value.title = title;
         else delete value.title;
-        this.extension!.set({ ['b:' + record.id]: value });
-      });
-    } catch (_) { /* Fine. */ }
+        return this.records.write(value);
+      }).catch(() => { /* Fine. */ });
+    });
   }
 
   writeMany(records: LapRecord[], done: () => void): void {
-    if (!this.extension || !this.host.saving || !records.length) {
+    if (!this.persistent || !this.host.saving || !records.length) {
       done();
       return;
     }
-    const batches: LapRecord[][] = [];
-    for (let index = 0; index < records.length; index += 200) batches.push(records.slice(index, index + 200));
-    const next = (): void => {
-      const batch = batches.shift();
-      if (!batch) {
-        done();
-        return;
-      }
+    void (async () => {
       try {
-        this.extension!.set(Object.fromEntries(batch.map((record) => ['b:' + record.id, record])), next);
-      } catch (_) {
-        done();
-      }
-    };
-    next();
+        for (const record of records) await this.records.write(record);
+      } catch (_) { /* Restore keeps what did not reach storage in memory. */ }
+      done();
+    })();
   }
 
   clearStorage(): void {
-    if (!this.extension) return;
-    try {
-      this.extension.get(null, (all: Record<string, unknown>) => {
-        const keys = Object.keys(all || {}).filter((key) => key.startsWith('b:'));
-        if (keys.length) this.extension!.remove(keys);
-      });
-    } catch (_) { /* Fine. */ }
+    if (!this.persistent) return;
+    void this.records.clear();
+    this.oldExtension.clearAll();
+    this.bestRecordsCompat.clear();
   }
 }

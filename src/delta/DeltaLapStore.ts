@@ -27,8 +27,8 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     if (this.saving) this.load();
   }
 
-  get extension() {
-    return this.repository.extension;
+  get persistent() {
+    return this.repository.persistent;
   }
 
   newId(): string {
@@ -80,10 +80,6 @@ export class DeltaLapStore implements DeltaRepositoryHost {
 
   drop(ids: string[], always = false): void {
     this.repository.drop(ids, always);
-  }
-
-  keepLocal(): void {
-    this.repository.keepLocal(this.refs);
   }
 
   cool(record: LapRecord): void {
@@ -140,7 +136,6 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     this.refs = [record, ...this.refs.filter((candidate) => !same(candidate))];
     this.drop(gone);
     this.put(record);
-    this.keepLocal();
     return shortOld ? 'replaced' : true;
   }
 
@@ -157,14 +152,13 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     sameCarAndRace.forEach((candidate) => {
       if (candidate !== newestClean) this.cool(candidate);
     });
-    if (!this.extension) {
+    if (!this.persistent) {
       const mine = this.refs
         .filter((candidate) => candidate.kind === 'lap' && candidate.car === record.car && this.sameRaceIdentity(candidate, record))
         .sort((a, b) => (b.when || 0) - (a.when || 0));
       const gone = mine.slice(LOCAL_LAPS).filter((candidate) => candidate.id !== this.target.pick && !candidate.title);
       this.refs = this.refs.filter((candidate) => !gone.includes(candidate));
     }
-    this.keepLocal();
   }
 
   typical(record: DeltaRouteQuery): number {
@@ -202,8 +196,7 @@ export class DeltaLapStore implements DeltaRepositoryHost {
       delete replacement.warming;
       this.refs = [replacement, ...this.refs];
       this.put(replacement);
-      this.keepLocal();
-    });
+      });
   }
 
   list(): DeltaListItem[] {
@@ -234,8 +227,7 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     this.saving = on;
     if (on) this.load(() => {
       this.refs.forEach((record) => this.put(record));
-      this.keepLocal();
-    });
+      });
   }
 
   remove(id: string): boolean {
@@ -249,8 +241,7 @@ export class DeltaLapStore implements DeltaRepositoryHost {
       } else {
         this.dropBest(record);
       }
-      this.keepLocal();
-      return true;
+        return true;
     }
     this.refs = this.refs.filter((candidate) => candidate !== record);
     this.onReferenceInvalidated?.(record);
@@ -259,7 +250,6 @@ export class DeltaLapStore implements DeltaRepositoryHost {
       const twin = this.refs.find((candidate) => candidate.kind !== 'lap' && candidate.run === record.run);
       if (twin) this.dropBest(twin);
     }
-    this.keepLocal();
     return true;
   }
 
@@ -269,7 +259,6 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     this.refs = this.refs.filter((candidate) => candidate.id !== id);
     this.onReferenceInvalidated?.(record);
     this.drop([id], true);
-    this.keepLocal();
     return this.refs.length < before;
   }
 
@@ -290,7 +279,6 @@ export class DeltaLapStore implements DeltaRepositoryHost {
       }
       this.repository.updateStoredTitle(candidate, candidate.title);
     });
-    this.keepLocal();
     return true;
   }
 
@@ -303,7 +291,6 @@ export class DeltaLapStore implements DeltaRepositoryHost {
       this.drop([candidate.id], true);
     });
     mine.filter((candidate) => candidate.kind !== 'lap').forEach((candidate) => this.dropBest(candidate));
-    this.keepLocal();
     return true;
   }
 
@@ -312,7 +299,6 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     this.refs = result.kept;
     result.gone.forEach((record) => this.onReferenceInvalidated?.(record));
     this.drop(result.gone.map((record) => record.id), true);
-    this.keepLocal();
     return result.gone.length;
   }
 
@@ -332,7 +318,6 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     this.drop(this.refs.map((record) => record.id));
     this.repository.clearStorage();
     this.refs = [];
-    this.keepLocal();
     this.onReferenceInvalidated?.(null, true);
   }
 }

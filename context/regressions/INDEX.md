@@ -104,3 +104,4 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0088](0088-site-canvas-absolute.md) | Site canvas rules collapsed the live overlay and hid the free cursor | fixed | live telemetry / stacked overlay, free layout, page CSS integration |
 | [REG-0089](0089-best-lap-save-blocked-input.md) | Best-lap capture blocked the game input and always saved CSV | fixed | blackbox / best-lap offer, recorder save, delta times |
 | [REG-0090](0090-localized-track-names.md) | Localized track names leaked into labels, file names and route identity | fixed | blackbox / place names, analyzer naming, delta times |
+| [REG-0091](0091-delta-userscript-fallback-lag.md) | Delta lap storage split extension/userscript and blocked input in userscript | fixed | delta times / storage, userscript fallback |

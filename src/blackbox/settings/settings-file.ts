@@ -6,6 +6,7 @@ import { isLiveKey, liveSettings, setLiveSetting } from './live-settings';
 import { STORE_KEY } from './store';
 import { say, pickJson } from './util';
 import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
+import { DeltaLapRecordStore } from '@nfsu2/delta/DeltaRecordStore';
 import { RESET_KEYS, isExportableSettingKey, isImportableSettingKey } from '@nfsu2/common/storage/keys';
 
 export { RESET_KEYS } from '@nfsu2/common/storage/keys';
@@ -31,13 +32,7 @@ export class SettingsFileSection {
     for (const key of settingsStorage.keys()) {
       if (isExportableSettingKey(key)) all[key] = settingsStorage.getItem(key);
     }
-    const bests = await new Promise<any[]>((resolve) => {
-      try {
-        chrome.storage.local.get(null, (result: Record<string, any>) => resolve(
-          Object.entries(result || {}).filter(([key]) => key.startsWith('b:')).map(([, value]) => value),
-        ));
-      } catch (_) { resolve([]); }
-    });
+    const bests = await new DeltaLapRecordStore().readAll();
     const blob = new Blob([
       JSON.stringify({ kind: 'nfsu2-blackbox-settings', version: 3, saved: new Date().toISOString(), data: all, bests }, null, 1),
     ], { type: 'application/json' });
@@ -66,11 +61,10 @@ export class SettingsFileSection {
         });
         if (Array.isArray(data.bests)) {
           const laps = data.bests.filter((lap: unknown) => lapOk(lap)).slice(0, 20000);
-          await new Promise<void>((resolve) => {
-            try {
-              chrome.storage.local.set(Object.fromEntries(laps.map((lap: any) => ['b:' + lap.id, lap])), resolve);
-            } catch (_) { resolve(); }
-          });
+          const recordStore = new DeltaLapRecordStore();
+          for (const lap of laps) {
+            try { await recordStore.write(lap); } catch (_) { /* Session only if storage failed. */ }
+          }
         }
         await settingsStorage.settled();
         say('SETTINGS LOADED · RELOADING');

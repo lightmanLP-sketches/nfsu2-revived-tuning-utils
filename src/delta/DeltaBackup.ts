@@ -12,7 +12,6 @@ export interface DeltaBackupHost {
   lenOf(record: LapRecord): number;
   estimate(record: LapRecord): number;
   coolOld(): void;
-  keepLocal(): void;
   drop(ids: string[], always?: boolean): void;
   onReferenceInvalidated?: (record: LapRecord | null, force?: boolean) => void;
 }
@@ -31,13 +30,9 @@ export class DeltaBackup {
     return new Promise((resolve) => {
       const inMemory = this.host.refs.filter((record) => record.kind !== 'ideal' && this.host.hot(record));
       this.host.repository.storedRecords((all) => {
-        if (!all) {
-          resolve(inMemory.map((record) => this.plain(record)));
-          return;
-        }
         const byId = new Map<string, LapRecord>();
-        Object.entries(all).forEach(([key, value]) => {
-          if (key.startsWith('b:') && lapOk(value)) byId.set((value as LapRecord).id, value as LapRecord);
+        (all || []).forEach((record) => {
+          if (record.kind !== 'ideal') byId.set(record.id, record);
         });
         inMemory.forEach((record) => byId.set(record.id, record));
         resolve([...byId.values()].map((record) => this.plain(record)));
@@ -86,7 +81,6 @@ export class DeltaBackup {
       if (gone.length) host.drop(gone, true);
       const done = (): void => {
         host.coolOld();
-        host.keepLocal();
         host.onReferenceInvalidated?.(null, true);
         resolve({ added: take.length, skipped, bad });
       };

@@ -114,7 +114,7 @@ export class DeltaIdealBuilder {
     const finish = (more: DeltaPoint[][]) => {
       try { then(this.make(best, have.concat(more))); } catch (_) { then(null); }
     };
-    if (!cold.length || !this.store.extension) {
+    if (!cold.length || !this.store.persistent) {
       finish([]);
       return;
     }

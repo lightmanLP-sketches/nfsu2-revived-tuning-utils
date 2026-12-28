@@ -3,28 +3,33 @@
 // synthetic circle track, with the extension's storage faked in memory.
 // @ts-nocheck
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import { installDelta } from '@nfsu2/delta/DeltaRuntime';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { SETTINGS_KEYS } from '@nfsu2/common/storage/keys';
 
 const R = 100;
 const lapTime = (v) => (2 * Math.PI * R) / v;
 const tick = () => new Promise((r) => setTimeout(r, 30));
+afterEach(async () => { await tick(); });
+const lapKeys = (store) => Object.keys(store).filter((key) => key.startsWith('kv:record:delta:lap:'));
 
 function world(firstCar: any = 'miata') {
   const store = {};
   const ls = {};
   let T = 0, ang = 0, lap = 1, car = firstCar;
-  function boot() {
+  async function boot() {
     const listeners = [];
     globalThis.localStorage = { getItem: (k) => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: (k) => { delete ls[k]; } };
     globalThis.chrome = { storage: { local: {
       get: (k, cb) => setTimeout(() => cb(JSON.parse(JSON.stringify(store))), 0),
       set: (o, cb) => { Object.assign(store, JSON.parse(JSON.stringify(o))); if (cb) cb(); },
-      remove: (ks) => ks.forEach((k) => delete store[k]),
+      remove: (ks, cb) => { (Array.isArray(ks) ? ks : [ks]).forEach((k) => delete store[k]); if (cb) cb(); },
       getBytesInUse: (ks, cb) => cb(0),
     } } };
     globalThis.document = { documentElement: { setAttribute() {} } };
     globalThis.window = { addEventListener: (n, f) => listeners.push(f), SLPTuningUtils_NFSU2Feed: null };
+    await settingsStorage.open([...SETTINGS_KEYS]);
     installDelta();
     return { D: window.SLPTuningUtils_NFSU2Delta, send: (m) => listeners.forEach((f) => f({ detail: m })) };
   }
@@ -51,7 +56,7 @@ function world(firstCar: any = 'miata') {
 
 test('best, newest and a picked lap as the target; every lap kept, Keep 10 fastest', async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   w.drive(send, D, [30, 32, 28, 31]);
   let list = D.list();
@@ -86,12 +91,12 @@ test('best, newest and a picked lap as the target; every lap kept, Keep 10 faste
   assert.equal(list.filter((r) => r.lap).length, 11, 'ten fastest, plus the picked one');
   assert.ok(list.some((r) => r.id === slow.id), 'the picked lap is never dropped');
   await tick(); // (laps are written once the page is idle)
-  assert.equal(Object.keys(w.store).length, list.length, 'storage mirrors the list');
+  assert.equal(lapKeys(w.store).length, list.length, 'storage mirrors the list');
 });
 
 test('a car change on the move: that lap is dropped, the next lap line starts timing again', async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   w.drive(send, D, [30, 31]);
   // the car changes half way round, without stopping: no standstill to start from
@@ -107,7 +112,7 @@ test('a car change on the move: that lap is dropped, the next lap line starts ti
 
 test('separate bests: a standing-start lap and a flying lap are only compared with their own kind', async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   const bests = () => D.list().filter((r) => !r.lap && !r.named);
   const flying = () => bests().find((r) => !r.ss);
@@ -130,7 +135,7 @@ test('separate bests: a standing-start lap and a flying lap are only compared wi
 
 test('ideal lap: the fastest half of each lap, stitched together', async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   // lap A fast in the first half, lap B fast in the second: neither alone is the ideal
   w.drive(send, D, [30, [36, 28], [28, 36]]);
@@ -151,7 +156,7 @@ test('ideal lap: the fastest half of each lap, stitched together', async () => {
 
 test('a lap can be named and deleted; deleting the best lap makes the next fastest lap of its kind the best', async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   w.drive(send, D, [30, 28, 32]);
   let laps = D.list().filter((r) => r.lap).sort((a, b) => a.time - b.time);
@@ -160,8 +165,11 @@ test('a lap can be named and deleted; deleting the best lap makes the next faste
   assert.ok(D.rename(laps[1].id, 'soft rear'));
   assert.equal(D.list().find((r) => r.id === laps[1].id).title, 'soft rear');
   await tick();
-  assert.equal(w.store['b:' + laps[1].id].title, 'soft rear', 'the name is saved, also for a lap kept in storage only');
-  assert.ok(Array.isArray(w.store['b:' + laps[1].id].pts) && w.store['b:' + laps[1].id].pts.length > 30, 'with its points');
+  const namedRaw = w.store['kv:record:delta:lap:' + laps[1].id];
+  assert.ok(namedRaw, 'the named lap is written');
+  const namedStored = JSON.parse(namedRaw);
+  assert.equal(namedStored.title, 'soft rear', 'the name is saved, also for a lap kept in storage only');
+  assert.ok(Array.isArray(namedStored.pts) && namedStored.pts.length > 30, 'with its points');
   assert.ok(D.remove(laps[0].id));
   await tick(); // (the next fastest lap may be read back from storage first)
   laps = D.list().filter((r) => r.lap).sort((a, b) => a.time - b.time);
@@ -181,16 +189,16 @@ test('a lap can be named and deleted; deleting the best lap makes the next faste
 
 test('with saving off nothing is written, and a session best merges back when it is on', async () => {
   const w = world();
-  let { D, send } = w.boot();
+  let { D, send } = await w.boot();
   await tick();
   w.drive(send, D, [30, 31]);
   await tick(); // (laps are written once the page is idle)
-  const saved = Object.keys(w.store).length;
+  const saved = lapKeys(w.store).length;
   D.setSave(false);
   w.drive(send, D, [25, 40]);
-  assert.equal(Object.keys(w.store).length, saved, 'nothing written while off');
+  assert.equal(lapKeys(w.store).length, saved, 'nothing written while off');
 
-  ({ D, send } = w.boot());
+  ({ D, send } = await w.boot());
   await tick();
   assert.equal(D.list().length, 0, 'session only: nothing is loaded after a restart');
   D.setSave(true);
@@ -198,7 +206,7 @@ test('with saving off nothing is written, and a session best merges back when it
   assert.equal(D.list().length, saved, 'what was saved before comes back');
 
   D.setSave(false);
-  ({ D, send } = w.boot());
+  ({ D, send } = await w.boot());
   await tick();
   w.drive(send, D, [45]);
   D.setSave(true);
@@ -207,15 +215,15 @@ test('with saving off nothing is written, and a session best merges back when it
   const bests = D.list().filter((r) => !r.lap && r.ss);
   assert.equal(bests.length, 1, 'one standing best per route after the merge');
   assert.ok(Math.abs(bests[0].time - lapTime(45)) < 0.2, 'the faster best is kept');
-  assert.deepEqual(Object.keys(w.store).filter((k) => !D.list().some((r) => 'b:' + r.id === k)), [], 'no stale entries');
+  assert.deepEqual(lapKeys(w.store).filter((k) => !D.list().some((r) => k === 'kv:record:delta:lap:' + r.id)), [], 'no stale entries');
   D.clear();
   await tick();
-  assert.equal(Object.keys(w.store).length, 0, 'clearing wipes the storage');
+  assert.equal(lapKeys(w.store).length, 0, 'clearing wipes the storage');
 });
 
 test('back up and restore delta times: everything comes back, nothing twice, faster bests win', async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   w.drive(send, D, [36, 38, 37]);
   await tick();
@@ -237,18 +245,18 @@ test('back up and restore delta times: everything comes back, nothing twice, fas
   assert.equal(again.added, 0, 'restoring twice adds nothing');
   assert.equal((await D.restore([{ id: 'x', pts: 'no' }, null, 5])).added, 0, 'junk is left out');
   await tick();
-  assert.deepEqual(Object.keys(w.store).filter((k) => !D.list().some((x) => 'b:' + x.id === k)), [], 'storage mirrors the list');
+  assert.deepEqual(lapKeys(w.store).filter((k) => !D.list().some((x) => k === 'kv:record:delta:lap:' + x.id)), [], 'storage mirrors the list');
 });
 
 test('the game sends car keys as numbers: those laps are kept after a restart, backed up and restored', async () => {
   const w = world(2446188176);
-  let { D, send } = w.boot();
+  let { D, send } = await w.boot();
   await tick();
   w.drive(send, D, [36, 38]);
   await tick(); await tick();
   const n = D.list().length;
   assert.ok(n >= 3, 'laps and a best');
-  ({ D } = w.boot());   // the browser opened again
+  ({ D } = await w.boot());   // the browser opened again
   await tick();
   assert.equal(D.list().length, n, 'every lap is there after a restart');
   const saved = await D.backup();
@@ -258,4 +266,28 @@ test('the game sends car keys as numbers: those laps are kept after a restart, b
   assert.equal(D.list().length, 0);
   const r = await D.restore(JSON.parse(JSON.stringify(saved)));
   assert.equal(r.added, n, 'all restored after Clear all');
+});
+
+
+test('old extension b: records and old best array move into shared delta records', async () => {
+  const w = world();
+  let { D, send } = await w.boot();
+  await tick();
+  w.drive(send, D, [36]);
+  await tick();
+  const saved = await D.backup();
+  const old = saved.find((r) => Array.isArray(r.pts) && r.pts.length > 30);
+  assert.ok(old);
+  w.drive(send, D, [30, 31]);
+  const oldBestList = JSON.parse(JSON.stringify(saved));
+  Object.keys(w.store).forEach((key) => delete w.store[key]);
+  w.store['b:' + old.id] = JSON.parse(JSON.stringify(old));
+  w.store['kv:nfsu2-blackbox-best'] = JSON.stringify(oldBestList);
+  ({ D } = await w.boot());
+  await tick(); await tick();
+  assert.ok(D.list().some((r) => r.id === old.id), 'old extension record is read');
+  assert.ok(D.list().length >= oldBestList.length, 'old best array is imported');
+  assert.equal(w.store['b:' + old.id], undefined, 'old extension key is removed after migration');
+  assert.equal(w.store['kv:nfsu2-blackbox-best'], undefined, 'old best array is cleared after migration');
+  assert.ok(Object.values(w.store).some((value) => typeof value === 'string' && value.includes('"id":"' + old.id + '"')), 'old record is now a shared delta record');
 });

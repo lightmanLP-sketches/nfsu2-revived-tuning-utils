@@ -4,27 +4,31 @@
 // Same synthetic circle track as delta-targets.test.ts.
 // @ts-nocheck
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import { installDelta } from '@nfsu2/delta/DeltaRuntime';
+import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { SETTINGS_KEYS } from '@nfsu2/common/storage/keys';
 
 const R = 100;
 const tick = () => new Promise((r) => setTimeout(r, 30));
+afterEach(async () => { await tick(); });
 
 function world(firstCar: any = 'miata') {
   const store = {};
   const ls = {};
   let T = 0, ang = 0, lap = 1, car = firstCar;
-  function boot() {
+  async function boot() {
     const listeners = [];
     globalThis.localStorage = { getItem: (k) => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: (k) => { delete ls[k]; } };
     globalThis.chrome = { storage: { local: {
       get: (k, cb) => setTimeout(() => cb(JSON.parse(JSON.stringify(store))), 0),
       set: (o, cb) => { Object.assign(store, JSON.parse(JSON.stringify(o))); if (cb) cb(); },
-      remove: (ks) => ks.forEach((k) => delete store[k]),
+      remove: (ks, cb) => { (Array.isArray(ks) ? ks : [ks]).forEach((k) => delete store[k]); if (cb) cb(); },
       getBytesInUse: (ks, cb) => cb(0),
     } } };
     globalThis.document = { documentElement: { setAttribute() {} } };
     globalThis.window = { addEventListener: (n, f) => listeners.push(f), SLPTuningUtils_NFSU2Feed: null };
+    await settingsStorage.open([...SETTINGS_KEYS]);
     installDelta();
     return { D: window.SLPTuningUtils_NFSU2Delta, send: (m) => listeners.forEach((f) => f({ detail: m })) };
   }
@@ -51,7 +55,7 @@ function world(firstCar: any = 'miata') {
 
 test('a lap the game calls not clean is listed, marked, and never a best or a target', async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   // lap 1 standing, lap 2 flying at 30, lap 3 much faster but with a reset on the way
   w.drive(send, D, [30, 30, 40], undefined, undefined, (lap, ang) => (lap === 3 && ang > 1 && ang < 2 ? { lapValid: false } : { lapValid: true }));
@@ -74,7 +78,7 @@ test('a lap the game calls not clean is listed, marked, and never a best or a ta
 
 test('a race quit before the finish: the lap under way is not counted', async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   w.drive(send, D, [30, 30, 30], undefined, undefined, (lap, ang) => (lap === 3 && ang > 3 ? { aborted: true } : {}));
   const laps = D.list().filter((r) => r.lap);
@@ -83,12 +87,12 @@ test('a race quit before the finish: the lap under way is not counted', async ()
 
 test("the game's own start: a rolling first lap is no standing start, a standing grid is", async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   w.drive(send, D, [30], undefined, undefined, () => ({ standingStart: false }));
   assert.equal(D.list().filter((r) => r.lap && r.ss).length, 0, 'set off from rest, but the game says rolling');
   const w2 = world();
-  const b = w2.boot();
+  const b = await w2.boot();
   await tick();
   w2.drive(b.send, b.D, [30, 30], undefined, undefined, () => ({ standingStart: true }));
   const laps = b.D.list().filter((r) => r.lap);
@@ -97,7 +101,7 @@ test("the game's own start: a rolling first lap is no standing start, a standing
 
 test("the game's route key: two layouts with one name are kept apart, older laps still match", async () => {
   const w = world();
-  const { D, send } = w.boot();
+  const { D, send } = await w.boot();
   await tick();
   w.drive(send, D, [30, 30], undefined, undefined, () => ({ routeKey: 'm1:4062:f' }));
   const seen = [];
@@ -108,7 +112,7 @@ test("the game's route key: two layouts with one name are kept apart, older laps
   assert.ok(seen2.some((r) => r.status === 'ok'), 'raced against its own layout');
   // a lap saved before route keys existed matches any layout of that name
   const w3 = world();
-  const c = w3.boot();
+  const c = await w3.boot();
   await tick();
   w3.drive(c.send, c.D, [30, 30]);
   const seen3 = [];
