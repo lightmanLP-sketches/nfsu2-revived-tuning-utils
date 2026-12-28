@@ -5,7 +5,7 @@
 import type { CarInfo, CarInfoSnapshot } from './car-info';
 import type { TrackOutline } from './track-outline';
 import type { RaceSheet } from '@nfsu2/common/telemetry/compat/index';
-import type { TelemetryColumnData } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
+import type { TelemetryColumnData, TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 
 /** One canonical column value after parsing: numbers, text flags/labels or blank. */
 export type CellValue = number | string | null;
@@ -172,6 +172,8 @@ export interface Run {
   perf?: { key: string; list: PerfResult[] };
   perfFrom?: number;
   perfTo?: number;
+  /** live take columns this run was built from; absent for stored/imported runs */
+  sourceTake?: TelemetryTake;
 }
 
 export interface ClampWindow {

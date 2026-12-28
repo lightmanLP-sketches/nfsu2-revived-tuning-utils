@@ -24,7 +24,7 @@ const ui = startBlackbox({
     window.SLPTuningUtils_NFSU2DeliverJsonl?.(text, fileName);
   },
   askFileName: (suggested) => suggested,
-  openAnalyzer: (csv, name) => analyzerHost.open(csv, name),
+  openAnalyzer: (prepare, name) => analyzerHost.open(prepare, name),
 }, { live: false, drag: false, optionsMenu: false });
 
 if (ui) {

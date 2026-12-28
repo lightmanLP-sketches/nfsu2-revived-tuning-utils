@@ -31,7 +31,7 @@ import { canonicalInfoColumn, infoColumnName } from '@nfsu2/common/telemetry/com
 import { DEF } from './settings/defaults';
 import type { CellValue, Run, RunColumns, StoredRun } from './model';
 import { SoaTableBuilder } from '@nfsu2/common/telemetry/soa/TelemetryTable';
-import type { TelemetryColumns } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
+import type { TelemetryColumns, TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 
 export const NEED = REQUIRED_COLUMNS;
 const DEFAULT_CALIBRATION = DEF as Calibration;
@@ -437,12 +437,34 @@ export async function readColumnsInSlices(
   return reader.finish();
 }
 
-export function makeRun(rec: StoredRun, calibration: Calibration = DEFAULT_CALIBRATION): Run {
+export function makeRun(rec: StoredRun, calibration: Calibration = DEFAULT_CALIBRATION, source?: TelemetryTake): Run {
+  if (source) return makeRunFromTake(rec, source, calibration);
   // A file in a shape the plain reader cannot follow is converted once, and the
   // converted text is what gets kept: a saved backup or shared report must not
   // need the loader. A feed take is read as it is, so its own text is kept.
   const seen: { text?: string } = {};
   return buildRun(rec, parse(rec.text, rec.name, seen), seen, calibration);
+}
+
+/** Build a run straight from a live take's canonical columns, without CSV text. */
+export function makeRunFromTake(rec: StoredRun, take: TelemetryTake, calibration: Calibration = DEFAULT_CALIBRATION): Run {
+  if (!take || !take.columns || !take.n) throw new Error((rec.name || 'take') + ' has no driving data');
+  for (const name of NEED) {
+    const column = take.columns[name];
+    if (!column || column.length < 2) {
+      throw new Error((rec.name || 'take') + ' is missing ' + name);
+    }
+  }
+  // buildRun applies calibration and consumes car-info columns in place, so
+  // the recorder's cached take stays untouched for a later export or save.
+  const columns: Columns = {};
+  for (const name of Object.keys(take.columns)) {
+    const column = take.columns[name];
+    columns[name] = column instanceof Float64Array ? new Float64Array(column) : column.slice();
+  }
+  const run = buildRun(rec, columns, {}, calibration);
+  run.sourceTake = take;
+  return run;
 }
 
 /** `makeRun`, reading the take in slices. */

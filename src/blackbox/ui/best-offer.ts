@@ -192,8 +192,7 @@ export class BestLapOffer {
     if (!entry || !entry.take || entry.viewing || !window.SLPTuningUtils_NFSU2Rec) return;
     entry.viewing = true;
     try {
-      const csv = await buildRecorderCsvAsync(entry.take, new CooperativeWork());
-      window.SLPTuningUtils_NFSU2Rec.view(csv, entry.name + '.csv');
+      window.SLPTuningUtils_NFSU2Rec.view(entry.take, entry.name + '.csv');
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       window.SLPTuningUtils_NFSU2Say?.('COULD NOT OPEN THE LAP: ' + message.toUpperCase());

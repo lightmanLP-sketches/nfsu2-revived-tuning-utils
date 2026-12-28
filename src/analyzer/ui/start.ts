@@ -10,6 +10,8 @@ import { BRAND_SVG } from '../help/content';
 import type { Action, ElementLookup, Sel, StateFlag, View } from '../contracts';
 import type { Settings, StoredRun } from '../model';
 import type { RecordStore } from '@nfsu2/common/storage/RecordStore';
+import type { LoadFile } from './loading';
+import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 
 type CreateStartDeps = {
   applyLook: Action;
@@ -30,7 +32,7 @@ type CreateStartDeps = {
   refresh: Action;
   render: Action;
   REPORT: boolean;
-  load: (files: Array<{ name: string; text: () => Promise<string> }>) => Promise<void>;
+  load: (files: LoadFile[]) => Promise<void>;
   toast: (text: string) => void;
   /** says once what a new version brings */
   tellWhatsNew: Action;
@@ -41,6 +43,17 @@ type CreateStartDeps = {
   /** the tab it starts on */
   viewState: View;
 };
+function liveTakeOf(value: unknown): TelemetryTake | null {
+  if (!value || typeof value !== 'object') return null;
+  const candidate = value as { columns?: unknown; n?: unknown; sourceName?: unknown };
+  if (!candidate.columns || typeof candidate.columns !== 'object' || typeof candidate.n !== 'number' || candidate.n < 2) return null;
+  return {
+    columns: candidate.columns as TelemetryTake['columns'],
+    n: candidate.n,
+    sourceName: typeof candidate.sourceName === 'string' ? candidate.sourceName : undefined,
+  };
+}
+
 export function createStart(deps: CreateStartDeps) {
   const { sel, viewState } = deps;
   const { applyLook, readEmbedded, msg, $, document, EMBED, EMBED_MESSAGE, embedPost } = deps;
@@ -113,18 +126,19 @@ export function createStart(deps: CreateStartDeps) {
       const siteOrigin = /^https:\/\/(?:[a-z0-9-]+\.)*nfsu2\.xyz(?::\d+)?$/i.test(event.origin);
       const extensionOrigin = location.protocol === 'chrome-extension:' && event.origin === location.origin;
       if (!siteOrigin && !extensionOrigin) return;
-      const message = event.data as { type?: string; csv?: unknown; name?: unknown; theme?: unknown; custom?: unknown } | null;
+      const message = event.data as { type?: string; csv?: unknown; take?: unknown; name?: unknown; theme?: unknown; custom?: unknown } | null;
       if (!message || typeof message !== 'object') return;
       if (message.type === 'nfsu2-blackbox-set-theme') {
         setThemeFromHost(message.theme, message.custom);
         return;
       }
       if (message.type !== EMBED_MESSAGE.TAKE) return;
-      if (typeof message.csv !== 'string' || !message.csv.trim()) return;
-      const csv = message.csv;
+      const live = liveTakeOf(message.take);
+      const csv = typeof message.csv === 'string' && message.csv.trim() ? message.csv : '';
+      if (!live && !csv) return;
       setEmbedParentOrigin(event.origin);
       const name = String(message.name || 'blackbox.csv').slice(0, 180);
-      if (sel.ALL.some((run) => run.text === csv)) {
+      if (csv && sel.ALL.some((run) => run.text === csv)) {
         embedPost({ type: EMBED_MESSAGE.LOADED, name });
         return;
       }
@@ -133,9 +147,13 @@ export function createStart(deps: CreateStartDeps) {
       sel.routeId = null;
       sel.carSel = 'all';
       try {
-        await load([{ name, text: async () => csv }]);
-        if (sel.ALL.some((run) => run.text === csv)) embedPost({ type: EMBED_MESSAGE.LOADED, name });
-        else toast('The supplied CSV could not be loaded. Check that it is a Blackbox recording.');
+        const file: LoadFile = live
+          ? { name, take: async () => live }
+          : { name, text: async () => csv };
+        await load([file]);
+        if (live ? sel.ALL.some((run) => run.sourceTake === live) : sel.ALL.some((run) => run.text === csv)) {
+          embedPost({ type: EMBED_MESSAGE.LOADED, name });
+        } else toast('The supplied take could not be loaded. Check that it is a Blackbox recording.');
       } catch (error) {
         const e = error as { message?: string };
         toast(e && e.message ? e.message : 'Could not load the recording.');

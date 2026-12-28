@@ -5,6 +5,7 @@ import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { askTakeName, BrowserDownload } from '@nfsu2/common/io/BrowserDownload';
 import { startBlackbox } from '../../ui/start';
 import { createExtensionViewer } from './viewer';
+import { buildRecorderTelemetryTakeAsync } from '../../recorder/RecorderTelemetry';
 
 
 // The fonts ship with the extension as files.
@@ -20,14 +21,18 @@ function start(): void {
     downloadZip: (bytes, fileName) => { void new BrowserDownload().saveBytes(bytes, fileName, 'application/zip'); },
     saveTakeFile: (options) => new BrowserDownload().saveTake(options),
     askFileName: askTakeName,
-    openAnalyzer: (csv, name) => viewer?.open({ csv, name }),
+    openAnalyzer: (prepare, name) => viewer?.open({ prepare, name }),
   });
 
   if (ui) {
-    viewer = createExtensionViewer(ui.panel, () => ({
-      csv: ui.recorder.state.csv,
-      name: ui.recorder.outputFileName(),
-    }));
+    viewer = createExtensionViewer(ui.panel, () => {
+      const take = ui.recorder.takeSnapshot();
+      const name = ui.recorder.outputFileName();
+      return {
+        prepare: take ? () => buildRecorderTelemetryTakeAsync(take, name || 'take.csv') : null,
+        name,
+      };
+    });
   }
 }
 

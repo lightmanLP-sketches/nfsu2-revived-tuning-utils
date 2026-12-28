@@ -42,3 +42,14 @@ synchronous slice, blocking the game main thread during the save. The row group
 size is now a constant 1000, keeping every column/group step short so the
 cooperative writer yields between them. The take size was confirmed against the
 saved zip (8424 rows, 94 meta columns, 2.38 MB meta.json, 3.28 MB parquet).
+
+## Follow-up
+
+The next profile still showed `write.parquet` around 31 s, with `coop.slice`
+averaging 22 ms. A 1000-row row group repeats dictionary sampling, statistics
+and column metadata nine times for an 8050-row take. `ParquetFrameTable` now
+uses 4096-row row groups and 8 KiB pages: fewer column chunks (about 2x faster
+Parquet encode on the saved take) while page-level yields keep cooperative
+slices near the old row granularity. The analyzer also receives live View
+takes as canonical columns directly, without CSV serialization or reparsing;
+`View` takes stay in memory instead of being persisted as empty CSV records.

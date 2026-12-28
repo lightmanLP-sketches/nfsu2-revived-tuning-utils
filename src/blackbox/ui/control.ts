@@ -12,6 +12,11 @@ import { blackboxV4JsonlAdapter, CooperativeWork, writeZipAsync } from '@nfsu2/c
 import { shouldShowGameplayOverlay } from '@nfsu2/common/gameplay-visibility';
 import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { SaveTakeOptions } from '@nfsu2/common/io/BrowserDownload';
+import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
+import type { RecorderTake } from '../recorder/RecorderTake';
+import { buildRecorderTelemetryTakeAsync } from '../recorder/RecorderTelemetry';
+
+export type AnalyzerTakePrepare = () => Promise<TelemetryTake>;
 
 export interface BlackboxActions {
   downloadCsv(text: string, fileName: string): void;
@@ -19,7 +24,7 @@ export interface BlackboxActions {
   downloadJsonl?(text: string, fileName: string): void;
   saveTakeFile?(options: SaveTakeOptions): Promise<void> | void;
   askFileName(suggested: string): string | null;
-  openAnalyzer(csv: string, fileName: string): void;
+  openAnalyzer(prepare: AnalyzerTakePrepare | null, fileName: string): void;
 }
 
 export interface BlackboxUi {
@@ -140,8 +145,8 @@ export class BlackboxUiController implements BlackboxUi {
     });
     elements.downloadButton.addEventListener('click', () => this.saveTake());
     elements.viewButton.addEventListener('click', () => {
-      if (this.recorder.hasTake()) this.actions.openAnalyzer(this.recorder.state.csv, this.recorder.outputFileName());
-      else this.actions.openAnalyzer('', '');
+      if (this.recorder.hasTake()) this.openTake(this.recorder.takeSnapshot(), this.recorder.outputFileName());
+      else this.actions.openAnalyzer(null, '');
     });
     this.panel.addEventListener('bx-refit', () => { this.columnSignature = ''; });
   }
@@ -156,6 +161,17 @@ export class BlackboxUiController implements BlackboxUi {
       return;
     }
     this.actions.downloadCsv(typeof payload === 'string' ? payload : '', fileName.replace(/\.(zip|jsonl)$/i, '.csv'));
+  }
+
+  private openTake(take: RecorderTake | null, fileName: string): void {
+    if (!take) {
+      this.actions.openAnalyzer(null, '');
+      return;
+    }
+    this.actions.openAnalyzer(
+      () => buildRecorderTelemetryTakeAsync(take, fileName || 'take.csv'),
+      fileName,
+    );
   }
 
   private bindRecorderActions(): void {
@@ -176,7 +192,7 @@ export class BlackboxUiController implements BlackboxUi {
       prompt: (options?: StopPromptOptions) => this.showStopPrompt(options),
       download: (csv: string, name: string) => this.actions.downloadCsv(csv, name),
       deliver: (format: 'csv' | 'zip' | 'jsonl', payload: string | Uint8Array, name: string) => this.deliverFile(format, payload, name),
-      view: (csv: string, name: string) => this.actions.openAnalyzer(csv, name),
+      view: (take: RecorderTake | null, name: string) => this.openTake(take, name),
       refresh: () => this.updatePanel(),
     };
   }

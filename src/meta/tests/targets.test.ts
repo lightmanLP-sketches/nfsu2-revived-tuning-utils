@@ -121,9 +121,9 @@ test('analyzer viewer sends takes only to the extension frame origin', () => {
   assert.match(viewer, /frameOrigin/);
   assert.match(viewer, /event\.origin !== frameOrigin/);
   const host = read('src/blackbox/targets/widget/analyzer-host.ts');
-  assert.match(host, /if \(!csv\) return;/);
+  assert.match(host, /if \(!prepare\) return;/);
   const script = read('src/blackbox/targets/script/viewer.ts');
-  assert.match(script, /if \(!csv\)/);
+  assert.match(script, /if \(!prepare\)/);
 });
 
 test('script analyzer modal contains busy overlays inside its own window', () => {

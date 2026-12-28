@@ -6,6 +6,7 @@ import { createAnalyzer } from '@nfsu2/analyzer/app/index';
 import type { LoadFile } from '@nfsu2/analyzer/ui/loading';
 import { ANALYZER_CSS, ANALYZER_MARKUP, ANALYZER_APP } from 'virtual:analyzer-assets';
 import { widgetApi, type WidgetApi, type WidgetModalState } from '@nfsu2/common/widget-api';
+import type { AnalyzerTakePrepare } from '../../ui/control';
 
 const PANEL_ID = 'nfsu2-blackbox';
 const HOST_CLASS = 'bx-analyzing';
@@ -154,13 +155,13 @@ export class WidgetAnalyzerHost {
     this.hide();
   }
 
-  show(csv: string, name: string): void {
+  show(prepare: AnalyzerTakePrepare | null, name: string): void {
     this.setVisible(true);
     const current = this.view;
     if (!current) return;
 
-    if (!csv) return; // opened without a take: empty, to load recordings into
-    const take: LoadFile = { name: name || 'blackbox.csv', text: async () => csv };
+    if (!prepare) return; // opened without a take: empty, to load recordings into
+    const take: LoadFile = { name: name || 'blackbox.csv', take: prepare };
     Promise.resolve(current.load([take])).catch((error) => {
       console.error('[nfsu2-blackbox] analyzer:', error);
     });
@@ -168,11 +169,11 @@ export class WidgetAnalyzerHost {
     window.dispatchEvent(new Event('resize'));
   }
 
-  open(csv: string, name: string): void {
+  open(prepare: AnalyzerTakePrepare | null, name: string): void {
     if (this.api && typeof this.api.openModal === 'function') {
       if (!this.api.openModal({ title: 'Analyzer' })) return;
     }
-    this.show(csv, name);
+    this.show(prepare, name);
   }
 }
 

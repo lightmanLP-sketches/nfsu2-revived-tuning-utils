@@ -2,17 +2,18 @@
 // paint. The modal request stays synchronous (the host checks the click), while
 // the heavy analyzer bundle and its report assets arrive in a lazy chunk.
 import { widgetApi, type WidgetModalState } from '@nfsu2/common/widget-api';
+import type { AnalyzerTakePrepare } from '../../ui/control';
 
 interface AnalyzerHost {
-  show(csv: string, name: string): void;
-  open(csv: string, name: string): void;
+  show(prepare: AnalyzerTakePrepare | null, name: string): void;
+  open(prepare: AnalyzerTakePrepare | null, name: string): void;
 }
 
 export class LazyWidgetAnalyzerHost {
   private host: AnalyzerHost | null = null;
   private loading: Promise<AnalyzerHost> | null = null;
   private modalOpen = false;
-  private pending: { csv: string; name: string } | null = null;
+  private pending: { prepare: AnalyzerTakePrepare | null; name: string } | null = null;
 
   constructor() {
     const api = widgetApi();
@@ -42,18 +43,18 @@ export class LazyWidgetAnalyzerHost {
     return this.loading;
   }
 
-  open(csv: string, name: string): void {
+  open(prepare: AnalyzerTakePrepare | null, name: string): void {
     const api = widgetApi();
     if (api && typeof api.openModal === 'function') {
       if (!api.openModal({ title: 'Analyzer' })) return;
     }
     this.modalOpen = true;
-    this.pending = { csv, name };
+    this.pending = { prepare, name };
     this.load().then((host) => {
       const pending = this.pending;
       this.pending = null;
       if (!pending || !this.modalOpen || this.host !== host) return;
-      host.show(pending.csv, pending.name);
+      host.show(pending.prepare, pending.name);
     }).catch((error: unknown) => {
       this.pending = null;
       console.error('[nfsu2-blackbox] analyzer:', error);

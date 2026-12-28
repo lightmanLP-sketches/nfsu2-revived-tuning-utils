@@ -94,10 +94,13 @@ export class ParquetFrameTable {
         { key: 'nfsu2.format', value: this.format },
         { key: 'nfsu2.version', value: String(this.version) },
       ],
-      // Keep every row group small so hyparquet yields between columns and
-      // row groups; one huge trailing group encoded whole columns in a single
-      // main-thread slice and froze the game during saves.
-      rowGroupSize: 1000,
+      // Smaller row groups repeat dictionary sampling, statistics and metadata
+      // for every column chunk; 4096 keeps those bounded while cutting their
+      // count. Encoding still yields inside a column between 8 KiB pages, so a
+      // save keeps handing the thread back at roughly the old row granularity
+      // without spending seconds on per-chunk overhead.
+      rowGroupSize: 4096,
+      pageSize: 8192,
     });
   }
 

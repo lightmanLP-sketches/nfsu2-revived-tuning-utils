@@ -2,6 +2,8 @@
 // postMessage protocol. Only this target can do that (the userscript page CSP
 // forbids frames, and a widget has no iframes at all).
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
+import type { AnalyzerTakePrepare } from '../../ui/control';
 const ANALYZER_URL = 'analyzer.html';
 const VIEW_GEOMETRY_KEY = 'nfsu2-blackbox-view';
 const ANALYZER_MESSAGE = {
@@ -13,7 +15,8 @@ const ANALYZER_MESSAGE = {
 };
 
 export interface ViewerTake {
-  csv: string;
+  csv?: string;
+  prepare?: AnalyzerTakePrepare | null;
   name: string;
 }
 
@@ -41,6 +44,7 @@ export interface ExtensionViewer {
 export class ExtensionAnalyzerViewer implements ExtensionViewer {
   private session: ViewerSession | null = null;
   private handed: ViewerTake | null = null;
+  private posting = 0;
   private savedGeometry: ViewerGeometry | null = null;
   private readonly frameOrigin: string = (() => {
     try { return new URL(chrome.runtime.getURL('')).origin; } catch (_) { return '*'; }
@@ -146,15 +150,29 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
   // The analyzer frame is the extension's own page: messages go to its origin only
   // (a page that swapped the frame for its own could otherwise read the take), and
   // only its answers are listened to.
-  private postTakeToAnalyzer(): void {
+  private async postTakeToAnalyzer(): Promise<void> {
     const session = this.session;
     const take = this.getTake();
-    if (!session || !session.ready || !take.csv) return;
+    if (!session || !session.ready || (!take.prepare && !take.csv)) return;
+    const token = ++this.posting;
     session.note.textContent = 'loading\u2026';
-    session.frame.contentWindow!.postMessage(
-      { type: ANALYZER_MESSAGE.TAKE, csv: take.csv, name: take.name },
-      this.frameOrigin,
-    );
+    try {
+      const live: TelemetryTake | null = take.prepare ? await take.prepare() : null;
+      if (this.session !== session || !session.ready || token !== this.posting) return;
+      const payload = live
+        ? {
+            type: ANALYZER_MESSAGE.TAKE,
+            take: { columns: live.columns, n: live.n, sourceName: live.sourceName },
+            name: take.name,
+          }
+        : { type: ANALYZER_MESSAGE.TAKE, csv: take.csv, name: take.name };
+      session.frame.contentWindow!.postMessage(payload, this.frameOrigin);
+    } catch (error) {
+      if (this.session === session) {
+        session.note.textContent = 'could not open the take';
+        console.error('[nfsu2-blackbox] analyzer:', error);
+      }
+    }
   }
 
   close(): void {
@@ -187,15 +205,17 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
   }
 
   open(takeParameter?: ViewerTake): void {
-    this.handed = takeParameter && takeParameter.csv ? takeParameter : null;
+    const hasTake = (take: ViewerTake | null | undefined): take is ViewerTake =>
+      Boolean(take && (take.prepare || take.csv));
+    this.handed = hasTake(takeParameter) ? takeParameter : null;
     // without a take the analyzer opens empty, to drop recordings into
-    const take = takeParameter && !takeParameter.csv && !this.handed ? { csv: '', name: '' } : this.getTake();
+    const take = takeParameter !== undefined && !hasTake(takeParameter) ? { prepare: null, name: '' } : this.getTake();
 
     // Already open: show the take it holds now and reload it.
     if (this.session) {
-      if (take.csv) {
+      if (take.prepare || take.csv) {
         this.session.fileLabel.textContent = take.name;
-        this.postTakeToAnalyzer();
+        void this.postTakeToAnalyzer();
       }
       return;
     }
@@ -225,7 +245,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
 
     this.session = { element, frame, ready: false, note, fileLabel, resizeObserver: null };
     frame.src = url;
-    fileLabel.textContent = take.csv ? take.name : '';
+    fileLabel.textContent = take.prepare || take.csv ? take.name : '';
     closeButton.addEventListener('click', () => this.close());
     this.bindDrag(bar, element);
     this.bindResize(grip, element);
@@ -346,7 +366,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
       const theme = window.SLPTuningUtils_NFSU2Theme;
       const message = theme && theme.message ? theme.message() : null;
       if (message && session.frame.contentWindow) session.frame.contentWindow.postMessage(message, this.frameOrigin);
-      this.postTakeToAnalyzer();
+      void this.postTakeToAnalyzer();
     } else if (data.type === ANALYZER_MESSAGE.CLOSE) {
       this.close();
     } else if (data.type === ANALYZER_MESSAGE.LOADING) {

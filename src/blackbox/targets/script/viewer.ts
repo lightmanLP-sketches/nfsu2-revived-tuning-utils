@@ -1,6 +1,7 @@
 // Userscript View: the analyzer rendered into a Shadow DOM window. The game
 // page CSP forbids iframes, so the analyzer gets its own root here instead.
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import { pageMount } from '@nfsu2/common/ui/page-mount';
 import { createAnalyzer } from '@nfsu2/analyzer/app/index';
 import { ShadowDocument } from './shadow-document';
@@ -163,7 +164,7 @@ export class ScriptAnalyzerViewer {
     else if (message.type === 'nfsu2-blackbox-theme-add' && themes && themes.addCustom) themes.addCustom(message.theme);
   }
 
-  open(csv: string, name: string): void {
+  open(prepare: (() => Promise<TelemetryTake>) | null, name: string): void {
     this.close();
     const saved = this.geometry();
     const element = document.createElement('div');
@@ -183,7 +184,7 @@ export class ScriptAnalyzerViewer {
     const host = element.querySelector<HTMLElement>('.bxv-frame')!;
     const grip = element.querySelector<HTMLElement>('.bxv-grip')!;
     const closeButton = element.querySelector<HTMLElement>('.bxv-close')!;
-    fileLabel.textContent = csv ? name || '' : '';
+    fileLabel.textContent = prepare ? name || '' : '';
     closeButton.addEventListener('click', () => this.close());
     pageMount.container().appendChild(element);
     const width = Math.min(1100, Math.round(window.innerWidth * 0.8));
@@ -252,13 +253,19 @@ export class ScriptAnalyzerViewer {
     this.bindResize(grip, element);
     document.addEventListener('keydown', this.keyHandler);
     // without a take it opens empty, to drop recordings into
-    if (!csv) {
+    if (!prepare) {
       note.textContent = '';
       for (const type of ['error', 'unhandledrejection']) window.removeEventListener(type, onError);
       return;
     }
     note.textContent = 'loading\u2026';
-    load([{ name: name || 'blackbox.csv', text: async () => csv }])
+    load([{
+      name: name || 'blackbox.csv',
+      take: () => prepare().catch((error) => {
+        report(error);
+        throw error;
+      }),
+    }])
       .then(() => {
         note.textContent = 'loaded';
         for (const type of ['error', 'unhandledrejection']) window.removeEventListener(type, onError);
@@ -269,7 +276,7 @@ export class ScriptAnalyzerViewer {
 
 let viewer: ScriptAnalyzerViewer | null = null;
 
-export function open(csv: string, name: string): void {
+export function open(prepare: (() => Promise<TelemetryTake>) | null, name: string): void {
   viewer = viewer || new ScriptAnalyzerViewer();
-  viewer.open(csv, name);
+  viewer.open(prepare, name);
 }

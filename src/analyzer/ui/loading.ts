@@ -7,13 +7,16 @@ import type { Sel } from '../contracts';
 import type { JobOptions } from './busy';
 import type { Run, StoredRun, TrimRange } from '../model';
 import { SaveError, isSaveFile } from '../game-save';
+import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import type { SaveShelf } from '../features/save-shelf';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
 import { isRaceSheet, readRaceSheets, readZipIfCompressed, telemetryRecorderCsvAdapter } from '@nfsu2/common/telemetry/compat/index';
 
 export interface LoadFile {
   name: string;
-  text: () => Promise<string>;
+  text?: () => Promise<string>;
+  /** live canonical take, already converted from the recorder without CSV */
+  take?: () => Promise<TelemetryTake>;
   arrayBuffer?: () => Promise<ArrayBuffer>;
   slice?: (start?: number, end?: number) => Blob;
 }
@@ -23,7 +26,7 @@ type CreateLoadingDeps = {
   /** the loaded runs, the derived laps, the settings and the current route/car */
   sel: Sel;
   /** read one take into a run, in slices, pausing between them */
-  makeRun: (rec: StoredRun, pause: () => Promise<void>) => Promise<Run>;
+  makeRun: (rec: StoredRun, pause: () => Promise<void>, take?: TelemetryTake) => Promise<Run>;
   /** hand the thread back between slices */
   breathe: () => Promise<void>;
   saveRun: (run: Run) => Promise<unknown> | unknown;
@@ -68,21 +71,27 @@ export class RecordingLoader {
     // torn is set by teardown when the host removes this analyzer. Any await
     // below can straddle that, so each one checks before doing more work: a
     // closed View must not keep parsing a take or drawing a screen behind the game.
-    const take = async (rec: StoredRun): Promise<boolean> => {
+    const take = async (rec: StoredRun, live?: TelemetryTake): Promise<boolean> => {
       if (torn()) return false;
-      const dup = sel.ALL.find((r) => r.text === rec.text);
+      const dup = rec.text ? sel.ALL.find((r) => r.text === rec.text) : null;
       if (dup) {
         touched.push(dup);
         return false;
       }
-      const r = await makeRun(rec, breathe);
+      const r = await makeRun(rec, breathe, live);
       if (torn()) return false;
       while (sel.ALL.some((q) => q.id === r.id)) r.id += 'b';
       sel.ALL.push(r);
       added.push(r);
       touched.push(r);
-      await saveRun(r);
+      // A live View take stays in memory only: it has no CSV text to restore.
+      if (!live) await saveRun(r);
       return true;
+    };
+    const labelOf = (fileName: string): string => {
+      const st = fileName.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)/);
+      const plain = fileName.replace(/\.(csv|jsonl|zip)$/i, '').replace(/^[0-9a-f]{8}-/, '');
+      return st ? st[3] + '/' + st[2] + ' ' + st[4] + ':' + st[5] : plain;
     };
     let n = 0;
     let sheetFiles = 0;
@@ -94,6 +103,16 @@ export class RecordingLoader {
       await painted();
       if (torn()) return;
       try {
+        if (f.take) {
+          const live = await f.take();
+          if (torn()) return;
+          await take({
+            id: Date.now() + '-' + String(n).padStart(3, '0'),
+            name: labelOf(f.name),
+            text: '',
+          }, live);
+          continue;
+        }
         const save = await this.takeSave(f);
         if (torn()) return;
         if (save) {
@@ -112,7 +131,7 @@ export class RecordingLoader {
             txt = await unzipText(f as File);
           }
         } else {
-          txt = await f.text();
+          txt = f.text ? await f.text() : '';
         }
         if (torn()) return;
         if (!compressedTake && isRaceSheet(txt)) {
@@ -127,12 +146,10 @@ export class RecordingLoader {
           }
           continue;
         }
-        const st = f.name.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)/),
-          plain = f.name.replace(/\.(csv|jsonl|zip)$/i, '').replace(/^[0-9a-f]{8}-/, '');
         if (
           !(await take({
             id: Date.now() + '-' + String(n).padStart(3, '0'),
-            name: st ? st[3] + '/' + st[2] + ' ' + st[4] + ':' + st[5] : plain,
+            name: labelOf(f.name),
             text: txt,
           })) &&
           !group

@@ -92,6 +92,8 @@ export class AnalyzerStorage implements RecordStore<StoredRun> {
   }
 
   saveRun(run: Run): Promise<void> {
+    // A live View take has no CSV text; keeping an empty record would lose it on reload.
+    if (run.sourceTake && !run.text) return Promise.resolve();
     return this.save(record(run));
   }
 

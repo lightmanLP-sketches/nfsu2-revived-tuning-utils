@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRecorder } from '@nfsu2/blackbox/recorder/Recorder';
-import { makeRun } from '@nfsu2/analyzer/parse';
+import { makeRun, makeRunFromTake } from '@nfsu2/analyzer/parse';
 import { readZip, telemetryRecorderCsvAdapter, writeZipAsync } from '@nfsu2/common/telemetry/compat/index';
 
 const plain = (value: unknown): unknown => {
@@ -138,4 +138,20 @@ test('the recorder builds its take straight from SoA columns and saves the same 
   const v4 = await readZip(await writeZipAsync(asyncTake, 4));
   assert.equal(v4.n, fromCsv.n);
   assert.equal(String(v4.columns.info_route_track?.[0]), '4062');
+});
+
+
+test('analyzer builds the same View run straight from a take without CSV', () => {
+  const recorder = sampleRecorder();
+  const csvRun = makeRun({ id: 'a', name: 'a.csv', text: recorder.state.csv });
+  const take = recorder.telemetryTake('a.csv');
+  const before = plain(take.columns);
+  const liveRun = makeRunFromTake({ id: 'a', name: 'a.csv', text: '' }, take);
+  same(liveRun.c, csvRun.c);
+  same(liveRun.info, csvRun.info);
+  same(liveRun.outline, csvRun.outline);
+  assert.equal(liveRun.recorded_at, csvRun.recorded_at);
+  assert.equal(liveRun.n, csvRun.n);
+  assert.equal(liveRun.sourceTake, take);
+  same(take.columns, before, 'the live take columns stay untouched');
 });

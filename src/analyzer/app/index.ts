@@ -5,7 +5,7 @@
 import { esc, fmtT, km, med, num, spd as spdOf, unit as unitOf } from '../format';
 import { DEF, PAL, SETUP } from '../settings/defaults';
 import { migrateSavedSettings } from '../settings/migrate';
-import { makeRun, makeRunInSlices, record } from '../parse';
+import { makeRun, makeRunFromTake, makeRunInSlices, record } from '../parse';
 import { createDraw } from '../draw';
 import { createLayout } from '../report/layout';
 import { createParts } from '../report/parts';
@@ -52,6 +52,7 @@ import { createStart } from '../ui/start';
 import { tellWhatsNew } from '../ui/whats-new';
 import type { Action, AnalyzerElement, Clock, ElementLookup, LinkedChart, LossRow, Run, Scope, Segment, SegmentPick, SelectedSegments, Sel, Settings, Themeish, View } from '../contracts';
 import type { Corner, ReplayFrameOptions, ReplayMoment, RouteGroup, StoredRun, ThemeFile, ThemePalette } from '../model';
+import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import type { FoldOptions } from '../display/tables';
 import { RaceSheetLibrary } from '../features/race-sheet-library';
 import { ShareText } from '../features/share-text';
@@ -987,7 +988,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const loader = new RecordingLoader({
     torn: () => isTorn(),
     sel,
-    makeRun: (rec: StoredRun, pause: () => Promise<void>) => makeRunInSlices(rec, pause, S),
+    makeRun: (rec: StoredRun, pause: () => Promise<void>, take?: TelemetryTake) =>
+      take ? Promise.resolve(makeRunFromTake(rec, take, S)) : makeRunInSlices(rec, pause, S),
     breathe,
     saveRun,
     job,
@@ -1376,7 +1378,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     settings: () => S,
     DEF,
     onSettings: () => {
-      ALL = ALL.map((r) => makeRun(record(r), S));
+      ALL = ALL.map((r) => makeRun(record(r), S, r.sourceTake));
       refresh(true);
       render();
       toast('Settings loaded from the file.');
@@ -1448,7 +1450,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     viewState,
   });
   const reparseAll = () => {
-    ALL = ALL.map((r) => makeRun(record(r), S));
+    ALL = ALL.map((r) => makeRun(record(r), S, r.sourceTake));
   };
   const settingsUI = createSettingsActions({
     $,
@@ -1638,7 +1640,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     setThemeFromHost,
     setEmbedParentOrigin,
     records,
-    makeRun: (rec: StoredRun, pause: () => Promise<void>) => makeRunInSlices(rec, pause, S),
+    makeRun: (rec: StoredRun, pause: () => Promise<void>, take?: TelemetryTake) =>
+      take ? Promise.resolve(makeRunFromTake(rec, take, S)) : makeRunInSlices(rec, pause, S),
     breathe,
     refresh: (reset?: boolean) => refresh(reset),
     render: () => render(),
