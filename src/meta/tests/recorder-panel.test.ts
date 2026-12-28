@@ -29,7 +29,7 @@ test('panel markup has the Live button, horizontal auto-start radios and idle-st
 
 test('no default live border line; resize grips are small diagonal bottom-right corners', () => {
   const css = read('src/common/ui/panel.css');
-  const liveBase = css.match(/#nfsu2-blackbox-live \{\s+--bxl-alpha: 0\.75;([^}]*)\}/)?.[1] || '';
+  const liveBase = css.match(/#nfsu2-blackbox-live \{\s+--bxl-backing: 0\.6;([^}]*)\}/)?.[1] || '';
   assert.match(liveBase, /border-radius: 10px;/);
   assert.doesNotMatch(liveBase, /border:/);
   const gripBlock = css.match(/#nfsu2-blackbox \.bx-grip,\s+#nfsu2-blackbox-live \.bxl-grip,\s+#nfsu2-blackbox-live-free \.bxl-grip \{([^}]*)\}/)?.[1] || '';
@@ -350,7 +350,7 @@ test('live telemetry is not drawn while waiting for the game', () => {
   const index = read('src/live/index.ts');
   const css = read('src/common/ui/panel.css');
   assert.doesNotMatch(paint, /waiting for the game/);
-  assert.match(paint, /paint\(canvas: HTMLCanvasElement, ids: string\[\], columns: number, cssWidth: number\): boolean \{\s+const ctx = this\.ctx;\s+if \(!ctx\.message\) return false;/);
+  assert.match(paint, /paint\(canvas: HTMLCanvasElement, ids: string\[\], columns: 1 \| 2, cssWidth: number\): boolean \{\s+const ctx = this\.ctx;\s+if \(!ctx\.message\) return false;/);
   assert.match(paint, /this\.ctx\.dirty = false;\s+if \(!this\.ctx\.message \|\| !shouldShowLiveOverlay\(this\.ctx\.message\)\) return;/);
   assert.match(controls, /const waiting = !ctx\.message;/);
   assert.match(controls, /box\.classList\.toggle\('bxl-waiting', waiting\);/);

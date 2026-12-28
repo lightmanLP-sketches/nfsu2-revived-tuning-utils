@@ -32,4 +32,4 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0014](0014-interactive-guide-mode-tour.md) | Interactive guide mode / tour for the analyzer | task | developer | open | analyzer / onboarding / help & guide / accessibility |
 | [ISSUE-0015](0015-format-usage-csv-vs-compressed.md) | Decide the saved format: CSV vs compressed usage | task | developer | fixed | recordings / export formats / best-lap CSV / compression |
 | [ISSUE-0016](0016-verify-hidden-off-widgets-not-drawn.md) | Check that hidden and turned-off widgets are actually not drawn | task | developer | fixed | live telemetry / overlay drawing / performance |
-| [ISSUE-0017](0017-live-overlay-free-frames-themes-borderless.md) | Live overlay free frames, themes and borderless behavior | issue | developer | open | live telemetry / free layout / themes / frames / borderless |
+| [ISSUE-0017](0017-live-overlay-free-frames-themes-borderless.md) | Live overlay free frames, themes and borderless behavior | issue | developer | fixed | live telemetry / free layout / themes / frames / borderless |

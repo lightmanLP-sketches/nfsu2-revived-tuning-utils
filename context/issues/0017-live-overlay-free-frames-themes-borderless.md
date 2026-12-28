@@ -2,7 +2,7 @@
 
 - **Kind:** issue
 - **Source:** developer
-- **Status:** open
+- **Status:** fixed
 - **Area:** live telemetry / free layout / themes / frames / borderless
 
 ## Complaint
@@ -279,3 +279,25 @@ On stacked layout the split is:
 
 They control different background layers, which is still surprising and inconsistent with
 how the two sliders are presented.
+
+## Conclusion on the remaining follow-ups (2026-12-28)
+
+Decided by SCANDALOUZ, built and checked in the browser on the built userscript (stacked and free, borderless
+on and off, Backing 0 / 0.6 / 1, See-through 1 / 0.4):
+
+1. **See-through and Backing do different things now.** See-through fades the whole widget, its numbers and
+   its frame too, in both layouts. Backing is the one background layer, from none to solid; the second layer
+   (the canvas plate behind each part) is gone, so stacked and free are the same. Settings version 4: older
+   settings get the darkness that the two sliders made together, and See-through starts solid. Only the
+   embedded widget pages, which have no frame element, still paint their background on the canvas; there the
+   site's own Opacity is the see-through.
+2. **Borderless**: no frame and no background; Backing is greyed out as there is nothing for it to darken,
+   See-through still works. Pointing at the overlay, or at a free piece, shows a thin outline, the widget's
+   name (the "title" of the old label) and the resize corner, which are hidden otherwise.
+3. **Hover**: the stacked window has the same outline as the free pieces, and its picture shows the move
+   cursor (the site's `.stage canvas { cursor: none }` reached it too).
+4. **Wide layout**: `src/live/stack-layout.ts`. Every part keeps its size from the free layout and a big one
+   gets a wider column; the parts are split so that both columns end as level as they can. "Same size" is
+   offered there as well.
+
+Guards: `src/meta/tests/live-overlay.test.ts` (settings upgrade, columns, sizes, frame rules).

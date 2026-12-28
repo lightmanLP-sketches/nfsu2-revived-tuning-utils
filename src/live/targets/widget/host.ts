@@ -90,8 +90,10 @@ export function installLiveWidget(): void {
     state.locked = false;
     state.bare = Boolean(settings.bare);
     state.outline = settings.outline === 'off' || settings.outline === 'strong' ? settings.outline : 'normal';
-    const plate = Number(settings.plate);
-    state.plate = Number.isFinite(plate) ? Math.min(0.85, Math.max(0, plate)) : 0.15;
+    // the host's own Opacity fades the whole widget; the setting's name is older than Backing's
+    const backing = Number(settings.plate);
+    state.backing = Number.isFinite(backing) ? Math.min(0.85, Math.max(0, backing)) : 0.15;
+    state.opacity = 1;
     themeRef.value = typeof settings.theme === 'string' && THEMES.includes(settings.theme) ? settings.theme : 'ug';
     state.style = {};
     for (const id of known) {

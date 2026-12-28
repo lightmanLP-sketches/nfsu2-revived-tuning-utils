@@ -17,7 +17,10 @@ export interface LiveSettings {
   x: number | null;
   y: number | null;
   w: number;
-  alpha: number;
+  /** See-through: how solid the whole widget is, 1 = fully */
+  opacity: number;
+  /** how dark the background behind the widget is, 0 = none */
+  backing: number;
   columns: 1 | 2;
   fps: 'game' | number;
   noSpeedo: boolean;
@@ -27,7 +30,6 @@ export interface LiveSettings {
   borderless: boolean;
   bare: boolean;
   outline: 'off' | 'normal' | 'strong';
-  plate: number;
   free: boolean;
   reversed: boolean;
   /** RPM where the dial's complementary blue zone ends; 0 = off (no blue zone). */
@@ -245,6 +247,8 @@ export interface LiveHostControls {
 }
 
 export interface LiveRuntime {
+  /** drawn inside a widget page, which has no window, menu or free layout */
+  embedded: boolean;
   panel: HTMLElement;
   button: HTMLButtonElement;
   common: CommonApi | null;

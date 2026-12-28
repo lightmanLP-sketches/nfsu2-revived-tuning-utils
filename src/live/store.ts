@@ -4,8 +4,12 @@ import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import type { LivePosition, LiveSettings } from './types';
 import { isNumberInRange, isRecord } from '@nfsu2/common/settings/validation';
 import { LIVE_STORE_KEY } from '@nfsu2/common/storage/keys';
+import { LIVE_SETTINGS_VERSION, upgradeLiveSettings } from './compat/LiveSettingsCompat';
 
 export const STORE_KEY = LIVE_STORE_KEY;
+
+/** below this the overlay could not be found any more */
+export const LEAST_OPACITY = 0.15;
 
 const PART_ID = /^[a-z0-9-]{1,32}$/;
 
@@ -49,7 +53,7 @@ function cleanSections(value: unknown): Record<string, boolean> {
 }
 
 function validateState(state: LiveSettings, presets: Record<string, string[]>): void {
-  const defaults = { x: null, y: null, w: 260, columns: 1, fps: 'game', outline: 'normal', plate: 0, alpha: 0.6 } as const;
+  const defaults = { x: null, y: null, w: 260, columns: 1, fps: 'game', outline: 'normal', backing: 0.6, opacity: 1 } as const;
   const booleanKeys = ['open', 'locked', 'noSpeedo', 'borderless', 'bare', 'free', 'reversed'] as const;
   for (const key of booleanKeys) {
     if (typeof state[key] !== 'boolean') state[key] = false;
@@ -59,11 +63,11 @@ function validateState(state: LiveSettings, presets: Record<string, string[]>): 
     if (state[key] !== null && !isNumberInRange(state[key], -10000, 100000)) state[key] = null;
   }
   if (!isNumberInRange(state.w, 80, 2000)) state.w = defaults.w;
-  if (!isNumberInRange(state.alpha, 0, 1)) state.alpha = defaults.alpha;
+  if (!isNumberInRange(state.opacity, LEAST_OPACITY, 1)) state.opacity = defaults.opacity;
+  if (!isNumberInRange(state.backing, 0, 1)) state.backing = defaults.backing;
   if (state.columns !== 1 && state.columns !== 2) state.columns = 1;
   if (typeof state.fps !== 'string' || !/^[a-z0-9]{1,8}$/.test(state.fps)) state.fps = defaults.fps;
   if (typeof state.outline !== 'string' || !/^[a-z]{1,12}$/.test(state.outline)) state.outline = defaults.outline;
-  if (!isNumberInRange(state.plate, 0, 1)) state.plate = 0;
   if (!isNumberInRange(state.rpmComplementary, 0, 13000)) state.rpmComplementary = 0;
   if (!isNumberInRange(state.rpmYellow, 0, 13000)) state.rpmYellow = 0;
   if (!isNumberInRange(state.rpmRed, 0, 13000)) state.rpmRed = 0;
@@ -86,17 +90,17 @@ export class LiveSettingsStore {
       x: null,
       y: null,
       w: 260,
-      alpha: 0.6,
+      opacity: 1,
+      backing: 0.6,
       columns: 1,
       fps: 'game',
       noSpeedo: false,
-      v: 3,
+      v: LIVE_SETTINGS_VERSION,
       sec: { parts: true },
       show: presets.Racing.slice(),
       borderless: false,
       bare: false,
       outline: 'normal',
-      plate: 0,
       free: false,
       reversed: false,
       rpmComplementary: 0,
@@ -115,14 +119,7 @@ export class LiveSettingsStore {
     try {
       const parsed: unknown = JSON.parse(settingsStorage.getItem(STORE_KEY) ?? '');
       if (!isRecord(parsed)) return;
-      const kept = parsed;
-      if (!kept.v && Array.isArray(kept.show)) kept.show = ['delta', 'cue', ...kept.show];
-      if (Number(kept.v ?? 0) < 3) {
-        kept.fps = 'game';
-        ['theme', 'against', 'runKey', 'sizeCheck', 'dTarget', 'dPick', 'dSave', 'lead'].forEach((key) => delete kept[key]);
-        if (Array.isArray(kept.show)) kept.show = kept.show.filter((id) => id !== 'rec');
-      }
-      Object.assign(this.state, kept, { v: 3 });
+      Object.assign(this.state, upgradeLiveSettings(parsed));
     } catch {
       // Defaults.
     }
@@ -141,7 +138,7 @@ export class LiveSettingsStore {
     try {
       const parsed: unknown = JSON.parse(text);
       if (!isRecord(parsed)) return false;
-      const next = Object.assign({}, this.state, parsed, { open: this.state.open, v: 3 }) as LiveSettings;
+      const next = Object.assign({}, this.state, upgradeLiveSettings(parsed), { open: this.state.open }) as LiveSettings;
       validateState(next, this.presets);
       Object.assign(this.state, next);
       return true;

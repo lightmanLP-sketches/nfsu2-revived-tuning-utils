@@ -9,6 +9,7 @@ import { LOOKS } from './looks';
 import { SectorSplits } from './sector-splits';
 
 export class LiveRuntimeState implements LiveRuntime {
+  embedded = false;
   panel: HTMLElement;
   button: HTMLButtonElement;
   common: CommonApi | null;

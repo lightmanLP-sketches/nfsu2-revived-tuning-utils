@@ -7,6 +7,8 @@ import { createCatalog, SPEEDO } from '@nfsu2/live/catalog';
 import type { DeltaSnapshot } from '@nfsu2/live/types';
 import { shouldShowLiveOverlay } from '@nfsu2/live/driving-visibility';
 import { loadState } from '@nfsu2/live/store';
+import { upgradeLiveSettings } from '@nfsu2/live/compat/LiveSettingsCompat';
+import { PART_WIDTH, layOutStack } from '@nfsu2/live/stack-layout';
 import { TelemetryFrame } from '@nfsu2/live/overlay/TelemetryFrame';
 import { commonApi, deltaAvailable, menuEvent, publishService } from '@nfsu2/common/page-api';
 import { createLoop } from '@nfsu2/live/loop';
@@ -58,14 +60,15 @@ test('live overlay store validates values and keeps per-part layout', () => {
   try {
     const presets = { Minimal: ['dial'], Racing: ['delta', 'dial'], Everything: ['dial', 'delta'], 'No speedo': ['delta'] };
     settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({
-      v: 3, open: 'yes', w: -4, alpha: 2, columns: 9, fps: 'bad step', outline: 'x!',
+      v: 4, open: 'yes', w: -4, opacity: 0.01, backing: 2, columns: 9, fps: 'bad step', outline: 'x!',
       show: ['dial', '../bad'], pos: { dial: { x: 10, y: 20 }, '../bad': { x: 1, y: 2 } },
       wscale: { dial: 1.5, '../bad': 5 }, style: { dial: 'clean' },
     }));
     const { state, save } = loadState(presets);
     assert.equal(state.open, false);
     assert.equal(state.w, 260);
-    assert.equal(state.alpha, 0.6);
+    assert.equal(state.opacity, 1);
+    assert.equal(state.backing, 0.6);
     assert.equal(state.columns, 1);
     assert.equal(state.fps, 'game');
     assert.equal(state.outline, 'normal');
@@ -266,7 +269,7 @@ test('live settings menu stays beside the recorder while the telemetry overlay i
   const css = read('src/common/ui/panel.css');
   const menu = read('src/live/menu.ts');
   const live = read('src/live/index.ts');
-  assert.match(css, /#nfsu2-blackbox-live \.bxl-menu \{\s+position: absolute;\s+bottom: 100%;\s+left: 0;/);
+  assert.match(css, /#nfsu2-blackbox-live \.bxl-menu \{\s+position: absolute;\s+z-index: 2;\s+bottom: 100%;\s+left: 0;/);
   assert.match(menu, /set\('left', \(left - boxRect\.left\) \+ 'px'\);/);
   assert.match(menu, /set\('top', \(Math\.max\(8, Math\.min\(anchor\.top, window\.innerHeight - neededHeight - 8\)\) - boxRect\.top\) \+ 'px'\);/);
   assert.match(live, /ctx\.place\(\);\s+ctx\.placeMenu\(\);/);
@@ -406,28 +409,27 @@ test('hidden overlay and turned-off parts are not painted', () => {
   const css = readFileSync('src/common/ui/panel.css', 'utf8');
   assert.match(freeLayout, /grip\.className = 'bxl-grip';/);
   assert.match(freeLayout, /grip\.addEventListener\('pointermove'/);
-  assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live \{ background: rgba\(4, 16, 15, var\(--bxl-alpha\)\); \}/);
-  assert.match(css, /#nfsu2-blackbox-live-free \.bxl-piece \{[^}]*box-sizing: border-box;[^}]*border: 0;[^}]*border-radius: 10px;[^}]*background-color: rgba\(4, 16, 15, var\(--bxl-alpha, 0\.75\)\);[^}]*background-image: linear-gradient\(rgba\(0, 0, 0, var\(--bxl-plate, 0\)\), rgba\(0, 0, 0, var\(--bxl-plate, 0\)\)\);/);
-  assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border-radius: 10px;[^}]*background-color: rgba\(4, 16, 15, var\(--bxl-alpha\)\);/);
+  assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live \{ background: rgba\(4, 16, 15, var\(--bxl-backing\)\); \}/);
+  assert.match(css, /#nfsu2-blackbox-live-free \.bxl-piece \{[^}]*box-sizing: border-box;[^}]*border: 0;[^}]*border-radius: 10px;[^}]*background-color: rgba\(4, 16, 15, var\(--bxl-backing, 0\.6\)\);[^}]*opacity: var\(--bxl-opacity, 1\);/);
+  assert.match(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border-radius: 10px;[^}]*background-color: rgba\(4, 16, 15, var\(--bxl-backing\)\);/);
   assert.doesNotMatch(css, /:root\[data-bx-live="ug"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border:/);
-  assert.match(css, /:root\[data-bx-live="map"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 2px solid #d5e4f7;[^}]*border-radius: 24px;[^}]*background-color: rgba\(10, 11, 10, var\(--bxl-alpha\)\);[^}]*box-shadow: 0 0 0 3px/);
-  assert.match(css, /:root\[data-bx-live="min"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 0;[^}]*border-radius: 4px;[^}]*background-color: rgba\(10, 12, 16, calc\(var\(--bxl-alpha\) \* 0\.45\)\);[^}]*backdrop-filter: blur\(10px\);/);
-  assert.match(css, /:root\[data-bx-live="retro"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 1px solid #ff3fd1;[^}]*border-radius: 6px;[^}]*background-color: rgba\(22, 9, 40, var\(--bxl-alpha\)\);[^}]*box-shadow: 0 0 14px rgba\(255, 63, 209, 0\.45\), inset 0 0 18px rgba\(34, 230, 255, 0\.12\);/);
-  assert.match(css, /:root\[data-bx-live="digi"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 1px solid rgba\(0, 229, 255, 0\.28\);[^}]*border-radius: 0;[^}]*background-color: rgba\(0, 0, 0, var\(--bxl-alpha\)\);[^}]*box-shadow: 0 0 18px rgba\(0, 229, 255, 0\.12\);[^}]*background-image: linear-gradient\(#00e5ff, #00e5ff\)/);
-  assert.match(css, /:root\[data-bx-live="claude"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 1px solid #45423d;[^}]*border-radius: 14px;[^}]*background-color: rgba\(31, 30, 29, var\(--bxl-alpha\)\);[^}]*box-shadow: 0 10px 30px rgba\(0, 0, 0, 0\.35\), inset 0 1px 0 rgba\(255, 255, 255, 0\.05\);/);
+  assert.match(css, /:root\[data-bx-live="map"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 2px solid #d5e4f7;[^}]*border-radius: 24px;[^}]*background-color: rgba\(10, 11, 10, var\(--bxl-backing\)\);[^}]*box-shadow: 0 0 0 3px/);
+  assert.match(css, /:root\[data-bx-live="min"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 0;[^}]*border-radius: 4px;[^}]*background-color: rgba\(10, 12, 16, calc\(var\(--bxl-backing\) \* var\(--bxl-backing\)\)\);[^}]*backdrop-filter: blur\(10px\);/);
+  assert.match(css, /:root\[data-bx-live="retro"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 1px solid #ff3fd1;[^}]*border-radius: 6px;[^}]*background-color: rgba\(22, 9, 40, var\(--bxl-backing\)\);[^}]*box-shadow: 0 0 14px rgba\(255, 63, 209, 0\.45\), inset 0 0 18px rgba\(34, 230, 255, 0\.12\);/);
+  assert.match(css, /:root\[data-bx-live="digi"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 1px solid rgba\(0, 229, 255, 0\.28\);[^}]*border-radius: 0;[^}]*background-color: rgba\(0, 0, 0, var\(--bxl-backing\)\);[^}]*box-shadow: 0 0 18px rgba\(0, 229, 255, 0\.12\);[^}]*background-image: linear-gradient\(#00e5ff, #00e5ff\)/);
+  assert.match(css, /:root\[data-bx-live="claude"\] #nfsu2-blackbox-live-free \.bxl-piece \{[^}]*border: 1px solid #45423d;[^}]*border-radius: 14px;[^}]*background-color: rgba\(31, 30, 29, var\(--bxl-backing\)\);[^}]*box-shadow: 0 10px 30px rgba\(0, 0, 0, 0\.35\), inset 0 1px 0 rgba\(255, 255, 255, 0\.05\);/);
   assert.match(css, /#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-piece \{[^}]*border: 0 !important;[^}]*box-shadow: none !important;[^}]*background: transparent !important;[^}]*backdrop-filter: none !important;/);
   assert.match(css, /:root\[data-bx-live\] #nfsu2-blackbox-live\.bxl-borderless \{[^}]*background: transparent !important;[^}]*border: 0 !important;[^}]*box-shadow: none !important;[^}]*backdrop-filter: none !important;/);
-  assert.doesNotMatch(css, /#nfsu2-blackbox-live\.bxl-borderless \.bxl-grip \{ opacity: 0; \}/);
-  assert.doesNotMatch(css, /#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-grip \{ opacity: 0; \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-borderless \.bxl-grip,\s+#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-grip \{ opacity: 0;/);
   assert.match(css, /#nfsu2-blackbox-live-free\.bxl-locked \.bxl-grip \{ display: none; \}/);
   assert.match(css, /#nfsu2-blackbox-live-free\.bxl-borderless \.bxl-piece:hover \.bxl-grip \{ opacity: 1; \}/);
-  assert.match(paint, /!ctx\.state\.free && !ctx\.state\.borderless && ctx\.state\.plate > 0/);
+  assert.match(paint, /if \(ctx\.embedded && ctx\.state\.backing > 0\)/, 'only a widget page, which has no frame, draws its background on the canvas');
   assert.match(paint, /const radius = frameRadius\(ctx\.theme\(\)\);/);
   const looks = readFileSync('src/live/looks.ts', 'utf8');
   assert.match(looks, /export const FRAME_RADIUS: Record<string, number> = \{ ug: 10, map: 24, min: 4, retro: 6, digi: 0, claude: 14 \};/);
   assert.match(paint, /!shouldShowLiveOverlay\(this\.ctx\.message\)/);
   assert.match(paint, /state\.show\.includes\(id\)/);
-  assert.match(css, /#nfsu2-blackbox-live canvas \{ position: static; inset: auto; display: block; width: 100%; height: auto; \}/);
+  assert.match(css, /#nfsu2-blackbox-live canvas \{ position: static; inset: auto; display: block; width: 100%; height: auto; cursor: move; \}/);
   assert.match(css, /#nfsu2-blackbox-live-free \.bxl-piece canvas \{ position: static; inset: auto; display: block; max-width: none; transform-origin: 0 0; cursor: inherit; \}/);
   assert.match(freeLayout, /if \(!ids\.includes\(id\)\) \{\s+piece\.el\.remove\(\);\s+this\.ctx\.pieces\.delete\(id\);/);
 });
@@ -458,7 +460,7 @@ test('stacked paint clears the canvas and draws only the shown parts', () => {
       },
       state: {
         open: true, free: false, show: ['dial'], noSpeedo: false, columns: 1,
-        reversed: false, plate: 0, bare: false, outline: 'normal',
+        reversed: false, backing: 0, bare: false, outline: 'normal', wscale: {},
       },
       message: { nfsu2: 'car', rpm: 1000, gear: 1 },
       dirty: true,
@@ -510,14 +512,14 @@ test('free layout removes turned-off pieces and paints only remaining parts', ()
       el: { style: { setProperty() {} }, remove() { removed.push(id); } },
       cv: { style: {}, width: 280, height: 120, clientWidth: 280, clientHeight: 120 },
       crop: { x: 0, y: 0, w: 280, h: 120 },
-      key: '280||normal|0|false|false|ug',
+      key: '280||normal|false|false|ug',
       looks: 0,
       lookedAt: 0,
     });
     const ctx: any = {
       pieces: new Map([['dial', makePiece('dial')], ['boost', makePiece('boost')]]),
       state: {
-        w: 560, wscale: {}, outline: 'normal', plate: 0, borderless: false, bare: false,
+        w: 560, wscale: {}, outline: 'normal', backing: 0, borderless: false, bare: false,
         pos: { dial: { x: 10, y: 10 }, boost: { x: 10, y: 10 } },
       },
       theme: () => 'ug',
@@ -545,4 +547,35 @@ test('full widget keeps an empty selection when every part is turned off', () =>
   assert.deepEqual(widgetShowList(true, [], ['dial', 'boost'], {}), ['dial']);
   assert.deepEqual(widgetShowList(false, ['boost'], ['dial', 'boost'], { show_boost: false }), ['boost']);
   assert.deepEqual(widgetShowList(false, [], ['dial'], {}), ['dial']);
+});
+
+test('older overlay settings keep how dark the background was; See-through starts solid', () => {
+  const upgraded = upgradeLiveSettings({ v: 3, alpha: 0.6, plate: 0.5, show: ['dial'] });
+  assert.deepEqual(upgraded, { v: 4, backing: 0.8, opacity: 1, show: ['dial'] });
+  assert.equal(upgradeLiveSettings({ v: 3, alpha: 0.6, plate: 0 }).backing, 0.6);
+  assert.deepEqual(upgradeLiveSettings({ v: 4, backing: 0.3, opacity: 0.5 }), { v: 4, backing: 0.3, opacity: 0.5 }, 'current settings are left alone');
+  assert.deepEqual(upgradeLiveSettings({ show: ['dial', 'rec'], lead: 3 }).show, ['delta', 'cue', 'dial'], 'the older steps still run first');
+});
+
+const part = (id: string, height: number, scale = 1) => ({ id, height, scale });
+
+test('one column ignores the free layout sizes; two columns end level and keep them', () => {
+  const parts = [part('dial', 190), part('pedals', 40), part('tyres', 80), part('g', 90), part('race', 35), part('graph', 95)];
+  const stacked = layOutStack(parts.map((p) => ({ ...p, scale: 2 })), 1);
+  assert.equal(stacked.width, PART_WIDTH);
+  assert.ok(stacked.parts.every((p) => p.scale === 1 && p.x === 0));
+
+  const wide = layOutStack(parts, 2);
+  const ends = [0, PART_WIDTH].map((x) => Math.max(...wide.parts.filter((p) => p.x === x).map((p) => p.y + p.height)));
+  assert.ok(Math.abs(ends[0] - ends[1]) <= 15, 'columns end at ' + ends.join(' and '));
+  assert.equal(wide.parts.find((p) => p.id === 'dial')?.x, 0, 'the first part leads the left column');
+});
+
+test('in the wide layout a big part gets a wider column instead of stretching the others', () => {
+  const wide = layOutStack([part('dial', 190, 2), part('tyres', 80), part('graph', 95, 0.5)], 2);
+  assert.equal(wide.width, PART_WIDTH * 3);
+  const dial = wide.parts.find((p) => p.id === 'dial')!;
+  const others = wide.parts.filter((p) => p !== dial);
+  assert.ok(others.every((p) => p.x >= PART_WIDTH * 2 && p.x + PART_WIDTH * p.scale <= wide.width));
+  assert.deepEqual(wide.parts.map((p) => p.scale).sort(), [0.5, 1, 2]);
 });

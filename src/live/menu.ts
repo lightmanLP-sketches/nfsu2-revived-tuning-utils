@@ -19,15 +19,15 @@ export function menuHtml(presets: Record<string, string[]>): string {
       </details>
       <details class="bxl-sec" data-sec="look"><summary>Layout and look</summary>
       <label>Parts <select data-layout><option value="stack">Stacked in one window</option><option value="free">Free: drag each part anywhere</option></select></label>
-      <div class="bxl-presets" data-freeonly><button type="button" data-a="resetpos" title="Put every part back in one column, where the stacked overlay sits">Reset positions</button><button type="button" data-a="resetsize" title="Every part back to the same size">Same size</button></div>
-      <label><input type="checkbox" data-borderless> Borderless (no frame, title on hover)</label>
+      <div class="bxl-presets" data-sized><button type="button" data-a="resetpos" title="Put every part back in one column, where the stacked overlay sits">Reset positions</button><button type="button" data-a="resetsize" title="Every part back to the same size">Same size</button></div>
+      <label><input type="checkbox" data-borderless> Borderless (no frame or background; outline and name when you point at it)</label>
       <label>Text edge <select data-outline><option value="off">Off</option><option value="normal">Normal</option><option value="strong">Strong (bright roads)</option></select></label>
-      <label>Backing <input type="range" data-plate min="0" max="0.85" step="0.05" title="A dark plate behind each part, for reading over bright scenery"></label>
-      <label>See-through <input type="range" data-alpha min="0.15" max="1" step="0.05"></label>
+      <label title="How dark the background is, from none to solid. Borderless has no background">Backing <input type="range" data-backing min="0" max="1" step="0.05"></label>
+      <label title="Fades the whole widget, its numbers too. All the way right is solid">See-through <input type="range" data-opacity min="0.15" max="1" step="0.05"></label>
       <label data-twolabel><input type="checkbox" data-two> Two columns (wide)</label>
       <label title="Reverse the order of the parts: the dial moves to the bottom and the delta to the top"><input type="checkbox" data-reversed> Reversed layout (parts in reverse order)</label>
       <label>Refresh <select data-fps title="How often the overlay is drawn"><option value="game">Match the game</option><option value="30">At most 30 a second</option><option value="15">At most 15 a second</option></select></label>
-      <div class="bxl-note" data-stacknote>Drag the overlay to move it (unlocked). Scroll over it (or drag the corner) to make it bigger or smaller; double-click it to reset the size. Too tall for your screen? Make it smaller, use Two columns, or the free layout.</div>
+      <div class="bxl-note" data-stacknote>Drag the overlay to move it (unlocked). Scroll over it (or drag the corner) to make it bigger or smaller; double-click it to reset the size. Too tall for your screen? Make it smaller, use Two columns, or the free layout. With two columns every part keeps its size from the free layout; Same size puts them all back.</div>
       <div class="bxl-note" data-freenote>Free layout: drag a part to move it, scroll over it (or drag its corner) to resize, double-click to reset its size. Parts never cover each other: one that grows moves the one below it down. Lock when done (the lock in the recorder's Live button, or Shift + the record key).</div>
       <div class="bxl-note bxl-tip"><b>Tip:</b> parts overlapping or cut off? Resize the overlay (or that part) by a tiny bit: one scroll over it is enough, and it lays itself out again.</div>
       </details>
@@ -41,6 +41,7 @@ export function menuHtml(presets: Record<string, string[]>): string {
       <div data-extra></div>
     </div>
     <canvas></canvas>
+    <span class="bxl-name">Live telemetry</span>
     <div class="bxl-grip" title="Resize"></div>`;
 }
 

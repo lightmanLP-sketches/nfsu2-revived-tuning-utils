@@ -4,7 +4,7 @@
 //  - 'nfsu2-blackbox-dev-stats': how many times the overlay drew, whether its loops run,
 //    how many pieces exist (data-bx-stats).
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
-import { BASE_W } from './paint';
+import { PART_WIDTH } from './stack-layout';
 
 const devOn = () => { try { return settingsStorage.getItem('nfsu2-blackbox-dev') === '1'; } catch (_) { return false; } };
 
@@ -23,7 +23,7 @@ export function installDevTools(ctx, loop, fitHint) {
       const styles = ctx.STYLES[id]?.length ? ctx.STYLES[id] : [{ id: '', label: '', height: ctx.heightOf(id) }];
       styles.forEach((style) => cells.push({ id, look: style.id, h: style.height }));
     });
-    const PAD = 30, W = BASE_W, ratio = 2;
+    const PAD = 30, W = PART_WIDTH, ratio = 2;
     const out = [];
     const sheet = document.createElement('canvas');
     const cols = 3, cellH = Math.max(...cells.map((c) => c.h)) + 2 * PAD;
@@ -87,7 +87,7 @@ export function installDevTools(ctx, loop, fitHint) {
     const D = window.SLPTuningUtils_NFSU2Delta;
     const keepRead = D && D.read;
     const keepMsg = ctx.message; const keepHist = ctx.history; const keepStyle = state.style;
-    const W = BASE_W, PAD = 30;
+    const W = PART_WIDTH, PAD = 30;
     const now = performance.now();
     ctx.history = Array.from({ length: 240 }, (_, i) => ({ time: now - 8000 + i * 33, speed: 120 + 80 * Math.sin(i / 20), r: 0.5 + 0.4 * Math.sin(i / 13), t: i % 60 < 40 ? 1 : 0, b: i % 60 >= 45 ? 0.8 : 0 }));
     const out = [];

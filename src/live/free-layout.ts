@@ -1,6 +1,6 @@
 // The free layout: every part is its own floating piece in a full-screen layer,
 // dragged to move, scrolled to resize, double-clicked for default size.
-import { BASE_W } from './paint';
+import { PART_WIDTH } from './stack-layout';
 import type { FloatingPiece, LiveRuntime } from './types';
 
 const TRIM_PADDING = 5;
@@ -31,9 +31,13 @@ export class FreeLayout {
     element.className = 'bxl-piece';
     element.dataset.id = id;
     const widget = this.ctx.catalog.WIDGETS.find(([widgetId]) => widgetId === id);
-    element.title = (widget?.[1] || id) + ' · drag to move, scroll to resize';
+    const name = widget?.[1] || id;
+    element.title = name + ' · drag to move, scroll to resize';
     const canvas = document.createElement('canvas');
-    element.appendChild(canvas);
+    const label = document.createElement('span');
+    label.className = 'bxl-name';
+    label.textContent = name;
+    element.append(canvas, label);
     const grip = document.createElement('div');
     grip.className = 'bxl-grip';
     grip.title = 'Resize';
@@ -279,8 +283,8 @@ export class FreeLayout {
     ids.forEach((id) => {
       if (!this.ctx.pieces.has(id)) grew = true;
       const piece = this.piece(id);
-      const width = Math.round(BASE_W * (this.ctx.state.wscale[id] || 1));
-      const key = [width, this.ctx.styleOf(id), this.ctx.state.outline, this.ctx.state.plate, this.ctx.state.borderless, this.ctx.state.bare, this.ctx.theme()].join('|');
+      const width = Math.round(PART_WIDTH * (this.ctx.state.wscale[id] || 1));
+      const key = [width, this.ctx.styleOf(id), this.ctx.state.outline, this.ctx.state.borderless, this.ctx.state.bare, this.ctx.theme()].join('|');
       if (piece.key !== key) {
         piece.key = key;
         piece.crop = null;

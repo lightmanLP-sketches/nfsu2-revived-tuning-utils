@@ -16,7 +16,8 @@ import { menuHtml, renderLists, setUpSections, placeMenu } from './menu';
 import { bindMenuSearch } from '@nfsu2/common/ui/menu-search';
 import { createLiveButton } from './live-button';
 import { place, refreshControls, lookOf } from './controls';
-import { createPainter, BASE_W } from './paint';
+import { createPainter } from './paint';
+import { PART_WIDTH } from './stack-layout';
 import { createFreeLayout } from './free-layout';
 import { createLoop } from './loop';
 import { createFitHint } from './fit-hint';
@@ -102,6 +103,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   const hasDelta = options.delta ? options.delta.available : deltaAvailable();
   options.delta?.install?.();
   const ctx: LiveRuntime = new LiveRuntimeState(panel as HTMLElement, button as HTMLButtonElement, common, hasDelta);
+  ctx.embedded = embedded;
   const catalog = ctx.catalog = createCatalog(hasDelta, () => Boolean(ctx.sectors?.flash()));
   Object.assign(ctx, { WIDGETS: catalog.WIDGETS, STYLES: catalog.STYLES, HEIGHT: catalog.HEIGHT, PRESETS: catalog.PRESETS });
   const store = ctx.store = loadState(ctx.PRESETS);
@@ -342,7 +344,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     if (el.closest('.bxc')) return;
     if (el.dataset.w) {
       state.show = ctx.WIDGETS.map((w) => w[0]).filter((id) => (menu!.querySelector(`[data-w="${id}"]`) as HTMLInputElement).checked);
-    } else if ('alpha' in el.dataset) state.alpha = Number(el.value);
+    } else if ('opacity' in el.dataset) state.opacity = Number(el.value);
     else if ('nospeedo' in el.dataset) state.noSpeedo = el.checked;
     else if ('style' in el.dataset) {
       const id = el.dataset.style;
@@ -367,7 +369,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     else if ('rpmRed' in el.dataset) state.rpmRed = zoneRpm(el.value);
     else if ('bare' in el.dataset) state.bare = el.checked;
     else if ('outline' in el.dataset) { state.outline = el.value as 'off' | 'normal' | 'strong'; el.blur(); }
-    else if ('plate' in el.dataset) state.plate = Number(el.value);
+    else if ('backing' in el.dataset) state.backing = Number(el.value);
     else if ('fps' in el.dataset) { state.fps = el.value === 'game' ? 'game' : Number(el.value); el.blur(); }
     else if ('two' in el.dataset) {
       state.columns = el.checked ? 2 : 1;
@@ -418,13 +420,13 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     clearTimeout(wheelSave);
     wheelSave = setTimeout(save, 300);
   }, { passive: false });
-  canvas.addEventListener('dblclick', () => { if (state.locked || state.free) return; state.w = BASE_W * (state.columns === 2 ? 2 : 1); ctx.place(); ctx.placeMenu(); ctx.dirty = true; draw(); save(); });
+  canvas.addEventListener('dblclick', () => { if (state.locked || state.free) return; state.w = PART_WIDTH * (state.columns === 2 ? 2 : 1); ctx.place(); ctx.placeMenu(); ctx.dirty = true; draw(); save(); });
 
   fitHint = createFitHint(ctx);
   dragger(box.querySelector('.bxl-grip') as Element, (o, dx) => {
     state.x = o.x;
     state.y = o.y;
-    state.w = Math.max(160, Math.min(900, o.w + dx));
+    state.w = Math.max(160, Math.min(900, (o.w + dx) / painter.widthShare));
     ctx.dirty = true;
   });
   }

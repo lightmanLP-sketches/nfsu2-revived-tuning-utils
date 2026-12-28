@@ -11,7 +11,7 @@ const setImportant = (element: HTMLElement, name: string, value: string): void =
 export function place(ctx: LiveRuntime): void {
   const { box, state } = ctx;
   if (state.free) setImportant(box, 'width', '0px');
-  else setImportant(box, 'width', Math.max(160, Math.min(state.w, window.innerWidth - 16)) + 'px');
+  else setImportant(box, 'width', Math.max(160, Math.min(state.w * ctx.painter.widthShare, window.innerWidth - 16)) + 'px');
   const width = box.offsetWidth;
   const height = box.offsetHeight;
   const x = state.x === null ? 12 : state.x;
@@ -34,12 +34,18 @@ export function refreshControls(ctx: LiveRuntime): void {
   if (menu) box.classList.toggle('bxl-menu-open', !menu.hidden);
   free?.classList.toggle('bxl-waiting', waiting);
   box.classList.toggle('bxl-locked', state.locked);
-  setImportant(box, '--bxl-alpha', String(state.alpha));
+  for (const element of [box, free]) {
+    if (!element) continue;
+    setImportant(element, '--bxl-opacity', String(state.opacity));
+    // with the menu open the window itself is not faded (the menu is inside it), so its background is
+    const isWindowFaded = element !== box || !menu || menu.hidden;
+    setImportant(element, '--bxl-backing', String(isWindowFaded ? state.backing : state.backing * state.opacity));
+  }
   if (menu) {
     menu.querySelectorAll<HTMLInputElement>('[data-w]').forEach((element) => {
       element.checked = state.show.includes(element.dataset.w ?? '');
     });
-    (menu.querySelector('[data-alpha]') as HTMLInputElement).value = String(state.alpha);
+    (menu.querySelector('[data-opacity]') as HTMLInputElement).value = String(state.opacity);
     (menu.querySelector('[data-two]') as HTMLInputElement).checked = state.columns === 2;
     (menu.querySelector('[data-reversed]') as HTMLInputElement).checked = Boolean(state.reversed);
     (menu.querySelector('[data-rpm-complementary]') as HTMLInputElement).value = state.rpmComplementary ? String(state.rpmComplementary) : '';
@@ -56,8 +62,12 @@ export function refreshControls(ctx: LiveRuntime): void {
     (menu.querySelector('[data-borderless]') as HTMLInputElement).checked = state.borderless;
     (menu.querySelector('[data-bare]') as HTMLInputElement).checked = Boolean(state.bare);
     (menu.querySelector('[data-outline]') as HTMLSelectElement).value = state.outline;
-    (menu.querySelector('[data-plate]') as HTMLInputElement).value = String(state.plate);
-    (menu.querySelector('[data-freeonly]') as HTMLElement).hidden = !state.free;
+    const backing = menu.querySelector('[data-backing]') as HTMLInputElement;
+    backing.value = String(state.backing);
+    backing.disabled = state.borderless;
+    backing.parentElement?.classList.toggle('bxl-off', state.borderless);
+    (menu.querySelector('[data-a="resetpos"]') as HTMLElement).hidden = !state.free;
+    (menu.querySelector('[data-sized]') as HTMLElement).hidden = !state.free && state.columns !== 2;
     (menu.querySelector('[data-twolabel]') as HTMLElement).hidden = state.free;
     (menu.querySelector('[data-freenote]') as HTMLElement).hidden = !state.free;
     (menu.querySelector('[data-stacknote]') as HTMLElement).hidden = state.free;
@@ -73,8 +83,6 @@ export function refreshControls(ctx: LiveRuntime): void {
   box.classList.toggle('bxl-borderless', state.borderless);
   box.classList.toggle('bxl-free', state.free);
   free?.classList.toggle('bxl-locked', state.locked);
-  free?.style.setProperty('--bxl-alpha', String(state.alpha));
-  free?.style.setProperty('--bxl-plate', String(state.plate));
   free?.classList.toggle('bxl-borderless', state.borderless);
   ctx.themeName = ctx.common ? ctx.common.base('live') : 'ug';
   ctx.deltaVersion = (ctx.deltaVersion || 0) + 1;

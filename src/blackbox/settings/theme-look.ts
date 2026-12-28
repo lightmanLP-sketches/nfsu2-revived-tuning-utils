@@ -106,7 +106,7 @@ ${prefix}-prompt .bxp-time { background: ${colors.accent} !important; }`);
     if (live) {
       const colors = live.colors;
       const prefix = '#nfsu2-blackbox-live';
-      chunks.push(`${prefix}, ${prefix}-free .bxl-piece { background: rgba(${ThemeLook.rgb(colors.background).join(',')}, var(--bxl-alpha, 0.75)) !important; border-color: ${colors.line} !important; color: ${colors.text} !important; --bxsb: ${colors.accent}; }
+      chunks.push(`${prefix}, ${prefix}-free .bxl-piece { background: rgba(${ThemeLook.rgb(colors.background).join(',')}, var(--bxl-backing, 0.6)) !important; border-color: ${colors.line} !important; color: ${colors.text} !important; --bxsb: ${colors.accent}; }
 ${prefix} .bxl-bar span { color: ${colors.accent} !important; }
 ${prefix} .bxl-menu { background: ${ThemeLook.rgba(colors.background, 0.97)} !important; border-color: ${colors.line} !important; color: ${colors.text} !important; }
 ${prefix} button, ${prefix} select, ${prefix} .bxl-menu input[type=number] { background: ${colors.panel} !important; border-color: ${colors.line} !important; color: ${colors.text} !important; }

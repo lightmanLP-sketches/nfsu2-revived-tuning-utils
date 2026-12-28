@@ -644,7 +644,7 @@ function liveWidgetSpecs(widgetDir) {
         { value: 'strong', label: 'Strong' },
       ],
     },
-    { key: 'plate', label: 'Backing', type: 'number', min: 0, max: 0.85, step: 0.05, default: 0.15, group: 'Look' },
+    { key: 'plate', label: 'Backing (dark background)', type: 'number', min: 0, max: 0.85, step: 0.05, default: 0.15, group: 'Look' },
   ];
   const rpmZoneSettings = [
     {

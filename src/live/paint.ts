@@ -8,13 +8,13 @@ import { TelemetryFrame } from './overlay/TelemetryFrame';
 import { SPEEDO } from './catalog';
 import { frameRadius } from './looks';
 import { shouldShowLiveOverlay } from './driving-visibility';
-
-export const BASE_W = 280;
-const PART_GAP = 4;
+import { PART_WIDTH, type StackLayout, layOutStack } from './stack-layout';
 
 export class OverlayPainter {
   readonly racesOnly: Set<string>;
   readonly ready: Record<string, (delta: DeltaSnapshot) => boolean>;
+  /** the window's width against one with every part at its normal size (wide layout only) */
+  widthShare = 1;
   private readonly deltaSnapshots: DeltaSnapshotCache;
 
   constructor(private readonly ctx: LiveRuntime, readDelta?: DeltaReader) {
@@ -56,7 +56,7 @@ export class OverlayPainter {
     return {
       surface,
       telemetry,
-      width: BASE_W,
+      width: PART_WIDTH,
       look: '',
       styleOf: (id) => this.ctx.styleOf(id),
     };
@@ -90,20 +90,17 @@ export class OverlayPainter {
     return state.reversed ? ids.reverse() : ids;
   }
 
+  private layOut(ids: string[], columns: 1 | 2): StackLayout {
+    const { ctx } = this;
+    return layOutStack(ids.map((id) => ({ id, height: ctx.heightOf(id), scale: ctx.state.wscale[id] || 1 })), columns);
+  }
+
   /** Draws the given widgets into one canvas, `cssWidth` pixels wide. True when resized. */
-  paint(canvas: HTMLCanvasElement, ids: string[], columns: number, cssWidth: number): boolean {
+  paint(canvas: HTMLCanvasElement, ids: string[], columns: 1 | 2, cssWidth: number): boolean {
     const ctx = this.ctx;
     if (!ctx.message) return false;
     const g = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const heights = new Array<number>(columns).fill(0);
-    const layout = ids.map((id) => {
-      const column = heights.indexOf(Math.min(...heights));
-      const item = { id, x: column * BASE_W, y: heights[column], height: ctx.heightOf(id) };
-      heights[column] += item.height + PART_GAP;
-      return item;
-    });
-    const logicalWidth = BASE_W * columns;
-    const logicalHeight = Math.max(24, ...heights.map((height) => height - (ids.length ? PART_GAP : 0)));
+    const { parts, width: logicalWidth, height: logicalHeight } = this.layOut(ids, columns);
     const scale = cssWidth / logicalWidth;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const pixelWidth = Math.max(1, Math.round(cssWidth * ratio));
@@ -119,18 +116,18 @@ export class OverlayPainter {
     const surface = this.surface();
     const telemetry = this.frameFor(ctx.message);
     const renderContext = this.renderContext(ctx.message, surface, telemetry);
-    layout.forEach(({ id, x, y, height }) => {
+    parts.forEach(({ id, x, y, height, scale: size }) => {
       g.save();
       g.translate(x, y);
-      // Free pieces carry their backing in the single CSS frame, so the canvas
-      // must not paint a second plate inside them. Stacked and embedded widgets
-      // have no frame element of their own and draw it here with the theme radius.
-      if (!ctx.state.free && !ctx.state.borderless && ctx.state.plate > 0) {
-        g.fillStyle = `rgba(0,0,0,${ctx.state.plate})`;
+      if (size !== 1) g.scale(size, size);
+      // The overlay's window and the free pieces have one background, in their CSS frame.
+      // A widget page has no frame element, so its parts get theirs here.
+      if (ctx.embedded && ctx.state.backing > 0) {
+        g.fillStyle = `rgba(0,0,0,${ctx.state.backing})`;
         g.beginPath();
         const radius = frameRadius(ctx.theme());
-        if (g.roundRect) g.roundRect(1, -1, BASE_W - 2, height + 2, radius);
-        else g.rect(1, -1, BASE_W - 2, height + 2);
+        if (g.roundRect) g.roundRect(1, -1, PART_WIDTH - 2, height + 2, radius);
+        else g.rect(1, -1, PART_WIDTH - 2, height + 2);
         g.fill();
       }
       ctx.catalog.draw(id, ctx.styleOf(id), renderContext);
@@ -152,6 +149,11 @@ export class OverlayPainter {
       return;
     }
     const columns = state.columns === 2 && shown.length > 1 ? 2 : 1;
+    const widthShare = this.layOut(shown, columns).width / (PART_WIDTH * columns);
+    if (widthShare !== this.widthShare) {
+      this.widthShare = widthShare;
+      this.ctx.place();
+    }
     if (this.paint(this.ctx.canvas, shown, columns, this.ctx.box.clientWidth)) this.ctx.place();
   }
 }
