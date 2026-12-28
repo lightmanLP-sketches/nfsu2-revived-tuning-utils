@@ -10,6 +10,8 @@ export interface StackPart {
   height: number;
   /** its size from the free layout, 1 = the size it is drawn at */
   scale: number;
+  /** logical width when a part differs from the default column width */
+  width?: number;
 }
 
 export interface PlacedPart extends StackPart {
@@ -46,14 +48,15 @@ function levelColumns(parts: StackPart[]): [StackPart[], StackPart[]] {
 
 export function layOutStack(parts: StackPart[], columns: 1 | 2): StackLayout {
   const isWide = columns === 2 && parts.length > 1;
+  const widthOf = (part: StackPart): number => part.width ?? PART_WIDTH;
   const lists = isWide ? levelColumns(parts) : [parts.map((part) => ({ ...part, scale: 1 }))];
   const placed: PlacedPart[] = [];
   let left = 0;
   for (const list of lists) {
-    const columnWidth = PART_WIDTH * Math.max(...list.map((part) => part.scale), isWide ? 0 : 1);
+    const columnWidth = Math.max(...list.map((part) => widthOf(part) * part.scale), list.length ? 0 : isWide ? 0 : PART_WIDTH);
     let top = 0;
     for (const part of list) {
-      placed.push({ ...part, x: left + (columnWidth - PART_WIDTH * part.scale) / 2, y: top });
+      placed.push({ ...part, x: left + (columnWidth - widthOf(part) * part.scale) / 2, y: top });
       top += part.height * part.scale + PART_GAP;
     }
     left += columnWidth;

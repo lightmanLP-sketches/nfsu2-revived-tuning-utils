@@ -6,7 +6,7 @@ export class TireSlipWidget implements LiveWidget {
     { id: 'car', label: 'Car with labels', height: 86 },
     { id: 'bars', label: 'Slip bars', height: 58 },
     { id: 'words', label: 'Warnings only', height: 26 },
-  ]);
+  ], 176);
 
   render(context: WidgetRenderContext): void {
     if (context.look === 'bars') this.drawBars(context);

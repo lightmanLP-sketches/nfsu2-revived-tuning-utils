@@ -52,11 +52,11 @@ export class OverlayPainter {
     });
   }
 
-  private renderContext(car: CarMessage, surface: CanvasSurface, telemetry: TelemetryFrame): WidgetRenderContext {
+  private renderContext(car: CarMessage, surface: CanvasSurface, telemetry: TelemetryFrame, width: number): WidgetRenderContext {
     return {
       surface,
       telemetry,
-      width: PART_WIDTH,
+      width,
       look: '',
       styleOf: (id) => this.ctx.styleOf(id),
     };
@@ -65,7 +65,7 @@ export class OverlayPainter {
   drawPart(id: string, car: CarMessage, width: number): void {
     const surface = this.surface();
     const telemetry = this.frameFor(car);
-    const context = { ...this.renderContext(car, surface, telemetry), width };
+    const context = this.renderContext(car, surface, telemetry, width);
     this.ctx.catalog.draw(id, this.ctx.styleOf(id), context);
   }
 
@@ -90,17 +90,17 @@ export class OverlayPainter {
     return state.reversed ? ids.reverse() : ids;
   }
 
-  private layOut(ids: string[], columns: 1 | 2): StackLayout {
+  private layOut(ids: string[], columns: 1 | 2, partWidth?: number): StackLayout {
     const { ctx } = this;
-    return layOutStack(ids.map((id) => ({ id, height: ctx.heightOf(id), scale: ctx.state.wscale[id] || 1 })), columns);
+    return layOutStack(ids.map((id) => ({ id, height: ctx.heightOf(id), scale: ctx.state.wscale[id] || 1, width: partWidth })), columns);
   }
 
   /** Draws the given widgets into one canvas, `cssWidth` pixels wide. True when resized. */
-  paint(canvas: HTMLCanvasElement, ids: string[], columns: 1 | 2, cssWidth: number): boolean {
+  paint(canvas: HTMLCanvasElement, ids: string[], columns: 1 | 2, cssWidth: number, partWidth?: number): boolean {
     const ctx = this.ctx;
     if (!ctx.message) return false;
     const g = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const { parts, width: logicalWidth, height: logicalHeight } = this.layOut(ids, columns);
+    const { parts, width: logicalWidth, height: logicalHeight } = this.layOut(ids, columns, partWidth);
     const scale = cssWidth / logicalWidth;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const pixelWidth = Math.max(1, Math.round(cssWidth * ratio));
@@ -115,8 +115,8 @@ export class OverlayPainter {
     g.clearRect(0, 0, logicalWidth, logicalHeight);
     const surface = this.surface();
     const telemetry = this.frameFor(ctx.message);
-    const renderContext = this.renderContext(ctx.message, surface, telemetry);
-    parts.forEach(({ id, x, y, height, scale: size }) => {
+    parts.forEach(({ id, x, y, height, scale: size, width }) => {
+      const partWidth = width ?? PART_WIDTH;
       g.save();
       g.translate(x, y);
       if (size !== 1) g.scale(size, size);
@@ -126,10 +126,11 @@ export class OverlayPainter {
         g.fillStyle = `rgba(0,0,0,${ctx.state.backing})`;
         g.beginPath();
         const radius = frameRadius(ctx.theme());
-        if (g.roundRect) g.roundRect(1, -1, PART_WIDTH - 2, height + 2, radius);
-        else g.rect(1, -1, PART_WIDTH - 2, height + 2);
+        if (g.roundRect) g.roundRect(1, -1, partWidth - 2, height + 2, radius);
+        else g.rect(1, -1, partWidth - 2, height + 2);
         g.fill();
       }
+      const renderContext = this.renderContext(ctx.message, surface, telemetry, partWidth);
       ctx.catalog.draw(id, ctx.styleOf(id), renderContext);
       g.restore();
     });
@@ -148,7 +149,7 @@ export class OverlayPainter {
       this.ctx.drawPieces(shown);
       return;
     }
-    const columns = state.columns === 2 && shown.length > 1 ? 2 : 1;
+    const columns = state.columns;
     const widthShare = this.layOut(shown, columns).width / (PART_WIDTH * columns);
     if (widthShare !== this.widthShare) {
       this.widthShare = widthShare;

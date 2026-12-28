@@ -10,7 +10,7 @@ export class GForceWidget implements LiveWidget {
     { id: 'circle', label: 'Circle', height: 98 },
     { id: 'bars', label: 'Bars', height: 42 },
     { id: 'numbers', label: 'Numbers only', height: 36 },
-  ]);
+  ], 220);
 
   render(context: WidgetRenderContext): void {
     if (context.look === 'bars') this.drawBars(context);

@@ -10,6 +10,7 @@ export class HistoryGraphWidget implements LiveWidget {
     { id: 'all', label: 'Speed over pedals', height: 96 },
     { id: 'pedals', label: 'Pedals only', height: 81 },
     { id: 'speed', label: 'Speed only', height: 81 },
+    { id: 'side', label: 'Speed and pedals side by side', height: 81 },
   ]);
 
   render(context: WidgetRenderContext): void {
@@ -23,46 +24,57 @@ export class HistoryGraphWidget implements LiveWidget {
       if (key === 't') return sample.t;
       return sample.b;
     };
-    const plot = (topY: number, height: number, series: readonly Series[]): void => {
+    const plot = (x: number, plotWidth: number, topY: number, height: number, series: readonly Series[]): void => {
       const now = telemetry.now;
       g.fillStyle = 'rgba(148,163,184,.10)';
-      g.fillRect(8, topY, width - 16, height);
+      g.fillRect(x, topY, plotWidth, height);
       series.forEach(([key, color]) => {
         g.strokeStyle = color;
         g.lineWidth = 1.3;
         g.beginPath();
         telemetry.history.forEach((sample, index) => {
-          const x = 8 + (width - 16) * (1 - (now - sample.time) / HISTORY_MS);
+          const pointX = x + plotWidth * (1 - (now - sample.time) / HISTORY_MS);
           const y = topY + height - 1 - (height - 3) * telemetry.clamp(valueOf(sample, key));
-          if (index) g.lineTo(Math.max(8, x), y);
-          else g.moveTo(Math.max(8, x), y);
+          if (index) g.lineTo(Math.max(x, pointX), y);
+          else g.moveTo(Math.max(x, pointX), y);
         });
         g.stroke();
       });
     };
-    const legend = (y: number, series: readonly Series[], right?: string): void => {
-      let x = 8;
+    const legend = (x: number, plotWidth: number, y: number, series: readonly Series[], right?: string): void => {
+      let labelX = x;
       series.forEach(([, color, name]) => {
-        surface.label(name, x, y, 8, color);
-        x += 64;
+        surface.label(name, labelX, y, 8, color);
+        labelX += 64;
       });
-      if (right) surface.text(right, width - 8, y, 8, C.fg, 'right', 700);
+      if (right) surface.text(right, x + plotWidth, y, 8, C.fg, 'right', 700);
     };
     const speedSeries: readonly Series[] = [['v', C.fg, 'speed'], ['r', C.cool, 'rpm']];
     const pedalSeries: readonly Series[] = [['t', C.go, 'throttle'], ['b', C.stop, 'brake']];
+    const fullWidth = width - 16;
     if (context.look === 'pedals') {
-      plot(2, 58, pedalSeries);
-      legend(75, pedalSeries);
+      plot(8, fullWidth, 2, 58, pedalSeries);
+      legend(8, fullWidth, 75, pedalSeries);
       return;
     }
     if (context.look === 'speed') {
-      plot(2, 58, speedSeries.slice(0, 1));
-      legend(75, speedSeries.slice(0, 1), `${telemetry.speedOf(telemetry.number(telemetry.car.speed))} ${telemetry.unitText()}`);
+      plot(8, fullWidth, 2, 58, speedSeries.slice(0, 1));
+      legend(8, fullWidth, 75, speedSeries.slice(0, 1), `${telemetry.speedOf(telemetry.number(telemetry.car.speed))} ${telemetry.unitText()}`);
       return;
     }
-    plot(2, 32, speedSeries);
-    legend(47, speedSeries);
-    plot(53, 26, pedalSeries);
-    legend(93, pedalSeries);
+    if (context.look === 'side') {
+      const gap = 8;
+      const half = (fullWidth - gap) / 2;
+      const rightX = 8 + half + gap;
+      plot(8, half, 2, 58, speedSeries);
+      legend(8, half, 75, speedSeries);
+      plot(rightX, half, 2, 58, pedalSeries);
+      legend(rightX, half, 75, pedalSeries);
+      return;
+    }
+    plot(8, fullWidth, 2, 32, speedSeries);
+    legend(8, fullWidth, 47, speedSeries);
+    plot(8, fullWidth, 53, 26, pedalSeries);
+    legend(8, fullWidth, 93, pedalSeries);
   }
 }

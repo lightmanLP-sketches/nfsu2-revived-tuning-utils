@@ -52,6 +52,15 @@ function cleanSections(value: unknown): Record<string, boolean> {
   return sections;
 }
 
+function cleanFlags(value: unknown): Record<string, boolean> {
+  const flags: Record<string, boolean> = {};
+  if (!isRecord(value)) return flags;
+  for (const [id, flag] of Object.entries(value)) {
+    if (PART_ID.test(id) && typeof flag === 'boolean') flags[id] = flag;
+  }
+  return flags;
+}
+
 function validateState(state: LiveSettings, presets: Record<string, string[]>): void {
   const defaults = { x: null, y: null, w: 260, columns: 1, fps: 'game', outline: 'normal', backing: 0.6, opacity: 1 } as const;
   const booleanKeys = ['open', 'locked', 'noSpeedo', 'borderless', 'bare', 'free', 'reversed'] as const;
@@ -76,6 +85,7 @@ function validateState(state: LiveSettings, presets: Record<string, string[]>): 
     : presets.Racing.slice();
   state.pos = cleanPositions(state.pos);
   state.wscale = cleanNumbers(state.wscale, 0.1, 10);
+  state.minimal = cleanFlags(state.minimal);
   state.style = cleanStyles(state.style);
   state.sec = cleanSections(state.sec);
 }
@@ -108,6 +118,7 @@ export class LiveSettingsStore {
       rpmRed: 0,
       pos: {},
       wscale: {},
+      minimal: {},
       style: {},
       fitHint: true,
     };

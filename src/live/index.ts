@@ -345,6 +345,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     if (el.dataset.w) {
       state.show = ctx.WIDGETS.map((w) => w[0]).filter((id) => (menu!.querySelector(`[data-w="${id}"]`) as HTMLInputElement).checked);
     } else if ('opacity' in el.dataset) state.opacity = Number(el.value);
+    else if ('minimal' in el.dataset) state.minimal = Object.assign({}, state.minimal, { [el.dataset.minimal ?? '']: el.checked });
     else if ('nospeedo' in el.dataset) state.noSpeedo = el.checked;
     else if ('style' in el.dataset) {
       const id = el.dataset.style;

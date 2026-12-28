@@ -61,7 +61,10 @@ export function renderLists(ctx: LiveRuntime): void {
       const options = catalog.STYLES[id]
         .map((style) => `<option value="${style.id}">${style.label}</option>`)
         .join('');
-      return `<div class="bxl-wrow"><span>${name.replace(/:.*|\s*\(.*\)| to your best.*/g, '')}</span><select data-style="${id}" title="How this part looks">${options}</select></div>`;
+      const narrow = catalog.minimalWidthOf(id) !== null
+        ? `<label class="bxl-narrow" title="Narrower piece in the free layout"><input type="checkbox" data-minimal="${id}"> Narrow</label>`
+        : '';
+      return `<div class="bxl-wrow"><span>${name.replace(/:.*|\s*\(.*\)| to your best.*/g, '')}</span>${narrow}<select data-style="${id}" title="How this part looks">${options}</select></div>`;
     })
     .join('');
 }

@@ -11,6 +11,8 @@ export class WidgetDefinition {
     readonly name: string,
     height: number,
     styles: readonly (PartStyle | CompatPartStyle)[] = [],
+    /** narrower logical width for a free-layout piece when minimal is on */
+    readonly minimalWidth?: number,
   ) {
     this.height = height;
     this.styles = styles.map((style): PartStyle => {

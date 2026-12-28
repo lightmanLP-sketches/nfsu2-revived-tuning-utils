@@ -73,6 +73,11 @@ export class LiveCatalog {
     return this.widgets.has(id);
   }
 
+  /** The narrower width a part can use as a free-layout piece, or null when it has none. */
+  minimalWidthOf(id: string): number | null {
+    return this.widgets.get(id)?.definition.minimalWidth ?? null;
+  }
+
   hasLook(id: string, look: string): boolean {
     return this.widgets.get(id)?.definition.hasLook(look) ?? false;
   }

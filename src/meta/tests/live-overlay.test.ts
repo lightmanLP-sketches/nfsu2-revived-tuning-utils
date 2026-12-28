@@ -62,7 +62,7 @@ test('live overlay store validates values and keeps per-part layout', () => {
     settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({
       v: 4, open: 'yes', w: -4, opacity: 0.01, backing: 2, columns: 9, fps: 'bad step', outline: 'x!',
       show: ['dial', '../bad'], pos: { dial: { x: 10, y: 20 }, '../bad': { x: 1, y: 2 } },
-      wscale: { dial: 1.5, '../bad': 5 }, style: { dial: 'clean' },
+      wscale: { dial: 1.5, '../bad': 5 }, minimal: { dial: false, tyres: true, '../bad': true, g: 'yes' }, style: { dial: 'clean' },
     }));
     const { state, save } = loadState(presets);
     assert.equal(state.open, false);
@@ -75,6 +75,7 @@ test('live overlay store validates values and keeps per-part layout', () => {
     assert.deepEqual(state.show, ['dial']);
     assert.deepEqual(state.pos, { dial: { x: 10, y: 20 } });
     assert.deepEqual(state.wscale, { dial: 1.5 });
+    assert.deepEqual(state.minimal, { dial: false, tyres: true }, 'minimal is a per-part boolean flag');
     assert.deepEqual(state.style, { dial: 'clean' });
     save();
     assert.match(settingsStorage.getItem('nfsu2-blackbox-live') || '', /"dial"/);
@@ -487,6 +488,12 @@ test('stacked paint clears the canvas and draws only the shown parts', () => {
     assert.equal(cleared, 1);
     assert.ok(transforms > 0);
 
+    ctx.state.columns = 2;
+    ctx.dirty = true;
+    painter.draw();
+    assert.equal(painter.widthShare, 0.5, 'a single part in two columns keeps one column size, not the doubled window width');
+    ctx.state.columns = 1;
+
     drawn.length = 0;
     cleared = 0;
     ctx.message = { nfsu2: 'car', state: { world: true, menu: true, driving: false } };
@@ -542,6 +549,45 @@ test('free layout removes turned-off pieces and paints only remaining parts', ()
   }
 });
 
+test('free pieces use their minimal width unless switched off', () => {
+  const prevWindow = (globalThis as any).window;
+  const prevDocument = (globalThis as any).document;
+  (globalThis as any).window = { devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800 };
+  (globalThis as any).document = { hidden: false, querySelector: () => null };
+  try {
+    const painted: Array<{ width: number; partWidth?: number }> = [];
+    const makePiece = () => ({
+      el: { style: { setProperty() {} }, remove() {} },
+      cv: { style: {}, width: 176, height: 86, clientWidth: 176, clientHeight: 86 },
+      crop: { x: 0, y: 0, w: 176, h: 86 },
+      key: '', looks: 0, lookedAt: 0,
+    });
+    const ctx: any = {
+      pieces: new Map([['tyres', makePiece()]]),
+      catalog: { minimalWidthOf: (id: string) => id === 'tyres' ? 176 : null },
+      state: {
+        w: 560, wscale: {}, minimal: {}, outline: 'normal', backing: 0, borderless: false, bare: false,
+        pos: { tyres: { x: 0, y: 0 } },
+      },
+      theme: () => 'ug', styleOf: () => '', FULL: new Set(['tyres']),
+      box: { getBoundingClientRect: () => ({ left: 0, top: 0 }), isConnected: false },
+      heightOf: () => 86,
+      paint: (_canvas: unknown, _ids: string[], _columns: number, width: number, partWidth?: number) => { painted.push({ width, partWidth }); return false; },
+    };
+    const layout = new FreeLayout(ctx);
+    layout.drawPieces(['tyres']);
+    assert.equal(ctx.pieces.get('tyres').cv.style.width, '176px');
+    assert.deepEqual(painted.at(-1), { width: 176, partWidth: 176 });
+    ctx.state.minimal = { tyres: false };
+    layout.drawPieces(['tyres']);
+    assert.equal(ctx.pieces.get('tyres').cv.style.width, '280px');
+    assert.deepEqual(painted.at(-1), { width: 280, partWidth: 280 });
+  } finally {
+    (globalThis as any).window = prevWindow;
+    (globalThis as any).document = prevDocument;
+  }
+});
+
 test('full widget keeps an empty selection when every part is turned off', () => {
   assert.deepEqual(widgetShowList(true, [], ['dial', 'boost'], { show_dial: false, show_boost: false }), []);
   assert.deepEqual(widgetShowList(true, [], ['dial', 'boost'], {}), ['dial']);
@@ -578,4 +624,22 @@ test('in the wide layout a big part gets a wider column instead of stretching th
   const others = wide.parts.filter((p) => p !== dial);
   assert.ok(others.every((p) => p.x >= PART_WIDTH * 2 && p.x + PART_WIDTH * p.scale <= wide.width));
   assert.deepEqual(wide.parts.map((p) => p.scale).sort(), [0.5, 1, 2]);
+});
+
+test('a single part in two columns keeps one column width; a custom part width is honoured', () => {
+  const one = layOutStack([part('dial', 190)], 2);
+  assert.equal(one.width, PART_WIDTH);
+  const narrow = layOutStack([{ ...part('tyres', 86), width: 176 }], 1);
+  assert.equal(narrow.width, 176);
+  assert.equal(narrow.parts[0].width, 176);
+});
+
+test('content-heavy parts expose a minimal width and the graph offers a side-by-side look', () => {
+  const catalog = createCatalog(true);
+  assert.deepEqual(catalog.STYLES.graph.map((style) => style.id), ['all', 'pedals', 'speed', 'side']);
+  assert.equal(catalog.STYLES.graph.find((style) => style.id === 'side')?.height, 81);
+  assert.equal(catalog.minimalWidthOf('tyres'), 176);
+  assert.equal(catalog.minimalWidthOf('g'), 220);
+  assert.equal(catalog.minimalWidthOf('race'), 176);
+  assert.equal(catalog.minimalWidthOf('dial'), null);
 });

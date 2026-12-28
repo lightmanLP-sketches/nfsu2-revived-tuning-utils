@@ -40,6 +40,8 @@ export interface LiveSettings {
   rpmRed: number;
   pos: Record<string, LivePosition>;
   wscale: Record<string, number>;
+  /** per-part narrow free-layout state; kept for reuse by wide layout later */
+  minimal: Record<string, boolean>;
   style: Record<string, string>;
   fitHint: boolean;
   [key: string]: unknown;
@@ -282,7 +284,7 @@ export interface LiveRuntime {
   styleOf(id: string): string;
   heightOf(id: string): number;
   theme(): string;
-  paint(canvas: HTMLCanvasElement, ids: string[], columns: number, width: number): boolean;
+  paint(canvas: HTMLCanvasElement, ids: string[], columns: 1 | 2, width: number, partWidth?: number): boolean;
   draw(): void;
   drawPart(id: string, car: CarMessage, width: number): void;
   drawPieces(ids: string[]): void;

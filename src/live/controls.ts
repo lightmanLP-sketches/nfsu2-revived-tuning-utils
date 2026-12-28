@@ -55,6 +55,9 @@ export function refreshControls(ctx: LiveRuntime): void {
     menu.querySelectorAll<HTMLSelectElement>('[data-style]').forEach((element) => {
       element.value = ctx.styleOf(element.dataset.style ?? '');
     });
+    menu.querySelectorAll<HTMLInputElement>('[data-minimal]').forEach((element) => {
+      element.checked = state.minimal?.[element.dataset.minimal ?? ''] !== false;
+    });
   }
   for (const extra of ctx.EXTRA) extra.refresh?.(menu as HTMLElement);
   if (menu) {

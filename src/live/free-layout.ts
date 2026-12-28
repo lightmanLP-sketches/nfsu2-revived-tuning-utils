@@ -283,8 +283,10 @@ export class FreeLayout {
     ids.forEach((id) => {
       if (!this.ctx.pieces.has(id)) grew = true;
       const piece = this.piece(id);
-      const width = Math.round(PART_WIDTH * (this.ctx.state.wscale[id] || 1));
-      const key = [width, this.ctx.styleOf(id), this.ctx.state.outline, this.ctx.state.borderless, this.ctx.state.bare, this.ctx.theme()].join('|');
+      const minimalWidth = this.ctx.catalog?.minimalWidthOf?.(id) ?? null;
+      const baseWidth = minimalWidth !== null && this.ctx.state.minimal?.[id] !== false ? minimalWidth : PART_WIDTH;
+      const width = Math.round(baseWidth * (this.ctx.state.wscale[id] || 1));
+      const key = [baseWidth, width, this.ctx.styleOf(id), this.ctx.state.outline, this.ctx.state.borderless, this.ctx.state.bare, this.ctx.theme()].join('|');
       if (piece.key !== key) {
         piece.key = key;
         piece.crop = null;
@@ -293,7 +295,7 @@ export class FreeLayout {
         grew = true;
       }
       piece.cv.style.width = width + 'px';
-      this.ctx.paint(piece.cv, [id], 1, width);
+      this.ctx.paint(piece.cv, [id], 1, width, baseWidth);
       if (this.ctx.FULL.has(id)) {
         piece.crop = { x: 0, y: 0, w: width, h: Math.round(parseFloat(piece.cv.style.height) || piece.cv.clientHeight) };
       } else if (this.trim(piece)) {

@@ -350,7 +350,7 @@ test('live telemetry is not drawn while waiting for the game', () => {
   const index = read('src/live/index.ts');
   const css = read('src/common/ui/panel.css');
   assert.doesNotMatch(paint, /waiting for the game/);
-  assert.match(paint, /paint\(canvas: HTMLCanvasElement, ids: string\[\], columns: 1 \| 2, cssWidth: number\): boolean \{\s+const ctx = this\.ctx;\s+if \(!ctx\.message\) return false;/);
+  assert.match(paint, /paint\(canvas: HTMLCanvasElement, ids: string\[\], columns: 1 \| 2, cssWidth: number, partWidth\?: number\): boolean \{\s+const ctx = this\.ctx;\s+if \(!ctx\.message\) return false;/);
   assert.match(paint, /this\.ctx\.dirty = false;\s+if \(!this\.ctx\.message \|\| !shouldShowLiveOverlay\(this\.ctx\.message\)\) return;/);
   assert.match(controls, /const waiting = !ctx\.message;/);
   assert.match(controls, /box\.classList\.toggle\('bxl-waiting', waiting\);/);

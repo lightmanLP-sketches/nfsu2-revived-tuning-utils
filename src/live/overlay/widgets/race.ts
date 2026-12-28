@@ -5,7 +5,7 @@ export class RaceWidget implements LiveWidget {
   readonly definition = new WidgetDefinition('race', 'Race and lap', 30, [
     { id: 'full', label: 'Full', height: 32 },
     { id: 'compact', label: 'One line', height: 22 },
-  ]);
+  ], 176);
 
   render(context: WidgetRenderContext): void {
     if (context.look === 'compact') this.drawCompact(context);

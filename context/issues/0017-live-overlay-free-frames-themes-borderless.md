@@ -301,3 +301,32 @@ on and off, Backing 0 / 0.6 / 1, See-through 1 / 0.4):
    offered there as well.
 
 Guards: `src/meta/tests/live-overlay.test.ts` (settings upgrade, columns, sizes, frame rules).
+
+## Review verification and follow-up fixes (2026-12-29)
+
+Checked the built live userscript in Firefox (Python Playwright) for this issue after the PR commit:
+Backing 0/1, See-through 1/0.15, menu open, borderless hover in stacked and free layouts, full and
+single-widget states, and the wide two-column layout. Backing, See-through, borderless hover and the
+column width by the largest scale in a column behave as described above. Three follow-ups came out of
+the review:
+
+1. **Free-layout pieces of `tyres`, `g-force` and `race` were too wide.** They used the full 280 px
+   piece width while their content sits in corners, leaving empty side space. They now have a per-part
+   `minimal` state in live settings (`minimal: Record<string, boolean>`) with an optional narrow width
+   (`WidgetDefinition.minimalWidth`: tyres 176, g-force 220, race 176); the free layout renders and
+   trims them at that width, and the corner labels sit closer without overlapping. The state is kept
+   reusable so wide layout can turn it on later; wide does not use it now. The "How each part looks"
+   list offers a `Narrow` checkbox for parts that have a minimal width.
+2. **Graph one-row option.** The graph gained the `side` look ("Speed and pedals side by side"):
+   speed/rpm get the left half and throttle/brake the right half, each half as wide as half the graph,
+   with the same 8-second window (the graph compresses, it is not clipped). It is available in stacked,
+   wide and free layouts through the usual look selector.
+3. **Single part with two columns enabled stretched to the doubled width.** `OverlayPainter.draw()`
+   collapsed `columns` to 1 when only one part was shown, while the window width still used the doubled
+   `state.w`. It now computes the width share from `state.columns`, so one part in two-column mode keeps
+   its normal column size (half of the two-column width).
+
+Wide layout keeps the column width based on the largest `scale` in that column; the gap around normal
+parts sharing a column with an enlarged part was accepted as normal for wide, and no `minimal` width is
+applied there yet. Guards: `src/meta/tests/live-overlay.test.ts` (minimal width state/rendering, single
+part in two columns, custom part width, graph side look).
