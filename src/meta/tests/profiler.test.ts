@@ -37,6 +37,9 @@ test('profiler records timing, counters, events and a readable report', async ()
   assert.equal(snapshot.metrics.async.count, 1);
   assert.equal(snapshot.counters.yields, 2);
   assert.equal(snapshot.events.length, 1);
+  assert.equal(profiler.metric('work')?.count, 2);
+  assert.ok(profiler.elapsedMs() >= 0);
+  assert.equal(profiler.metric('missing'), undefined);
   assert.deepEqual(snapshot.events[0].detail, { kind: 'car' });
 
   const report = profiler.report();

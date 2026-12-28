@@ -27,7 +27,7 @@ export interface ProfileSnapshot {
   events: ProfileEvent[];
 }
 
-const MAX_SAMPLES = 4096;
+const MAX_SAMPLES = 1024;
 const MAX_EVENTS = 80;
 
 class Metric {
@@ -139,6 +139,15 @@ export class Profiler {
     }
   }
 
+  elapsedMs(): number {
+    return this.active && this.startedAt ? performance.now() - this.startedAt : 0;
+  }
+
+  /** One metric snapshot, for the HUD that should not sort every metric each second. */
+  metric(name: string): MetricSnapshot | undefined {
+    return this.metrics.get(name)?.snapshot();
+  }
+
   snapshot(): ProfileSnapshot {
     const metrics: Record<string, MetricSnapshot> = {};
     this.metrics.forEach((metric, name) => { metrics[name] = metric.snapshot(); });
@@ -146,7 +155,7 @@ export class Profiler {
     this.counters.forEach((value, name) => { counters[name] = value; });
     return {
       enabled: this.active,
-      elapsedMs: this.active && this.startedAt ? performance.now() - this.startedAt : 0,
+      elapsedMs: this.elapsedMs(),
       metrics,
       counters,
       events: this.events.slice(),

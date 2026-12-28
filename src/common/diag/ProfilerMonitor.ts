@@ -8,6 +8,7 @@ declare const __PROFILE__: boolean | undefined;
 export const PROFILE_BUILD = typeof __PROFILE__ !== 'undefined' && Boolean(__PROFILE__);
 
 const HUD_ID = 'nfsu2-profile-hud';
+const HUD_STACK_ID = 'nfsu2-profile-hud-stack';
 const FRAME_GAP_LIMIT_MS = 5000;
 
 export interface ProfileApi {
@@ -52,25 +53,21 @@ function downloadReport(): void {
 }
 
 function metricLine(name: string): string {
-  const metric = profiler.snapshot().metrics[name];
+  const metric = profiler.metric(name);
   if (!metric) return `${name}: —`;
   return `${name} n=${metric.count} avg=${metric.avgMs.toFixed(1)} p95=${metric.p95Ms.toFixed(1)} max=${metric.maxMs.toFixed(1)} ms`;
 }
 
+const HUD_METRICS = [
+  'main.frameGap', 'main.longtask', 'live.draw', 'live.feed',
+  'feed.publish', 'recorder.feed', 'recorder.flatten',
+  'save.total', 'save.prepare', 'prepare.feed', 'write.parquet',
+  'write.zip', 'zip.deflate', 'coop.slice', 'coop.yield.wait',
+];
+
 function hudSummary(): string {
-  const report = profiler.report();
-  const lines = report.split('\n').slice(0, 2);
-  const picked = [
-    'main.frameGap', 'live.frame.gap', 'live.draw', 'live.feed', 'delta.feed',
-    'recorder.feed', 'recorder.snapshot', 'recorder.rows', 'recorder.flatten',
-    'feed.publish', 'feed.dispatch', 'feed.live.bus', 'save.total', 'save.prepare',
-    'prepare.plan', 'prepare.feed', 'prepare.column', 'save.zip', 'save.jsonl',
-    'save.csv', 'save.deliver', 'write.parquet', 'parquet.columns', 'parquet.encode',
-    'write.meta.columns', 'write.meta.serialize', 'write.meta.encode', 'write.zip',
-    'zip.deflate', 'zip.assemble', 'coop.slice', 'coop.yield.wait',
-    'main.longtask', 'main.timerLag',
-  ].map(metricLine);
-  return lines[0] + '\n' + picked.join('\n');
+  const header = `PROFILE ON · ${(profiler.elapsedMs() / 1000).toFixed(1)} s`;
+  return header + '\n' + HUD_METRICS.map(metricLine).join('\n');
 }
 
 function ensureHud(): void {
@@ -82,6 +79,13 @@ function ensureHud(): void {
     (document.head || document.documentElement).appendChild(style);
   }
   if (!hud || !hud.isConnected) {
+    let stack = document.getElementById(HUD_STACK_ID);
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = HUD_STACK_ID;
+      stack.className = 'bx-prof-stack';
+      (document.body || document.documentElement).appendChild(stack);
+    }
     hud = document.createElement('div');
     hud.id = HUD_ID;
     hud.className = 'bx-prof-hud';
@@ -109,7 +113,7 @@ function ensureHud(): void {
     row.append(download, reset);
     hud.append(title, hudText, row);
     hud.addEventListener('mousedown', (event) => event.preventDefault());
-    (document.body || document.documentElement).appendChild(hud);
+    stack.appendChild(hud);
   }
   refreshHud();
   if (!hudTimer) {
