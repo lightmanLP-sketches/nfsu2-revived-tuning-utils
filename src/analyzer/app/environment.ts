@@ -68,6 +68,7 @@ export class AnalyzerEnvironment {
   }
 
   get storageBlocked(): boolean {
+    if (__TARGET__ === 'widget') return true;
     return (
       this.report ||
       this.embed ||
@@ -77,8 +78,10 @@ export class AnalyzerEnvironment {
 
   readSettings(): unknown {
     if (this.report || this.embed) return null;
+    const storage = this.givenSettings ?? (__TARGET__ === 'widget' ? null : localStorage);
+    if (!storage) return null;
     try {
-      return JSON.parse((this.givenSettings ?? localStorage).getItem('bbx-settings')) || null;
+      return JSON.parse(storage.getItem('bbx-settings')) || null;
     } catch (e) {
       return null;
     }
@@ -91,8 +94,10 @@ export class AnalyzerEnvironment {
 
   keepSettings(settings: unknown): void {
     if (this.report || this.embed) return;
+    const storage = this.givenSettings ?? (__TARGET__ === 'widget' ? null : localStorage);
+    if (!storage) return;
     try {
-      (this.givenSettings ?? localStorage).setItem('bbx-settings', JSON.stringify(settings));
+      storage.setItem('bbx-settings', JSON.stringify(settings));
     } catch (e) {}
   }
 

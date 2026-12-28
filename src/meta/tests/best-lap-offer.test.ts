@@ -68,7 +68,8 @@ test('best-lap capture and offer are wired into Blackbox startup', () => {
   assert.ok(lap < start.indexOf('connectCarFeed(FEED_EVENT)'));
   assert.ok(offer > start.indexOf('installSettings()'));
   assert.ok(offer < start.indexOf('installOptions()'));
-  assert.ok(start.indexOf('installUpdater()') > start.indexOf('installOptions()'));
+  assert.ok(start.indexOf('this.options.updater?.()') > start.indexOf('installOptions()'));
+  assert.match(readFileSync('src/blackbox/targets/extension/index.ts', 'utf8'), /updater: installUpdater/);
   const css = readFileSync('src/common/ui/panel.css', 'utf8');
   assert.match(css, /\.bx-bestrow/);
   assert.match(readFileSync('src/blackbox/ui/best-offer.ts', 'utf8'), /Not a real lap/);

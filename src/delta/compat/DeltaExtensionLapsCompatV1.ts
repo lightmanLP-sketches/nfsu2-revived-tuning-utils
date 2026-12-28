@@ -16,6 +16,7 @@ export interface CompatExtensionLaps {
 
 export class DeltaExtensionLapsCompatV1 {
   private area(): DeltaStorageArea | null {
+    if (__TARGET__ !== 'extension') return null;
     const global = globalThis as {
       chrome?: { storage?: { local?: DeltaStorageArea } };
       browser?: { storage?: { local?: DeltaStorageArea } };

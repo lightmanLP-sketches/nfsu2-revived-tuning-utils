@@ -23,7 +23,7 @@ await build({
   bundle: true,
   platform: 'node',
   format: 'esm',
-  define: { __PROFILE__: 'false' },
+  define: { __PROFILE__: 'false', __TARGET__: JSON.stringify('extension') },
   logLevel: 'warning',
 });
 const run = spawnSync(process.execPath, [outfile, ...args], { stdio: 'inherit' });

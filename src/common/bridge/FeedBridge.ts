@@ -6,6 +6,7 @@
 // the standings feed, asked for beside the car feed. Standings are kept off the
 // shared document bus (same-world listeners, including the recorder, still see the relay).
 import { profiler } from '../diag/Profiler';
+import { widgetApi } from '../widget-api';
 
 const GAME_KINDS = ['car', 'car-info', 'music', 'standings', 'route', 'sector'];
 const RECORDER_ONLY = 'standings';
@@ -16,10 +17,6 @@ export const FEED_BUS_EVENT = 'SLPTuningUtils_NFSU2Feed';
 export interface FeedMessage {
   nfsu2: string;
   [key: string]: unknown;
-}
-
-interface WidgetApi {
-  on(kind: string, handler: (payload: unknown) => void): void;
 }
 
 export class FeedBridge {
@@ -37,6 +34,7 @@ export class FeedBridge {
     else dispatch();
     // Only the separately installed live overlay listens on the shared document bus.
     // Do not stringify and dispatch every car message when it is not present.
+    if (__TARGET__ === 'widget') return;
     if (detail.nfsu2 === RECORDER_ONLY) return;
     if (!this.liveListening()) return;
     const send = (): void => {
@@ -62,18 +60,19 @@ export class FeedBridge {
   }
 
   connect(relayEvent: string): void {
-    if (typeof window === 'undefined' || typeof document === 'undefined' || typeof CustomEvent !== 'function') return;
-    const widget = window.nfsu2Widget as WidgetApi | undefined;
-    if (widget && typeof widget.on === 'function') {
-      for (const kind of GAME_KINDS) {
-        widget.on(kind, (payload: unknown) => {
-          const fields = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
-          this.publish(relayEvent, { ...fields, nfsu2: kind });
-        });
+    if (__TARGET__ === 'widget') {
+      const widget = widgetApi();
+      if (widget && typeof widget.on === 'function') {
+        for (const kind of GAME_KINDS) {
+          widget.on(kind, (payload: unknown) => {
+            const fields = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
+            this.publish(relayEvent, { ...fields, nfsu2: kind });
+          });
+        }
       }
       return;
     }
-
+    if (typeof window === 'undefined' || typeof document === 'undefined' || typeof CustomEvent !== 'function') return;
     let feedReady = false;
     const requestCarFeed = (): void => {
       try {

@@ -5,6 +5,7 @@ import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
 import { askTakeName, BrowserDownload } from '@nfsu2/common/io/BrowserDownload';
 import { LIVE_KEYS, RECORDER_KEYS } from '@nfsu2/common/storage/keys';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { userscriptHostBackend } from '@nfsu2/common/storage/host/userscript';
 import { installProfiler } from '@nfsu2/common/diag/ProfilerMonitor';
 import { startBlackbox } from '../../ui/start';
 import { open as openAnalyzer } from './viewer';
@@ -30,4 +31,4 @@ function start(): void {
 }
 
 // The recorder also takes the live overlay's settings of older releases, and hands them over.
-void settingsStorage.open([...RECORDER_KEYS, ...LIVE_KEYS]).then(start);
+void settingsStorage.open([...RECORDER_KEYS, ...LIVE_KEYS], userscriptHostBackend()).then(start);

@@ -7,6 +7,7 @@ import { say, pickJson } from './util';
 
 // The extension's analyzer frame accepts messages only from its own origin.
 function frameOrigin(): string {
+  if (__TARGET__ !== 'extension') return '*';
   try { return new URL(chrome.runtime.getURL('')).origin; } catch (_) { return '*'; }
 }
 

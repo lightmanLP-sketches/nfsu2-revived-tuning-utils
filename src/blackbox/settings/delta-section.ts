@@ -111,10 +111,10 @@ export class DeltaSection {
   }
 
   html(classes: MenuClassNames, select: SelectBuilder): string {
-    const roomy = typeof chrome !== 'undefined' && Boolean(chrome.storage && chrome.storage.local);
-    const keptText = roomy
+    const persistent = __TARGET__ !== 'widget';
+    const keptText = persistent
       ? 'every lap is kept until you delete it'
-      : 'the 10 newest laps of each car are kept (the extension keeps every lap)';
+      : 'the 10 newest laps of each car are kept for this session only';
     const { store } = this;
     return `<details class="${classes.sec} bxc-delta" data-csec="delta"${store.sec.delta ? ' open' : ''}><summary class="${classes.sum}">Delta times</summary>
         <div class="${classes.note} bxc-races">Delta times and the braking point work <b>in races only</b>; free roam is not timed. <b>How it works:</b> every lap you drive in a race is timed by itself, nothing to press. Each race keeps its laps by car: your fastest lap with each car is your <b>best</b> (a faster lap replaces it at once), with a best of its own for laps from a standing start, and ${keptText}, to race your newest or one you pick. The delta shows how far ahead (−) or behind (+) of that lap you are as you drive; the braking point (corner guide) follows that same lap. A lap much shorter than your other laps there (a lobby left or ended early) is not counted. With <b>Save delta times</b> on, all of this is still there after a restart.</div>
@@ -221,9 +221,9 @@ export class DeltaSection {
         + (!this.folds.pick ? '' : `<div class="bxc-list">${this.filterBox(real.length)}${real.length ? this.raceTree(real, true, picked) : '<div class="bxc-empty">No race laps kept yet. Drive a lap in a race first.</div>'}</div>`);
     }
 
-    const roomy = typeof chrome !== 'undefined' && Boolean(chrome.storage && chrome.storage.local);
+    const persistent = __TARGET__ !== 'widget';
     query('dsnote')!.textContent = store.dSave !== false
-      ? (roomy ? 'Your bests and laps are kept in the extension and are there after a restart.' : 'Your bests and your 10 newest laps per car and race are kept in this site\'s storage and are there after a restart.')
+      ? (persistent ? 'Your bests and laps are kept and are there after a restart.' : 'Your bests and your 10 newest laps per car and race last for this session only.')
       : 'Off: delta times last for this session only and are gone after a restart. Nothing is written. Times saved earlier are left untouched and come back if you turn saving on again.';
 
     const savedFold = query('savedfold')!;

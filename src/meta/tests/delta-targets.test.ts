@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { installDelta } from '@nfsu2/delta/DeltaRuntime';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { extensionHostBackend } from '@nfsu2/common/storage/host/extension';
 import { SETTINGS_KEYS } from '@nfsu2/common/storage/keys';
 
 const R = 100;
@@ -29,7 +30,7 @@ function world(firstCar: any = 'miata') {
     } } };
     globalThis.document = { documentElement: { setAttribute() {} } };
     globalThis.window = { addEventListener: (n, f) => listeners.push(f), SLPTuningUtils_NFSU2Feed: null };
-    await settingsStorage.open([...SETTINGS_KEYS]);
+    await settingsStorage.open([...SETTINGS_KEYS], extensionHostBackend());
     installDelta();
     return { D: window.SLPTuningUtils_NFSU2Delta, send: (m) => listeners.forEach((f) => f({ detail: m })) };
   }

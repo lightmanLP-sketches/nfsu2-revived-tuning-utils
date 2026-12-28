@@ -186,10 +186,11 @@ const shadowCss =
   analyzerStyles.replace(/:root/g, ':host') +
   '\n:host{display:block;height:100%;overflow:auto;box-sizing:border-box}\n';
 
-async function buildAnalyzer() {
+async function buildAnalyzer(target) {
   return bundleText({
-    entryPoints: [packageSrc('analyzer', 'standalone.ts')],
+    entryPoints: [packageSrc('analyzer', target === 'extension' ? 'extension.ts' : 'standalone.ts')],
     target: ['chrome100'],
+    define: { __TARGET__: JSON.stringify(target) },
   });
 }
 
@@ -473,6 +474,7 @@ async function buildExtension(tool, manifest, appBundle) {
   const dir = path.join(NEXT, tool.dir, 'extension');
   const content = await bundleText({
     entryPoints: [toolSrc(tool, 'targets', 'extension', 'index.ts')],
+    define: { __TARGET__: JSON.stringify('extension') },
   });
   writeText(path.join(dir, 'content.js'), content);
   writeText(path.join(dir, 'app.css'), panelCss(tool));
@@ -520,6 +522,7 @@ async function buildUserScript(tool, manifest, appBundle) {
     target: ['chrome100'],
     loader: { '.css': 'text' },
     plugins,
+    define: { __TARGET__: JSON.stringify('userscript') },
   });
   const url = `${RELEASE_BASE}/${tool.userScript}`;
   const current = path.join(NEXT, publishedRel(tool));
@@ -540,7 +543,7 @@ async function buildWidget(tool, manifest, appBundle, spec = {}) {
     const outputs = await bundleOutputs({
       entryPoints: [entry],
       plugins,
-      ...(spec.define ? { define: spec.define } : {}),
+      define: { __TARGET__: JSON.stringify('widget'), ...(spec.define || {}) },
       format: 'esm',
       splitting: true,
       outdir: path.join(NEXT, tool.dir, 'widget'),
@@ -555,7 +558,7 @@ async function buildWidget(tool, manifest, appBundle, spec = {}) {
     const app = await bundleText({
       entryPoints: [entry],
       plugins,
-      ...(spec.define ? { define: spec.define } : {}),
+      define: { __TARGET__: JSON.stringify('widget'), ...(spec.define || {}) },
     });
     appFiles = [{ name: 'app.js', data: Buffer.from(app) }];
   }
@@ -726,8 +729,10 @@ async function run() {
 
   // The source is formatted for reading; minification belongs to the build, so
   // every output (the report payload included) carries the minified bundle.
-  const appBundle = await buildAnalyzer();
+  const appBundle = await buildAnalyzer('standalone');
   assertEmbeddable(appBundle, 'the analyzer bundle');
+  const extensionAppBundle = await buildAnalyzer('extension');
+  assertEmbeddable(extensionAppBundle, 'the extension analyzer bundle');
 
   writeText(path.join(NEXT, 'analyzer', 'index.html'), analyzerPage(appBundle, { inline: true }));
 
@@ -737,7 +742,7 @@ async function run() {
     const packageInfo = JSON.parse(readText(path.join(toolPackage(tool), 'package.json')));
     manifest.version = packageInfo.version;
     manifest.author = CREDITS;
-    const extensionZip = await buildExtension(tool, manifest, appBundle);
+    const extensionZip = await buildExtension(tool, manifest, extensionAppBundle);
     const userScript = await buildUserScript(tool, manifest, appBundle);
     const widgets = [];
     if (tool.widgetVariants) {

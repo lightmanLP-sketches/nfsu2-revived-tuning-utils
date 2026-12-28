@@ -30,13 +30,14 @@ import { commonApi, deltaAvailable, themeApi } from '@nfsu2/common/page-api';
 import { LiveRuntimeState } from './runtime';
 import type { LiveFitHint, LiveRuntime, LiveSetupOptions } from './types';
 import { openLiveStorage } from './settings-exchange';
+import type { SettingsBackend } from '@nfsu2/common/storage/backends';
 import { STANDALONE_FEED_RELAY, createStandaloneLiveHost } from './standalone';
 
 const numeric = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
 const STANDALONE_DELAY_MS = 1500;
 
-export function installLive(): void {
+export function installLive(hostStorage: SettingsBackend | null = null): void {
   let observer: MutationObserver | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   let standaloneTimer: ReturnType<typeof setTimeout> | null = null;
@@ -57,7 +58,7 @@ export function installLive(): void {
     if (starting) return true;
     starting = true;
     stopWaiting();
-    void openLiveStorage().then(() => {
+    void openLiveStorage(hostStorage).then(() => {
       if (!document.getElementById('nfsu2-blackbox-live')) attachLive(panel, button);
     }).catch(() => { starting = false; });
     return true;
@@ -68,7 +69,7 @@ export function installLive(): void {
     // A recorder panel exists but is still loading its shared service: let boot() win.
     if (document.getElementById('nfsu2-blackbox')) return;
     stopWaiting();
-    void openLiveStorage().then(() => {
+    void openLiveStorage(hostStorage).then(() => {
       if (document.getElementById('nfsu2-blackbox-live')) return;
       connectCarFeed(STANDALONE_FEED_RELAY);
       const host = createStandaloneLiveHost();

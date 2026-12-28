@@ -2,14 +2,13 @@
 // that same store through the page bridge. Its own previous storage is only read
 // once to move any setting the recorder does not have yet; after that the overlay
 // reads and writes the owner directly.
-import { hostBackend } from '@nfsu2/common/storage/backends';
+import type { SettingsBackend } from '@nfsu2/common/storage/backends';
 import { LIVE_KEYS } from '@nfsu2/common/storage/keys';
 import { recorderBackend } from '@nfsu2/common/storage/RecorderBackend';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
-export async function openLiveStorage(): Promise<void> {
+export async function openLiveStorage(host: SettingsBackend | null = null): Promise<void> {
   const owner = recorderBackend();
-  const host = hostBackend();
   if (!owner) {
     await settingsStorage.open(LIVE_KEYS, host, null);
     return;

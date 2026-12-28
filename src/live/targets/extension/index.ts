@@ -2,9 +2,10 @@
 // button when Blackbox is present, or creates its own host and settings button when absent.
 import { loadFonts } from '@nfsu2/common/ui/fonts';
 import { installLive } from '../../index';
+import { extensionHostBackend } from '@nfsu2/common/storage/host/extension';
 
 loadFonts((weight) =>
   fetch(chrome.runtime.getURL(`fonts/saira-semi-condensed-latin-${weight}-normal.woff2`)).then((response) => response.arrayBuffer())
 );
 
-installLive();
+installLive(extensionHostBackend());

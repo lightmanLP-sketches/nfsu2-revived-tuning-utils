@@ -160,32 +160,3 @@ export class UserscriptBackend implements SettingsBackend {
   }
 }
 
-// The manager hands these to the script as names in its scope, not as window properties.
-declare const GM_getValue: UserscriptApi['getValue'];
-declare const GM_setValue: UserscriptApi['setValue'];
-declare const GM_deleteValue: UserscriptApi['deleteValue'];
-declare const GM_listValues: NonNullable<UserscriptApi['listValues']>;
-declare const GM_addValueChangeListener: NonNullable<UserscriptApi['onValueChange']>;
-
-/** The storage of the host BLACKBOX runs in; null in a widget, whose host keeps its settings. */
-export function hostBackend(): SettingsBackend | null {
-  const global = globalThis as {
-    chrome?: { storage?: ChromeStorage };
-    browser?: { storage?: ChromeStorage };
-  };
-  const storage = global.chrome?.storage ?? global.browser?.storage;
-  if (storage?.local) return new ExtensionBackend(storage.local, storage);
-  if (typeof GM_getValue !== 'function' || typeof GM_setValue !== 'function' || typeof GM_deleteValue !== 'function') return null;
-  return new UserscriptBackend({
-    getValue: (name) => GM_getValue(name),
-    setValue: (name, value) => GM_setValue(name, value),
-    deleteValue: (name) => GM_deleteValue(name),
-    listValues: typeof GM_listValues === 'function' ? () => GM_listValues() : undefined,
-    onValueChange: typeof GM_addValueChangeListener === 'function' ? (name, listener) => GM_addValueChangeListener(name, listener) : undefined,
-  });
-}
-
-/** Whether this host can provide persistent shared storage. */
-export function hasHostBackend(): boolean {
-  return hostBackend() !== null;
-}

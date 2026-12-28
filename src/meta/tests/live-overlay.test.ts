@@ -164,7 +164,8 @@ test('live telemetry lives outside Blackbox and Blackbox only borrows its Live b
   for (const target of ['src/live/targets/extension/index.ts', 'src/live/targets/script/index.ts']) {
     const text = readFileSync(target, 'utf8');
     assert.match(text, /import \{ installLive \} from '\.\.\/\.\.\/index'/, `${target} installs the separate live module`);
-    assert.match(text, /installLive\(\)/, `${target} installs live after startup`);
+    assert.match(text, /installLive\(/, `${target} installs live after startup`);
+    assert.match(text, /HostBackend\(\)/, `${target} mounts its own host storage backend`);
   }
 });
 

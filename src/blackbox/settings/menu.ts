@@ -45,7 +45,7 @@ export class SettingsMenu {
     const section = (id: string, title: string, body: string): string =>
       `<details class="${classes.sec} bx-common" data-csec="${id}"${this.store.sec[id] ? ' open' : ''}><summary class="${classes.sum}">${title}</summary>${body}</details>`;
     const noLive = Boolean(window.SLPTuningUtils_NFSU2_NO_LIVE);
-    const hasExtension = typeof chrome !== 'undefined' && Boolean(chrome.runtime && chrome.runtime.getManifest);
+    const hasExtension = __TARGET__ === 'extension';
     const credit = `<div class="${classes.credit}">BLACKBOX ${BLACKBOX_VERSION} · by ${CREDITS_HTML}</div>`;
     if (classes.delta) return (this.parts.deltaSection ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '') + credit;
     const reload = `<div class="${classes.row} bxc-reload"><button type="button" data-ca="reload" title="Redraws the recorder, the live telemetry and the analyzer and puts their looks back in order. The game keeps running; nothing is lost.">Reload BLACKBOX</button></div>

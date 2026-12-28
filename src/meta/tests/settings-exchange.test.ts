@@ -8,6 +8,7 @@ import { LIVE_KEYS } from '@nfsu2/common/storage/keys';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { liveSettings, setLiveSetting } from '@nfsu2/blackbox/settings/live-settings';
 import { openLiveStorage } from '@nfsu2/live/settings-exchange';
+import { extensionHostBackend } from '@nfsu2/common/storage/host/extension';
 
 class FakeCustomEvent extends Event {
   readonly detail: unknown;
@@ -47,7 +48,7 @@ test('the live overlay reads and writes the recorder storage instead of a second
     },
   };
 
-  await openLiveStorage();
+  await openLiveStorage(extensionHostBackend());
   assert.deepEqual(owner.size, 2, 'old local values were moved into the shared store');
   assert.deepEqual(liveSettings(), { 'nfsu2-blackbox-live': '{"open":true}', 'nfsu2-blackbox-braking': '{"lead":4}' });
 

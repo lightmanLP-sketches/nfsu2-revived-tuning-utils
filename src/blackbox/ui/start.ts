@@ -7,7 +7,6 @@ import { pageMount } from '@nfsu2/common/ui/page-mount';
 import { installDelta } from '@nfsu2/delta/DeltaRuntime';
 import { installBestLap } from '../recorder/BestLapRecorder';
 import { installBestOffer } from './best-offer';
-import { installUpdater } from './updater';
 import { FEED_EVENT, type AutoStart } from '../recorder/Recorder';
 import { listenCarFeed } from '../recorder/RecorderFeed';
 import { createBlackboxUi, type BlackboxActions, type BlackboxUi } from './control';
@@ -22,6 +21,8 @@ export interface StartOptions {
   drag?: boolean;
   /** the recorder options cog, its hotkeys and announce toast (the sandboxed widget owns settings through the host) */
   optionsMenu?: boolean;
+  /** target hook for the extension's launch update check */
+  updater?: () => void;
 }
 
 export class BlackboxApplication {
@@ -56,7 +57,7 @@ export class BlackboxApplication {
     }
     installBestOffer();
     if (this.options.optionsMenu !== false) installOptions();
-    installUpdater();
+    this.options.updater?.();
     ui.updatePanel();
     return ui;
   }

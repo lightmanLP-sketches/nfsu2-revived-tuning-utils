@@ -116,7 +116,5 @@ export class UpdateBanner {
 export function installUpdater(): void {
   const panel = document.getElementById('nfsu2-blackbox') as HTMLElement | null;
   if (!panel) return;
-  let currentVersion = '';
-  try { currentVersion = chrome.runtime.getManifest().version; } catch (_) { return; }   // not the extension
-  new UpdateBanner(panel, currentVersion).install();
+  new UpdateBanner(panel, chrome.runtime.getManifest().version).install();
 }

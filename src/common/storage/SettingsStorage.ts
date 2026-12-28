@@ -8,7 +8,7 @@
 // settings while they start: so settings are loaded once before the start, read from
 // memory after that, and written through. The interface for settings stays that of
 // localStorage; records are read and written by name without preloading the library.
-import { hostBackend, type Changes, type SettingsBackend, type Values } from './backends';
+import type { Changes, SettingsBackend, Values } from './backends';
 
 export type SettingsListener = (key: string, value: string | null) => void;
 export type PageStorage = Pick<Storage, 'getItem' | 'removeItem'>;
@@ -23,7 +23,7 @@ export class SettingsStorage {
   /** Loads the settings under these names; the tool starts when this resolves. */
   async open(
     keys: readonly string[],
-    backend: SettingsBackend | null = hostBackend(),
+    backend: SettingsBackend | null = null,
     page: PageStorage | null = pageStorage(),
   ): Promise<void> {
     this.backend = backend;
@@ -59,6 +59,11 @@ export class SettingsStorage {
   /** Tells of settings another tab or window of the game changed. */
   onChange(listener: SettingsListener): void {
     this.listeners.push(listener);
+  }
+
+  /** Whether this host gave the shared store a persistent backend. */
+  hasBackend(): boolean {
+    return this.backend !== null;
   }
 
   /** Resolves when everything set so far is stored: wait for it before a reload. */
@@ -179,6 +184,7 @@ export class SettingsStorage {
 }
 
 function pageStorage(): PageStorage | null {
+  if (__TARGET__ === 'widget') return null;
   try {
     return globalThis.localStorage ?? null;
   } catch {

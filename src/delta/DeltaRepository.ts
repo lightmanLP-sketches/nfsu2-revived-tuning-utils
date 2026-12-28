@@ -1,7 +1,6 @@
 // Persistence boundary for delta laps: one record per lap in the shared
 // SettingsStorage layer, hot/cold point handling and idle writes. Ranking rules
 // stay in DeltaRanking and old storage shapes are read through compat adapters.
-import { hasHostBackend } from '@nfsu2/common/storage/backends';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { DELTA_SAVE_KEY } from '@nfsu2/common/storage/keys';
 import { DeltaBestRecordsCompatV1 } from './compat/DeltaBestRecordsCompatV1';
@@ -26,11 +25,11 @@ export interface DeltaRepositoryHost {
 export class DeltaRepository {
   readonly persistent: boolean;
   private readonly records = new DeltaLapRecordStore();
-  private readonly oldExtension = new DeltaExtensionLapsCompatV1();
+  private readonly oldExtension = __TARGET__ === 'extension' ? new DeltaExtensionLapsCompatV1() : null;
   private readonly bestRecordsCompat = new DeltaBestRecordsCompatV1();
 
   constructor(private readonly host: DeltaRepositoryHost) {
-    this.persistent = hasHostBackend();
+    this.persistent = settingsStorage.hasBackend();
     try { host.saving = settingsStorage.getItem(SAVE_KEY) !== '0'; } catch (_) { host.saving = true; }
   }
 
@@ -119,7 +118,9 @@ export class DeltaRepository {
     let oldExtension = { records: [] as LapRecord[], ids: [] as string[] };
     if (this.persistent) {
       try { current = await this.records.readAll(); } catch (_) { current = []; }
-      try { oldExtension = await this.oldExtension.readAll(); } catch (_) { oldExtension = { records: [], ids: [] }; }
+      if (this.oldExtension) {
+        try { oldExtension = await this.oldExtension.readAll(); } catch (_) { oldExtension = { records: [], ids: [] }; }
+      }
     }
     const oldBest = this.bestRecordsCompat.read();
     const storedById = new Map<string, LapRecord>();
@@ -177,7 +178,7 @@ export class DeltaRepository {
     if (!this.persistent || !this.host.saving) return;
     try {
       for (const record of oldRecords) await this.records.write(record);
-      if (oldIds.length) this.oldExtension.remove(oldIds);
+      if (oldIds.length) this.oldExtension?.remove(oldIds);
     } catch (_) { /* Keep the old keys; the next load retries. */ }
     try {
       for (const record of moved) await this.records.write(record);
@@ -230,7 +231,7 @@ export class DeltaRepository {
   clearStorage(): void {
     if (!this.persistent) return;
     void this.records.clear();
-    this.oldExtension.clearAll();
+    this.oldExtension?.clearAll();
     this.bestRecordsCompat.clear();
   }
 }
