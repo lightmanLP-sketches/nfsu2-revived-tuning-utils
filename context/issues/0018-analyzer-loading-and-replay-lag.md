@@ -61,6 +61,26 @@ and must not make the game page or driving input lag. Earlier fixes addressed pa
   filters), plus analyzer race-start/Dyno work. The user reports this made things
   worse: loading still does not give control, and replay now lags as well.
 
+## Update (2026-12-29, after UI/search fix)
+
+User confirms the analyzer button/opening path is fixed and the frame appears, but the
+core problem remains:
+
+> вот кнопка исправилась, рамка открылась, а сам анализатор все еще заставляет игру
+> иметь неотзывчивое управление пока загружает сам анализ. ну и юи анализатора
+> (реплей непосредственно) подлагивает. нужно заняться оптимизацией анализатора и
+> закрытием проблем с управлением.
+
+So the remaining scope is:
+
+1. Analyzer analysis loading (take preparation + `Run` construction + library
+   refresh/render) still blocks the game page and driving input; the game must keep
+   responsive control while the analyzer computes in slices.
+2. The analyzer UI itself still lags, specifically replay playback/rendering.
+3. Next step: profile and optimize both paths (cooperative slicing for loading/refresh/
+   render; per-frame replay cost), add guards, verify in the built userscript with the
+   game page.
+
 ## Current observations (to verify with profiling)
 
 ### Loading / no control
