@@ -1,0 +1,78 @@
+# ISSUE-0018 — Analyzer still blocks the UI while loading, and replay now lags
+
+- **Kind:** issue
+- **Source:** user
+- **Status:** open
+- **Area:** analyzer / UI responsiveness / loading / replay
+
+## Complaint
+
+User report (2026-12-29), after BLACKBOX 5.7.0 review merge:
+
+> мы тут когда то недавно решали ишью, что анализатор не должен лагать в юи и лагать
+> сама игра. дак вот, стало только хуже. мы все еще не имеем управления пока анализатор
+> грузится, дак теперь еще и реплей лагает.
+
+So two related regressions remain or got worse:
+
+1. While the analyzer is loading (opening a take / loading saved recordings), the user
+   still has no working control over the UI; the page behaves as blocked.
+2. Replay playback now lags (wheel/tab responsiveness and frame pacing feel worse). This
+   is new compared with the earlier responsiveness work.
+
+## Context
+
+- The earlier flow recorded in [HIST-0043](../history/0043-analyzer-view-responsiveness.md)
+  requires both game input and analyzer UI to stay responsive. Only analysis work may
+  be throttled; `prepare`, Run construction, recorded-library loading, lap/route work
+  and heavy rendering must run in small slices with yields between them.
+- ISSUE-0004 covered async telemetry saving and cooperative export; that work is
+  separate and already fixed.
+- PR 5.7.0 added analyzer lost-ground detection and course-based map matching
+  (`src/analyzer/analysis/lost-ground.ts`, `parse.ts` `buildRun`/`r.offTrack`,
+  `replay/track-centre.ts` `mapByRoads`, replay/road/draw filters), plus new analyzer
+  race-start/Dyno code. The timing of the new lag coincides with that integration.
+
+## Current observations (to verify with profiling)
+
+### Loading / no control
+
+- `src/analyzer/ui/start.ts` loads every saved recording sequentially with
+  `makeRun(rec, breathe)`, then calls `refresh()` and `render()` synchronously.
+- `src/analyzer/ui/loading.ts` shows the blocking veil (`job(..., { block: true })`)
+  and calls `painted()` before each file, but parsing can still hand off into heavy
+  synchronous work inside `buildRun`: `blankNumericToNull`/`fillOlderTakes`
+  (partly sliced in the live-take path only), `takeCarInfos`, `applyCalibration`,
+  `inputRanges`, `lostGround` (previously absent), cumulative distance and the rest of
+  Run construction.
+- `makeRunInSlices` yields during CSV reading, but after the final slice `buildRun`
+  itself is one synchronous block. `makeRunFromTakeInSlices` only slices
+  `blankNumericToNullInSlices`, then builds the Run in one call.
+- `breathe` is a `setTimeout(..., 0)`; if a single sliced step, `refresh()` or
+  `render()` exceeds a frame budget, controls and the game judge remain starved even
+  though there are awaits between larger steps.
+- The busy veil blocks pointer control while loading; there is no reliable responsive
+  cancel/stop point during the synchronous Run/refresh/render segments.
+
+### Replay lag
+
+- `ReplayController.tick` calls `replayFrame()` every animation frame; each frame
+  redraws the full replay graph (`graphics.drawRace`), recomputes moments/timeline
+  state and redraws the HUD/gap graph.
+- New per-sample `offTrack` arrays and lost-ground filters were added in `draw.ts`,
+  `replay/draw.ts`, `replay/road.ts`, `replay/driven-road.ts` and
+  `replay/track-centre.ts`; the course-based `mapByRoads` fallback can run when old
+  recordings have no track names. It is cached by `TrackCentre` per reference lap,
+  but confirmation is needed that it is not recomputed during playback.
+- Need profiles of `view.render`, `view.buildRun`, replay frame time, and main-thread
+  long tasks on a real multi-lap take and on the saved-library startup path.
+
+## Desired outcome
+
+- Loading and opening a take must keep the analyzer UI responsive (visible controls,
+  scrolling, tab switching, cancel/close), while heavy Run construction, library
+  refresh and rendering are cooperatively sliced and yielded to the event loop.
+- Replay playback must keep a usable frame rate on the same takes; remove or throttle
+  any per-frame expensive work introduced by the 5.7.0 analyzer changes.
+- Add regression guards/profiling checks for both loading responsiveness and replay
+  frame cost.
