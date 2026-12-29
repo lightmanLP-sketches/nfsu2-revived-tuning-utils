@@ -12,9 +12,11 @@ type Translations = Record<string, string>;
 const read = (file: string): Translations => JSON.parse(readFileSync(file, 'utf8'));
 const others = Object.keys(LANGUAGES).filter((code) => code !== ENGLISH);
 const valuesOf = (text: string): string => [...new Set(text.match(/\{\d+\}/g) ?? [])].sort().join();
-const tagsOf = (text: string): string => (text.match(/<\/?\w+>/g) ?? []).sort().join();
+const tagsOf = (text: string, slantOptional = false): string =>
+  (text.match(/<\/?\w+>/g) ?? []).filter((tag) => !slantOptional || !/^<\/?i>$/.test(tag)).sort().join();
 
 for (const folder of ['src/locales', 'src/user_manual/locales']) {
+  const slantOptional = folder === 'src/user_manual/locales';
   test(`${folder}: a file for every language, the same texts in all of them, values and tags kept`, () => {
     assert.deepEqual(readdirSync(folder).filter((name) => name.endsWith('.json')).sort(), others.map((code) => `${code}.json`).sort());
     const texts = Object.keys(read(`${folder}/${others[0]}.json`));
@@ -26,7 +28,8 @@ for (const folder of ['src/locales', 'src/user_manual/locales']) {
         const translation = translations[text];
         assert.ok(translation?.trim(), `${code}: ${text}`);
         assert.equal(valuesOf(translation), valuesOf(text), `${code}: ${text}`);
-        assert.equal(tagsOf(translation), tagsOf(text), `${code}: ${text}`);
+        // slanted words are a matter of the language (there is no italic in Chinese or Japanese print), so the manual may leave them out
+        assert.equal(tagsOf(translation, slantOptional), tagsOf(text, slantOptional), `${code}: ${text}`);
       }
     }
   });
