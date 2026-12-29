@@ -80,8 +80,9 @@ export class OverlayPainter {
     const delta = this.delta();
     const hide = (id: string): boolean => {
       if (!this.racesOnly.has(id) || performance.now() <= this.ctx.arrangeUntil) return false;
-      if (delta.status === 'roam') return true;
       const ready = this.ready[id];
+      // in free roam nothing but the time of a lap or a run just finished
+      if (delta.status === 'roam') return !(delta.flash && ready?.(delta));
       return Boolean(ready && !ready(delta));
     };
     const ids = this.ctx.catalog.WIDGETS

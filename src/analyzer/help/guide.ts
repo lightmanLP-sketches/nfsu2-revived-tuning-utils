@@ -55,7 +55,7 @@ export function createGuide(deps: {
     );
     sec(
       'Themes',
-      "<p>Six looks, chosen in the top bar or on Settings: <b>XYX</b> (the original green), <b>UG2</b> (the 2004 game menus), <b>MINIMAL</b> (see-through), <b>RETRO</b> (80s synthwave), <b>DIGITAL</b> (hypercar dash) and <b>CLAUDE</b> (warm paper and clay, made by Claude), plus plain dark and light. Inside the game, the recorder's ⚙ menu can give all three tools the same theme.</p><p><b>Your own theme</b> (Settings): <b>Make one by hand</b> picks every colour with a colour picker or a #hex code, and shows it on the whole analyzer while you pick; or save the <b>Theme template for AI</b>, let an AI write the theme and import it. <b>Export</b> saves your theme as a file to share or keep.</p>",
+      "<p>Six looks, chosen in the top bar or on Settings: <b>XYX</b> (the original green), <b>UG2</b> (the 2004 game menus), <b>MINIMAL</b> (see-through), <b>RETRO</b> (80s synthwave), <b>DIGITAL</b> (hypercar dash) and <b>CLAUDE</b> (warm paper and clay, made by Claude), plus plain dark and light. Inside the game, ⚙ → Themes can give all three tools the same theme.</p><p><b>Your own theme</b> (Settings): <b>Make one by hand</b> picks every colour with a colour picker or a #hex code, and shows it on the whole analyzer while you pick; or save the <b>Theme template for AI</b>, let an AI write the theme and import it. <b>Export</b> saves your theme as a file to share or keep.</p>",
     );
     sec(
       'Something looks wrong?',

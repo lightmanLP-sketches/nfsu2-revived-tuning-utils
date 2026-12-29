@@ -60,6 +60,29 @@ test('a new best lap is captured with best_lap and its offer metadata', async ()
   });
 });
 
+test('a canyon run in free roam is offered under its own name, not the district (ISSUE-0028)', async () => {
+  const listeners: Record<string, Array<(event: any) => void>> = {};
+  const win: any = {
+    addEventListener(type: string, fn: (event: any) => void) { (listeners[type] ||= []).push(fn); },
+    SLPTuningUtils_NFSU2Common: { get: (key: string) => (key === 'bestCsv' ? true : undefined) },
+  };
+  const emit = (type: string, detail: any) => (listeners[type] || []).forEach((fn) => fn({ detail }));
+  await withWindow(win, () => {
+    installBestLap();
+    emit('nfsu2-blackbox-lap', { phase: 'start', race: 'Deadfall Junction downhill|f' });
+    for (let step = 0; step < 70; step++) {
+      emit('nfsu2-blackbox-feed', {
+        nfsu2: 'car', carKey: 'miata', carModel: 'MX-5', speed: 30, district: 'City Core',
+        pos: [step * 0.5, 0, 0], time: step / 60, race: { kind: 'none', name: '' }, state: { paused: false },
+      });
+    }
+    emit('nfsu2-blackbox-lap', { phase: 'end', best: true, time: 136.88, race: 'Deadfall Junction downhill|f', routeKey: 'canyon:7007:down', run: 'r1' });
+    const offer = win.SLPTuningUtils_NFSU2BestLap.pending();
+    assert.equal(offer.race, 'Deadfall Junction downhill');
+    assert.match(offer.name, /^Deadfall Junction downhill best lap /);
+  });
+});
+
 test('best-lap capture and offer are wired into Blackbox startup', () => {
   const start = readFileSync('src/blackbox/ui/start.ts', 'utf8');
   const lap = start.indexOf('installBestLap()');

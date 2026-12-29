@@ -1,14 +1,14 @@
 <section id="delta"><div class="chap"><div class="cn">05</div><div><div class="ck">Know if you are ahead before the line</div><h2>Delta times and the braking point</h2></div></div>
 <h3>In races</h3>
 <ul>
-<li>In a race the delta and the braking point (corner guide) show up by themselves as soon as there is a lap to race against (until then, and whenever there is nothing to show, they stay empty rather than showing a dash). While you arrange the overlay (its ⚙ menu open, or a part dragged or resized in the last few seconds) they show anyway, so you can place them anywhere. The braking point works <b>in races only</b>; the delta has a way of its own <a href="#freeroam">in free roam</a>.</li>
+<li>In a race the delta and the braking point (corner guide) show up by themselves as soon as there is a lap to race against (until then, and whenever there is nothing to show, they stay empty rather than showing a dash). While you arrange the overlay (the settings open, or a part dragged or resized in the last few seconds) they show anyway, so you can place them anywhere. <a href="#freeroam">Free roam</a> has laps and canyon runs that work the same, and a way of its own for all other streets, for the delta only.</li>
 <li><b>How it works:</b> every lap you drive in a race is timed by itself; there is nothing to press. Your fastest lap with each car in each race is kept as your <b>best</b>, and a faster lap replaces it the moment you finish it. Laps from a standing start (the first lap of a race) and flying laps (begun at speed over the line) each have a <b>best of their own</b>: the first lap of a race is raced against your standing-start best, every other lap against your flying best, and a lap can only beat the best of its own kind. <b>Every lap</b> is kept too, by race and by car, until you delete it, so you can race your newest lap or one you pick.</li>
 <li>Races are told apart by their name, which carries the track number (Bayview Speedway Track 1 and Track 5 are two races), by their direction, by their kind (circuit, sprint…) and by where their laps start; a lap that runs on into another race starts a new lap. A track that has <i>Reverse</i> in its own name is not given “(reverse)” again; any other track raced backwards is.</li>
 <li>A lap much shorter than your other laps in that race (the race or the lobby ended mid-lap) is <b>not counted</b>: it is neither a best nor kept, and the delta says so. If such a best got in anyway, <b>Not a real lap</b> on the ★ New best row takes it out.</li>
 <li>As you drive, the delta shows how far ahead (−, green) or behind (+, red) of that lap you are, with a bar that fills at two seconds either way.</li>
 <li>Laps end on the game's lap counter or finish flag; the game's own lap time is used when it has one.</li>
 <li><b>The game's own word</b>: a lap the game calls <b>not clean</b> (a reset, a tow or autopilot on the way) is kept in the list, marked <i>not clean</i>, but is never a best, never your newest lap to race and cannot be picked. Whether the first lap was a <b>standing start</b> comes from the game, not from a guess. A race you <b>quit</b> before the finish does not count the lap you were on. And the game's <b>route key</b> is kept with every lap, so two layouts the game names alike are never raced against each other (laps saved by older versions still match by name).</li>
-<li>The <b>braking point</b> is a corner guide that follows the same lap as the delta (best, ideal, newest or picked). It counts down to what that lap did next at each corner, and lights up as you get there (on straights it stays quiet: a lift, a dab of the brake or a throttle blip there is no cue): <b>BRAKE</b> (red) where it braked, lit for as long as it held the brake, with the speed it slowed to and for how long; <b>TAP</b> (orange) for a quick touch of the brake; <b>HANDBRAKE</b> (purple) where it pulled the handbrake alone (with the foot brake as well, BRAKE or TAP says <i>+ handbrake</i>); <b>LIFT</b> (yellow) where it came off the gas without braking; <b>THROTTLE</b> (green) where it got back on the gas, or <b>NOS</b> (blue) where that lap also hit the nitrous on the way out. The pedals, the handbrake and the nitrous are read from every message, so even a short tap between two stored points is caught. The cue colours are the same in every theme. How far ahead it warns (2, 3 or 4 seconds), and whether LIFT and THROTTLE show, are set in its own section of the overlay's menu. Laps saved by older versions of BLACKBOX give BRAKE and TAP only.</li>
+<li>The <b>braking point</b> is a corner guide that follows the same lap as the delta (best, ideal, newest or picked). It counts down to what that lap did next at each corner, and lights up as you get there (on straights it stays quiet: a lift, a dab of the brake or a throttle blip there is no cue): <b>BRAKE</b> (red) where it braked, lit for as long as it held the brake, with the speed it slowed to and for how long; <b>TAP</b> (orange) for a quick touch of the brake; <b>HANDBRAKE</b> (purple) where it pulled the handbrake alone (with the foot brake as well, BRAKE or TAP says <i>+ handbrake</i>); <b>LIFT</b> (yellow) where it came off the gas without braking; <b>THROTTLE</b> (green) where it got back on the gas, or <b>NOS</b> (blue) where that lap also hit the nitrous on the way out. The pedals, the handbrake and the nitrous are read from every message, so even a short tap between two stored points is caught. The cue colours are the same in every theme. How far ahead it warns (2, 3 or 4 seconds), and whether LIFT and THROTTLE show, are set in ⚙ → Braking point. Laps saved by older versions of BLACKBOX give BRAKE and TAP only.</li>
 </ul>
 <div class="grid3"><figure class=""><img src="images/bp-hb-soon.jpg" style="width:100%"><figcaption>HANDBRAKE coming up</figcaption></figure>
 <figure class=""><img src="images/bp-hb.jpg" style="width:100%"><figcaption>HANDBRAKE, lit</figcaption></figure>
@@ -19,22 +19,38 @@
 <figure class=""><img src="images/bp-lamps-thr.jpg" style="width:100%"><figcaption>THROTTLE: back on the gas</figcaption></figure>
 </div>
 <h3 id="freeroam">In free roam</h3>
-<p>There are no laps in free roam, so the streets of the four cities (<b>Bayview</b>, <b>Olympic City</b>, <b>Rockport</b> and <b>Palmont</b>) are cut into <b>stretches</b> by more than a thousand fixed gates, the same for everyone. You do not see the gates; they lie across the streets, away from the crossings, most of them 200 to 450 m of driving apart.</p>
+<p>In free roam three things are timed: every stretch of street, every loop you drive, and the canyons from end to end.</p>
+<p><b>Stretches.</b> The streets of the four cities (<b>Bayview</b>, <b>Olympic City</b>, <b>Rockport</b> and <b>Palmont</b>) are cut into <b>stretches</b> by more than a thousand fixed gates, the same for everyone. You do not see the gates; they lie across the streets, away from the crossings, most of them 200 to 450 m of driving apart.</p>
 <ul>
 <li>Every stretch you drive from one gate to the next is timed by itself, for each car and each direction. Drive it again and the delta shows how far ahead (−, green) or behind (+, red) you are.</li>
 <li>The big number is the <b>total since you set off</b>: it begins at the first gate you pass and adds up over every stretch you have driven before. At each gate the small line says for a moment how that stretch went: <b>stretch −0.21</b>, or <b>best stretch −0.21</b> when it is your new best there. <b>New street</b> means there is no time for this stretch yet: the total waits, and the stretch is learned.</li>
 <li>A stop of more than 3 seconds, a reset, turning back over the same gate, another car or a race ends the total; the next gate starts a new one. A short stop, after a spin or a wall, stays in.</li>
 <li>It is raced against your best drive over the stretch, or against your newest one when <b>Race against</b> is set to your newest lap. The ideal and the picked lap belong to races; with those set, free roam uses your best.</li>
 <li>Until you drive a street a second time there is nothing to compare, and the delta stays out of the overlay.</li>
-<li>Race tracks, canyons and drift tracks driven in free roam have no gates: the delta stays away there.</li>
+<li>Race tracks and drift tracks driven in free roam have no gates: the delta stays away there.</li>
 <li>To leave free roam out, untick <b>Delta in free roam too</b> in ⚙ → Delta times.</li>
 </ul>
 <figure class=""><img src="images/e-delta-roam.jpg" style="width:74%"><figcaption>Ahead on a stretch, a new best at the gate, a street without a time yet, and behind</figcaption></figure>
+<h4>Laps</h4>
+<ul>
+<li>Drive any loop in one of the cities and come back to where you were, going the same way: that was a <b>lap</b>. The delta says its time, and from then on you race it like a race lap for as long as you stay on that loop. A loop is at least 500 m long.</li>
+<li>It is kept with your races in the saved delta times, named after its place, length and direction, for example <i>Jackson Heights loop 4.4 km, counterclockwise</i>. It is known again another day, wherever you join it, and with every car. The other way round is a loop of its own.</li>
+<li>Everything laps can do works here: your best, ideal, newest or picked lap, the braking point, and the offer to save a new best for the analyzer.</li>
+<li>A stop of more than 3 seconds, a reset or turning back ends the lap. The stretches go on being timed underneath.</li>
+</ul>
+<h4>Canyon runs</h4>
+<ul>
+<li>The canyon roads are timed <b>from end to end</b>: from moving off at either end, or from the line there if you come to it at speed. At the other end the delta shows <b>RUN</b> and your time.</li>
+<li>Uphill and downhill keep their own bests, and so do standing and rolling starts.</li>
+<li>After a reset on the way the run is still timed and kept, marked <i>not clean</i>, but it is never a best.</li>
+</ul>
+<figure class=""><img src="images/s-laps.jpg" style="width:92%"><figcaption>A loop driven once, the next lap raced against it, and a canyon run and its finish</figcaption></figure>
+<p class="note">Both are switched off with <b>Laps and canyon runs in free roam</b> in ⚙ → Delta times.</p>
 <h3>Choosing what you race against</h3>
-<div class="two"><figure class=""><img src="images/e-delta-menu.jpg" style="width:92%"><figcaption>The overlay&#x27;s ⚙ → Delta times</figcaption></figure>
+<div class="two"><figure class=""><img src="images/s-delta.jpg" style="width:100%"><figcaption>⚙ → Delta times</figcaption></figure>
 <div>
 <ul>
-<li>Delta settings have their own <b>Delta times</b> section, in the live overlay's ⚙. Without Live Telemetry installed, it is in the recorder's ⚙ instead.</li>
+<li>Delta settings have their own page in the settings window: ⚙ → <b>Delta times</b>.</li>
 <li><b>Race against</b> decides what each race lap is measured against: <b>Your best lap</b> (the default), <b>Your ideal lap</b> (your fastest stretch of each part of the track, from all your laps there, stitched together), <b>Your newest lap</b> (each lap against the one you drove just before it) or <b>A lap you pick</b>.</li>
 <li><b>Picked: … ▾</b> opens every kept lap as one scrolling list: races (A to Z, Track 2 before Track 10), then the cars driven there, then their laps, fastest first, each with its date or the name you gave it. Each race and car opens on its own; a <i>Find a race</i> box appears once there are many. The best is marked ★.</li>
 <li>A picked lap applies in its own race with its own car; anywhere else your best is used, so you never race against the wrong track.</li>
@@ -59,8 +75,8 @@
 <li><b>Free roam</b> has one line at the top of the list: how many stretches and cars, and their size. Its × forgets them all. Back up, Restore, Clear all and the settings file take free roam's times along.</li>
 <li>Runs saved in free roam by earlier versions show under <i>Free-roam runs (no longer used)</i>, so you can delete them.</li>
 <li>They live in the extension's own storage, never in nfsu2.xyz's, so they cannot crowd the site. Bests from older versions move over by themselves.</li>
-<li><b>Daily size check</b>: once a day, a minute after the page loads, BLACKBOX checks whether the saved delta times take more than 500 MB and, if they do, offers to delete them. Turn the check off in the same section.</li>
-<li>Bests are included in the settings file (the recorder's ⚙ → Settings file).</li>
+<li><b>Daily size check</b>: once a day, a minute after the page loads, BLACKBOX checks whether the saved delta times take more than 500 MB and, if they do, offers to delete them. Turn the check off on the same page.</li>
+<li>Bests are included in the settings file (⚙ → Settings file).</li>
 </ul>
 </div></div>
 </section>

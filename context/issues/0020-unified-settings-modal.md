@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** open
+- **Status:** fixed
 - **Area:** settings / blackbox / live telemetry / UI
 
 ## Complaint
@@ -25,3 +25,15 @@ Today settings are split by view and mounted in separate panels:
 Make one shared settings modal used by both the Blackbox view and the live telemetry view. It combines the options from both sources into one settings surface while preserving each option's storage and behavior. Decide a clear, comfortable design — likely a large modal/frame similar in spirit to the analyzer's, but lightweight, not an iframe and not as heavy.
 
 When the live telemetry view is embedded in Blackbox, the live view's own settings icon (⚙) disappears; settings are opened from the shared/Blackbox entry point instead. Standalone/individual builds get the same modal, but containing only the options relevant to that build. Widget builds keep their current host-provided settings behavior.
+
+## Conclusion (2026-12-29)
+
+One window with a list of pages (Recorder, Live telemetry, General), the page beside it and one search over all of them (HIST-0060):
+
+- the recorder's ⚙ opens it; the overlay's ⚙ is there only without the recorder;
+- the recorder alone and the overlay alone open the same window with their own pages only;
+- every option keeps its place in the storage; a settings file from before loads as it did;
+- no iframe; it can be moved, and the overlay can be arranged while it is open;
+- widgets are untouched.
+
+Looked at in all six themes, in small windows and in full screen, with the one extension, with the two separate ones and with each tool alone.

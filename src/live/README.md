@@ -6,7 +6,7 @@ extension (`build/live/extension/nfsu2-live-telemetry-extension.zip`) and usersc
 Blackbox only renders the Live button in its panel and hides it until the live
 module attaches and removes the hiding class.
 
-- `index.ts` mounts the overlay window and menus; `installLive()` waits for and
+- `index.ts` mounts the overlay window and hands its pages to the settings window (`src/common/ui/settings-window.ts`); `installLive()` waits for and
   attaches to the existing `#nfsu2-blackbox` panel's Live button. It works for
   both same-world and separately isolated extension/userscript worlds.
 - `overlay/` has the typed widget architecture: `CanvasSurface` (styled canvas

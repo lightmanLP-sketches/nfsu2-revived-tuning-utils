@@ -623,3 +623,16 @@ test('content-heavy parts expose a minimal width and the graph offers a side-by-
   assert.equal(catalog.minimalWidthOf('race'), 176);
   assert.equal(catalog.minimalWidthOf('dial'), null);
 });
+
+test('in free roam the delta shows for the time of a run just finished, and nothing meant for races does (ISSUE-0028)', () => {
+  const { racesOnly, ready, WIDGETS } = createCatalog(true);
+  racesOnly.add('cue');
+  ready.cue = ({ status }) => status === 'ok';
+  const shownWith = (delta: object): string[] => new OverlayPainter({
+    catalog: { racesOnly, ready, WIDGETS: [...WIDGETS, ['cue', 'Braking point', 40]] },
+    state: { show: ['delta', 'cue', 'dial'], reversed: false }, settings: null, arrangeUntil: -1, message: {}, deltaVersion: 0,
+  } as any, () => delta as any).shownIds();
+  assert.deepEqual(shownWith({ status: 'roam' }), ['dial']);
+  assert.deepEqual(shownWith({ status: 'roam', flash: { time: 136.88, isSprint: true } }), ['delta', 'dial']);
+  assert.deepEqual(shownWith({ status: 'ok' }), ['delta', 'dial', 'cue']);
+});

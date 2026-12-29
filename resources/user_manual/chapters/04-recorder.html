@@ -7,10 +7,10 @@
 <li><b>Another format later</b>: the <b>Converter</b> page of the BLACKBOX site turns a recording into any of these formats, in your browser.</li>
 <li>Only one take is held at a time. While a new take records, Save still offers the previous one: the button reads <b>Save (last)</b> and the suggested name ends in <i>previous</i>.</li>
 <li><b>View</b> opens the analyzer in a window over the game, with the take in it, or empty before your first take: drop any recordings into it (drag it by its title, resize it from the corner, Escape closes it).</li>
-<li><b>Live</b> turns the live telemetry on and off, however you have set it up. While it is on, two small buttons sit inside the Live button: <b>⚙</b> opens the overlay's settings and the <b>lock</b> locks or unlocks it (gold when locked).</li>
+<li><b>Live</b> turns the live telemetry on and off, however you have set it up. While it is on, a small <b>lock</b> sits inside the Live button: it locks or unlocks the overlay (gold when locked). Its settings are in <b>⚙</b>, with everything else.</li>
 <li>A take stops by itself after 300,000 rows (about 83 minutes at 60 frames a second).</li>
 </ul>
-<figure class=""><img src="images/e-panel-live.jpg" style="width:34%"><figcaption>Live on: the overlay&#x27;s ⚙ and lock sit inside the Live button</figcaption></figure>
+<figure class=""><img src="images/s-panel-live.jpg" style="width:34%"><figcaption>Live on: the overlay&#x27;s lock sits inside the Live button; ⚙ in the title bar has the settings of both</figcaption></figure>
 <h3>A new best lap, saved as a CSV</h3>
 <div class="two"><figure class=""><img src="images/e-bestrow.jpg" style="width:74%"><figcaption>Three bests waiting: the newest in full, two older ones below</figcaption></figure>
 <div>
@@ -20,9 +20,9 @@
 <li><b>Save CSV</b> (or the save key, <b>U</b> by default) saves just that lap, named after the race, the time and the car, ready for the analyzer, and the offer goes; a message on the recorder says the file name. <b>View</b> opens it in the analyzer straight away. <b>✕</b> lets it go (the best stays in your delta times).</li>
 <li><b>Not a real lap</b> (⚠ on the shorter lines) is for a best that came from a glitch, such as someone leaving the lobby: it deletes that best, and the lap with it, from your delta times, and your next fastest lap there is the best again. Most such laps never get that far: a lap much shorter than your other laps in that race is not counted at all (the delta says <i>lap not counted</i>).</li>
 <li>If BLACKBOX started watching in the middle of the lap, the row still shows the best (so Not a real lap works) but says its CSV was not caught.</li>
-<li>The last <b>three</b> bests you have not dismissed are kept: the newest in full, the two before it as one short line each, with their own <b>CSV</b>, <b>View</b>, <b>⚠</b> and <b>✕</b>, and <b>Clear popup</b> closes the whole row (it deletes nothing you have saved). A fourth best pushes the oldest out; pressing U again saves the next one. While the menu or a slim panel hides the row, a ★ beside the title says one is waiting.</li>
+<li>The last <b>three</b> bests you have not dismissed are kept: the newest in full, the two before it as one short line each, with their own <b>CSV</b>, <b>View</b>, <b>⚠</b> and <b>✕</b>, and <b>Clear popup</b> closes the whole row (it deletes nothing you have saved). A fourth best pushes the oldest out; pressing U again saves the next one. While a slim panel hides the row, a ★ beside the title says one is waiting.</li>
 <li>The CSV notes that it is a best lap; the analyzer marks it with a <b>★</b> and names it after the race and the lap time.</li>
-<li>Switch it off with <b>Offer a new best lap as a CSV</b> in the overlay's ⚙ → Delta times. With <b>Save each new best lap's CSV by itself</b> on (same place), the CSV goes to your downloads the moment the lap ends, and the row just says <i>saved ✓</i>; View and Not a real lap stay on it.</li>
+<li>Switch it off with <b>Offer a new best lap as a CSV</b> in ⚙ → Delta times. With <b>Save each new best lap's CSV by itself</b> on (same place), the CSV goes to your downloads the moment the lap ends, and the row just says <i>saved ✓</i>; View and Not a real lap stay on it.</li>
 </ul>
 </div></div>
 <h3>Starting and stopping by themselves</h3>
@@ -30,16 +30,18 @@
 <li><b>Start when the car moves</b> (⚙ → Recording): <b>Off</b>, <b>Once</b> or <b>Always</b>. It starts as soon as the car rolls off, never while it waits on the grid. <b>Once</b> fires one take, then switches itself off; <b>Always</b> starts a new take every time the car has stood still and moves off again.</li>
 <li><b>Stop when off the throttle</b>: ends the take after a few seconds (5 by default) without throttle, then shows a small pop-up asking whether to save it. The pop-up closes on its own after a few seconds (6 by default); both times are settings. </li>
 </ul>
-<h3>The recorder menu (⚙)</h3>
-<div class="two"><figure class=""><img src="images/e-menu-top.jpg" style="width:56%"><figcaption>The recorder&#x27;s menu: its own settings, then keys, themes and the settings file</figcaption></figure>
+<h3>The settings window (⚙)</h3>
+<div class="two"><figure class=""><img src="images/s-recorder.jpg" style="width:100%"><figcaption>⚙: the pages on the left, one search over all of them at the top</figcaption></figure>
 <div>
+<p>One window has every setting of the recorder and the live telemetry. Drag it by its title; the recorder and the overlay can be used while it is open. ✕, Escape or a click on the game closes it.</p>
 <ul>
-<li><b>Presets</b>: Buttons, Standard, Everything.</li>
-<li><b>Show</b>: which buttons and readouts the panel has, a slim one-row mode, and shrinking while recording. The field at the top of the menu searches all sections and opens the matching ones.</li>
-<li><b>Look</b>: see-through, borderless (no frame, buttons only), lock (clicks go through to the game), reset position. Drag the panel&#x27;s bottom-right corner to resize it; the menu at the top filters its settings as you type.</li>
+<li><b>Search all settings</b> shows every setting with your word in it, from all pages at once.</li>
+<li><b>What to show</b>: the presets (Buttons, Standard, Everything), which buttons and readouts the panel has, a slim one-row mode, and shrinking while recording.</li>
+<li><b>Look</b>: see-through, borderless (no frame, buttons only), lock (clicks go through to the game), reset position. Drag the panel&#x27;s bottom-right corner to resize it.</li>
 <li><b>Recording</b>: start when the car moves (off, once, always), stop when off the throttle, and their timings.</li>
 <li><b>Keys</b>: the record key (Y by default) and the key that saves a new best lap (U by default). Press a button, then any key; Backspace turns a key off.</li>
-<li><b>Themes</b> for all three tools and the <b>Settings file</b> (section 9).</li>
+<li><b>Live telemetry</b> (section 4) and <b>Delta times</b> (section 5) have their own pages.</li>
+<li><b>Themes</b> for all three tools, the <b>Settings file</b>, and <b>Updates and more</b> (section 9).</li>
 </ul>
 <p class="note"><b>Locked windows:</b> Shift + the record key (Shift+Y) locks and unlocks the recorder and the overlay together, so a locked window never has to be reached with the mouse.</p>
 </div></div>

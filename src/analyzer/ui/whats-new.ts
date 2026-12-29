@@ -4,8 +4,8 @@ import { ANALYZER_VERSION } from '../version';
 import type { Sel } from '../contracts';
 
 const NEWS =
-  'the controls of the game stay free while you drive, Driving & car measures the power that reaches the road, ' +
-  'and Help & guide has a guided tour.';
+  'in free roam, laps of any loop and canyon runs are timed and can be raced; one settings window for the recorder and live telemetry; ' +
+  'the city streets in the replay fade out in the colour of the road.';
 const AFTER_THE_FIRST_VIEW_MS = 1200;
 
 export function tellWhatsNew(sel: Sel, keep: () => void, toast: (text: string) => void): void {

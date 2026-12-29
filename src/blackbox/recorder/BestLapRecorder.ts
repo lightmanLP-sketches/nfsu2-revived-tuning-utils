@@ -3,7 +3,7 @@
 // analyzer in the chosen format. Races only; the take carries best_lap with the
 // lap time. Serializing is deferred to the save/view action and stays cooperative.
 import { createRecorder, type Recorder } from './Recorder';
-import { suggestedName } from './PlaceFormatter';
+import { type Place, suggestedName } from './PlaceFormatter';
 import { takeFacts } from './RecorderFeed';
 import type { RecorderTake } from './RecorderTake';
 import { canonicalRouteName } from '@nfsu2/common/telemetry/track-names';
@@ -85,13 +85,15 @@ export class BestLapRecorder {
         : bare);
     let take: RecorderTake | null = null;
     let name = '';
-    const place: { place?: string; car?: string } = this.keep.state.place || {};
+    const place: Partial<Place> = this.keep.state.place || {};
+    // a lap or a canyon run in free roam has a name of its own, the district is not it
+    const race = (!place.roam && place.place) || fromKey;
     try {
       if (this.keep.state.recording && this.keep.state.rows.length >= 60) {
         this.lapMark = String(Math.round(detail.time * 1000) / 1000);
         this.keep.stop();
         take = this.keep.takeSnapshot();
-        const placeName = (place.place || fromKey || 'Race') + ' best lap ' + lapClock(detail.time);
+        const placeName = (race || 'Race') + ' best lap ' + lapClock(detail.time);
         name = suggestedName({ place: placeName, roam: false, car: place.car || detail.model || '' });
       }
     } catch (error) {
@@ -102,7 +104,6 @@ export class BestLapRecorder {
     this.forget();
     // Drop the recorder's reference to the take: the offer keeps its own snapshot.
     this.keep.state.csv = '';
-    const race = place.place || fromKey;
     const offer: BestLapOffer = {
       id: ++this.sequence,
       take,

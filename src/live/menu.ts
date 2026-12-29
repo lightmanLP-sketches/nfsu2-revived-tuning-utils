@@ -14,7 +14,7 @@ export function pagesHtml(presets: Record<string, string[]>): string {
     <div class="bxm-presets">${Object.keys(presets).map((name) => `<button type="button" data-p="${name}">${name}</button>`).join('')}</div>
     <label class="bxl-main"><input type="checkbox" data-nospeedo> No speedo (the game already shows one)</label>
     <div data-wlist data-search-group></div>
-    <div class="bxm-note">The braking point works in races only, and in free roam the delta shows once you are on a street you have timed before. Both still show while these settings are open, or while you drag or resize parts, so you can place them.</div>
+    <div class="bxm-note">In free roam the delta shows once you are on a street you have timed before, and the braking point only on a loop or a canyon you have a time for. Both still show while these settings are open, or while you drag or resize parts, so you can place them.</div>
     </details>
     <details class="bxm-sec" data-page="live-styles"><summary class="bxm-h">How each part looks</summary>
     <label class="bxl-main"><input type="checkbox" data-bare> Values only (no headings such as DELTA, TIRES or THR)</label>

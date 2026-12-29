@@ -34,7 +34,7 @@ export class SizeCheckScheduler {
     const { ctx } = this;
     const prompt = document.createElement('div');
     prompt.id = 'nfsu2-blackbox-dprompt';
-    prompt.innerHTML = `<div class="bxp-title">Saved delta times: ${sizeText(bytes)}</div><div class="bxp-text">They are getting big. Clear them all, or manage them in the live overlay's ⚙ → Delta times.</div><div class="bxp-row"><button type="button" class="bxp-save">Clear all</button><button type="button" class="bxp-no">Keep</button></div><label class="bxp-text"><input type="checkbox" class="bxp-off"> Don't check again</label>`;
+    prompt.innerHTML = `<div class="bxp-title">Saved delta times: ${sizeText(bytes)}</div><div class="bxp-text">They are getting big. Clear them all, or manage them in ⚙ → Delta times.</div><div class="bxp-row"><button type="button" class="bxp-save">Clear all</button><button type="button" class="bxp-no">Keep</button></div><label class="bxp-text"><input type="checkbox" class="bxp-off"> Don't check again</label>`;
     (ctx.panel.parentElement || document.body).appendChild(prompt);
     if (ctx.panel.hasAttribute('popover')) {
       prompt.setAttribute('popover', 'manual');
