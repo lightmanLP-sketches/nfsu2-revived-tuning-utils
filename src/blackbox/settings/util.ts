@@ -1,5 +1,6 @@
 // Small pure helpers the settings modules share: escaping, key/time labels,
 // sizes, file download, JSON picker and the recorder toast.
+import { dateLanguage } from '@nfsu2/common/i18n/Translator';
 
 export function escapeHtml(text: unknown): string {
   return String(text).replace(/[<>&"]/g, (char) => ({
@@ -31,7 +32,7 @@ export function count(n: number, one: string, many: string): string {
 
 export function when(timestamp: unknown): string {
   return timestamp
-    ? new Date(timestamp as number).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    ? new Date(timestamp as number).toLocaleString(dateLanguage(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : '';
 }
 

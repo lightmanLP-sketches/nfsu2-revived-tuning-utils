@@ -52,3 +52,6 @@ export const translator = new Translator();
 
 /** For text that leaves the tools other than through the page or a canvas: dialogs, share texts. */
 export const say = (english: string): string => english.split('\n').map((line) => translator.text(line)).join('\n');
+
+/** How dates are written: the language of the tools; in English the browser's own way (day or month first, 12 or 24 hours). */
+export const dateLanguage = (): string | undefined => translator.current?.language;

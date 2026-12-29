@@ -6,7 +6,8 @@ const revs = (rpm: number): string => Math.round(rpm).toLocaleString('en') + ' r
 
 const rowText = (row: SliderRow): string => {
   const [first, rear] = row.readings.map((reading) => reading?.text ?? '–');
-  return row.name.toLowerCase() + ' ' + (row.readings.length > 1 ? first + ' front / ' + rear + ' rear' : first);
+  // a comma is what stands between the rows
+  return row.name.toLowerCase().replace(', cm', ' (cm)') + ' ' + (row.readings.length > 1 ? first + ' front / ' + rear + ' rear' : first);
 };
 
 /** The whole card; `title` is the car, its tune, the route and the best lap. */

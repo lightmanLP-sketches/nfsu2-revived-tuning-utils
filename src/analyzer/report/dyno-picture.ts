@@ -36,6 +36,10 @@ const FONT = 'px BBX,system-ui,sans-serif';
 const CURVE_HEIGHT = 170;
 const SLIDER_ROW = 42;
 const TORQUE_HEIGHT = 130;
+/** of what tells the two lines of the engine curve apart */
+const KEY_WIDTH = 150;
+/** between a name and the slider or the value it belongs to */
+const NAME_GAP = 8;
 const RED_ZONE = 'rgba(229,72,77,.14)';
 const revs = (rpm: number): string => Math.round(rpm).toLocaleString('en') + ' rpm';
 
@@ -62,6 +66,11 @@ export class DynoPicture {
   private widthOf(value: string, size: number, weight = 400): number {
     this.g.font = weight + ' ' + size + FONT;
     return this.g.measureText(value).width;
+  }
+
+  /** Smaller letters rather than letters over what stands beside them: names are longer in other languages. */
+  private writeWithin(room: number, value: string, x: number, y: number, size: number, colour?: string, weight?: number, align?: CanvasTextAlign): void {
+    this.write(value, x, y, size * Math.min(1, room / this.widthOf(value, size, weight)), colour, weight, align);
   }
 
   private line(x0: number, y0: number, x1: number, y1: number, colour: string, width = 1): void {
@@ -163,12 +172,17 @@ export class DynoPicture {
       this.write(unit, x + this.widthOf(value, 19, 800) + 6, row + 14, 14);
     });
     const right = MARGIN + COLUMN - PAD;
-    this.write('power', right, row + 12, 12, theme.dim, 400, 'right');
-    this.write('torque', right - 62, row + 12, 12, theme.dim, 400, 'right');
+    // the key is written from the right, each name with its line before it
+    const dash = 14;
+    const size = 12 * Math.min(1, KEY_WIDTH / (this.widthOf('power', 12) + this.widthOf('torque', 12) + 2 * dash + 24));
+    const power = right - this.widthOf('power', size);
+    const torque = power - 6 - dash - 12 - this.widthOf('torque', size);
+    this.write('power', power, row + 12, size, theme.dim);
+    this.write('torque', torque, row + 12, size, theme.dim);
     g.setLineDash([5, 3]);
-    this.line(right - 54, row + 8, right - 40, row + 8, theme.fg, 2);
+    this.line(power - 6 - dash, row + 8, power - 6, row + 8, theme.fg, 2);
     g.setLineDash([]);
-    this.line(right - 118, row + 8, right - 104, row + 8, theme.accent, 3);
+    this.line(torque - 6 - dash, row + 8, torque - 6, row + 8, theme.accent, 3);
     row += 24;
     const x = (rpm: number): number => graph.x + (graph.w * rpm) / revLimit;
     const at = (share: number): number => row + graph.h - 6 - (graph.h - 14) * share;
@@ -225,11 +239,11 @@ export class DynoPicture {
       });
       const hasSpeeds = gears.some((gear) => gear.topSpeed !== null);
       row += TILE_HEIGHT + 8;
-      this.write(hasSpeeds ? 'top speed in each gear (' + unit + ' at the ' + revs(card.gearRevs) + ' red line) and its ratio' : 'gear ratios', left + PAD, row + 10, 11, theme.dim);
+      this.writeWithin(COLUMN - 2 * PAD, hasSpeeds ? 'top speed in each gear (' + unit + ' at the ' + revs(card.gearRevs) + ' red line) and its ratio' : 'gear ratios', left + PAD, row + 10, 11, theme.dim);
       row += 18;
     }
     for (const [name, value, isMoved] of facts) {
-      this.write(name, left + PAD, row + 16, 14, theme.dim);
+      this.writeWithin(114 - NAME_GAP, name, left + PAD, row + 16, 14, theme.dim);
       this.write(value, left + PAD + 114, row + 16, 14, isMoved ? theme.accent : theme.fg, 600);
       row += 26;
     }
@@ -298,7 +312,7 @@ export class DynoPicture {
     at += 20;
     for (const row of rows) {
       const isMoved = row.readings.some((reading) => reading?.isMoved);
-      this.write(row.name, left + PAD, at + 14, 14, isMoved ? theme.accent : theme.dim, isMoved ? 700 : 400);
+      this.writeWithin(nameWidth - NAME_GAP + 6, row.name, left + PAD, at + 14, 14, isMoved ? theme.accent : theme.dim, isMoved ? 700 : 400);
       // a single slider spans both columns
       const width = row.readings.length > 1 ? knobWidth : columns[1] + knobWidth - columns[0];
       row.readings.forEach((reading, i) => reading && this.knob(reading, columns[i], width, valueWidth, at));
@@ -317,8 +331,8 @@ export class DynoPicture {
     this.g.globalAlpha = 0.45;
     this.box(track.x, y + 6, Math.max(1, track.w * position), 6, 3, theme.accent);
     this.g.globalAlpha = 1;
-    this.write(reading.ends[0], x, y + 29, 11, theme.dim);
-    this.write(reading.ends[1], x + width, y + 29, 11, theme.dim, 400, 'right');
+    this.writeWithin(width / 2, reading.ends[0], x, y + 29, 11, theme.dim);
+    this.writeWithin(width / 2, reading.ends[1], x + width, y + 29, 11, theme.dim, 400, 'right');
     if (before !== null) this.line(at(before), y + 2, at(before), y + 16, theme.fg, 2);
     this.g.fillStyle = theme.accent;
     this.g.beginPath();
@@ -338,7 +352,7 @@ export class DynoPicture {
       const x = MARGIN + PAD + (i % perRow) * cell;
       const top = y + PANEL_HEAD + Math.floor(i / perRow) * 26;
       const isMoved = part.before !== null;
-      this.write(part.name + (part.isUnique ? ' ★' : ''), x, top + 14, 14, isMoved ? theme.accent : theme.dim, isMoved ? 700 : 400);
+      this.writeWithin(112 - NAME_GAP, part.name + (part.isUnique ? ' ★' : ''), x, top + 14, 14, isMoved ? theme.accent : theme.dim, isMoved ? 700 : 400);
       for (let step = 0; step < MAX_TIER; step++) this.box(x + 112 + step * 17, top + 5, 13, 7, 2, step < part.tier ? theme.accent : theme.line);
     });
     return y + height + GAP;

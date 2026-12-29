@@ -1,5 +1,7 @@
 // The three painted pieces every report shares: the cover, the bar chart of lap
 // times and the freeze-frames of one run.
+import { dateLanguage } from '@nfsu2/common/i18n/Translator';
+
 export function createParts(deps) {
   const { PW, PH, M, text, wrapText, drawMap, drawRace, barsChart, fmtT, duration } = deps;
   const { theme, fastest, valid, ref, label, summaryTiles, routeLine, circuit, lapOrder, lapView } = deps;
@@ -9,7 +11,7 @@ export function createParts(deps) {
       const g = d.g(),
         best = fastest(valid());
       text(g, title, M, 74, 36, theme().fg, 700);
-      text(g, routeLine() + ' · ' + new Date().toLocaleDateString(), M, 100, 14, theme().dim);
+      text(g, routeLine() + ' · ' + new Date().toLocaleDateString(dateLanguage()), M, 100, 14, theme().dim);
       summaryTiles().forEach(([l, v, s], i) => {
         const x = M + (i * (PW - 2 * M)) / 4,
           w = (PW - 2 * M) / 4 - 12;

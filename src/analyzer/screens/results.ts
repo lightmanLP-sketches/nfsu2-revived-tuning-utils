@@ -1,6 +1,7 @@
 // Race results: the signed result sheets of online races, each paired with the
 // recording of the same race when there is one, and the race story of every
 // recording made in an online race.
+import { dateLanguage } from '@nfsu2/common/i18n/Translator';
 import type { CanvasFit, CanvasText, EscapeHtml, HtmlBuilder, Sel, TextBuilder } from '../contracts';
 import type { Run, ThemePalette } from '../model';
 import type { RaceSheetLibrary } from '../features/race-sheet-library';
@@ -124,7 +125,7 @@ export class ResultsScreen {
     const finishedAt = sheetFinishedAt(sheet);
     const when = finishedAt === null
       ? ''
-      : new Date(finishedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+      : new Date(finishedAt).toLocaleString(dateLanguage(), { dateStyle: 'medium', timeStyle: 'short' });
     const signature = sheet.sig
       ? '<span class="pill" title="Sealed and signed by nfsu2.xyz (' + esc(sheet.sig.alg) + ', key ' + esc(sheet.sig.keyId) +
         "). The signature can be checked online against the site's key; it is not checked here.\">✓ Signed sheet</span>"

@@ -54,9 +54,17 @@ const german = new Messages({
   'left {0} {1} slower': 'kam {0} {1} langsamer heraus',
   'Tight {0}': 'Enge {0}',
   left: 'links',
+  bar: 'Balken',
+  'Sway bar': 'Stabilisator',
+  '{0} {1} front': '{0} vorn {1}',
+  'Lap {0} of {1}': 'Runde {0} (insgesamt {1} Runden)',
   'Click a column to sort.': 'Klick auf eine Spalte sortiert.',
   'Already as far as it goes: {0}.': 'Schon am Anschlag: {0}.',
   'softer springs': 'weichere Federn',
+  'Tire grip': 'Reifengrip',
+  Test: 'Prüfung',
+  'Fastest lap {0} ({1})': 'Schnellste Runde {0} ({1})',
+  'Race: {0} of {1}': 'Rennen: {0} von {1}',
   '<b>Try</b>: {0}.': '<b>Versuch</b>: {0}.',
   'less torque low in the revs; the game gives it to the rest': 'unten weniger Drehmoment; das Spiel gibt es dem Rest',
 }, 'de');
@@ -70,6 +78,11 @@ test('a message is found as a whole, with values, in capitals, and put together 
     ['★ Best lap', '★ Beste Runde'],
     ['T4 Tight left · 0.29 km', 'T4 Enge links · 0.29 km'],
     ['arrived 14 km/h slower, left 27 km/h slower', 'kam 14 km/h langsamer an, kam 27 km/h langsamer heraus'],
+    ['Fastest lap 49.50 s (Take · L1) · 2 laps', 'Schnellste Runde 49.50 s (Take · L1) · 2 Runden'],
+    ['tire grip 10.00', 'Reifengrip 10.00'],
+    ['sway bar 10.00 front', 'Stabilisator vorn 10.00'],
+    ['Lap 1 of 2 · 7.81 km · Dec 19', 'Runde 1 (insgesamt 2 Runden) · 7.81 km · Dec 19'],
+    ['Race: 1st of 4', 'Rennen: 1. von 4'],
     ['Arrived 14 km/h slower.', 'Kam 14 km/h langsamer an.'],
     ['Already as far as it goes: softer springs (0.05); softer springs (10.00).', 'Schon am Anschlag: weichere Federn (0.05); weichere Federn (10.00).'],
     ['<b>Try</b>: softer springs; less torque low in the revs; the game gives it to the rest.', '<b>Versuch</b>: weichere Federn; unten weniger Drehmoment; das Spiel gibt es dem Rest.'],
@@ -81,6 +94,7 @@ test('English is not left half translated, and names stay as they are', () => {
   for (const text of [
     'Two groups of laps compared, for example two tunes.',
     'Bellavista reverse - 240SX',
+    '1test',
     '49.50 s',
   ]) assert.equal(german.translate(text), text);
   assert.equal(german.translate('Bellavista reverse - 240SX · Best lap'), 'Bellavista reverse - 240SX · Beste Runde');

@@ -1,5 +1,6 @@
 // Recording history for one car on the current route: newest-first cards on the
 // Tuning screen, the tuning notebook CSV, and the summary Ask Claude reads.
+import { dateLanguage } from '@nfsu2/common/i18n/Translator';
 import type {
   NumberText,
   Sel,
@@ -66,7 +67,7 @@ export function createHistory(deps: HistoryDeps) {
   const mean = (a: number[]): number | null => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
   const dated = (r: Run): string =>
     r.when
-      ? new Date(r.when).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) +
+      ? new Date(r.when).toLocaleDateString(dateLanguage(), { day: 'numeric', month: 'short' }) +
         ' ' +
         new Date(r.when).toTimeString().slice(0, 5)
       : r.name;

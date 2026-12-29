@@ -165,3 +165,37 @@ Source
 Releases
 Converter
 Download: NFSU2 Live Telemetry: individual widgets (pack)
+Fastest lap {0} ({1})
+Fastest run {0} ({1})
+Newest lap {0} (+{1} s)
+Newest run {0} (+{1} s)
+{0} complete lap
+{0} complete laps
+{0} complete run
+{0} complete runs
+Power {0} hp
+Weight {0} kg
+Drive {0}
+Turbo fitted
+Nitrous fitted
+Hairpin left
+Hairpin right
+Long left
+Long right
+Kink left
+Kink right
+Tight left
+Tight right
+Fast left
+Fast right
+Lowering (cm)
+Fastest lap {0} ({1}) · typical {2} · best possible {3} · {4} complete laps
+Fastest lap {0} ({1}) · typical {2} · {3} complete laps
+Fastest lap {0} ({1}) · {2} complete lap
+Fastest run {0} ({1}) · typical {2} · best possible {3} · {4} complete runs
+Fastest run {0} ({1}) · typical {2} · {3} complete runs
+Fastest run {0} ({1}) · {2} complete run
+ECU
+springs
+shocks
+downforce

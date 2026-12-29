@@ -1,5 +1,6 @@
 // The share card: a picture made to be posted. The time, the car, the track coloured by
 // speed and the speed across the lap, in the analyzer's theme.
+import { dateLanguage } from '@nfsu2/common/i18n/Translator';
 import type { CanvasText, KmText, NumberText, Projector, SpeedText, TimeText, UnitText } from '../contracts';
 import type { RouteGroup, Segment, SegmentStats, ThemePalette } from '../model';
 import { CREDITS } from '../credits';
@@ -89,7 +90,7 @@ export class ShareCard {
     const { text, curRoute, circuit, km, len, segs, fmtT } = this.deps;
     const theme = this.deps.theme();
     const sameTake = segs().filter((other) => other.run === lap.run).length;
-    const date = lap.run.when ? new Date(lap.run.when).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const date = lap.run.when ? new Date(lap.run.when).toLocaleDateString(dateLanguage(), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     const kind = circuit() ? 'Lap ' + lap.lap + (sameTake > 1 ? ' of ' + sameTake : '') : 'Sprint';
     text(g, 'BLACKBOX  ·  ' + curRoute().name.toUpperCase().slice(0, 40), MARGIN, 58, 15, theme.accent, 800);
     text(g, this.fitted(lap.car, 560, 50), 54, 118, 50, theme.fg, 800);

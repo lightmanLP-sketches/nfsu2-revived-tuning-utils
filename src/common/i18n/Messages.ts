@@ -12,6 +12,10 @@ const LIST_SEPARATORS = [' · ', '; ', ', ', ' + '];
 /** "laps compared": more than a name, so it should have had a translation */
 const PROSE = /(?:^|[\s(])[a-z][a-z']+ [a-z][a-z']/;
 const FULL_STOPS: Readonly<Record<string, string>> = { ja: '。', 'zh-Hant': '。', th: '' };
+/** "1st of 4" */
+const ORDINAL = /^(\d+)(?:st|nd|rd|th)$/;
+/** where a place in a race is written "1."; the others write the number alone */
+const DOTTED_PLACES = ['cs', 'da', 'de', 'pl', 'sk'];
 const MOST_REMEMBERED = 6000;
 const DEEPEST_VALUE = 3;
 
@@ -20,28 +24,46 @@ interface Told {
   text: string;
   untold: number;
   prose: number;
+  /** a value took in whole parts of a list, so the words of the message stand around too much */
+  isLoose?: boolean;
 }
 
 interface Pattern {
-  matcher: RegExp;
+  /** the first values as short as they can be, and as long: "{0} {1} front" of "sway bar 10.00 front" */
+  matchers: [RegExp, RegExp];
   /** which value each group of the matcher is */
   order: number[];
   translation: string;
+  /** the message is a list itself */
+  isList: boolean;
   /** letters that have to be there; the most telling message is tried first */
   weight: number;
 }
 
-const lettersOf = (text: string): number => text.match(/\p{L}/gu)?.length ?? 0;
 const wordsOf = (text: string): string[] => text.match(/[\p{L}']{2,}/gu) ?? [];
+/** of words: the L of "L1" or the s of "2.1 s" is no text that could have been translated */
+const lettersOf = (text: string): number => wordsOf(text).join('').length;
 /** a name, a number, or what has no translation */
 const asItIs = (text: string): Told => {
   const untold = HAS_WORD.test(text) ? lettersOf(text) : 0;
   return { text, untold, prose: PROSE.test(text) ? untold : 0 };
 };
+/** Between the parts of a list, but not inside a lap's name: "My take · L1". */
+const LIST_DOT = / · (?!L\d+(?!\w))/;
+/** The parts of a list. What stands in brackets is not cut: "Fastest lap 1:02.30 (My take · L1)". */
+const partsOf = (text: string, separator: string): string[] => text.split(separator === ' · ' ? LIST_DOT : separator).reduce<string[]>((parts, part) => {
+  const last = parts.at(-1);
+  const isOpen = last !== undefined && last.split('(').length > last.split(')').length;
+  if (isOpen) parts[parts.length - 1] = last + separator + part;
+  else parts.push(part);
+  return parts;
+}, []);
 const sumOf = (parts: Told[]): Omit<Told, 'text'> => ({
   untold: parts.reduce((sum, part) => sum + part.untold, 0),
   prose: parts.reduce((sum, part) => sum + part.prose, 0),
 });
+const isBetter = (way: Told, best: Told): boolean =>
+  (way.prose - best.prose || way.untold - best.untold || Number(way.isLoose ?? false) - Number(best.isLoose ?? false)) < 0;
 export const tidy = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 export class Messages {
@@ -87,7 +109,7 @@ export class Messages {
     const word = wordsOf(fixed.replace(/<\/?\w+>/g, ' ')).sort((a, b) => b.length - a.length)[0];
     if (!word) return;
     const list = this.patterns.get(word) ?? [];
-    list.push({ matcher: new RegExp(`^${source}$`, 's'), order, translation, weight: fixed.length });
+    list.push({ matchers: [new RegExp(`^${source}$`, 's'), new RegExp(`^${source.replaceAll('(.*?)', '(.*)')}$`, 's')], order, translation, isList: LIST_DOT.test(english), weight: fixed.length });
     this.patterns.set(word, list);
   }
 
@@ -110,20 +132,34 @@ export class Messages {
   private look(message: string, depth: number): Told | null {
     const exact = this.exact.get(message);
     if (exact !== undefined) return { text: exact, untold: 0, prose: 0 };
+    const place = ORDINAL.exec(message);
+    if (place) return { text: place[1] + (DOTTED_PLACES.includes(this.language) ? '.' : ''), untold: 0, prose: 0 };
+    const name = this.nameInSentence(message);
+    if (name) return { text: name, untold: 0, prose: 0 };
     let best: Told | null = null;
     for (const way of this.waysToTell(message, depth)) {
       if (!way) continue;
-      if (!best || way.prose < best.prose || (way.prose === best.prose && way.untold < best.untold)) best = way;
-      if (!best.untold) return best;
+      if (!best || isBetter(way, best)) best = way;
+      if (!best.untold && !best.isLoose) return best;
     }
     // "{0} of {1}" fits half of all sentences: English with a few words of another language helps nobody
     return best && (!best.prose || lettersOf(message) - best.untold > best.prose) ? best : null;
   }
 
+  /** "tire grip" is "Tire grip" inside a line; German keeps its capitals. */
+  private nameInSentence(message: string): string | null {
+    // one word alone is as likely the name of a recording: "test"
+    if (!/^\p{Ll}\S* /u.test(message)) return null;
+    const translation = this.exact.get(message[0].toUpperCase() + message.slice(1));
+    if (translation === undefined) return null;
+    const isWord = /^\p{Lu}\p{Ll}/u.test(translation) && !this.language.startsWith('de');
+    return isWord ? translation.charAt(0).toLocaleLowerCase(this.language) + translation.slice(1) : translation;
+  }
+
   private *waysToTell(message: string, depth: number): Generator<Told | null> {
     const candidates = new Set<Pattern>();
     for (const word of wordsOf(message)) this.patterns.get(word)?.forEach((pattern) => candidates.add(pattern));
-    for (const pattern of [...candidates].sort((a, b) => b.weight - a.weight)) yield this.byPattern(pattern, message, depth);
+    for (const pattern of [...candidates].sort((a, b) => b.weight - a.weight)) yield* this.byPattern(pattern, message, depth);
     if (message === message.toUpperCase()) {
       const capitals = this.capitals.get(message);
       if (capitals !== undefined) yield { text: capitals.toLocaleUpperCase(this.language), untold: 0, prose: 0 };
@@ -132,7 +168,7 @@ export class Messages {
     for (let taken = sentences.length - 1; taken > 0; taken--) {
       yield this.joined([sentences.slice(0, taken).join(' '), sentences.slice(taken).join(' ')], ' ', depth);
     }
-    for (const separator of LIST_SEPARATORS) if (message.includes(separator)) yield this.list(message.split(separator), separator, depth);
+    for (const separator of LIST_SEPARATORS) if (message.includes(separator)) yield this.list(partsOf(message, separator), separator, depth);
     // "Hard hit at 1.96 km: Lap 3": what it is about, and a name
     const colon = message.indexOf(': ');
     if (colon > 0 && this.told(message.slice(0, colon), depth)) yield this.joined([message.slice(0, colon), message.slice(colon + 2)], ': ', depth);
@@ -146,6 +182,8 @@ export class Messages {
     // "more front tire grip (10.00)": a message and its number
     const measured = /^(.*\S)( \([^\p{L}()]+\))$/su.exec(message);
     if (measured) yield this.around('', this.told(measured[1], depth), measured[2]);
+    const counted = /^(.*\p{L})( [−-]?\d[\d.,]*(?: (?:s|cm|kg|m))?)$/su.exec(message);
+    if (counted) yield this.around('', this.told(counted[1], depth), counted[2]);
     // signs around a message: "★ Best lap", "Setup differences (3)"
     const core = message.replace(/^[^\p{L}<{]+|[^\p{L}>}.!?…)]+$/gu, '');
     if (core && core !== message && HAS_WORD.test(core)) {
@@ -160,12 +198,20 @@ export class Messages {
     }
   }
 
-  private byPattern(pattern: Pattern, message: string, depth: number): Told | null {
-    const match = pattern.matcher.exec(message);
-    if (!match) return null;
+  private *byPattern(pattern: Pattern, message: string, depth: number): Generator<Told | null> {
+    const [short, long] = pattern.matchers;
+    const match = short.exec(message);
+    if (!match) return;
+    yield this.filled(pattern, match.slice(1), depth);
+    const other = pattern.order.length > 1 ? long.exec(message) : null;
+    if (other && other[1] !== match[1]) yield this.filled(pattern, other.slice(1), depth);
+  }
+
+  private filled(pattern: Pattern, found: string[], depth: number): Told {
     const values: Told[] = [];
-    pattern.order.forEach((value, index) => { values[value] = this.valueOf(match[index + 1], depth); });
-    return { ...sumOf(values), text: pattern.translation.replace(VALUE, (_, value) => values[Number(value)]?.text ?? '') };
+    pattern.order.forEach((value, index) => { values[value] = this.valueOf(found[index], depth); });
+    const isLoose = !pattern.isList && found.some((value) => partsOf(value, ' · ').length > 1);
+    return { ...sumOf(values), isLoose, text: pattern.translation.replace(VALUE, (_, value) => values[Number(value)]?.text ?? '') };
   }
 
   private around(before: string, told: Told | null, after: string): Told | null {
