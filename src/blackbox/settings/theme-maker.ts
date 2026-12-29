@@ -1,6 +1,7 @@
 // Making a theme by hand: a name, the shapes of a built-in look and ten colours,
 // each with a colour picker and a #hex field. The draft lives in the settings
 // context; ThemeLook previews it on the recorder and overlay while editing.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
 import type { MenuPart, SettingsContext, SettingsLook, ThemeFile } from './contracts';
 import { EXAMPLES, BASES, BASE_NAMES, COLOR_KEYS, themeTemplate, cleanTheme, newThemeId } from './themes';
 import { escapeHtml, say } from './util';
@@ -85,7 +86,7 @@ export class ThemeMaker implements MenuPart {
     try {
       theme = cleanTheme({ kind: 'nfsu2-blackbox-theme', name: draft.name, base: draft.base, colors: draft.colors });
     } catch (error: any) {
-      window.alert('That theme is not complete: ' + (error.message || error));
+      dialogs.alert('That theme is not complete: ' + (error.message || error));
       return false;
     }
     const id = draft.id || newThemeId(theme.name);

@@ -3,6 +3,7 @@
 // has to put the groups, the route and the Claude answers back exactly as they
 // were. ALL, S and routeId travel in the sel struct; the answers list stays owned
 // by app.ts, so it comes in as an accessor pair.
+import { sourceText } from '@nfsu2/common/i18n/PageTranslator';
 import type { Action, Sel } from '../contracts';
 import type { RouteGroup, Run, StoredRun, TuneGroup } from '../model';
 import type { RecordStore } from '@nfsu2/common/storage/RecordStore';
@@ -32,7 +33,7 @@ export class RecordingRuns {
       fn();
       return;
     }
-    const old = btn.textContent;
+    const old = sourceText(btn);
     btn.dataset.armed = '1';
     btn.textContent = label;
     setTimeout(() => {

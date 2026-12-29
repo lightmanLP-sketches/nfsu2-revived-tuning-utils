@@ -2,6 +2,7 @@
 // and foldable lists. The DOM event handlers are called from ui/listeners.ts so
 // the app keeps one listener set per document; this controller owns only the
 // remembered open lists and the drag state.
+import { sourceText } from '@nfsu2/common/i18n/PageTranslator';
 import type { Action, EscapeHtml, LabelText, Sel, View } from '../contracts';
 import type { Run, Segment } from '../model';
 
@@ -110,7 +111,7 @@ export class TablesDisplay {
       this.viewState.tab +
       '|' +
       [...(tb.rows[0].cells as unknown as HTMLTableCellElement[])]
-        .map((c) => (c.textContent || '').replace(/[▲▼?]/g, '').trim())
+        .map((c) => sourceText(c).replace(/[▲▼?]/g, '').trim())
         .join('|')
     );
   }
@@ -136,12 +137,12 @@ export class TablesDisplay {
     return;
   }
   const th = tb.rows[0].cells[st.c] as HTMLTableCellElement | undefined;
-  const name = th ? (th.textContent || '').replace(/[▲▼?]/g, '').trim() : '';
+  const name = th ? sourceText(th).replace(/[▲▼?]/g, '').trim() : '';
   const ex = [...tb.rows]
     .slice(1)
     .map((r) => r.cells[st.c])
-    .find((td) => td && cellValue(td) != null);
-  const num = ex && typeof cellValue(ex) === 'number';
+    .find((td) => td && cellValue({ textContent: sourceText(td) }) != null);
+  const num = ex && typeof cellValue({ textContent: sourceText(ex) }) === 'number';
   const how = num ? (st.dir > 0 ? 'lowest first' : 'highest first') : st.dir > 0 ? 'A to Z' : 'Z to A';
   (n as HTMLElement).innerHTML =
     'Sorted by <b>' +
@@ -169,7 +170,7 @@ export class TablesDisplay {
   }
   const vals: [HTMLTableRowElement, number | string | null][] = body.map((r) => [
     r,
-    r.cells[c] ? cellValue(r.cells[c]) : null,
+    r.cells[c] ? cellValue({ textContent: sourceText(r.cells[c]) }) : null,
   ]);
   vals.sort((a, b) => {
     const x = a[1];
@@ -214,7 +215,7 @@ export class TablesDisplay {
   const listsLaps = (tb: HTMLTableElement): boolean => {
     const rows = [...tb.rows].slice(1);
     const hit = rows.filter((r) => {
-      const t = ((r.cells[0] && r.cells[0].textContent) || '').replace(/[★▲▼]/g, '').trim().toLowerCase();
+      const t = sourceText(r.cells[0]).replace(/[★▲▼]/g, '').trim().toLowerCase();
       return names.has(t) || [...names].some((nm) => nm && t.startsWith(nm));
     }).length;
     return hit >= rows.length / 2;
@@ -277,14 +278,14 @@ export class TablesDisplay {
     const cells = [...tb.rows]
       .slice(1)
       .map((r) => r.cells[c])
-      .filter((td): td is HTMLTableCellElement => !!td && cellValue(td) != null);
-    const sample = cells[0] && cellValue(cells[0]);
+      .filter((td): td is HTMLTableCellElement => !!td && cellValue({ textContent: sourceText(td) }) != null);
+    const sample = cells[0] && cellValue({ textContent: sourceText(cells[0]) });
     const timeLike =
       (cells.length &&
         cells.every((td) =>
-          /^\d+:\d|\d\s?s$|^[+−-]\d|^(best|same)$/i.test((td.textContent || '').replace(/[★▲▼]/g, '').trim()),
+          /^\d+:\d|\d\s?s$|^[+−-]\d|^(best|same)$/i.test(sourceText(td).replace(/[★▲▼]/g, '').trim()),
         )) ||
-      /time|gap|lost|behind|\bs\)?$/i.test((th.textContent || '').trim());
+      /time|gap|lost|behind|\bs\)?$/i.test(sourceText(th).trim());
     const first = typeof sample === 'number' && !timeLike ? -1 : 1;
     const dir = cur && cur.c === c ? (cur.dir === first ? -first : 0) : first;
     if (dir) this.tsort[k] = { c, dir };
@@ -324,11 +325,10 @@ export class TablesDisplay {
   }
 
   private detailsKey(details: HTMLElement): string | null {
-    const title = details.querySelector(':scope>summary')?.cloneNode(true) as HTMLElement | undefined;
-    title?.querySelectorAll('.qi,i,.dim').forEach((aside) => aside.remove());
+    const title = details.querySelector(':scope>summary');
     // the same part of two cards (Your own setup values) is told apart by its card
-    const card = details.parentElement?.closest('.card')?.querySelector('b')?.textContent ?? '';
-    const name = title?.textContent?.replace(/\s*(\(\d+\)|\?)\s*$/, '').trim();
+    const card = sourceText(details.parentElement?.closest('.card')?.querySelector('b'));
+    const name = sourceText(title, '.qi,i,.dim').replace(/\s*(\(\d+\)|\?)\s*$/, '').trim();
     return name ? [this.viewState.tab, card, name].join('|') : null;
   }
 

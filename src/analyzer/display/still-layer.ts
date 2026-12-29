@@ -1,5 +1,6 @@
 // A part of a picture that stays the same from frame to frame, such as the road under a replay:
 // it is painted once on a canvas of its own and copied from there until something it shows changes.
+import { speaking } from '../../common/i18n/canvas';
 
 type Area = readonly [x: number, y: number, width: number, height: number];
 type Paint = (g: CanvasRenderingContext2D) => void;
@@ -30,7 +31,7 @@ export class StillLayer {
         paint(g);
         return;
       }
-      own.save();
+      speaking(own).save();
       own.setTransform(1, 0, 0, 1, 0, 0);
       own.clearRect(0, 0, wide, high);
       own.setTransform(scale, 0, 0, scale, at.e - left, at.f - top);

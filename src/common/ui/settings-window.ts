@@ -2,6 +2,7 @@
 // search over all of them. Every tool that is installed adds pages of its own (<details> sections
 // under a group); the window finds everything it shows in the document, so tools that run in
 // separate script worlds share it, and it is whoever comes first that makes it.
+import { sourceText } from '../i18n/PageTranslator';
 import { bindMenuSearch } from './menu-search';
 import { foldNotes } from './note-fold';
 
@@ -11,7 +12,7 @@ const PAGE = 'details.bxm-sec';
 const LISTS: ReadonlyArray<readonly [title: string, pages: readonly string[]]> = [
   ['Recorder', ['rec-show', 'rec-look', 'rec-recording']],
   ['Live telemetry', ['live-parts', 'live-styles', 'live-look', 'live-zones', 'live-braking']],
-  ['General', ['delta', 'keys', 'themes', 'file', 'more']],
+  ['General', ['language', 'delta', 'keys', 'themes', 'file', 'more']],
 ];
 const LIST_OF_THE_REST = 'Live telemetry';
 /** told on the window itself as it opens and closes */
@@ -70,7 +71,7 @@ export class SettingsWindow {
         button.type = 'button';
         button.tabIndex = -1;
         button.dataset.show = nameOf(page);
-        button.textContent = page.querySelector('summary')?.textContent?.trim() ?? '';
+        button.textContent = sourceText(page.querySelector('summary')).trim();
         list.appendChild(button);
       }
     }

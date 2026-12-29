@@ -76,7 +76,7 @@ test('the extension updater is mounted by the extension target only', () => {
   assert.match(start, /this\.options\.updater\?\.\(\)/);
   const extension = read('src/blackbox/targets/extension/index.ts');
   assert.match(extension, /import \{ installUpdater \}/);
-  assert.match(extension, /\{ updater: installUpdater \}/);
+  assert.match(extension, /\{ updater: installUpdater[ ,]/);
   assert.doesNotMatch(read('src/blackbox/targets/script/index.ts'), /updater/);
   assert.doesNotMatch(read('src/blackbox/targets/widget/index.ts'), /updater/);
 });

@@ -1,11 +1,13 @@
 // The standalone copy of the analyzer with the loaded runs inside it: one self
 // contained web page, and the reader for the same page.
+import { translator } from '@nfsu2/common/i18n/Translator';
+
 export function createReportPage(deps) {
   const { $, SHELL, record, all, routeId, settings, saveFile, stampName } = deps;
 
     async function reportPage() {
       const json = JSON.stringify({
-        settings: { ...settings(), preset: '', raceSheets: [], driverName: '' },
+        settings: { ...settings(), preset: '', raceSheets: [], driverName: '', language: translator.language },
         route: routeId(),
         runs: all().map((r) => ({
           ...record(r),
@@ -27,6 +29,12 @@ export function createReportPage(deps) {
         tag +
         ' id="embedded" type="text/plain">' +
         btoa(bin) +
+        '</' +
+        tag +
+        '>\n<' +
+        tag +
+        ' id="messages" type="application/json">' +
+        (translator.current ? JSON.stringify(translator.current.messages).replace(/</g, '\\u003c') : '') +
         '</' +
         tag +
         '>\n<' +

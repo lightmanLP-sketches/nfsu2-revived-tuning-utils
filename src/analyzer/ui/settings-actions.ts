@@ -1,6 +1,7 @@
 // The settings and theme actions: theme files, personal presets, settings
 // import/export, and the full reset. They live apart from the view actions so
 // each group stays small; app/index.ts spreads them into the same ACT table.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
 import type { Action, ElementLookup, Sel } from '../contracts';
 import type { Settings } from '../model';
 import { settingsFile, personalOf } from '../settings/personal';
@@ -109,7 +110,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       });
     },
     themedel: () => {
-      if (!sel.S.custom || !confirm('Remove the theme “' + sel.S.custom.name + '”?')) return;
+      if (!sel.S.custom || !dialogs.confirm('Remove the theme “' + sel.S.custom.name + '”?')) return;
       const b = customBase(sel.S.custom);
       sel.S.custom = null;
       if (sel.S.theme === 'custom') sel.S.theme = b;
@@ -125,7 +126,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       render();
     },
     savemine: () => {
-      const n = (prompt('Name this preset:', 'My setup ' + (Object.keys(sel.S.mine || {}).length + 1)) || '')
+      const n = (dialogs.prompt('Name this preset:', 'My setup ' + (Object.keys(sel.S.mine || {}).length + 1)) || '')
         .trim()
         .slice(0, 30);
       if (!n) return;
@@ -139,7 +140,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
     importset: () => $('file').click(),
     reloadall: () => requestReload(),
     defaults: () => {
-      if (!confirm('Put every setting back to how it came? Recordings, groups and your presets are kept.')) return;
+      if (!dialogs.confirm('Put every setting back to how it came? Recordings, groups and your presets are kept.')) return;
       const s = sel.S;
       const kept = {
         groups: s.groups,
@@ -172,7 +173,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
         return true;
       }
       if (d.unmine) {
-        if (confirm('Delete the preset “' + d.unmine + '”?')) {
+        if (dialogs.confirm('Delete the preset “' + d.unmine + '”?')) {
           const m = { ...(sel.S.mine || {}) };
           delete m[d.unmine];
           sel.S.mine = m;

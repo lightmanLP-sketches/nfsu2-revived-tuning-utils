@@ -8,6 +8,7 @@
 //
 // `x = v` became `setX(v)`, which returns the value just like an assignment, so
 // the arrow bodies that used to return it still do.
+import { sourceText } from '@nfsu2/common/i18n/PageTranslator';
 import type { Action, Clock, Corner, ElementLookup, Sel, View, SelectedSegments } from '../contracts';
 import type { RouteGroup, Run, Settings, TuneGroup } from '../model';
 import type { RecordingRuns } from './runs';
@@ -36,6 +37,7 @@ type CreateListenersDeps = {
   SETUP: string[];
   addEventListener: (type: string, listener: (event: Event) => void, options?: AddEventListenerOptions | boolean) => void;
   applyLook: Action;
+  pickLanguage: (language: string) => void;
   announceTheme: Action;
   applyPreset: (name: string) => unknown;
   armed: (button: HTMLButtonElement, label: string, action: Action) => void;
@@ -161,7 +163,7 @@ export class AppListeners {
     }
     if (d.tab) {
       this.deps.showTab(d.tab);
-      const heading = d.heading && [...this.deps.document.querySelectorAll<HTMLElement>('h2.part,h3')].find((each) => each.offsetHeight > 0 && each.textContent?.startsWith(d.heading ?? ''));
+      const heading = d.heading && [...this.deps.document.querySelectorAll<HTMLElement>('h2.part,h3')].find((each) => each.offsetHeight > 0 && sourceText(each).startsWith(d.heading ?? ''));
       if (heading) this.deps.jumpTo(heading);
       return;
     }
@@ -302,6 +304,7 @@ export class AppListeners {
       return f.length && this.deps.load(f);
     }
     if (t.id === 'preset') return this.deps.applyPreset(v);
+    if (t.id === 'language') return this.deps.pickLanguage(v);
     if (t.id === 'themesel') {
       this.deps.sel.S.theme = v;
       this.deps.keep();

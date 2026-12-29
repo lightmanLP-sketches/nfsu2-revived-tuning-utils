@@ -4,6 +4,8 @@ import { LazyWidgetAnalyzerHost } from './analyzer-loader';
 import { installWidgetHost } from './host';
 import { installWidgetSettings } from './settings';
 import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
+import { packedMessages } from '@nfsu2/common/i18n/packed';
+import { followSiteLanguage } from '@nfsu2/common/i18n/widget-language';
 import { widgetApi } from '@nfsu2/common/widget-api';
 import { startBlackbox } from '../../ui/start';
 
@@ -11,6 +13,8 @@ installWidgetHost();
 loadInlineFonts();
 
 const api = widgetApi();
+// a chunk of its own: only a site in another language reads it
+followSiteLanguage(api, async (language) => packedMessages((await import('virtual:locales')).default)(language));
 const analyzerHost = new LazyWidgetAnalyzerHost();
 
 const ui = startBlackbox({

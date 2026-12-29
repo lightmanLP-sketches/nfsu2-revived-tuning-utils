@@ -1,5 +1,6 @@
 // The Settings file section of the recorder's menu: Export (every setting, custom
 // themes and saved delta times in one file), Import and Reset all.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
 import type { SettingsContext, MenuClassNames } from './contracts';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { isLiveKey, liveSettings, setLiveSetting } from './live-settings';
@@ -78,7 +79,7 @@ export class SettingsFileSection {
   }
 
   factoryReset(): void {
-    if (!window.confirm('Reset every recorder and live overlay setting? Your saved delta times and your own themes are kept.')) return;
+    if (!dialogs.confirm('Reset every recorder and live overlay setting? Your saved delta times and your own themes are kept.')) return;
     RESET_KEYS.forEach((key) => setSetting(key, null));
     settingsStorage.setItem(STORE_KEY, JSON.stringify({ customThemes: this.ctx.store.customThemes }));
     void settingsStorage.settled().then(() => location.reload());

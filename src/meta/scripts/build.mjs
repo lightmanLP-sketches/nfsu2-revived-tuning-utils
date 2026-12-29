@@ -12,7 +12,9 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
+import { deflateRawSync } from 'node:zlib';
 import { zipSync } from 'fflate';
+import { messagesOfFolders } from './messages.mjs';
 
 // A fixed timestamp keeps rebuilds byte-identical.
 const ZIP_DATE = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
@@ -162,7 +164,7 @@ function assertBuildFlagsReplaced(outputFiles) {
   }
 }
 
-async function bundleOutputs({ define, ...options }) {
+async function bundleOutputs({ define, packed = ALL_PACKED, ...options }) {
   const result = await esbuild.build({
     bundle: true,
     format: 'iife',
@@ -173,7 +175,7 @@ async function bundleOutputs({ define, ...options }) {
     legalComments: 'none',
     ...options,
     define: { __PROFILE__: PROFILE_BUILD ? 'true' : 'false', __BUILD_COMMIT__: JSON.stringify(BUILD_COMMIT), ...define },
-    plugins: [...(options.plugins || []), cssTextLfPlugin],
+    plugins: [...(options.plugins || []), localesPlugin(packed), cssTextLfPlugin],
     loader: { '.woff2': 'binary', ...(options.loader || {}) },
   });
   assertBuildFlagsReplaced(result.outputFiles);
@@ -183,6 +185,39 @@ async function bundleOutputs({ define, ...options }) {
 async function bundleText(options) {
   const outputs = await bundleOutputs(options);
   return outputs[0].text;
+}
+
+// --- languages ---------------------------------------------------------------
+// src/locales has one file per language: the English message and its translation. Extensions
+// and pages get them as files; what is a single file itself carries them packed.
+const LOCALES = Object.fromEntries(fs.readdirSync(src('locales')).filter((name) => name.endsWith('.json')).sort()
+  .map((name) => [name.replace(/\.json$/, ''), JSON.parse(readText(src('locales', name)))]));
+const pack = (list) => deflateRawSync(Buffer.from(JSON.stringify(list)), { level: 9 }).toString('base64');
+
+/** Every language, or only the messages of one part of the tools. */
+function packedLocales(isWanted = () => true) {
+  const english = [...new Set(Object.values(LOCALES).flatMap((locale) => Object.keys(locale)))].filter(isWanted);
+  return Object.fromEntries([
+    ['messages', pack(english)],
+    ...Object.entries(LOCALES).map(([code, locale]) => [code, pack(english.map((message) => locale[message] || 0))]),
+  ]);
+}
+const ALL_PACKED = packedLocales();
+const liveMessages = messagesOfFolders(ROOT, ['live', 'delta']);
+const LIVE_PACKED = packedLocales((message) => liveMessages.has(message));
+
+function localesPlugin(packed) {
+  return {
+    name: 'locales',
+    setup(build) {
+      build.onResolve({ filter: /^virtual:locales$/ }, () => ({ path: 'locales', namespace: 'locales' }));
+      build.onLoad({ filter: /.*/, namespace: 'locales' }, () => ({ contents: `export default ${JSON.stringify(packed)};`, loader: 'js' }));
+    },
+  };
+}
+
+function writeLocaleFiles(dir) {
+  for (const [code, locale] of Object.entries(LOCALES)) writeText(path.join(dir, 'locales', `${code}.json`), JSON.stringify(locale));
 }
 
 // --- analyzer assets -------------------------------------------------------
@@ -258,13 +293,13 @@ function analyzerPage(appText, { inline }) {
     .replace('<link rel="stylesheet" href="app.css">', () => `<style id="css">\n${analyzerCss}</style>`)
     .replace(
       '<script src="app.js" defer></script>',
-      () => `<script id="app" type="text/plain">\n${appText}</script>\n${run}`
+      () => `<script id="app" type="text/plain">\n${appText}</script>\n${inline ? `<script id="locales" type="application/json">${JSON.stringify(ALL_PACKED)}</script>\n` : ''}${run}`
     );
 
   // the payload has to reach the page byte for byte
   const open = '<script id="app" type="text/plain">\n';
   const from = page.indexOf(open);
-  const to = page.lastIndexOf('</script>\n' + run);
+  const to = page.indexOf('</script>\n' + (inline ? '<script id="locales"' : run), from);
   const island = from < 0 || to < 0 ? null : page.slice(from + open.length, to);
   if (island !== appText) {
     throw new Error('analyzer page: the embedded bundle was altered by the template');
@@ -500,7 +535,8 @@ async function buildExtension(tool, manifest, appBundle) {
   writeText(path.join(dir, 'content.js'), content);
   writeText(path.join(dir, 'app.css'), panelCss(tool));
 
-  const resources = [...(tool.analyzer ? ['analyzer.html', 'analyzer.js'] : [])];
+  const resources = [...(tool.analyzer ? ['analyzer.html', 'analyzer.js'] : []), 'locales/*.json'];
+  writeLocaleFiles(dir);
   if (tool.shared) {
     const fontDir = path.join(RESOURCES, 'fonts');
     const iconDir = path.join(RESOURCES, 'icons');
@@ -579,6 +615,7 @@ async function buildWidget(tool, manifest, appBundle, spec = {}) {
     const app = await bundleText({
       entryPoints: [entry],
       plugins,
+      packed: LIVE_PACKED,
       define: { __TARGET__: JSON.stringify('widget'), ...(spec.define || {}) },
     });
     appFiles = [{ name: 'app.js', data: Buffer.from(app) }];
@@ -833,6 +870,8 @@ async function run() {
   writeText(path.join(NEXT, 'converter', 'index.html'), readText(packageSrc('converter', 'index.html')));
   writeText(path.join(NEXT, 'converter', 'converter.css'), await minifyCss(packageSrc('converter', 'converter.css')));
   writeText(path.join(NEXT, 'converter', 'converter.js'), await buildConverterJs());
+  writeText(path.join(NEXT, 'landing', 'landing.js'), await bundleText({ entryPoints: [packageSrc('landing', 'landing.ts')] }));
+  for (const page of ['landing', 'converter']) writeLocaleFiles(path.join(NEXT, page));
 
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.renameSync(NEXT, OUT);

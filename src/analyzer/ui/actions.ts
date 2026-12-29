@@ -5,6 +5,7 @@
 //
 // Each handler is the original body, character for character; the bindings that
 // app.ts still owns arrive as the `sel`, `viewState` and `clockState` structs.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
 import type { Action, Clock, Corner, ElementLookup, LinkedChart, Sel, View } from '../contracts';
 import type { ManualCorner, Segment, Settings } from '../model';
 import type { ReplayVideo } from '../export/video';
@@ -120,7 +121,7 @@ export function createViewActions(deps: CreateViewActionsDeps) {
       const a = Math.max(0, Math.min(sel.LEN, +($('mfrom')?.value || 0) * 1000));
       const b = Math.max(0, Math.min(sel.LEN, +($('mto')?.value || 0) * 1000));
       if (!isFinite(a) || !isFinite(b) || b - a < 20) return deps.$('mhint') && (deps.$('mhint').textContent = 'Pick a start and an end at least 20 m apart.');
-      if (b - a > 1500 && !confirm('This stretch is ' + ((b - a) / 1000).toFixed(2) + ' km long, so its close-up will show a large part of the track. Add it anyway?')) return;
+      if (b - a > 1500 && !dialogs.confirm('This stretch is ' + ((b - a) / 1000).toFixed(2) + ' km long, so its close-up will show a large part of the track. Add it anyway?')) return;
       const name = ($('mname')?.value || '').trim() || 'stretch';
       const mine: ManualCorner[] = (sel.S.manual && sel.routeId && sel.S.manual[sel.routeId]) || [];
       const next: ManualCorner[] = [...mine, { id: 'm' + Date.now(), a, b, name } as ManualCorner];

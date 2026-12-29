@@ -1,4 +1,5 @@
 // Typed model shared by the live overlay modules. No Blackbox imports here.
+import type { LoadMessages } from '@nfsu2/common/i18n/Translator';
 import type { SettingsWindow } from '@nfsu2/common/ui/settings-window';
 import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
 import type { SectorSplits } from './sector-splits';
@@ -340,4 +341,6 @@ export interface LiveSetupOptions {
   common?: CommonApi | null;
   delta?: LiveDeltaHost;
   braking?: BrakingOptions;
+  /** where the languages are; without it the overlay stays English */
+  loadMessages?: LoadMessages;
 }

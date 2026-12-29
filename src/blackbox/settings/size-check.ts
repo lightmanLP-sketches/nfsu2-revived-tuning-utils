@@ -1,5 +1,6 @@
 // Once a day, a minute after the page loads: checks whether saved delta times are
 // getting big. Above 500 MB it offers to clear them (or not to check again).
+import { pageTranslator } from '@nfsu2/common/i18n/PageTranslator';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import type { SettingsContext } from './contracts';
 import { sizeText } from './util';
@@ -36,6 +37,7 @@ export class SizeCheckScheduler {
     prompt.id = 'nfsu2-blackbox-dprompt';
     prompt.innerHTML = `<div class="bxp-title">Saved delta times: ${sizeText(bytes)}</div><div class="bxp-text">They are getting big. Clear them all, or manage them in ⚙ → Delta times.</div><div class="bxp-row"><button type="button" class="bxp-save">Clear all</button><button type="button" class="bxp-no">Keep</button></div><label class="bxp-text"><input type="checkbox" class="bxp-off"> Don't check again</label>`;
     (ctx.panel.parentElement || document.body).appendChild(prompt);
+    pageTranslator.watch(prompt);
     if (ctx.panel.hasAttribute('popover')) {
       prompt.setAttribute('popover', 'manual');
       try { (prompt as HTMLElement).showPopover?.(); } catch (_) { prompt.removeAttribute('popover'); }

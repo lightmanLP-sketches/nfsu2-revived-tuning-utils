@@ -90,3 +90,4 @@ footer p{margin:.3rem 0}
   nav{gap:.9rem}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+nav select{max-width:11rem;padding:.15rem .4rem;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font:inherit}

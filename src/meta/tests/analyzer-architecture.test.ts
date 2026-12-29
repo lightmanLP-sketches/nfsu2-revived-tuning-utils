@@ -165,7 +165,10 @@ test('the jump list is built from visible headings and skips hidden sections and
     classList = { contains: () => true };
     textContent = '?';
   }
-  (globalThis as any).Element = FakeElement;
+  class FakeText {
+    constructor(readonly data: string) {}
+  }
+  Object.assign(globalThis, { Element: FakeElement, Text: FakeText });
   try {
   const heads = [
     { name: 'Overview', hidden: false, text: 'Overview' },
@@ -175,7 +178,7 @@ test('the jump list is built from visible headings and skips hidden sections and
   ].map(({ name, hidden, text }) => ({
     matches: (selector: string) => selector === 'h2',
     closest: () => (hidden ? {} : null),
-    childNodes: [{ textContent: text }, Object.assign(new FakeElement(), { textContent: '?' })],
+    childNodes: [new FakeText(text), Object.assign(new FakeElement(), { textContent: '?' })],
     textContent: text,
     classList: { contains: () => false },
   }));
@@ -206,7 +209,7 @@ test('the jump list is built from visible headings and skips hidden sections and
   assert.match(dock.innerHTML, /Overview/);
   assert.doesNotMatch(dock.innerHTML, /Hidden/);
   assert.match(dock.innerHTML, /Exit/);
-  } finally { delete (globalThis as any).Element; }
+  } finally { delete (globalThis as any).Element; delete (globalThis as any).Text; }
 });
 
 test('view level names stay within the documented presets', () => {

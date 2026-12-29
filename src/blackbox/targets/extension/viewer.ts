@@ -4,6 +4,7 @@
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { takeTitle } from '@nfsu2/common/io/takeTitle';
 import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
+import { pageTranslator } from '@nfsu2/common/i18n/PageTranslator';
 import type { AnalyzerTakePrepare } from '../../ui/control';
 const ANALYZER_URL = 'analyzer.html';
 const VIEW_GEOMETRY_KEY = 'nfsu2-blackbox-view';
@@ -188,6 +189,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
       try { session.element.hidePopover(); } catch (_) { /* already closed */ }
     }
     session.element.remove();
+    pageTranslator.forget(session.element);
     this.session = null;
   }
 
@@ -252,6 +254,7 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
     this.bindResize(grip, element);
 
     (this.panel.parentElement || document.body).appendChild(element);
+    pageTranslator.watch(element);
     const geometry = this.loadSavedGeometry();
     const fallback = this.defaultGeometry();
     this.position(
@@ -358,7 +361,8 @@ export class ExtensionAnalyzerViewer implements ExtensionViewer {
       window.dispatchEvent(new CustomEvent('nfsu2-blackbox-reload'));
       return;
     }
-    if (data.type === 'nfsu2-blackbox-theme') {
+    if (data.type === 'nfsu2-blackbox-language') window.SLPTuningUtils_NFSU2Theme?.setLanguage(String(data.language));
+    else if (data.type === 'nfsu2-blackbox-theme') {
       const theme = window.SLPTuningUtils_NFSU2Theme;
       if (theme) theme.fromAnalyzer(String(data.theme), Boolean(data.all));
     } else if (data.type === ANALYZER_MESSAGE.READY) {

@@ -1,6 +1,7 @@
 // The Delta times section of the live overlay menu: target selection, best-lap CSV
 // offer, saving, and saved delta times grouped by race and car. Lists stay folded
 // to one line until opened.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
 import type { MenuClassNames, SettingsContext, DeltaApi } from './contracts';
 import { escapeHtml, lapClock, sizeText, count, when, say, pickJson } from './util';
 
@@ -303,7 +304,7 @@ export class DeltaSection {
     }
     if (name === 'dSave') {
       const checkbox = control as HTMLInputElement;
-      if (!checkbox.checked && !window.confirm('Turn off saving? From now on delta times last for this session only and are gone after a restart. Times saved earlier stay untouched.')) {
+      if (!checkbox.checked && !dialogs.confirm('Turn off saving? From now on delta times last for this session only and are gone after a restart. Times saved earlier stay untouched.')) {
         checkbox.checked = true;
         return 'done';
       }
@@ -333,7 +334,7 @@ export class DeltaSection {
     if (button.dataset.ren) {
       const record = delta && delta.list().find((item) => item.id === button.dataset.ren);
       if (!record) return 'done';
-      const name = window.prompt(`A name for this lap (${lapClock(record.time)}${record.model ? ', ' + record.model : ''}); empty takes the name away:`, record.title || '');
+      const name = dialogs.prompt(`A name for this lap (${lapClock(record.time)}${record.model ? ', ' + record.model : ''}); empty takes the name away:`, record.title || '');
       if (name === null) return 'done';
       delta!.rename(record.id, name);
       return 'changed';
@@ -341,7 +342,7 @@ export class DeltaSection {
     if (button.dataset.dell) {
       const record = delta && delta.list().find((item) => item.id === button.dataset.dell);
       if (!record) return 'done';
-      if (!window.confirm(`Delete the lap ${lapClock(record.time)}${record.title ? ' "' + record.title + '"' : ''} (${record.route}${record.model ? ', ' + record.model : ''})?`)) return 'done';
+      if (!dialogs.confirm(`Delete the lap ${lapClock(record.time)}${record.title ? ' "' + record.title + '"' : ''} (${record.route}${record.model ? ', ' + record.model : ''})?`)) return 'done';
       delta!.remove(record.id);
       if (store.dPick === record.id) { store.dPick = ''; delta!.setTarget(store.dTarget, ''); }
       return 'changed';
@@ -355,18 +356,18 @@ export class DeltaSection {
       const question = race.old
         ? `Delete ${count(race.runs.length, 'saved free-roam run', 'saved free-roam runs')}? They are not used any more.`
         : `Forget "${race.key}": the best and ${count(race.laps, 'lap', 'laps')} of ${count((race.cars as CarGroup[]).length, 'car', 'cars')}?`;
-      if (!window.confirm(question)) return 'done';
+      if (!dialogs.confirm(question)) return 'done';
       ids.forEach((id) => delta!.forget(id));
       if (ids.includes(store.dPick)) { store.dPick = ''; delta!.setTarget(store.dTarget, ''); }
       return 'changed';
     }
     if (button.dataset.ca === 'clear') {
-      if (!delta || !window.confirm('Forget every saved best and lap, and every free roam time?')) return 'done';
+      if (!delta || !dialogs.confirm('Forget every saved best and lap, and every free roam time?')) return 'done';
       delta.clear();
       return 'changed';
     }
     if (button.dataset.ca === 'clearroam') {
-      if (!delta || !window.confirm('Forget every free roam time, of every car? Race laps are kept.')) return 'done';
+      if (!delta || !dialogs.confirm('Forget every free roam time, of every car? Race laps are kept.')) return 'done';
       delta.clearRoam();
       return 'changed';
     }
@@ -412,7 +413,7 @@ export class DeltaSection {
       return 'done';
     }
     if (button.dataset.ca === 'keep10') {
-      if (!delta || !window.confirm('Keep only the 10 fastest laps of each car in each race? The rest are deleted. Your bests stay, and so do laps you named and the lap you picked.')) return 'done';
+      if (!delta || !dialogs.confirm('Keep only the 10 fastest laps of each car in each race? The rest are deleted. Your bests stay, and so do laps you named and the lap you picked.')) return 'done';
       const removed = delta.keepFastest(10, store.dPick ? [store.dPick] : []);
       if ((window as any).SLPTuningUtils_NFSU2Say) {
         (window as any).SLPTuningUtils_NFSU2Say(removed

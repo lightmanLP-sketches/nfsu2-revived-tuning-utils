@@ -4,6 +4,7 @@
 // a section. Nothing here touches app state directly: the selection and the view
 // state travel in as the `sel` and `viewState` structs, while the host root (`view`)
 // and the helpers stay plain deps.
+import { sourceText } from '@nfsu2/common/i18n/PageTranslator';
 import type { ElementLookup, EscapeHtml, KmText, Sel, TuneComparison, View } from '../contracts';
 import type { Segment } from '../model';
 export function createToolbar(deps: {
@@ -73,7 +74,7 @@ export function createToolbar(deps: {
     const labelOf = (e: HTMLElement): string =>
       [...e.childNodes]
         .filter((n) => !(n instanceof Element && n.classList.contains('qi')))
-        .map((n) => n.textContent || '')
+        .map((n) => sourceText(n))
         .join('')
         .trim();
     if (heads.length > 2)

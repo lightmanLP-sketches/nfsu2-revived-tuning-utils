@@ -14,6 +14,8 @@ import { createBlackboxUi, type BlackboxActions, type BlackboxUi } from './contr
 import { installBlackboxPanelDrag } from './panel-drag';
 import { installOptions } from './options';
 import { installSettings } from '../settings';
+import { installLanguage } from './language';
+import type { LoadMessages } from '@nfsu2/common/i18n/Translator';
 
 export interface StartOptions {
   /** keep the Live button (not in the in-app widget, which has no live button) */
@@ -22,6 +24,8 @@ export interface StartOptions {
   drag?: boolean;
   /** the recorder options cog, its hotkeys and announce toast (the sandboxed widget owns settings through the host) */
   optionsMenu?: boolean;
+  /** where the languages are; a widget follows the site by itself */
+  loadMessages?: LoadMessages;
   /** target hook for the extension's launch update check */
   updater?: () => void;
 }
@@ -59,6 +63,7 @@ export class BlackboxApplication {
     }
     installBestOffer();
     if (this.options.optionsMenu !== false) installOptions();
+    if (this.options.loadMessages) installLanguage(ui.panel, this.options.loadMessages);
     this.options.updater?.();
     ui.updatePanel();
     return ui;

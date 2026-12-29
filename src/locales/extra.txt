@@ -1,0 +1,81 @@
+# Messages that src/meta/scripts/messages.mjs cannot find in the sources: words that look like names
+# in the code when they stand alone, and texts that are only put together as the tools run.
+{0}: level {1}
+{0} to {1} km: {2}
+{0} s per lap with a wheel on a non-road surface.
+{0} presses to full steering lock per km: the car often needs all the steering it has.
+{0} m early
+{0} m late
+{0} is better at {1} by {2} s.
+{0} selected
+Empty
+Peak torque
+Dyno slot
+low
+high
+soft
+hard
+weak
+strong
+duration
+acceleration
+less
+more
+grass
+cobblestone
+sidewalk
+gravel
+dirt
+sand
+road
+water
+concrete
+accelerating
+braking
+throttle
+brake
+steering
+handbrake
+level
+recording
+yes
+no
+none
+same
+best
+off
+on
+auto
+picked
+Slowest
+Off road
+Past the edge
+Wheelspin
+Wheels locked
+On the rev limit
+Full-lock presses
+Left-right changes
+Braking while turning
+Steering movement
+Bumpiness
+Gained
+at {0} m
+Since last
+Ref
+gear
+finished
+unlock
+always
+Buttons
+Standard
+Everything
+Minimal
+Racing
+No speedo
+Delta
+Dial
+grip
+Test
+Run
+Acceleration
+★ is the quickest to 100 m, then the newest {0}. A start with a hit is no fair comparison.

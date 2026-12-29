@@ -24,7 +24,7 @@ type CreateStartDeps = {
   EMBED_MESSAGE: { TAKE: string; READY: string; CLOSE: string; LOADING: string; LOADED: string };
   embedPost: (message: { type: string; [key: string]: unknown }) => void;
   setEmbedParentOrigin: (origin: string) => void;
-  setThemeFromHost: (theme: unknown, custom?: unknown) => void;
+  setThemeFromHost: (theme: unknown, custom?: unknown, language?: unknown) => void;
   records: RecordStore<StoredRun>;
   /** read one take into a run, in slices, pausing between them */
   makeRun: (rec: StoredRun, pause: () => Promise<void>) => Promise<import('../model').Run>;
@@ -86,7 +86,7 @@ export function createStart(deps: CreateStartDeps) {
         return;
       }
       applyLook();
-      for (const id of ['add', 'clearall', 'preset']) $(id).style.display = 'none';
+      for (const id of ['add', 'clearall', 'preset', 'language']) $(id).style.display = 'none';
       document.head.insertAdjacentHTML(
         'beforeend',
         '<style>[data-del],[data-gfiles],[data-act=restore]{display:none}</style>',
@@ -162,7 +162,7 @@ export function createStart(deps: CreateStartDeps) {
   /* ---------- Blackbox iframe bridge ---------- */
   window.addEventListener('nfsu2-blackbox-set-theme', (event) => {
     const detail = (event as CustomEvent).detail || {};
-    setThemeFromHost(detail.theme, detail.custom);
+    setThemeFromHost(detail.theme, detail.custom, detail.language);
   });
 
   if (EMBED) {
@@ -171,10 +171,10 @@ export function createStart(deps: CreateStartDeps) {
       const siteOrigin = /^https:\/\/(?:[a-z0-9-]+\.)*nfsu2\.xyz(?::\d+)?$/i.test(event.origin);
       const extensionOrigin = location.protocol === 'chrome-extension:' && event.origin === location.origin;
       if (!siteOrigin && !extensionOrigin) return;
-      const message = event.data as { type?: string; csv?: unknown; take?: unknown; name?: unknown; theme?: unknown; custom?: unknown } | null;
+      const message = event.data as { type?: string; csv?: unknown; take?: unknown; name?: unknown; theme?: unknown; custom?: unknown; language?: unknown } | null;
       if (!message || typeof message !== 'object') return;
       if (message.type === 'nfsu2-blackbox-set-theme') {
-        setThemeFromHost(message.theme, message.custom);
+        setThemeFromHost(message.theme, message.custom, message.language);
         return;
       }
       if (message.type !== EMBED_MESSAGE.TAKE) return;

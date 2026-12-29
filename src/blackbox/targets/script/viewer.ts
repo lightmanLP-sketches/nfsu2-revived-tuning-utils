@@ -5,6 +5,7 @@ import { takeTitle } from '@nfsu2/common/io/takeTitle';
 import type { TelemetryTake } from '@nfsu2/common/telemetry/compat/format/schema/TelemetrySchema';
 import { pageMount } from '@nfsu2/common/ui/page-mount';
 import { createAnalyzer } from '@nfsu2/analyzer/app/index';
+import { pageTranslator } from '@nfsu2/common/i18n/PageTranslator';
 import { afterPaint } from '@nfsu2/common/async/afterPaint';
 import { profiler } from '@nfsu2/common/diag/Profiler';
 import { ShadowDocument } from './shadow-document';
@@ -79,6 +80,7 @@ export class ScriptAnalyzerViewer {
     }
     document.removeEventListener('keydown', this.keyHandler);
     current.element.remove();
+    pageTranslator.forget(current.element);
   }
 
   private bindDrag(bar: HTMLElement, element: HTMLElement): void {
@@ -134,7 +136,7 @@ export class ScriptAnalyzerViewer {
   private runAnalyzer(
     shadow: ShadowRoot,
     listeners: any[][],
-    host?: { theme?: string; custom?: any; post?: (message: any) => void },
+    host?: { theme?: string; custom?: any; language?: string; post?: (message: any) => void },
   ): (files: any[]) => Promise<void> {
     const scopedDocument = new ShadowDocument(shadow, listeners).create();
     const scrollHost = shadow.host as HTMLElement;
@@ -157,16 +159,17 @@ export class ScriptAnalyzerViewer {
     return createAnalyzer({ document: scopedDocument, scroll, addEventListener, host, settings, sharedStorage: settingsStorage });
   }
 
-  private readThemesBridge(): { theme?: string; custom?: any } | null {
+  private readThemesBridge(): { theme?: string; custom?: any; language?: string } | null {
     const themes = window.SLPTuningUtils_NFSU2Theme;
     const wanted = themes && themes.message ? themes.message() : null;
-    return wanted ? { theme: String(wanted.theme).replace(/^map$/, 'menu'), custom: wanted.custom } : null;
+    return wanted ? { theme: String(wanted.theme).replace(/^map$/, 'menu'), custom: wanted.custom, language: wanted.language } : null;
   }
 
   private postThemeMessage(message: any): void {
     const themes = window.SLPTuningUtils_NFSU2Theme;
     if (!message) return;
     if (message.type === 'nfsu2-blackbox-close') this.close();
+    else if (message.type === 'nfsu2-blackbox-language') themes?.setLanguage(String(message.language));
     else if (message.type === 'nfsu2-blackbox-theme' && themes) themes.fromAnalyzer(String(message.theme), Boolean(message.all));
     else if (message.type === 'nfsu2-blackbox-reload') window.dispatchEvent(new CustomEvent('nfsu2-blackbox-reload'));
     else if (message.type === 'nfsu2-blackbox-theme-add' && themes && themes.addCustom) themes.addCustom(message.theme);
@@ -195,6 +198,7 @@ export class ScriptAnalyzerViewer {
     fileLabel.textContent = prepare ? takeTitle(name) : '';
     closeButton.addEventListener('click', () => this.close());
     pageMount.container().appendChild(element);
+    pageTranslator.watch(element);
     const width = Math.min(1100, Math.round(window.innerWidth * 0.8));
     const height = Math.min(780, Math.round(window.innerHeight * 0.82));
     this.place(
@@ -260,6 +264,7 @@ export class ScriptAnalyzerViewer {
       const bridge = {
         theme: themes ? themes.theme : undefined,
         custom: themes ? themes.custom : null,
+        language: themes?.language,
         post: (message: any) => this.postThemeMessage(message),
       };
       try {

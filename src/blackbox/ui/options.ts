@@ -405,7 +405,7 @@ export class RecorderOptionsMenu {
         once(`PRESS ${this.opts.hotkey ? keyName(this.opts.hotkey).toUpperCase() : 'RECORD'} TO RECORD · ⚙ FOR OPTIONS · LIVE FOR TELEMETRY`);
       } else if (seen !== BLACKBOX_VERSION) {
         settingsStorage.setItem('nfsu2-blackbox-hello', BLACKBOX_VERSION);
-        once(`BLACKBOX ${BLACKBOX_VERSION} · LAPS AND CANYON RUNS IN FREE ROAM · ONE SETTINGS WINDOW (⚙)`);
+        once(`BLACKBOX ${BLACKBOX_VERSION} · NOW IN 23 LANGUAGES (⚙ → LANGUAGE)`);
       }
     } catch (_) { /* storage blocked */ }
   }

@@ -6,6 +6,7 @@ import type { ThemeSection } from './theme-section';
 import type { ThemeMaker } from './theme-maker';
 import type { DeltaSection } from './delta-section';
 import type { SettingsFileSection } from './settings-file';
+import { languageHtml } from './language-section';
 import { escapeHtml } from './util';
 import { foldNotes } from '@nfsu2/common/ui/note-fold';
 import { BLACKBOX_VERSION } from '../version';
@@ -49,7 +50,8 @@ export class SettingsMenu {
         <div class="${classes.note}">Once each time BLACKBOX starts, it looks at the official GitHub page; when there is a newer version, a row on the recorder offers the download (unzip it over your blackbox folder, then ⟳ on BLACKBOX in chrome://extensions). Nothing about you is sent.</div>` : ''}
         <label class="${classes.line} bxc-calm" title="Hides the notes, explanations and tips in these settings, and the overlay's fit hint. Warnings and update prompts stay."><input type="checkbox" data-cc="declutter"> <span>Declutter the recorder and live telemetry<span class="bxc-aside">The analyzer has its own Declutter, in its Settings.</span></span></label>
         <div class="${classes.note}">For when you know BLACKBOX well: these pages keep only their settings and buttons. Warnings (saved delta times getting big) and update prompts still show. Untick it to bring everything back.</div>`;
-    return (this.parts.keys ? this.parts.keys.html(classes, noLive) : '')
+    return languageHtml(this.ctx, classes, this.select.bind(this), section)
+      + (this.parts.keys ? this.parts.keys.html(classes, noLive) : '')
       + (this.parts.themes ? this.parts.themes.html(classes, this.select.bind(this), section, noLive) : '')
       + (this.parts.deltaSection ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '')
       + this.parts.file.html(classes, section)
@@ -60,6 +62,7 @@ export class SettingsMenu {
     const query = (name: string): HTMLElement | null => element.querySelector(`[data-cv="${name}"]`);
     element.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-cc]').forEach((control) => {
       const name = control.dataset.cc!;
+      if (name === 'language') control.value = this.store.language;
       if (control.tagName === 'SELECT') return;
       if ((control as HTMLInputElement).type === 'checkbox') (control as HTMLInputElement).checked = this.store[name] !== false;
     });
@@ -83,6 +86,7 @@ export class SettingsMenu {
     }
     if (element instanceof HTMLInputElement && element.type === 'checkbox') this.store[name] = element.checked;
     else if (element.tagName === 'SELECT' && name !== 'all') this.store[name] = (element as HTMLSelectElement).value;
+    if (name === 'language') this.parts.look?.tellAnalyzer();
     this.ctx.changed();
   }
 

@@ -1,6 +1,8 @@
 // Canvas drawing shared by the screen, the PNG exports and the PDF pages.
 // The palette (TH), the reference lap and the route length stay owned by
 // app.ts, so everything here reads them through the accessors it was built with.
+import { speaking } from '@nfsu2/common/i18n/canvas';
+import { translator } from '@nfsu2/common/i18n/Translator';
 import { amax, amin, km } from './format';
 import { LOST } from './analysis/lost-ground';
 import { cell, textCols } from './tables';
@@ -11,6 +13,9 @@ import type { MapFrame, MapView } from './ui/map-zoom';
 import { ROAD, surfaceColour, surfaceName, surfaceUnder } from './display/surfaces';
 import { type LegendItem, MapLegend } from './display/map-legend';
 import { clusterMarks, drawMarkPin } from './display/pins';
+
+/** Japanese, Chinese and Thai are written without spaces. */
+const UNSPACED = /[\u3040-\u30ff\u3400-\u9fff\u0e00-\u0e7f]/;
 
 export interface DrawSeries {
   color: string;
@@ -88,7 +93,7 @@ export function createDraw(deps: {
       pixelHeight = Math.round(h * d);
     // Resizing the backing store clears the canvas and reallocates it; replay
     // redraws every frame at the same size, so only touch it when it changes.
-    const g = cv.getContext('2d') as CanvasRenderingContext2D;
+    const g = speaking(cv.getContext('2d') as CanvasRenderingContext2D);
     // Every picture begins on a blank canvas with nothing set: line ends and dashes of the last one
     // must not show in this one. Older browsers only do that when the size is set.
     if (cv.width !== pixelWidth || cv.height !== pixelHeight || !g.reset) {
@@ -103,7 +108,7 @@ export function createDraw(deps: {
     const c = document.createElement('canvas');
     c.width = w * k;
     c.height = h * k;
-    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    const g = speaking(c.getContext('2d') as CanvasRenderingContext2D);
     g.scale(k, k);
     if (bg) {
       g.fillStyle = bg;
@@ -445,17 +450,28 @@ export function createDraw(deps: {
     legend.draw(g, X, Y + room, W, items);
     return { P, pts, frame, pins };
   }
+  /** Where a line may break: at spaces, and between the signs of scripts written without them. */
+  const placesToBreak = (t: string): string[] => t.split(/(?<= )/).flatMap((word) =>
+    (UNSPACED.test(word) && 'Segmenter' in Intl
+      ? [...new Intl.Segmenter(translator.language, { granularity: 'word' }).segment(word)].reduce<string[]>((parts, { segment }) => {
+        // a full stop or a closing bracket stays with the word before it
+        if (parts.length && !/^[\p{L}\p{N}(「『（]/u.test(segment)) parts[parts.length - 1] += segment;
+        else parts.push(segment);
+        return parts;
+      }, [])
+      : [word]));
   function wrapText(g: CanvasRenderingContext2D, t: string, w: number): string[] {
     const out: string[] = [];
     let line = '';
-    for (const word of String(t).split(' ')) {
-      const n = line ? line + ' ' + word : word;
-      if (g.measureText(n).width > w && line) {
-        out.push(line);
+    // translated as a whole: its lines are no messages
+    for (const word of placesToBreak(translator.text(String(t)))) {
+      const longer = line + word;
+      if (g.measureText(longer.trimEnd()).width > w && line) {
+        out.push(line.trimEnd());
         line = word;
-      } else line = n;
+      } else line = longer;
     }
-    out.push(line);
+    out.push(line.trimEnd());
     return out;
   }
   /* draws table rows [from,to) and returns the height used. Columns shrink to fit the width. */

@@ -32,6 +32,11 @@ import { returnKeyboardToGame } from '@nfsu2/common/ui/keyboard-return';
 import { LiveRuntimeState } from './runtime';
 import type { LiveFitHint, LiveRuntime, LiveSetupOptions } from './types';
 import { openLiveStorage } from './settings-exchange';
+import { speaking } from '@nfsu2/common/i18n/canvas';
+import { type LoadMessages, translator } from '@nfsu2/common/i18n/Translator';
+import { AUTO } from '@nfsu2/common/i18n/languages';
+import { LanguageSetting } from '@nfsu2/common/i18n/LanguageSetting';
+import { pageTranslator } from '@nfsu2/common/i18n/PageTranslator';
 import type { SettingsBackend } from '@nfsu2/common/storage/backends';
 import { STANDALONE_FEED_RELAY, createStandaloneLiveHost } from './standalone';
 
@@ -39,7 +44,7 @@ const numeric = (value: unknown): number => (typeof value === 'number' && Number
 
 const STANDALONE_DELAY_MS = 1500;
 
-export function installLive(hostStorage: SettingsBackend | null = null): void {
+export function installLive(hostStorage: SettingsBackend | null = null, loadMessages?: LoadMessages): void {
   let observer: MutationObserver | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   let standaloneTimer: ReturnType<typeof setTimeout> | null = null;
@@ -61,7 +66,7 @@ export function installLive(hostStorage: SettingsBackend | null = null): void {
     starting = true;
     stopWaiting();
     void openLiveStorage(hostStorage).then(() => {
-      if (!document.getElementById('nfsu2-blackbox-live')) attachLive(panel, button);
+      if (!document.getElementById('nfsu2-blackbox-live')) attachLive(panel, button, loadMessages);
     }).catch(() => { starting = false; });
     return true;
   };
@@ -76,7 +81,8 @@ export function installLive(hostStorage: SettingsBackend | null = null): void {
       connectCarFeed(STANDALONE_FEED_RELAY);
       returnKeyboardToGame();
       const host = createStandaloneLiveHost();
-      attachLive(host.panel, host.button);
+      attachLive(host.panel, host.button, loadMessages);
+      pageTranslator.watch(host.panel);
     }).catch(() => { starting = false; });
   };
   if (boot()) return;
@@ -87,8 +93,8 @@ export function installLive(hostStorage: SettingsBackend | null = null): void {
   setTimeout(() => { if (standaloneTimer !== null) stopWaiting(); }, 60000);
 }
 
-export function attachLive(panel: HTMLElement, button: Element): LiveRuntime {
-  return mountLive({ panel, button });
+export function attachLive(panel: HTMLElement, button: Element, loadMessages?: LoadMessages): LiveRuntime {
+  return mountLive({ panel, button, loadMessages });
 }
 
 export function mountLive(options: LiveSetupOptions): LiveRuntime {
@@ -131,7 +137,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     box.appendChild(canvas);
     menu = ctx.menu = null;
     free = ctx.free = null;
-    ctx.mainG = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.mainG = ctx.g = speaking(canvas.getContext('2d') as CanvasRenderingContext2D);
   } else {
     box = ctx.box = document.createElement('div');
     box.id = 'nfsu2-blackbox-live';
@@ -140,7 +146,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     ctx.settings = new SettingsWindow();
     menu = ctx.menu = ctx.settings.addPages(pagesHtml(ctx.PRESETS));
     renderLists(ctx);
-    ctx.mainG = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
+    ctx.mainG = ctx.g = speaking(canvas.getContext('2d') as CanvasRenderingContext2D);
     // Free layout: every part is its own floating piece in this full-screen layer.
     free = ctx.free = document.createElement('div');
     free.id = 'nfsu2-blackbox-live-free';
@@ -439,6 +445,20 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   const readSplitSetting = () => { ctx.sectors.enabled = !common || common.get('secFlash') !== false; };
   readSplitSetting();
   if (common) common.on(() => { readSplitSetting(); ctx.dirty = true; ctx.refreshControls(); if (state.open) draw(); });
+
+  if (options.loadMessages) {
+    const language = new LanguageSetting(options.loadMessages);
+    const follow = (): void => { void language.use(common?.get('language') ?? AUTO); };
+    follow();
+    common?.on(follow);
+  }
+  if (!embedded) [box, free!].forEach((part) => pageTranslator.watch(part));
+  // the settings are watched by whoever made their window
+  if (ctx.settings?.isOwn) pageTranslator.watch(ctx.settings.element);
+  translator.onChange(() => {
+    ctx.settings?.arrange();
+    ctx.changed();
+  });
 
   const addonApi = installAddonApi(ctx, !embedded);
   installBrakingPoint(addonApi, options.braking);

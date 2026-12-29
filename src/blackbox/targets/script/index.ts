@@ -1,4 +1,6 @@
 // Userscript target: panel + drag, CSP style adoption, Shadow DOM analyzer.
+import PACKED_LOCALES from 'virtual:locales';
+import { packedMessages } from '@nfsu2/common/i18n/packed';
 import cssText from '@nfsu2/common/ui/panel.css';
 import { installStyleShim } from '@nfsu2/common/ui/csp-style-shim';
 import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
@@ -27,7 +29,7 @@ function start(): void {
     saveTakeFile: (options) => new BrowserDownload().saveTake(options),
     askFileName: askTakeName,
     openAnalyzer,
-  });
+  }, { loadMessages: packedMessages(PACKED_LOCALES) });
 }
 
 // The recorder also takes the live overlay's settings of older releases, and hands them over.

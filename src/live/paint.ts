@@ -1,6 +1,7 @@
 // Draws live overlay widgets into a canvas: which widgets show now (races-only
 // widgets leave free roam), how they stack, backing plate and screen scale.
 import type { CarMessage, DeltaSnapshot, LiveRuntime } from './types';
+import { speaking } from '@nfsu2/common/i18n/canvas';
 import type { WidgetRenderContext } from './overlay/Widget';
 import { CanvasSurface } from './overlay/CanvasSurface';
 import { DeltaSnapshotCache, type DeltaReader } from './overlay/DeltaSnapshotCache';
@@ -100,7 +101,7 @@ export class OverlayPainter {
   paint(canvas: HTMLCanvasElement, ids: string[], columns: 1 | 2, cssWidth: number, partWidth?: number): boolean {
     const ctx = this.ctx;
     if (!ctx.message) return false;
-    const g = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const g = ctx.g = speaking(canvas.getContext('2d') as CanvasRenderingContext2D);
     const { parts, width: logicalWidth, height: logicalHeight } = this.layOut(ids, columns, partWidth);
     const scale = cssWidth / logicalWidth;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);

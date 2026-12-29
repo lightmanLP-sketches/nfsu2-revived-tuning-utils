@@ -7,6 +7,8 @@ export interface WidgetModalState {
 
 export interface WidgetApi {
   settings?: Record<string, unknown>;
+  /** the site's language; 'lang' tells of a change */
+  lang?: string;
   on(event: string, handler: (payload: unknown) => void): void;
   exportFile?(fileName: string, downloadName: string, mime: string, data: string | Uint8Array): void;
   openModal?(options: { title: string }): boolean;

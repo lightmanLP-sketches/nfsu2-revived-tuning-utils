@@ -1,5 +1,7 @@
 // Delivering a file: the host hook the widget sandbox provides, the assistant's
 // downloads handle when the page runs inside Claude, and a plain anchor otherwise.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
+
 export interface SaveHost {
   askFileName: (suggested: string) => string | null | Promise<string | null>;
   saveFile: (filename: string, blob: Blob) => Promise<unknown>;
@@ -22,7 +24,7 @@ export function createSaveHost(deps: SaveHostDeps): SaveHost {
   function askFileName(suggested: string): string | null {
     // host hooks the widget sandbox injects; not part of lib.dom
     const host = (globalThis as unknown as HostGlobals).SLPTuningUtils_NFSU2AskFileName;
-    return typeof host === 'function' ? host(suggested) : window.prompt('Enter a file name:', suggested);
+    return typeof host === 'function' ? host(suggested) : dialogs.prompt('Enter a file name:', suggested);
   }
   async function saveFile(filename: string, blob: Blob): Promise<unknown> {
     const w = globalThis as unknown as HostGlobals;

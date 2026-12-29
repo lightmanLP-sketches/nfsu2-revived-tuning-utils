@@ -1,5 +1,6 @@
 // Saves a text or binary file through the browser's download link (and, when
 // available, the native save dialog). Used by targets that run on a web page.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
 
 interface FilePickerHandle {
   name?: string;
@@ -59,7 +60,7 @@ export const hasSaveDialog = (): boolean => saveDialog() !== null;
 
 /** The name to save under: asked for only where the browser does not ask by itself. */
 export const askTakeName = (suggested: string): string | null =>
-  hasSaveDialog() ? suggested : window.prompt('Enter a file name:', suggested);
+  hasSaveDialog() ? suggested : dialogs.prompt('Enter a file name:', suggested);
 
 export interface SaveTakeOptions {
   baseName: string;

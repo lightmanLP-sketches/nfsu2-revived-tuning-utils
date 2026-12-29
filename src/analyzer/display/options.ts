@@ -2,6 +2,7 @@
 // heading). Less-used sections start hidden; the Display menu and the more bar
 // bring any of them back. The hidden state lives in S.disp, the open/closed menu
 // and the last scanned sections in this controller.
+import { sourceText } from '@nfsu2/common/i18n/PageTranslator';
 import type { Action, EscapeHtml, HtmlBuilder, Sel, View } from '../contracts';
 
 type OptionsDeps = {
@@ -49,12 +50,12 @@ export function sectionTitle(el: Element): string | null {
   const first = el.firstElementChild as HTMLElement | null;
   if (!first) return null;
   if (first.classList?.contains('lapbar')) return null;
-  if (first.tagName === 'H3') return first.textContent;
-  if (first.tagName === 'DETAILS') return first.querySelector('summary')?.textContent ?? null;
+  if (first.tagName === 'H3') return sourceText(first);
+  if (first.tagName === 'DETAILS') return sourceText(first.querySelector('summary')) || null;
   if (first.matches?.('.card') && first.firstElementChild?.tagName === 'B' && first.querySelector('canvas'))
-    return first.firstElementChild.textContent;
+    return sourceText(first.firstElementChild);
   // a map card is a section of its own: its title sits in the map's header
-  if (first.matches?.('.mapcard')) return first.querySelector('.maphead b')?.textContent ?? null;
+  if (first.matches?.('.mapcard')) return sourceText(first.querySelector('.maphead b')) || null;
   return null;
 }
 

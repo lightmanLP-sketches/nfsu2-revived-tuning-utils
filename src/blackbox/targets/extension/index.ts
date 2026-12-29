@@ -1,4 +1,5 @@
 // Extension target: panel, drag/minimize, iframe analyzer viewer.
+import { messageFiles } from '@nfsu2/common/i18n/files';
 import { loadFonts } from '@nfsu2/common/ui/fonts';
 import { LIVE_KEYS, RECORDER_KEYS } from '@nfsu2/common/storage/keys';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
@@ -24,7 +25,7 @@ function start(): void {
     saveTakeFile: (options) => new BrowserDownload().saveTake(options),
     askFileName: askTakeName,
     openAnalyzer: (prepare, name) => viewer?.open({ prepare, name }),
-  }, { updater: installUpdater });
+  }, { updater: installUpdater, loadMessages: messageFiles((path) => chrome.runtime.getURL(path)) });
 
   if (ui) {
     viewer = createExtensionViewer(ui.panel, () => {

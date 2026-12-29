@@ -1,3 +1,4 @@
+import type { LoadMessages } from '@nfsu2/common/i18n/Translator';
 import type { Scope } from '../contracts';
 import type { SettingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 
@@ -6,6 +7,8 @@ interface HostWindow extends Window {
 }
 
 export interface AnalyzerHost {
+  /** the language setting of the tools it is part of */
+  language?: string;
   theme?: string;
   custom?: unknown;
   post?: (message: any) => void;
@@ -20,6 +23,8 @@ export type AnalyzerScope = Partial<Omit<Scope, 'scroll' | 'addEventListener'>> 
   settings?: SettingsStore;
   /** the host's shared store for the analyzer recordings, when there is one */
   sharedStorage?: SettingsStorage;
+  /** where the languages are, for an analyzer with a page of its own */
+  loadMessages?: LoadMessages;
 };
 
 export type SettingsStore = Pick<Storage, 'getItem' | 'setItem'>;

@@ -49,6 +49,7 @@ import { Cropper } from '../ui/cropper';
 import { resetMapViews } from '../ui/map-zoom';
 import { RecordingRuns } from '../ui/runs';
 import { AppListeners } from '../ui/listeners';
+import { AnalyzerLanguage } from '../ui/language';
 import { createStart } from '../ui/start';
 import { GuidedTour } from '../ui/tour';
 import { tellWhatsNew } from '../ui/whats-new';
@@ -512,11 +513,22 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     tableLayout,
     drawTable,
   } = draw;
+  const language = new AnalyzerLanguage({
+    document,
+    settings: () => S,
+    keep: () => keep(),
+    redraw: () => { if (SEGS.length) render(); },
+    isTorn: () => isTorn(),
+    host: HOST ?? (EMBED ? { post: embedPost } : undefined),
+    load: scope.loadMessages,
+  });
   function applyLook() {
+    language.follow();
     applyThemeLook(document, S, DEF);
     theme(S.theme);
   }
-  function setThemeFromHost(themeName: unknown, custom?: unknown) {
+  function setThemeFromHost(themeName: unknown, custom?: unknown, languageSetting?: unknown) {
+    if (typeof languageSetting === 'string') S.language = languageSetting;
     let name = String(themeName || 'ug');
     if (name === 'map') name = 'menu';
     if (name === 'custom') {
@@ -1648,6 +1660,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     SETUP,
     addEventListener,
     applyLook,
+    pickLanguage: (code: string) => language.pick(code),
     announceTheme: () => announceTheme(false),
     applyPreset,
     armed,

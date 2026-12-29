@@ -3,12 +3,14 @@
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { COMMON_STORE_KEY } from '@nfsu2/common/storage/keys';
 import { isRecord } from '@nfsu2/common/settings/validation';
+import { AUTO, isLanguage } from '@nfsu2/common/i18n/languages';
 import { cleanTheme } from './themes';
 import type { SettingsStore } from './contracts';
 
 export const STORE_KEY = COMMON_STORE_KEY;
 
 export const DEFAULTS: SettingsStore = {
+  language: AUTO,
   hotkey: 'KeyY',
   saveKey: 'KeyU',
   themeRec: 'ug',
@@ -63,6 +65,7 @@ export function checkStore(store: SettingsStore): SettingsStore {
       store[key] = DEFAULTS[key];
     }
   });
+  if (!isLanguage(store.language)) store.language = AUTO;
   if (!['best', 'ideal', 'newest', 'pick'].includes(store.dTarget)) store.dTarget = 'best';
   if (typeof store.dPick !== 'string' || !/^[\w-]{0,64}$/.test(store.dPick)) store.dPick = '';
   if (!['auto', 'csv', 'zip', 'jsonl'].includes(store.bestFormat)) store.bestFormat = 'auto';

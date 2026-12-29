@@ -25,6 +25,8 @@ export interface ThemeDraft {
 }
 
 export interface SettingsStore {
+  /** 'auto' or a language code */
+  language: string;
   hotkey: string;
   saveKey: string;
   themeRec: string;
@@ -118,6 +120,7 @@ export interface SettingsLook {
   setTheme(part: 'rec' | 'live' | 'analyzer', value: string, fromAnalyzer?: boolean): void;
   setAll(name: string, fromAnalyzer?: boolean): void;
   base(part: 'rec' | 'live' | 'analyzer'): string;
+  tellAnalyzer(): void;
   readonly maker?: ThemeMaker;
 }
 

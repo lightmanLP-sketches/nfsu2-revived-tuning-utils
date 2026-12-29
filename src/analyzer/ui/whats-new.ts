@@ -4,8 +4,7 @@ import { ANALYZER_VERSION } from '../version';
 import type { Sel } from '../contracts';
 
 const NEWS =
-  'in free roam, laps of any loop and canyon runs are timed and can be raced; one settings window for the recorder and live telemetry; ' +
-  'the city streets in the replay fade out in the colour of the road.';
+  'the recorder, the live telemetry and the analyzer speak 23 languages. Yours is picked from your browser; change it at the top right.';
 const AFTER_THE_FIRST_VIEW_MS = 1200;
 
 export function tellWhatsNew(sel: Sel, keep: () => void, toast: (text: string) => void): void {

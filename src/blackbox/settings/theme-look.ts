@@ -151,6 +151,11 @@ ${prefix} button:hover { background: ${colors.accent} !important; border-color: 
     });
   }
 
+  /** The analyzer's window shows the theme and the language of the tools around it. */
+  tellAnalyzer(): void {
+    this.notifyAnalyzer(this.analyzerThemeMessage());
+  }
+
   private notifyAnalyzer(message: unknown): void {
     const frame = document.querySelector('#nfsu2-blackbox-view .bxv-frame') as HTMLIFrameElement | null;
     if (frame && frame.contentWindow) frame.contentWindow.postMessage(message, frameOrigin());
@@ -175,9 +180,10 @@ ${prefix} button:hover { background: ${colors.accent} !important; border-color: 
 
   analyzerThemeMessage(): Record<string, unknown> {
     const custom = this.customOf(this.store.themeAnalyzer);
+    const { language } = this.store;
     return custom
-      ? { type: 'nfsu2-blackbox-set-theme', theme: 'custom', custom }
-      : { type: 'nfsu2-blackbox-set-theme', theme: this.store.themeAnalyzer };
+      ? { type: 'nfsu2-blackbox-set-theme', theme: 'custom', custom, language }
+      : { type: 'nfsu2-blackbox-set-theme', theme: this.store.themeAnalyzer, language };
   }
 
   base(part: 'rec' | 'live' | 'analyzer'): string {
@@ -200,6 +206,10 @@ ${prefix} button:hover { background: ${colors.accent} !important; border-color: 
       },
       refresh: () => this.ctx.changed(),
       message: () => this.analyzerThemeMessage(),
+      setLanguage: (language: string) => {
+        this.store.language = language;
+        this.ctx.changed();
+      },
       addCustom: (theme: unknown) => {
         let clean: ThemeFile;
         try { clean = cleanTheme(theme); } catch (_) { return; }

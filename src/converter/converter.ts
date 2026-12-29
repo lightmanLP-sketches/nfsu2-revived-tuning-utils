@@ -9,6 +9,7 @@ import {
   type TelemetryPipeline,
   type TelemetryTake,
 } from '@nfsu2/common/telemetry/compat/index';
+import { translatePage } from '@nfsu2/common/i18n/web-page';
 import { ExportCatalog, type FormatOption } from './ExportCatalog';
 
 interface LoadedTake {
@@ -186,4 +187,5 @@ class TelemetryConverterPage {
   }
 }
 
+translatePage();
 new TelemetryConverterPage().install();

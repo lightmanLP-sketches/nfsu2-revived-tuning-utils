@@ -51,7 +51,7 @@ test('every page of the tools has its place in the one settings window, and one 
   const settingsWindow = read('src/common/ui/settings-window.ts');
   const listed = [...settingsWindow.slice(settingsWindow.indexOf('const LISTS'), settingsWindow.indexOf('];')).matchAll(/'([a-z-]+)'/g)].map((match) => match[1]);
   const pages = [
-    ...['menu', 'keys', 'theme-section', 'delta-section', 'settings-file'].map((name) => read(`src/blackbox/settings/${name}.ts`)),
+    ...['menu', 'keys', 'theme-section', 'delta-section', 'settings-file', 'language-section'].map((name) => read(`src/blackbox/settings/${name}.ts`)),
     read('src/blackbox/ui/options.ts'),
     read('src/live/menu.ts'),
     read('src/live/addons/braking-point.ts').replace('data-sec="', 'data-page="live-'),

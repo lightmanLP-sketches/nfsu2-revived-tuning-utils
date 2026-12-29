@@ -5,6 +5,7 @@
 // times out: it waits until you get to it. The last three unsaved bests are kept:
 // the newest in full, the two before it as one short line each. A lap goes once it is
 // saved; the save key (U by default, the recorder's ⚙ → Keys) saves the newest one.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
 import type { BestLapOffer as BestLapEntry } from '../recorder/BestLapRecorder';
 import { recorderSaveFormat } from './options';
 
@@ -182,7 +183,7 @@ export class BestLapOffer {
 
   private notReal(entry: BestLapEntry | undefined): void {
     if (!entry) return;
-    if (!window.confirm(`Delete the best ${lapClock(entry.time)}${entry.race ? ' (' + entry.race + (entry.car ? ', ' + entry.car : '') + ')' : ''} from your delta times? Your next fastest lap there becomes the best again.`)) return;
+    if (!dialogs.confirm(`Delete the best ${lapClock(entry.time)}${entry.race ? ' (' + entry.race + (entry.car ? ', ' + entry.car : '') + ')' : ''} from your delta times? Your next fastest lap there becomes the best again.`)) return;
     this.best.glitch(entry.id);
     window.SLPTuningUtils_NFSU2Say?.('BEST DELETED FROM THE DELTA TIMES');
     window.SLPTuningUtils_NFSU2Common?.refresh();

@@ -487,6 +487,8 @@ export interface Settings {
   /** persisted settings-compat migration version */
   settingsVersion: number;
   units: string;
+  /** 'auto' or a language code */
+  language: string;
   theme: string;
   accent: string;
   skin: number;

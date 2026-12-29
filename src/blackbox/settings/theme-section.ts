@@ -1,5 +1,6 @@
 // The Themes section of the recorder's menu: theme per tool or one for all,
 // custom themes (edit, export, delete), the hand-maker and AI template/import.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
 import type { MenuClassNames, MenuPart, SettingsContext, SettingsLook, ThemeFile } from './contracts';
 import { THEMES, AN_THEMES, SETS, SET_NAMES, BASE_NAMES, themeTemplate, themeFile, themeFileName } from './themes';
 import { escapeHtml, download, say } from './util';
@@ -100,7 +101,7 @@ export class ThemeSection implements MenuPart {
     if (button.dataset.tdel) {
       const id = button.dataset.tdel;
       const theme = this.store.customThemes[id];
-      if (!theme || !window.confirm(`Delete the theme "${theme.name}"?`)) return 'done';
+      if (!theme || !dialogs.confirm(`Delete the theme "${theme.name}"?`)) return 'done';
       const remaining: Record<string, ThemeFile> = Object.assign({}, this.store.customThemes);
       delete remaining[id];
       this.store.customThemes = remaining;

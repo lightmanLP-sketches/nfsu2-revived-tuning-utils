@@ -20,3 +20,4 @@ button:disabled { opacity: .45; cursor: default; }
 .status { margin: 18px 0 0; color: var(--muted); }
 .status.error { color: #ff8e8e; }
 .download a { color: var(--accent); font-weight: 700; }
+.top select{margin-left:1rem;max-width:11rem}

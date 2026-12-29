@@ -1,6 +1,7 @@
 // The drawing surface the report layout talks to. It has the shape of a 2D
 // canvas context, but instead of rasterising it appends PDF operators, so the
 // same layout code can paint either an offscreen canvas (PNG) or a PDF page.
+import { translator } from '@nfsu2/common/i18n/Translator';
 import { HV, HB } from './afm';
 import { winAnsi } from './winansi';
 import { n2 } from './num';
@@ -65,7 +66,7 @@ export class PdfCtx {
     return { bold: +m[1] >= 600, size: +m[2] };
   }
   measureText(t) {
-    t = String(t);
+    t = translator.text(String(t));
     const { bold, size } = this.fontInfo(),
       codes = winAnsi(t);
     if (!codes) {
@@ -189,7 +190,7 @@ export class PdfCtx {
     );
   }
   fillText(t, x, y) {
-    t = String(t);
+    t = translator.text(String(t));
     if (!t) return;
     const { bold, size } = this.fontInfo(),
       w = this.measureText(t).width,

@@ -1,5 +1,6 @@
 // Adds a clickable/hoverable (?) beside headings and table columns and shows the
 // floating explanation. DOM-only; the copy lives in content.ts.
+import { sourceText } from '@nfsu2/common/i18n/PageTranslator';
 import type { EscapeHtml } from '../contracts';
 import { COLHELP, HELP, PARTHELP, TABHELP, tipFor } from './content';
 
@@ -73,14 +74,14 @@ export function createHelp(deps: HelpDeps) {
       const t = tabs.find((x) => x[0] === tab);
       if (t && TABHELP[tab]) mark(h2, TABHELP[tab]);
     }
-    for (const p of root.querySelectorAll('h2.part')) mark(p, PARTHELP[p.textContent.replace(/\?$/, '').trim()]);
+    for (const p of root.querySelectorAll('h2.part')) mark(p, PARTHELP[sourceText(p).replace(/\?$/, '').trim()]);
     if (tab === 'guide') {
       hideTip();
       return;
     }
     for (const el of root.querySelectorAll('h3,.card>b:first-child,details>summary,.tiles .card>span.dim:first-child'))
-      mark(el, tipFor(HELP, el.textContent));
-    for (const th of root.querySelectorAll('th')) mark(th, tipFor(COLHELP, th.textContent));
+      mark(el, tipFor(HELP, sourceText(el)));
+    for (const th of root.querySelectorAll('th')) mark(th, tipFor(COLHELP, sourceText(th)));
   }
 
   document.addEventListener('mouseover', (e) => {

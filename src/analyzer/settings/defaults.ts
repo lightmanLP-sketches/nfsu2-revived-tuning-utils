@@ -2,6 +2,7 @@
 // starts from. Kept apart from app/index.ts so the settings screen, the presets
 // and the loading path share one source of truth instead of an inline literal.
 
+import { AUTO } from '@nfsu2/common/i18n/languages';
 import type { Settings } from '../model';
 
 /** The colour of the i-th lap, cycled until enough colours have been handed out. */
@@ -47,6 +48,7 @@ export const DEF: Settings = {
   settingsVersion: 1,
   // display and view
   units: 'kmh',
+  language: AUTO,
   theme: 'ug',
   accent: '#b6f12a',
   skin: 1,

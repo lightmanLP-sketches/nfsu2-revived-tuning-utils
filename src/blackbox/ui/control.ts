@@ -1,6 +1,7 @@
 // Panel behaviour: buttons, the status line, automatic recording start and stop,
 // the stop prompt and file naming. Recording is owned by recorder/Recorder.ts;
 // the host decides where a take is delivered and how the analyzer opens.
+import { dialogs } from '@nfsu2/common/i18n/dialogs';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { pageMount } from '@nfsu2/common/ui/page-mount';
 import { BlackboxPanel } from './panel';
@@ -301,7 +302,7 @@ export class BlackboxUiController implements BlackboxUi {
       .replace(/[. ]+$/g, '')
       .trim();
     if (!safeName) {
-      window.alert('Please enter a valid file name.');
+      dialogs.alert('Please enter a valid file name.');
       return;
     }
     this.saveTakeInBackground(safeName);
