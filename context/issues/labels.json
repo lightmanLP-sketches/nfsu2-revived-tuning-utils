@@ -78,6 +78,27 @@
       "group": "area",
       "color": "5319e7",
       "description": "Shared storage for settings and recordings"
+    },
+    {
+      "name": "area:settings",
+      "group": "area",
+      "color": "5319e7",
+      "description": "Shared and per-tool settings, options menus and settings UI"
+    },
+    {
+      "name": "area:drift",
+      "group": "area",
+      "color": "5319e7",
+      "description": "Drift events, free-roam drift mode, drift recordings and analysis",
+      "aliases": [
+        "drift mode"
+      ]
+    },
+    {
+      "name": "area:widgets",
+      "group": "area",
+      "color": "5319e7",
+      "description": "In-app widget builds, packaging and widget host integration"
     }
   ]
 }

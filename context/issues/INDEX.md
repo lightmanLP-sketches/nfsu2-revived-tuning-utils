@@ -42,3 +42,4 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0024](0024-drift-delta-times.md) | Drift delta times / delta behaviour for drift | task | developer | open | drift / delta times / live telemetry / free roam |
 | [ISSUE-0025](0025-drift-tools-integration-research.md) | Study integration with BigQ Time Attack, Drift Recorder and Event Validator | task | developer | open | drift / external tools / verification / recordings / analysis |
 | [ISSUE-0026](0026-clean-up-free-roam-track-rendering.md) | Clean up free-roam track rendering (holes and odd shapes) using the existing ray/outline cleanup scripts | task | developer | open | analyzer / replay / tracks / city streets / rendering |
+| [ISSUE-0027](0027-bundle-delta-with-blackbox-in-widgets.md) | Consider bundling delta times with Blackbox in widget builds | task | developer | open | widgets / delta times / blackbox / live telemetry / build |
