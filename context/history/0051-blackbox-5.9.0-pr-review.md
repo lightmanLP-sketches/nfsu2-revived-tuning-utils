@@ -63,4 +63,4 @@ side-car were committed on the PR branch as LFS pointers, never as raw blobs.
 ## Status
 
 - Initial whole-PR overview written; branch `pr/blackbox-5.9.0` loaded with side-car LFS pictures.
-- Commit-by-commit review has not started yet.
+- Reviewed through PR commit #1 `75eb6d5`: cherry-picked clean as `2104bae`; no code adaptation needed. Free roam delta gates now generated for all four cities (`ROAM_CITIES`: Bayview 4000 / 267 unchanged, Olympic City `ug1` 5002 / 99, Rockport 6001 / 374, Palmont 7001 / 320), `gatesOf(map, track)` matches city+track, Bayview gate keys stay unprefixed so saved times remain valid, new cities get `city:` keys accepted by `RoamStore.GATE_KEY`; texts/manual chapters 06/13 updated; tests cover all cities. Typecheck clean; `npm test` 460/461 (only temporary `history-index` gap until PR #3 `b15fc38` adds HIST-0050); `npm run build` ok. Commit `Review 1: record clean cherry-pick of free-roam delta in every city`.
