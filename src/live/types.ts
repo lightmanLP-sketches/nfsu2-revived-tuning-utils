@@ -274,6 +274,7 @@ export interface LiveRuntime {
   g: CanvasRenderingContext2D;
   state: LiveSettings;
   save: () => void;
+  saveAtRest: () => void;
   C: LiveColors;
   themeName: string;
   deltaVersion: number;

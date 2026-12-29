@@ -28,6 +28,7 @@ import { connectCarFeed, listenCarFeed } from '@nfsu2/common/feed';
 import { shouldShowLiveOverlay } from './driving-visibility';
 import { revsOf } from './engine';
 import { commonApi, deltaAvailable, themeApi } from '@nfsu2/common/page-api';
+import { returnKeyboardToGame } from '@nfsu2/common/ui/keyboard-return';
 import { LiveRuntimeState } from './runtime';
 import type { LiveFitHint, LiveRuntime, LiveSetupOptions } from './types';
 import { openLiveStorage } from './settings-exchange';
@@ -73,6 +74,7 @@ export function installLive(hostStorage: SettingsBackend | null = null): void {
     void openLiveStorage(hostStorage).then(() => {
       if (document.getElementById('nfsu2-blackbox-live')) return;
       connectCarFeed(STANDALONE_FEED_RELAY);
+      returnKeyboardToGame();
       const host = createStandaloneLiveHost();
       attachLive(host.panel, host.button);
     }).catch(() => { starting = false; });
@@ -107,13 +109,14 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   const catalog = ctx.catalog = createCatalog(hasDelta, () => Boolean(ctx.sectors?.flash()));
   Object.assign(ctx, { WIDGETS: catalog.WIDGETS, STYLES: catalog.STYLES, HEIGHT: catalog.HEIGHT, PRESETS: catalog.PRESETS });
   const store = ctx.store = loadState(ctx.PRESETS);
-  const { state, save, adopt } = store;
+  const { state, save, saveAtRest, adopt } = store;
   if (!hasDelta) {
     state.show = state.show.filter((id) => id !== 'delta');
     if (!state.show.length) state.show = ctx.PRESETS.Racing.slice();
   }
   ctx.state = state;
   ctx.save = save;
+  ctx.saveAtRest = saveAtRest;
   ctx.C = lookOf(ctx);
 
   let box: HTMLDivElement;

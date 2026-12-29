@@ -3,6 +3,7 @@
 // installed alongside Blackbox; the recorder only shows its Live button when that
 // module is present. Hosts that cannot draw it pass { live: false } and keep no button.
 import { connectCarFeed } from '@nfsu2/common/feed';
+import { returnKeyboardToGame } from '@nfsu2/common/ui/keyboard-return';
 import { pageMount } from '@nfsu2/common/ui/page-mount';
 import { installDelta } from '@nfsu2/delta/DeltaRuntime';
 import { installBestLap } from '../recorder/BestLapRecorder';
@@ -45,6 +46,7 @@ export class BlackboxApplication {
     connectCarFeed(FEED_EVENT);
     listenCarFeed(ui.recorder);
     ui.mount();
+    returnKeyboardToGame();
     if (this.options.drag !== false) installBlackboxPanelDrag();
     if (this.options.live === false) (window as any).SLPTuningUtils_NFSU2_NO_LIVE = true;
     installSettings();

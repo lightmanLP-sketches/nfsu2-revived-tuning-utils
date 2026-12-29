@@ -5,6 +5,7 @@
 // 'route' (the game's track outline) and 'sector' (its sector lines) come with
 // the standings feed, asked for beside the car feed. Standings are kept off the
 // shared document bus (same-world listeners, including the recorder, still see the relay).
+import { drivingGate } from '../async/DrivingGate';
 import { profiler } from '../diag/Profiler';
 import { widgetApi } from '../widget-api';
 
@@ -29,6 +30,7 @@ export class FeedBridge {
   }
 
   private publishNow(relayEvent: string, detail: FeedMessage): void {
+    if (detail.nfsu2 === 'car') drivingGate.take(detail);
     const dispatch = (): void => { window.dispatchEvent(new CustomEvent(relayEvent, { detail })); };
     if (__PROFILE__) profiler.time('feed.dispatch', dispatch);
     else dispatch();
@@ -111,7 +113,10 @@ export class FeedBridge {
       if (typeof detail !== 'string') return;
       try {
         const message: unknown = JSON.parse(detail);
-        if (message && typeof message === 'object') handler(message as FeedMessage);
+        if (!message || typeof message !== 'object') return;
+        const feedMessage = message as FeedMessage;
+        if (feedMessage.nfsu2 === 'car') drivingGate.take(feedMessage);
+        handler(feedMessage);
       } catch {
         // Ignore malformed relay messages.
       }

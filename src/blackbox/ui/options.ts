@@ -130,6 +130,11 @@ export class RecorderOptionsMenu {
     try { settingsStorage.setItem(STORAGE_KEY, JSON.stringify(this.opts)); } catch (_) { /* session only */ }
   }
 
+  /** For what the recorder changes by itself, "once" turning off as the car pulls away. */
+  private saveAtRest(): void {
+    try { settingsStorage.setItemAtRest(STORAGE_KEY, JSON.stringify(this.opts)); } catch (_) { /* session only */ }
+  }
+
   private livePresent(): boolean {
     return Boolean(window.SLPTuningUtils_NFSU2Live) || this.panel.hasAttribute('data-slp-live');
   }
@@ -416,7 +421,8 @@ export class RecorderOptionsMenu {
       const detail = (event as CustomEvent).detail;
       if (this.opts.autoStart === detail) return;
       this.opts.autoStart = detail;
-      this.changed();
+      this.saveAtRest();
+      this.show();
     });
     this.panel.addEventListener('bx-idleseconds', (event) => {
       const raw = Math.round(Number((event as CustomEvent).detail));
@@ -541,6 +547,10 @@ export class RecorderOptionsMenu {
 
   private changed(): void {
     this.save();
+    this.show();
+  }
+
+  private show(): void {
     this.apply();
     this.panel.dispatchEvent(new CustomEvent('bx-refit'));
     this.place();

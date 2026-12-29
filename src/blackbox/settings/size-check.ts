@@ -24,7 +24,7 @@ export class SizeCheckScheduler {
     let last = '';
     try { last = settingsStorage.getItem(SIZE_KEY) || ''; } catch (_) { /* fine */ }
     if (last === today) return;
-    try { settingsStorage.setItem(SIZE_KEY, today); } catch (_) { /* fine */ }
+    try { settingsStorage.setItemAtRest(SIZE_KEY, today); } catch (_) { /* fine */ }
     Promise.resolve(delta.bytes()).then((total) => {
       if (total > limit) this.askToClear(total);
     });

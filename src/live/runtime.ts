@@ -22,6 +22,7 @@ export class LiveRuntimeState implements LiveRuntime {
   g!: CanvasRenderingContext2D;
   state!: LiveSettings;
   save: () => void = () => {};
+  saveAtRest: () => void = () => {};
   C: LiveColors = LOOKS.ug;
   themeName = 'ug';
   deltaVersion = 0;

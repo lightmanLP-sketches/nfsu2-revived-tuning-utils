@@ -3,6 +3,7 @@
 // IndexedDB). Serialization is sliced cooperatively so a finish never blocks.
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { profiler } from '@nfsu2/common/diag/Profiler';
+import { drivingGate } from '@nfsu2/common/async/DrivingGate';
 import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
 import { jsonInSlices } from '@nfsu2/common/async/jsonInSlices';
 import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
@@ -43,6 +44,8 @@ export class DeltaLapRecordStore {
   async write(record: LapRecord, cancelled?: () => boolean): Promise<void> {
     const copy = Object.assign({}, record);
     delete copy.warming;
+    // leaving the page: there is no other slice
+    if (drivingGate.isLeaving) return settingsStorage.writeRecord(recordKey(record.id), JSON.stringify(copy));
     const serialize = (): Promise<string> => jsonInSlices(copy, new CooperativeWork());
     const text = await (__PROFILE__ ? profiler.timeAsync('delta.write.serialize.lap', serialize) : serialize());
     if (cancelled?.()) return;

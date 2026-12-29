@@ -1,5 +1,6 @@
 // The free layout: every part is its own floating piece in a full-screen layer,
 // dragged to move, scrolled to resize, double-clicked for default size.
+import { inkBounds } from './ink-bounds';
 import { PART_WIDTH } from './stack-layout';
 import type { FloatingPiece, LiveRuntime } from './types';
 
@@ -15,8 +16,8 @@ interface DragOrigin {
 }
 
 export class FreeLayout {
-  private scratch: HTMLCanvasElement | null = null;
-  private scratchContext: CanvasRenderingContext2D | null = null;
+  /** Parts are measured on this canvas, never on the ones on the screen (see `measure`). */
+  private gauge: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } | null = null;
 
   constructor(private readonly ctx: LiveRuntime) {}
 
@@ -108,69 +109,48 @@ export class FreeLayout {
       this.ctx.save();
     });
     element.addEventListener('mousedown', (event) => event.preventDefault());
-    const piece: FloatingPiece = { el: element, cv: canvas, crop: null, key: '', looks: 0, lookedAt: 0 };
+    const piece: FloatingPiece = { el: element, cv: canvas, crop: null, key: '', looks: 0, lookedAt: -Infinity };
     this.ctx.pieces.set(id, piece);
     return piece;
   }
 
+  /**
+   * Draws a part once more into a canvas the browser keeps in main memory, and returns that.
+   * The part's own canvas lives on the graphics card, and asking for its pixels makes the page wait
+   * until the card has finished everything before it, the game's frames included. The page is where
+   * the keys arrive, so for that long the car keeps the last ones pressed (REG-90021).
+   */
+  private measure(id: string, width: number, partWidth: number): CanvasRenderingContext2D | null {
+    if (!this.gauge) {
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) return null;
+      this.gauge = { canvas, context };
+    }
+    this.ctx.paint(this.gauge.canvas, [id], 1, width, partWidth);
+    return this.gauge.context;
+  }
+
   /** Measure what a part actually draws and trim see-through margins (box only grows). */
-  private trim(piece: FloatingPiece): boolean {
+  private trim(id: string, piece: FloatingPiece, width: number, partWidth: number): boolean {
     const now = performance.now();
     if (now - piece.lookedAt < (piece.looks >= 8 ? 10000 : 700)) return false;
     const canvas = piece.cv;
-    if (piece.crop && piece.looks >= 8) {
-      const scale = canvas.width / (parseFloat(canvas.style.width) || canvas.clientWidth || canvas.width);
-      if (piece.crop.x <= 0 && piece.crop.y <= 0 && piece.crop.w >= canvas.width / scale - 1 && piece.crop.h >= canvas.height / scale - 1) return false;
-    }
-    piece.looks++;
-    piece.lookedAt = now;
-    const width = canvas.width;
-    const height = canvas.height;
-    const sampleWidth = Math.max(1, Math.ceil(width / 2));
-    const sampleHeight = Math.max(1, Math.ceil(height / 2));
-    let data: Uint8ClampedArray;
-    try {
-      if (!this.scratch) {
-        this.scratch = document.createElement('canvas');
-        this.scratchContext = this.scratch.getContext('2d', { willReadFrequently: true });
-      }
-      if (!this.scratchContext) return false;
-      if (this.scratch.width < sampleWidth || this.scratch.height < sampleHeight) {
-        this.scratch.width = Math.max(this.scratch.width, sampleWidth);
-        this.scratch.height = Math.max(this.scratch.height, sampleHeight);
-      }
-      this.scratchContext.clearRect(0, 0, sampleWidth, sampleHeight);
-      this.scratchContext.drawImage(canvas, 0, 0, width, height, 0, 0, sampleWidth, sampleHeight);
-      data = this.scratchContext.getImageData(0, 0, sampleWidth, sampleHeight).data;
-    } catch {
-      return false;
-    }
-    let minX = width;
-    let minY = height;
-    let maxX = -1;
-    let maxY = -1;
-    for (let y = 0; y < sampleHeight; y++) {
-      const row = y * sampleWidth * 4;
-      for (let x = 0; x < sampleWidth; x++) {
-        if (data[row + x * 4 + 3] > 10) {
-          const sourceX = x * 2;
-          const sourceY = y * 2;
-          if (sourceX < minX) minX = sourceX;
-          if (sourceX > maxX) maxX = sourceX;
-          if (sourceY < minY) minY = sourceY;
-          if (sourceY > maxY) maxY = sourceY;
-        }
-      }
-    }
-    if (maxX < 0) return false;
-    const scale = canvas.width / (parseFloat(canvas.style.width) || canvas.clientWidth || canvas.width);
+    const scale = canvas.width / width;
     const fullWidth = canvas.width / scale;
     const fullHeight = canvas.height / scale;
+    if (piece.crop && piece.looks >= 8
+      && piece.crop.x <= 0 && piece.crop.y <= 0 && piece.crop.w >= fullWidth - 1 && piece.crop.h >= fullHeight - 1) return false;
+    piece.looks++;
+    piece.lookedAt = now;
+    const context = this.measure(id, width, partWidth);
+    const ink = context && inkBounds(context.getImageData(0, 0, canvas.width, canvas.height));
+    if (!ink) return false;
     const bounds = {
-      x: Math.max(0, minX / scale - TRIM_PADDING),
-      y: Math.max(0, minY / scale - TRIM_PADDING),
-      right: Math.min(fullWidth, (maxX + 2) / scale + GRIP_PADDING),
-      bottom: Math.min(fullHeight, (maxY + 2) / scale + GRIP_PADDING),
+      x: Math.max(0, ink.left / scale - TRIM_PADDING),
+      y: Math.max(0, ink.top / scale - TRIM_PADDING),
+      right: Math.min(fullWidth, ink.right / scale + GRIP_PADDING),
+      bottom: Math.min(fullHeight, ink.bottom / scale + GRIP_PADDING),
     };
     const current = piece.crop;
     const next = current
@@ -268,7 +248,7 @@ export class FreeLayout {
       }
       if (!changed) break;
     }
-    if (moved) this.ctx.save();
+    if (moved) this.ctx.saveAtRest();
   }
 
   drawPieces(ids: string[]): void {
@@ -291,14 +271,14 @@ export class FreeLayout {
         piece.key = key;
         piece.crop = null;
         piece.looks = 0;
-        piece.lookedAt = 0;
+        piece.lookedAt = -Infinity;
         grew = true;
       }
       piece.cv.style.width = width + 'px';
       this.ctx.paint(piece.cv, [id], 1, width, baseWidth);
       if (this.ctx.FULL.has(id)) {
         piece.crop = { x: 0, y: 0, w: width, h: Math.round(parseFloat(piece.cv.style.height) || piece.cv.clientHeight) };
-      } else if (this.trim(piece)) {
+      } else if (this.trim(id, piece, width, baseWidth)) {
         grew = true;
       }
       this.placePiece(id, piece.el);

@@ -3,24 +3,34 @@
 // background task, one record at a time, coalescing repeated writes of one key.
 // There is deliberately no forced idle timeout: the game and its input always go
 // first, and record serialization yields cooperatively between small slices.
+// When the host gets a record is up to the storage: it keeps it until the car stands.
+import { drivingGate } from '@nfsu2/common/async/DrivingGate';
 import { profiler } from '@nfsu2/common/diag/Profiler';
 
 const FLUSH_BUDGET_MS = 8;
+
+type RecordWrite = (cancelled: () => boolean) => Promise<void> | void;
 
 interface BackgroundScheduler {
   postTask?: (callback: () => void, options?: { priority?: string }) => unknown;
 }
 
 export class DeferredRecordWriter {
-  private readonly pending = new Map<string, (cancelled: () => boolean) => Promise<void> | void>();
+  private readonly pending = new Map<string, RecordWrite>();
   private scheduled = false;
   private running: Promise<void> | null = null;
   private generation = 0;
   private readonly waiters: Array<() => void> = [];
   /** performance.now() of the first still-pending schedule, for wait profiling */
   private waitingSince = 0;
+  /** the write under way: its record may be half serialized when the page is left */
+  private current: RecordWrite | null = null;
 
-  schedule(key: string, run: (cancelled: () => boolean) => Promise<void> | void): void {
+  constructor() {
+    drivingGate.onLeave(() => this.runAllAtOnce());
+  }
+
+  schedule(key: string, run: RecordWrite): void {
     if (__PROFILE__ && !this.pending.size) this.waitingSince = performance.now();
     const generation = this.generation;
     const cancelled = (): boolean => generation !== this.generation;
@@ -84,9 +94,11 @@ export class DeferredRecordWriter {
       const [key, run] = next.value;
       this.pending.delete(key);
       const taskAt = performance.now();
+      this.current = run;
       try {
-        await run();
+        await run(() => false);
       } catch (_) { /* Callers keep their session copy; the next change retries. */ }
+      this.current = null;
       if (__PROFILE__) {
         const taskMs = performance.now() - taskAt;
         profiler.record('delta.write.task', taskMs);
@@ -102,6 +114,17 @@ export class DeferredRecordWriter {
       profiler.record('delta.write.flush', flushMs);
       if (flushMs >= FLUSH_BUDGET_MS) profiler.count('delta.write.flush.overBudget');
       if (!this.pending.size) this.waitingSince = 0;
+    }
+  }
+
+  /** The page goes away: the writes serialize in one go then, as nothing after this runs any more. */
+  private runAllAtOnce(): void {
+    const writes = [...(this.current ? [this.current] : []), ...this.pending.values()];
+    this.pending.clear();
+    for (const write of writes) {
+      try {
+        void Promise.resolve(write(() => false)).catch(() => { /* nobody is left to tell */ });
+      } catch (_) { /* as above */ }
     }
   }
 }

@@ -1,5 +1,6 @@
 // The times of free roam: per car and stretch of street the best drive and the newest one.
 // Kept apart from the race laps, one record per stretch, through the same shared storage.
+import { drivingGate } from '@nfsu2/common/async/DrivingGate';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { profiler } from '@nfsu2/common/diag/Profiler';
 import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
@@ -185,6 +186,8 @@ export class RoamStore {
     const snapshot = { ...stretch };
     this.writes.schedule(key, async (cancelled) => {
       if (!this.saving) return;
+      // leaving the page: there is no other slice
+      if (drivingGate.isLeaving) return settingsStorage.writeRecord(ROAM_RECORD_PREFIX + key, JSON.stringify(snapshot));
       const serialize = (): Promise<string> => jsonInSlices(snapshot, new CooperativeWork());
       const text = await (__PROFILE__ ? profiler.timeAsync('delta.write.serialize.roam', serialize) : serialize());
       if (cancelled()) return;

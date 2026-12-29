@@ -144,6 +144,15 @@ export class LiveSettingsStore {
     }
   };
 
+  /** For what the overlay changes by itself while driving, such as parts moved off each other. */
+  saveAtRest = (): void => {
+    try {
+      settingsStorage.setItemAtRest(STORE_KEY, JSON.stringify(this.state));
+    } catch {
+      // Session only.
+    }
+  };
+
   /** Takes settings saved by another tab/window, keeping whether this overlay is open. */
   adopt = (text: string): boolean => {
     try {
