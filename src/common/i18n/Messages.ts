@@ -3,7 +3,8 @@
 // are found by the longest word that stands in them, so a page of texts is looked up quickly.
 const HAS_WORD = /\p{L}{2}/u;
 const VALUE = /\{(\d+)\}/g;
-const VALUE_AT_END = /^\{\d+\}\s+|\s*(?:\([^()]*\)|·?\s\{\d+\})$/;
+/** where a value or a unit can be taken off a message */
+const VALUE_AT = [/^\{\d+\}\s+/, /\s*(?:\([^()]*\)|·?\s\{\d+\})$/];
 /** between two sentences */
 const SENTENCE_END = /(?<=[.!?]) (?=[\p{Lu}★▶])/u;
 /** what a list can have between its parts */
@@ -60,10 +61,13 @@ export class Messages {
     }
     // a value or a unit at the end can be a part of the page of its own: "Tune planner {0}" is also "Tune planner"
     for (const [english, translation] of Object.entries(messages)) {
-      const bare = english.replace(VALUE_AT_END, '');
-      const bareTranslation = translation.replace(VALUE_AT_END, '');
-      if (bare === english || bareTranslation === translation || /\{\d+\}/.test(bare + bareTranslation) || !HAS_WORD.test(bare)) continue;
-      if (!this.exact.has(bare)) this.addExact(bare, bareTranslation);
+      for (const value of VALUE_AT) {
+        const bare = english.replace(value, '');
+        const bareTranslation = translation.replace(value, '');
+        // at the same end in both, or a word that needs the value stays without it: "{0} speed", "Speed of {0}"
+        if (bare === english || bareTranslation === translation || /\{\d+\}/.test(bare + bareTranslation) || !HAS_WORD.test(bare)) continue;
+        if (!this.exact.has(bare)) this.addExact(bare, bareTranslation);
+      }
     }
     for (const list of this.patterns.values()) list.sort((a, b) => b.weight - a.weight);
   }

@@ -3123,5 +3123,22 @@
  "mid": "milieu",
  "exit": "sortie",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0} est {1} s plus rapide que {2} sur les {3} premiers km.",
- "{0} is {1} s faster than {2}.": "{0} est {1} s plus rapide que {2}."
+ "{0} is {1} s faster than {2}.": "{0} est {1} s plus rapide que {2}.",
+ "{0} car": "{0} voiture",
+ "{0} cars": "{0} voitures",
+ "{0} race": "{0} course",
+ "{0} races": "{0} courses",
+ "{0} stretch": "{0} tronçon",
+ "{0} stretches": "{0} tronçons",
+ "{0} old free-roam run": "{0} ancien trajet en balade libre",
+ "{0} old free-roam runs": "{0} anciens trajets en balade libre",
+ "{0} saved free-roam run": "{0} trajet enregistré en balade libre",
+ "{0} saved free-roam runs": "{0} trajets enregistrés en balade libre",
+ "speed": "vitesse",
+ "leaderboard": "classement",
+ "answer": "réponse",
+ "barrier": "barrière",
+ "coasting": "roue libre",
+ "turbo": "turbo",
+ "nitrous": "nitro"
 }

@@ -7,6 +7,7 @@
     "test": "node src/meta/scripts/test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.blackbox.json",
     "perf": "node src/meta/scripts/perf.mjs",
+    "translations": "node src/meta/scripts/translations.mjs",
     "game-docs": "node src/meta/scripts/game-docs.mjs"
   },
   "devDependencies": {

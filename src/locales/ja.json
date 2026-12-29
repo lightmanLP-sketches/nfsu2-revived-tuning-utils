@@ -3123,5 +3123,22 @@
  "mid": "中盤",
  "exit": "脱出",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0} は最初の {3} kmで {2} より {1} 秒速い。",
- "{0} is {1} s faster than {2}.": "{0} は {2} より {1} 秒速い。"
+ "{0} is {1} s faster than {2}.": "{0} は {2} より {1} 秒速い。",
+ "{0} car": "車 {0} 台",
+ "{0} cars": "車 {0} 台",
+ "{0} race": "レース {0} 件",
+ "{0} races": "レース {0} 件",
+ "{0} stretch": "区間 {0} 件",
+ "{0} stretches": "区間 {0} 件",
+ "{0} old free-roam run": "フリーローム(旧)の走行 {0} 件",
+ "{0} old free-roam runs": "フリーローム(旧)の走行 {0} 件",
+ "{0} saved free-roam run": "保存したフリーロームの走行 {0} 件",
+ "{0} saved free-roam runs": "保存したフリーロームの走行 {0} 件",
+ "speed": "速度",
+ "leaderboard": "順位表",
+ "answer": "回答",
+ "barrier": "バリア",
+ "coasting": "惰性走行",
+ "turbo": "ターボ",
+ "nitrous": "ナイトロ"
 }

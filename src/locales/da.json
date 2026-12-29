@@ -3123,5 +3123,22 @@
  "mid": "midten",
  "exit": "udgangen",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0} er {1} s hurtigere end {2} over de første {3} km.",
- "{0} is {1} s faster than {2}.": "{0} er {1} s hurtigere end {2}."
+ "{0} is {1} s faster than {2}.": "{0} er {1} s hurtigere end {2}.",
+ "{0} car": "{0} bil",
+ "{0} cars": "{0} biler",
+ "{0} race": "{0} løb",
+ "{0} races": "{0} løb",
+ "{0} stretch": "{0} stræk",
+ "{0} stretches": "{0} stræk",
+ "{0} old free-roam run": "{0} gammel kørsel i fri kørsel",
+ "{0} old free-roam runs": "{0} gamle kørsler i fri kørsel",
+ "{0} saved free-roam run": "{0} gemt kørsel i fri kørsel",
+ "{0} saved free-roam runs": "{0} gemte kørsler i fri kørsel",
+ "speed": "fart",
+ "leaderboard": "rangliste",
+ "answer": "svar",
+ "barrier": "barriere",
+ "coasting": "friløb",
+ "turbo": "turbo",
+ "nitrous": "nitro"
 }

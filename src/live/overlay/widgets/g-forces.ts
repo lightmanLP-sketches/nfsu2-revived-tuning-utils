@@ -85,7 +85,7 @@ export class GForceWidget implements LiveWidget {
       [longitudinal >= 0 ? 'ACCEL' : 'BRAKE', longitudinal, longitudinal >= 0 ? C.go : C.stop, 22],
     ];
     rows.forEach(([name, value, color, y]) => {
-      surface.label(name, 8, y + 9, 8, C.soft);
+      surface.label(name, 8, y + 9, 8, C.soft, 'left', 500, 54);
       surface.context.fillStyle = C.track;
       surface.context.fillRect(middle - half + 20, y, half * 2, 10);
       const barWidth = telemetry.clamp(Math.abs(value) / FULL_SCALE_G) * half;

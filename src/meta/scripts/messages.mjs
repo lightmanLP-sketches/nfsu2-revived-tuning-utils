@@ -148,6 +148,11 @@ export function messagesOfSource(file, text) {
   const found = [];
   const visit = (node) => {
     if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return;
+    // count(n, 'lap') or count(n, 'race', 'races'): one and many
+    if (ts.isCallExpression(node) && node.expression.getText() === 'count') {
+      const [, one, many] = node.arguments;
+      if (one && ts.isStringLiteralLike(one)) found.push(`{0} ${one.text}`, `{0} ${many && ts.isStringLiteralLike(many) ? many.text : one.text + 's'}`);
+    }
     if (isTextual(node)) {
       if (isCodeContext(node) && !HTML_TAG.test(node.getText())) return ts.forEachChild(node, (child) => ts.isStringLiteralLike(child) ? undefined : visit(child));
       const values = [];

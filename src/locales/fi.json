@@ -3123,5 +3123,22 @@
  "mid": "keskikohta",
  "exit": "ulostulo",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0} on {1} s nopeampi kuin {2} ensimmäisten {3} km:n aikana.",
- "{0} is {1} s faster than {2}.": "{0} on {1} s nopeampi kuin {2}."
+ "{0} is {1} s faster than {2}.": "{0} on {1} s nopeampi kuin {2}.",
+ "{0} car": "{0} auto",
+ "{0} cars": "{0} autoa",
+ "{0} race": "{0} kisa",
+ "{0} races": "{0} kisaa",
+ "{0} stretch": "{0} pätkä",
+ "{0} stretches": "{0} pätkää",
+ "{0} old free-roam run": "{0} vanha vapaan ajon ajo",
+ "{0} old free-roam runs": "{0} vanhaa vapaan ajon ajoa",
+ "{0} saved free-roam run": "{0} tallennettu vapaan ajon ajo",
+ "{0} saved free-roam runs": "{0} tallennettua vapaan ajon ajoa",
+ "speed": "nopeus",
+ "leaderboard": "tulostaulu",
+ "answer": "vastaus",
+ "barrier": "kaide",
+ "coasting": "rullaus",
+ "turbo": "turbo",
+ "nitrous": "typpi"
 }

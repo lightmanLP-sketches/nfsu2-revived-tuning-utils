@@ -3123,5 +3123,22 @@
  "mid": "orta",
  "exit": "çıkış",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0}, ilk {3} km'de {2} karşısında {1} s daha hızlı.",
- "{0} is {1} s faster than {2}.": "{0}, {2} karşısında {1} s daha hızlı."
+ "{0} is {1} s faster than {2}.": "{0}, {2} karşısında {1} s daha hızlı.",
+ "{0} car": "{0} araba",
+ "{0} cars": "{0} araba",
+ "{0} race": "{0} yarış",
+ "{0} races": "{0} yarış",
+ "{0} stretch": "{0} yol parçası",
+ "{0} stretches": "{0} yol parçası",
+ "{0} old free-roam run": "{0} eski serbest sürüş geçişi",
+ "{0} old free-roam runs": "{0} eski serbest sürüş geçişi",
+ "{0} saved free-roam run": "{0} kayıtlı serbest sürüş geçişi",
+ "{0} saved free-roam runs": "{0} kayıtlı serbest sürüş geçişi",
+ "speed": "hız",
+ "leaderboard": "sıralama",
+ "answer": "yanıt",
+ "barrier": "bariyer",
+ "coasting": "boşta gidiş",
+ "turbo": "turbo",
+ "nitrous": "nitro"
 }

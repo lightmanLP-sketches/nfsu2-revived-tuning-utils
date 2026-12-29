@@ -3123,5 +3123,22 @@
  "mid": "彎中",
  "exit": "出彎",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0} 在前 {3} km 比 {2} 快 {1} 秒。",
- "{0} is {1} s faster than {2}.": "{0} 比 {2} 快 {1} 秒。"
+ "{0} is {1} s faster than {2}.": "{0} 比 {2} 快 {1} 秒。",
+ "{0} car": "{0} 輛車",
+ "{0} cars": "{0} 輛車",
+ "{0} race": "{0} 場比賽",
+ "{0} races": "{0} 場比賽",
+ "{0} stretch": "{0} 個路段",
+ "{0} stretches": "{0} 個路段",
+ "{0} old free-roam run": "{0} 趟舊的自由駕駛",
+ "{0} old free-roam runs": "{0} 趟舊的自由駕駛",
+ "{0} saved free-roam run": "{0} 趟已儲存的自由駕駛",
+ "{0} saved free-roam runs": "{0} 趟已儲存的自由駕駛",
+ "speed": "速度",
+ "leaderboard": "排行榜",
+ "answer": "回答",
+ "barrier": "護欄",
+ "coasting": "滑行",
+ "turbo": "渦輪",
+ "nitrous": "氮氣"
 }

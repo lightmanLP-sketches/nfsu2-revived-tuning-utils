@@ -61,7 +61,7 @@ export class TireSlipWidget implements LiveWidget {
       const y = 3 + wheel * 13;
       surface.label(name, 8, y + 9, 8, C.soft);
       surface.bar(34, y, width - 100, 9, state.amount, state.color || C.soft);
-      surface.text(state.word || 'grip', width - 8, y + 9, 8, state.color || C.soft, 'right', state.word ? 800 : 500);
+      surface.text(state.word || 'grip', width - 8, y + 9, 8, state.color || C.soft, 'right', state.word ? 800 : 500, 54);
     });
   }
 

@@ -3123,5 +3123,22 @@
  "mid": "środek",
  "exit": "wyjście",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0} jest o {1} s szybsze niż {2} na pierwszych {3} km.",
- "{0} is {1} s faster than {2}.": "{0} jest o {1} s szybsze niż {2}."
+ "{0} is {1} s faster than {2}.": "{0} jest o {1} s szybsze niż {2}.",
+ "{0} car": "{0} auto",
+ "{0} cars": "auta: {0}",
+ "{0} race": "{0} wyścig",
+ "{0} races": "wyścigi: {0}",
+ "{0} stretch": "{0} fragment",
+ "{0} stretches": "fragmenty: {0}",
+ "{0} old free-roam run": "{0} stary przejazd w swobodnej jeździe",
+ "{0} old free-roam runs": "stare przejazdy w swobodnej jeździe: {0}",
+ "{0} saved free-roam run": "{0} zapisany przejazd w swobodnej jeździe",
+ "{0} saved free-roam runs": "zapisane przejazdy w swobodnej jeździe: {0}",
+ "speed": "prędkość",
+ "leaderboard": "tabela wyników",
+ "answer": "odpowiedź",
+ "barrier": "bariera",
+ "coasting": "toczenie",
+ "turbo": "turbo",
+ "nitrous": "nitro"
 }

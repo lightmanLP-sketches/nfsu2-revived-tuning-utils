@@ -3123,5 +3123,22 @@
  "mid": "střed",
  "exit": "výjezd",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0} je o {1} s rychlejší než {2} na prvních {3} km.",
- "{0} is {1} s faster than {2}.": "{0} je o {1} s rychlejší než {2}."
+ "{0} is {1} s faster than {2}.": "{0} je o {1} s rychlejší než {2}.",
+ "{0} car": "{0} auto",
+ "{0} cars": "auta: {0}",
+ "{0} race": "{0} závod",
+ "{0} races": "závody: {0}",
+ "{0} stretch": "{0} úsek",
+ "{0} stretches": "úseky: {0}",
+ "{0} old free-roam run": "{0} stará jízda ve volné jízdě",
+ "{0} old free-roam runs": "staré jízdy ve volné jízdě: {0}",
+ "{0} saved free-roam run": "{0} uložená jízda ve volné jízdě",
+ "{0} saved free-roam runs": "uložené jízdy ve volné jízdě: {0}",
+ "speed": "rychlost",
+ "leaderboard": "žebříček",
+ "answer": "odpověď",
+ "barrier": "bariéra",
+ "coasting": "dojezd",
+ "turbo": "turbo",
+ "nitrous": "nitro"
 }

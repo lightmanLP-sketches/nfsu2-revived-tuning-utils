@@ -83,8 +83,6 @@ equal
 seconds
 wall
 best {0}
-{0} corner
-{0} corners
 full lap
 {0} on corner entry
 {0} on corner exit
@@ -136,18 +134,6 @@ Claude could not answer: {0}
 Claude could not answer.
 {0} lap
 {0} run
-{0} recording
-{0} recordings
-{0} race sheet
-{0} race sheets
-{0} tune group
-{0} tune groups
-{0} route
-{0} routes
-{0} game save
-{0} game saves
-{0} chosen reference
-{0} chosen references
 Goes to <b>{0}, garage slot {1}: {2}</b>
 Click a heading to sort.
 {0} of {1} recordings of this car, the ones with the engine and weight ({2} kg) of the newest.
@@ -157,3 +143,11 @@ mid
 exit
 {0} is {1} s faster than {2} over the first {3} km.
 {0} is {1} s faster than {2}.
+speed
+session summary
+leaderboard
+answer
+barrier
+coasting
+turbo
+nitrous

@@ -3123,5 +3123,22 @@
  "mid": "közép",
  "exit": "kijárat",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0} {1} s-mal gyorsabb, mint {2}, az első {3} km-en.",
- "{0} is {1} s faster than {2}.": "{0} {1} s-mal gyorsabb, mint {2}."
+ "{0} is {1} s faster than {2}.": "{0} {1} s-mal gyorsabb, mint {2}.",
+ "{0} car": "{0} autó",
+ "{0} cars": "{0} autó",
+ "{0} race": "{0} verseny",
+ "{0} races": "{0} verseny",
+ "{0} stretch": "{0} szakasz",
+ "{0} stretches": "{0} szakasz",
+ "{0} old free-roam run": "{0} régi szabad vezetéses menet",
+ "{0} old free-roam runs": "{0} régi szabad vezetéses menet",
+ "{0} saved free-roam run": "{0} mentett szabad vezetéses menet",
+ "{0} saved free-roam runs": "{0} mentett szabad vezetéses menet",
+ "speed": "sebesség",
+ "leaderboard": "ranglista",
+ "answer": "válasz",
+ "barrier": "korlát",
+ "coasting": "gurulás",
+ "turbo": "turbó",
+ "nitrous": "nitró"
 }

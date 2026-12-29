@@ -3123,5 +3123,22 @@
  "mid": "midden",
  "exit": "uitgang",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0} is {1} s sneller dan {2} over de eerste {3} km.",
- "{0} is {1} s faster than {2}.": "{0} is {1} s sneller dan {2}."
+ "{0} is {1} s faster than {2}.": "{0} is {1} s sneller dan {2}.",
+ "{0} car": "{0} auto",
+ "{0} cars": "{0} auto's",
+ "{0} race": "{0} race",
+ "{0} races": "{0} races",
+ "{0} stretch": "{0} traject",
+ "{0} stretches": "{0} trajecten",
+ "{0} old free-roam run": "{0} oude rit in vrij rijden",
+ "{0} old free-roam runs": "{0} oude ritten in vrij rijden",
+ "{0} saved free-roam run": "{0} opgeslagen rit in vrij rijden",
+ "{0} saved free-roam runs": "{0} opgeslagen ritten in vrij rijden",
+ "speed": "snelheid",
+ "leaderboard": "ranglijst",
+ "answer": "antwoord",
+ "barrier": "vangrail",
+ "coasting": "uitrollen",
+ "turbo": "turbo",
+ "nitrous": "nitro"
 }

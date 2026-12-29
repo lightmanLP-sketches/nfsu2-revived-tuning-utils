@@ -3123,5 +3123,22 @@
  "mid": "중간",
  "exit": "탈출",
  "{0} is {1} s faster than {2} over the first {3} km.": "{0}이(가) 처음 {3} km에서 {2}보다 {1}초 빠릅니다.",
- "{0} is {1} s faster than {2}.": "{0}이(가) {2}보다 {1}초 빠릅니다."
+ "{0} is {1} s faster than {2}.": "{0}이(가) {2}보다 {1}초 빠릅니다.",
+ "{0} car": "차 {0}대",
+ "{0} cars": "차 {0}대",
+ "{0} race": "레이스 {0}개",
+ "{0} races": "레이스 {0}개",
+ "{0} stretch": "구간 {0}개",
+ "{0} stretches": "구간 {0}개",
+ "{0} old free-roam run": "예전 자유 주행 기록 {0}개",
+ "{0} old free-roam runs": "예전 자유 주행 기록 {0}개",
+ "{0} saved free-roam run": "저장된 자유 주행 기록 {0}개",
+ "{0} saved free-roam runs": "저장된 자유 주행 기록 {0}개",
+ "speed": "속도",
+ "leaderboard": "순위표",
+ "answer": "답변",
+ "barrier": "방호벽",
+ "coasting": "관성 주행",
+ "turbo": "터보",
+ "nitrous": "니트로"
 }
