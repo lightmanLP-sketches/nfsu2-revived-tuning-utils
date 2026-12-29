@@ -27,7 +27,7 @@ export type SettingsStore = Pick<Storage, 'getItem' | 'setItem'>;
 /** Owns the host document bridge, embed messaging and settings persistence. */
 /** Every part of the page, for the copy of it inside a saved report: one that is missing stops the report. */
 export const PAGE_PARTS = [
-  'header', '#toast', '#veil', '#job', '#topbtn', '#loading', '#drop', '#sheetsonly', '#dragover', '#clearer', '#cropper', '#help', '#layout',
+  'header', '#toast', '#veil', '#job', '#tourframe', '#tour', '#topbtn', '#loading', '#drop', '#sheetsonly', '#dragover', '#clearer', '#cropper', '#help', '#layout',
 ];
 
 export class AnalyzerEnvironment {

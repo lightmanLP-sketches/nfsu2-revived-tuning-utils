@@ -131,6 +131,7 @@ export const DEF: Settings = {
   raceSheets: [],
   driverName: '',
   seen: '',
+  tour: '',
   tracksHint: 0,
   tab: null,
   route: null,

@@ -128,7 +128,7 @@ test('analyzer viewer sends takes only to the extension frame origin', () => {
 
 test('script analyzer modal contains busy overlays inside its own window', () => {
   const css = read('src/common/ui/panel.css');
-  const frame = css.slice(css.indexOf('#nfsu2-blackbox-view .bxv-frame {'));
+  const frame = css.slice(css.indexOf('#nfsu2-blackbox-view .bxv-hold {'));
   assert.match(frame, /contain:\s*layout paint/);
   assert.match(read('src/analyzer/ui/busy.ts'), /\$\('veil'\)\.hidden/);
 });

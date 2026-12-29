@@ -26,7 +26,7 @@ const REST_MS = 5000;
 
 export class DrivingGate {
   private drivenAt = -Infinity;
-  private waiting: Array<() => void> = [];
+  private readonly waiting = new Set<() => void>();
   private readonly leaveListeners: Array<() => void> = [];
   private isPageGoing = false;
   private isLooking = false;
@@ -50,13 +50,13 @@ export class DrivingGate {
     return this.isPageGoing;
   }
 
-  /** Runs the work now, or once the car stands. */
+  /** Runs the work now, or once the car stands; the same function waits only once. */
   whenAtRest(work: () => void): void {
     if (!this.isDriving) {
       work();
       return;
     }
-    this.waiting.push(work);
+    this.waiting.add(work);
     this.lookLater();
   }
 
@@ -76,7 +76,7 @@ export class DrivingGate {
   }
 
   private lookLater(): void {
-    if (this.isLooking || !this.waiting.length) return;
+    if (this.isLooking || !this.waiting.size) return;
     this.isLooking = true;
     setTimeout(() => {
       this.isLooking = false;
@@ -86,8 +86,8 @@ export class DrivingGate {
   }
 
   private release(): void {
-    const ready = this.waiting;
-    this.waiting = [];
+    const ready = [...this.waiting];
+    this.waiting.clear();
     for (const work of ready) work();
   }
 }

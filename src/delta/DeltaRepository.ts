@@ -1,6 +1,7 @@
 // Persistence boundary for delta laps: one record per lap in the shared
 // SettingsStorage layer, hot/cold point handling and idle writes. Ranking rules
 // stay in DeltaRanking and old storage shapes are read through compat adapters.
+import { drivingGate } from '@nfsu2/common/async/DrivingGate';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { DELTA_SAVE_KEY } from '@nfsu2/common/storage/keys';
 import { DeltaBestRecordsCompatV1 } from './compat/DeltaBestRecordsCompatV1';
@@ -163,10 +164,11 @@ export class DeltaRepository {
     const surviving = new Set(kept.map((record) => record.id));
     const oldToWrite = oldExtension.records.filter((record) => !currentIds.has(record.id) && surviving.has(record.id));
     if (this.persistent && (oldToWrite.length || oldExtension.ids.length || moved.length || oldBest.length)) {
-      this.writes.schedule('compat-migrate', (cancelled) => {
+      // the old copies go only when the new ones are stored, so this waits as a whole
+      drivingGate.whenAtRest(() => this.writes.schedule('compat-migrate', (cancelled) => {
         if (!this.host.saving) return;
         return this.migrateCompat(oldToWrite, oldExtension.ids, moved.slice(), oldBest.length > 0, cancelled);
-      });
+      }));
     }
     this.host.refs.forEach((record) => {
       this.host.lenOf(record);

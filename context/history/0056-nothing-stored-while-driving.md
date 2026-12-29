@@ -16,7 +16,8 @@ the browser's own process. Neither has a cheap moment while the game runs, so ne
 - `DrivingGate` knows from the car feed whether the car is driven: it moves, or stands on the grid. It is not when it stood for 5 s, in a menu,
   a pause or a replay, or when the page is in the background.
 - `SettingsStorage` keeps records (and settings the tools change by themselves, `setItemAtRest`) until then. One write per name is left of many.
-  Reading gives what waits, so nothing else has to know: a cooled lap can be read back before it was stored.
+  Reading gives what waits, so nothing else has to know: a cooled lap can be read back before it was stored,
+  and whoever waits for a write to end does not wait for the car.
 - A setting changed by hand is stored at once: whoever clicks in a menu is not steering, and the analyzer may read it a second later.
 - Leaving the page (`pagehide`, or the tab going to the background) stores everything at once. No write waits for another there.
 - The same for all builds, though only the userscript needs it: one path to test, and the promise is easy to check.
@@ -29,5 +30,6 @@ If the browser crashes or the computer goes off, the times since the last stop a
 
 ## Left out
 
-The userscript's store still grows with every lap (about 78 KB each, twice for a best) and is read whole at the start of the game. It holds no recordings.
+The userscript's store still grows with every lap (about 78 KB each, twice for a best) and with every file opened in the analyzer inside the game, and it is read
+whole at the start of the game.
 A store of its own would need the page's IndexedDB, which is not ours to use (zero-mark contract).

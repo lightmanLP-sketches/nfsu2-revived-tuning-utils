@@ -569,6 +569,8 @@ export interface Settings {
   /** Tuning without the Dyno cards, the tune planner first */
   plannerOnly: boolean;
   seen: string;
+  /** the guided tour: to be offered ('new'), or answered ('seen') */
+  tour: '' | 'new' | 'seen';
   tracksHint: number;
   tab: string | null;
   route: string | null;

@@ -11,6 +11,8 @@ const AFTER_THE_FIRST_VIEW_MS = 1200;
 export function tellWhatsNew(sel: Sel, keep: () => void, toast: (text: string) => void): void {
   if (sel.S.seen === ANALYZER_VERSION) return;
   const isUpdate = sel.ALL.length > 0;
+  // nothing seen and nothing here: someone new, who is asked once there is something to show
+  if (!sel.S.seen && !isUpdate && !sel.S.tour) sel.S.tour = 'new';
   sel.S.seen = ANALYZER_VERSION;
   keep();
   if (isUpdate) setTimeout(() => toast('BLACKBOX ' + ANALYZER_VERSION + ': ' + NEWS), AFTER_THE_FIRST_VIEW_MS);

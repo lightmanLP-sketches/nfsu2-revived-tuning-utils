@@ -184,7 +184,7 @@ export class ScriptAnalyzerViewer {
         + '<span class="bxv-note"></span>'
         + '<button type="button" class="bxv-close" tabindex="-1">Close</button>'
       + '</div>'
-      + '<div class="bxv-frame"></div>'
+      + '<div class="bxv-hold"><div class="bxv-frame"></div></div>'
       + '<div class="bxv-grip" title="Resize"></div>';
     const bar = element.querySelector<HTMLElement>('.bxv-bar')!;
     const fileLabel = element.querySelector<HTMLElement>('.bxv-file')!;

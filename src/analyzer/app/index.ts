@@ -49,6 +49,7 @@ import { Cropper } from '../ui/cropper';
 import { RecordingRuns } from '../ui/runs';
 import { AppListeners } from '../ui/listeners';
 import { createStart } from '../ui/start';
+import { GuidedTour } from '../ui/tour';
 import { tellWhatsNew } from '../ui/whats-new';
 import type { Action, AnalyzerElement, Clock, ElementLookup, LinkedChart, LossRow, Run, Scope, Segment, SegmentPick, SelectedSegments, Sel, Settings, Themeish, View } from '../contracts';
 import type { Corner, ReplayFrameOptions, ReplayMoment, RouteGroup, StoredRun, ThemeFile, ThemePalette } from '../model';
@@ -851,6 +852,12 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     tabs: TABS,
     isDecluttered: () => S.declutter,
   });
+  const tour = new GuidedTour({
+    document, $, sel, keep, visibleTabs,
+    showTab: (tab) => showTab(tab),
+    currentTab: () => viewState.tab,
+    jumpTo: (element) => jumpTo(element),
+  });
   const screenOptions = new DisplayOptions({
     view,
     sel,
@@ -984,6 +991,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       tableUI.cap();
       tableUI.keepDetails();
       help.addHelp();
+      tour.offer();
+      tour.placeSoon();
     },
   });
   const refresh = frame.refresh.bind(frame);
@@ -1537,6 +1546,15 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     const run = offeredDyno();
     if (run) action(run);
   };
+  const actTour = {
+    tour: () => {
+      ($('help') as unknown as HTMLDialogElement).close();
+      tour.start();
+    },
+    'tour-next': () => tour.next(),
+    'tour-back': () => tour.back(),
+    'tour-end': () => tour.end(),
+  };
   const actText = {
     'png-dyno': withOfferedDyno(saveDynoPicture),
     'copy-dyno': withOfferedDyno(copyDynoText),
@@ -1571,7 +1589,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     render: () => render(),
     toast,
   });
-  const ACT = { ...actText, ...actFile, ...actView, ...actAsk, ...settingsUI.actions };
+  const ACT = { ...actTour, ...actText, ...actFile, ...actView, ...actAsk, ...settingsUI.actions };
   const cropper = new Cropper({
     sel,
     $,

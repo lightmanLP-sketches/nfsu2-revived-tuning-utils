@@ -215,10 +215,17 @@
   border: 0;
   background: #141517;
   display: block;
-  /* The analyzer uses fixed overlays for its busy veil and job pill. Containing
-     them here keeps the userscript loading blocker inside the analyzer window. */
+}
+
+/* Around the analyzer when it is part of the page (userscript). What it fixes to its window (messages,
+   the busy veil, the tour) is held by this box: on the frame itself it would scroll away with the page. */
+#nfsu2-blackbox-view .bxv-hold {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
   contain: layout paint;
 }
+#nfsu2-blackbox-view .bxv-hold .bxv-frame { height: 100%; }
 
 /* ---------- Readability --------------------------------------------------- */
 #nfsu2-blackbox { font-size: 13px; opacity: var(--bx-alpha, 0.85); text-shadow: 0 1px 2px #000; }

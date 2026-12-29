@@ -31,20 +31,23 @@ export function createHelp(deps: HelpDeps) {
     tip.id = 'tip';
     tip.setAttribute('role', 'tooltip');
     tip.hidden = true;
-    document.body.appendChild(tip);
+    // beside the page's other pop-ups: in the game the page is not the whole document
+    (document.getElementById('toast')?.parentNode ?? document.body).appendChild(tip);
     return tip;
   };
   function showTip(q: HTMLElement): void {
     const t = tipBox();
     t.innerHTML = q.dataset.tip || '';
     t.hidden = false;
+    t.style.left = t.style.top = '0';
+    const from = t.getBoundingClientRect(); // the corner it is placed from: the window's, or the analyzer's own in the game
     const b = q.getBoundingClientRect(),
       w = t.offsetWidth,
       h = t.offsetHeight,
       left = Math.max(8, Math.min(b.left + b.width / 2 - w / 2, innerWidth - w - 8)),
       top = b.bottom + 8 + h < innerHeight ? b.bottom + 8 : Math.max(8, b.top - h - 8);
-    t.style.left = left + 'px';
-    t.style.top = top + 'px';
+    t.style.left = left - from.left + 'px';
+    t.style.top = top - from.top + 'px';
   }
   const hideTip = () => {
     if (tip) tip.hidden = true;

@@ -17,12 +17,6 @@ import { profiler } from '../diag/Profiler';
 export type SettingsListener = (key: string, value: string | null) => void;
 export type PageStorage = Pick<Storage, 'getItem' | 'removeItem'>;
 
-interface ParkedWrite {
-  value: string | null;
-  /** told once the host has it */
-  done: Array<() => void>;
-}
-
 export class SettingsStorage {
   private readonly values = new Map<string, string>();
   private readonly listeners: SettingsListener[] = [];
@@ -30,7 +24,7 @@ export class SettingsStorage {
   private backend: SettingsBackend | null = null;
   private written: Promise<unknown> = Promise.resolve();
   /** what waits for the car to stand; the last value of a name counts */
-  private readonly parked = new Map<string, ParkedWrite>();
+  private readonly parked = new Map<string, string | null>();
 
   constructor(private readonly gate: DrivingGate = drivingGate) {
     gate.onLeave(() => this.writeParkedAtOnce());
@@ -107,7 +101,7 @@ export class SettingsStorage {
     } catch {
       // what waits here can still be read
     }
-    for (const [key, { value }] of this.parked) {
+    for (const [key, value] of this.parked) {
       if (!key.startsWith(prefix)) continue;
       if (value === null) delete records[key];
       else records[key] = value;
@@ -118,7 +112,7 @@ export class SettingsStorage {
   async readRecord(key: string): Promise<string | null> {
     if (!this.backend) return null;
     const waiting = this.parked.get(key);
-    if (waiting) return waiting.value;
+    if (waiting !== undefined) return waiting;
     await this.written;
     try {
       return (await this.backend.load([key]))[key] ?? null;
@@ -127,7 +121,10 @@ export class SettingsStorage {
     }
   }
 
-  /** Stored once the car stands; resolves when the host has it. */
+  /**
+   * Stored once the car stands. Resolves when the host has it, or at once when it has to wait:
+   * from then on it can be read back, and nobody should wait for a car to stop.
+   */
   writeRecord(key: string, value: string): Promise<void> {
     return this.writeAtRest(key, value);
   }
@@ -159,37 +156,28 @@ export class SettingsStorage {
       this.unpark(key);
       return this.gate.isLeaving ? this.writeAtOnce(key, value) : this.enqueueWrite(key, value);
     }
-    return new Promise((resolve) => {
-      const earlier = this.parked.get(key);
-      this.parked.set(key, { value, done: [...(earlier?.done ?? []), resolve] });
-      if (earlier) return;
-      this.markPending(key, 1);
-      if (this.parked.size === 1) this.gate.whenAtRest(() => this.releaseParked());
-    });
+    if (!this.parked.has(key)) this.markPending(key, 1);
+    this.parked.set(key, value);
+    this.gate.whenAtRest(this.releaseParked);
+    return Promise.resolve();
   }
 
   /** Forgets a waiting write: a newer value of the name goes another way. */
-  private unpark(key: string): ParkedWrite | null {
-    const parked = this.parked.get(key);
-    if (!parked) return null;
-    this.parked.delete(key);
-    this.markPending(key, -1);
-    parked.done.forEach((done) => done());
-    return parked;
+  private unpark(key: string): void {
+    if (this.parked.delete(key)) this.markPending(key, -1);
   }
 
-  private releaseParked(): void {
-    for (const [key, { value, done }] of [...this.parked]) {
-      this.parked.delete(key);
-      void this.enqueueWrite(key, value).then(() => done.forEach((tell) => tell()));
-      this.markPending(key, -1);
+  private readonly releaseParked = (): void => {
+    for (const [key, value] of [...this.parked]) {
+      void this.enqueueWrite(key, value);
+      this.unpark(key);
     }
-  }
+  };
 
   private writeParkedAtOnce(): void {
-    for (const key of [...this.parked.keys()]) {
-      const parked = this.unpark(key);
-      if (parked) void this.writeAtOnce(key, parked.value);
+    for (const [key, value] of [...this.parked]) {
+      this.unpark(key);
+      void this.writeAtOnce(key, value);
     }
   }
 

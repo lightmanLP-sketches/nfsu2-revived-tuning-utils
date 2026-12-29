@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / onboarding / help & guide / accessibility
 
 ## Complaint
@@ -32,3 +32,17 @@ Low-to-mid priority accessibility: add an interactive guide/tour mode that intro
   - `resources/user_manual/chapters/07-analyzer.html`, `08-screens.html`, `10-settings.html`, `12-glossary.html`: manual documents analyzer screens/controls/settings/glossary and mentions `(?)` headings, Display/Jump to/Laps/Start/Declutter controls; `src/user_manual/build.py` builds manual chapters.
   - `src/analyzer/settings/levels.ts`: Simple/Detailed/Full/Custom view tab sets include `settings` and `guide`; `src/analyzer/display/laps.ts` treats `guide` like a no-lap-count screen.
 - Gap: docs and code describe a static Help & guide screen, `?` tips, Declutter and manual; no interactive tour/guide mode (step progression, element highlight/spotlight, next/back/skip, state persistence) is documented or implemented. Build on existing guide content/screens and preserve Declutter/help behavior.
+
+## Built (2026-12-29)
+
+`src/analyzer/help/tour-steps.ts` (what it says and points at) and `src/analyzer/ui/tour.ts` (the card and the frame around the control).
+
+- Up to 13 steps: recordings, screens, view, route and car, Overview, laps, reference, Corners, Replay, Driving, Tuning (named experimental), Export, help.
+  Steps whose screen the view leaves out are skipped (Simple: 10), and with nothing loaded only the two that make sense are shown.
+- Next, Back, End tour, Esc. It covers nothing: the page can be used meanwhile, and when another screen is opened the card waits.
+- Started from Help & guide and from the quick help (?). Offered by itself only to someone new, after their first recording, once; whatever
+  the answer, `settings.tour` keeps it. Nobody who updates is asked.
+- Moving is by keyboard as well: the card takes the focus at the start and gives it back at the end; its text is read out (`aria-live`).
+- Checked at 1440, 1100 and 390 pixels, in Simple, Detailed and Full, and in the analyzer window inside the game.
+
+Guard: `src/meta/tests/analyzer-tour.test.ts`.

@@ -15,7 +15,8 @@ export function createGuide(deps: {
 }) {
   const { add, h, h3, esc, tabs } = deps;
   const view = () => {
-    add(h('Help & guide', 'Everything BLACKBOX does, in plain words. Every (?) in the app explains the thing beside it.'));
+    add(h('Help & guide', 'Everything BLACKBOX does, in plain words. Every (?) in the app explains the thing beside it.') +
+      '<p><button class="primary" data-act="tour">Take the guided tour</button> <span class="dim">A few steps through the screens you have, with your own recordings.</span></p>');
     const sec = (t: string, html: string): HTMLDivElement => add(h3(t) + '<div class="card guide">' + html + '</div>');
     sec(
       'Getting started',

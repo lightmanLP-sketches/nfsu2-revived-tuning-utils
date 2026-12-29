@@ -100,7 +100,7 @@ test('waiting records are stored by themselves once the car stands', async (cont
   const { gate, pass } = clocked();
   const { storage, backend } = await opened(gate);
   gate.take(DRIVING);
-  const isStored = storage.writeRecord('record:lap', '1');
+  await storage.writeRecord('record:lap', '1'); // whoever waits for it does not wait for the car
   pass(4000);
   gate.take(DRIVING);
   pass(100);
@@ -108,7 +108,8 @@ test('waiting records are stored by themselves once the car stands', async (cont
   assert.deepEqual(backend.writes, [], 'still driving');
   pass(5000);
   context.mock.timers.tick(5000);
-  await isStored;
+  context.mock.timers.reset();
+  await turn();
   assert.deepEqual(backend.writes, ['record:lap']);
 });
 
