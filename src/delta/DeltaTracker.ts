@@ -19,6 +19,10 @@ export class DeltaTracker {
     store.onReferenceInvalidated = (record, force) => this.race.invalidateReference(record, force);
   }
 
+  whenIdle(): Promise<void> {
+    return Promise.all([this.race.whenIdle(), this.roamStore.whenIdle()]).then(() => undefined);
+  }
+
   setEnabled(on: boolean): void {
     if (this.enabled === on) return;
     this.enabled = on;

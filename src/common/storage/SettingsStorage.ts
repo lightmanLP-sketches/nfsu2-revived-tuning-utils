@@ -9,6 +9,7 @@
 // memory after that, and written through. The interface for settings stays that of
 // localStorage; records are read and written by name without preloading the library.
 import type { Changes, SettingsBackend, Values } from './backends';
+import { profiler } from '../diag/Profiler';
 
 export type SettingsListener = (key: string, value: string | null) => void;
 export type PageStorage = Pick<Storage, 'getItem' | 'removeItem'>;
@@ -141,11 +142,24 @@ export class SettingsStorage {
     const { backend } = this;
     if (!backend) return Promise.resolve();
     this.markPending(key, 1);
+    const queuedAt = __PROFILE__ ? performance.now() : 0;
     let finish!: () => void;
     const done = new Promise<void>((resolve) => { finish = resolve; });
     this.written = this.written.then(async () => {
+      if (__PROFILE__) {
+        profiler.record('storage.write.queueWait', performance.now() - queuedAt);
+        profiler.count('storage.write.queued');
+      }
       try {
-        await backend.write(key, value);
+        if (__PROFILE__) {
+          const name = key.startsWith('record:delta:') ? 'storage.write.delta' : 'storage.write.setting';
+          const bytes = value === null ? 0 : value.length;
+          await profiler.timeAsync(name, () => backend.write(key, value));
+          if (bytes) profiler.count('storage.write.bytes', bytes);
+          if (bytes >= 100000) profiler.event('storage.write.big', { key: key.slice(0, 80), bytes });
+        } else {
+          await backend.write(key, value);
+        }
       } catch {
         // A failed write stays a session-only value, like the failed load before it.
       } finally {

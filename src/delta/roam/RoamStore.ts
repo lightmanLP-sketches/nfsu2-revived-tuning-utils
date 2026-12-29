@@ -1,6 +1,9 @@
 // The times of free roam: per car and stretch of street the best drive and the newest one.
 // Kept apart from the race laps, one record per stretch, through the same shared storage.
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { profiler } from '@nfsu2/common/diag/Profiler';
+import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
+import { jsonInSlices } from '@nfsu2/common/async/jsonInSlices';
 import { DeferredRecordWriter } from '../DeferredRecordWriter';
 
 export const ROAM_RECORD_PREFIX = 'record:delta:roam:';
@@ -69,17 +72,22 @@ export class RoamStore {
   private readonly writes = new DeferredRecordWriter();
   private readonly persistent = settingsStorage.hasBackend();
   private saving: boolean;
+  private ready: Promise<void> = Promise.resolve();
 
   constructor(saving: boolean) {
     this.saving = saving;
-    if (saving) void this.load();
+    if (saving) this.ready = this.load();
+  }
+
+  whenIdle(): Promise<void> {
+    return this.ready.then(() => this.writes.settled());
   }
 
   setSave(on: boolean): void {
     if (on === this.saving) return;
     this.saving = on;
     if (!on) this.writes.clear();
-    if (on) void this.load().then(() => this.stretches.forEach((stretch) => this.write(stretch)));
+    if (on) this.ready = this.load().then(() => this.stretches.forEach((stretch) => this.write(stretch)));
   }
 
   /** Every stretch of a car that begins at a gate, the one driven last first. */
@@ -157,13 +165,17 @@ export class RoamStore {
 
   private async load(): Promise<void> {
     if (!this.persistent) return;
-    for (const text of Object.values(await settingsStorage.readRecords(ROAM_RECORD_PREFIX))) {
+    const stored = await settingsStorage.readRecords(ROAM_RECORD_PREFIX);
+    const work = new CooperativeWork();
+    for (const text of Object.values(stored)) {
+      await work.checkpoint();
       try {
         const stretch: unknown = JSON.parse(text);
         if (isStretch(stretch)) this.merge(stretch);
       } catch {
         // a damaged record is left out; the others still count
       }
+      await work.checkpoint();
     }
   }
 
@@ -171,9 +183,13 @@ export class RoamStore {
     if (!this.persistent || !this.saving) return;
     const key = keyOf(stretch);
     const snapshot = { ...stretch };
-    this.writes.schedule(key, () => {
+    this.writes.schedule(key, async (cancelled) => {
       if (!this.saving) return;
-      return settingsStorage.writeRecord(ROAM_RECORD_PREFIX + key, JSON.stringify(snapshot)).catch(() => { /* kept for this session */ });
+      const serialize = (): Promise<string> => jsonInSlices(snapshot, new CooperativeWork());
+      const text = await (__PROFILE__ ? profiler.timeAsync('delta.write.serialize.roam', serialize) : serialize());
+      if (cancelled()) return;
+      if (__PROFILE__) profiler.count('delta.write.bytes.roam', text.length);
+      return settingsStorage.writeRecord(ROAM_RECORD_PREFIX + key, text).catch(() => { /* kept for this session */ });
     });
   }
 }

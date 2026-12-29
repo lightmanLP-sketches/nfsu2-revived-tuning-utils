@@ -3,6 +3,7 @@
 import type { Run, StoredRun } from '../model';
 import { record } from '../parse';
 import type { RecordStore } from '@nfsu2/common/storage/RecordStore';
+import { INDEXED_DB_NAME, INDEXED_DB_VERSION } from '@nfsu2/common/storage/IndexedDbBackend';
 
 export class IndexedDbRunStore implements RecordStore<StoredRun> {
   private dbp: Promise<IDBDatabase> | null = null;
@@ -33,12 +34,16 @@ export class IndexedDbRunStore implements RecordStore<StoredRun> {
         };
         let q: IDBOpenDBRequest;
         try {
-          q = indexedDB.open('blackbox-analyzer', 1);
+          q = indexedDB.open(INDEXED_DB_NAME, INDEXED_DB_VERSION);
         } catch (e) {
           return fail((e && (e as Error).message) || 'open failed');
         }
         const timer = setTimeout(() => fail('timed out'), 4000);
-        q.onupgradeneeded = () => q.result.createObjectStore('runs', { keyPath: 'id' });
+        q.onupgradeneeded = () => {
+          const db = q.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          if (!db.objectStoreNames.contains('runs')) db.createObjectStore('runs', { keyPath: 'id' });
+        };
         q.onsuccess = () => {
           clearTimeout(timer);
           ok(q.result);

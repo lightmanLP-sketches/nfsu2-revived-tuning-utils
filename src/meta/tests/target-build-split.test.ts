@@ -39,6 +39,23 @@ test('storage backends are mounted by target entries, not detected at runtime', 
   assert.doesNotMatch(read('src/analyzer/standalone.ts'), /chrome|GM_|hostBackend/);
 });
 
+test('userscript storage is async IndexedDB while keeping sandbox grants for Save', () => {
+  const build = read('src/meta/scripts/build.mjs');
+  assert.match(build, /'unsafeWindow'/);
+  assert.match(build, /'GM_setValue'/);
+  const host = read('src/common/storage/host/userscript.ts');
+  assert.match(host, /IndexedDbBackend/);
+  assert.doesNotMatch(host, /GM_/);
+  const idb = read('src/common/storage/IndexedDbBackend.ts');
+  assert.match(idb, /BroadcastChannel/);
+  assert.match(idb, /watch\(/);
+  const writer = read('src/delta/DeferredRecordWriter.ts');
+  assert.doesNotMatch(writer, /requestIdleCallback|timeoutMs/);
+  assert.match(writer, /priority:\s*'background'/);
+  assert.match(read('src/delta/DeltaRecordStore.ts'), /jsonInSlices/);
+  assert.match(read('src/delta/roam/RoamStore.ts'), /jsonInSlices/);
+});
+
 test('target-only branches are compile-time guarded', () => {
   assert.match(read('src/common/bridge/FeedBridge.ts'), /__TARGET__ === 'widget'/);
   assert.match(read('src/common/storage/SettingsStorage.ts'), /__TARGET__ === 'widget'/);

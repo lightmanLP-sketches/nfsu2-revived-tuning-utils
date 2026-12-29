@@ -3,6 +3,7 @@
 // drive of the same car over it. A run is what is driven without a stop: its total is the sum of
 // the stretches that had a time to compare with. Races are RaceTracker's.
 import { distance, nearestPoint, shareAlong } from '../DeltaGeometry';
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { CarMessage } from '../DeltaMessage';
 import type { DeltaTarget } from '../DeltaTypes';
 import { type RoamGates, type RoamPlace, gatesOf } from './RoamGates';
@@ -189,6 +190,11 @@ export class RoamTracker {
   }
 
   private finish(to: string, time: number, car: string, model: string): void {
+    if (__PROFILE__) profiler.time('delta.roam.finish', () => this.finishTimed(to, time, car, model));
+    else this.finishTimed(to, time, car, model);
+  }
+
+  private finishTimed(to: string, time: number, car: string, model: string): void {
     const { under } = this;
     if (!under) return;
     const elapsed = thousandths(time - under.began);
@@ -198,7 +204,8 @@ export class RoamTracker {
       this.total += gap;
       this.counted++;
     }
-    const isBest = this.store.keep(car, model, under.from, to, { time: elapsed, length: Math.round(under.length), when: Date.now(), points: under.points });
+    const keep = (): boolean => this.store.keep(car, model, under.from, to, { time: elapsed, length: Math.round(under.length), when: Date.now(), points: under.points });
+    const isBest = __PROFILE__ ? profiler.time('delta.roam.keep', keep) : keep();
     this.split = { time: elapsed, gap, isBest, at: performance.now() };
   }
 

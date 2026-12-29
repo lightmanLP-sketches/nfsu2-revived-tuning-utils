@@ -1,5 +1,6 @@
 // Applies the store changes when a timed lap reaches the line: guarantees,
 // short-lap rejection, unclean laps and the race-end event.
+import { profiler } from '@nfsu2/common/diag/Profiler';
 import type { DeltaLapStore } from './DeltaLapStore';
 import type { DeltaRun, FinishDetail } from './DeltaRaceTypes';
 
@@ -14,6 +15,11 @@ export class DeltaFinishHandler {
   constructor(private readonly host: DeltaFinishHost) {}
 
   finish(run: DeltaRun, time: number): void {
+    if (__PROFILE__) profiler.time('delta.finish', () => this.finishTimed(run, time));
+    else this.finishTimed(run, time);
+  }
+
+  private finishTimed(run: DeltaRun, time: number): void {
     const reference = run.ref;
     const flash: DeltaFlash = {
       time,
@@ -38,10 +44,13 @@ export class DeltaFinishHandler {
       this.finishUnclean(run, time);
       return;
     }
-    const saved = this.host.store.keepBest(run, time);
+    const keepBest = (): boolean | 'replaced' => this.host.store.keepBest(run, time);
+    const saved = __PROFILE__ ? profiler.time('delta.finish.keepBest', keepBest) : keepBest();
     flash.saved = Boolean(saved);
     flash.replaced = saved === 'replaced';
-    this.host.store.keepLap(run, time);
+    const keepLap = (): void => this.host.store.keepLap(run, time);
+    if (__PROFILE__) profiler.time('delta.finish.keepLap', keepLap);
+    else keepLap();
     this.host.setLastRun(run);
     const best = this.host.store.findBestForRun(run);
     this.host.tell({
@@ -60,6 +69,11 @@ export class DeltaFinishHandler {
 
   /** A lap the game called not clean goes in the list, marked, and is never a best. */
   finishUnclean(run: DeltaRun, time: number): void {
+    if (__PROFILE__) profiler.time('delta.finish.unclean', () => this.finishUncleanTimed(run, time));
+    else this.finishUncleanTimed(run, time);
+  }
+
+  private finishUncleanTimed(run: DeltaRun, time: number): void {
     this.host.setFlash({
       time,
       best: null,

@@ -2,6 +2,8 @@
 // value under "kv:<name>", so BLACKBOX 4.3–5.1 settings and the shared records
 // added in 5.2 are found in the same place. The storage APIs differ between
 // extensions and userscript managers; the keys and values do not.
+import { profiler } from '../diag/Profiler';
+
 const PREFIX = 'kv:';
 const CALL_TIMEOUT_MS = 4000;
 
@@ -148,6 +150,15 @@ export class UserscriptBackend implements SettingsBackend {
   }
 
   async write(key: string, value: string | null): Promise<void> {
+    const name = 'storage.userscript.write';
+    if (__PROFILE__) {
+      profiler.time(name, () => {
+        if (value === null) this.api.deleteValue(PREFIX + key);
+        else this.api.setValue(PREFIX + key, value);
+      });
+      if (value !== null) profiler.count('storage.userscript.bytes', value.length);
+      return;
+    }
     if (value === null) this.api.deleteValue(PREFIX + key);
     else this.api.setValue(PREFIX + key, value);
   }

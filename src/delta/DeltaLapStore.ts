@@ -20,11 +20,12 @@ export class DeltaLapStore implements DeltaRepositoryHost {
   readonly repository: DeltaRepository;
   private readonly backupStore: DeltaBackup;
   private idSequence = 0;
+  private ready: Promise<void> = Promise.resolve();
 
   constructor() {
     this.repository = new DeltaRepository(this);
     this.backupStore = new DeltaBackup(this);
-    if (this.saving) this.load();
+    if (this.saving) this.ready = new Promise<void>((resolve) => this.load(resolve));
   }
 
   get persistent() {
@@ -72,6 +73,10 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     const keyA = this.routeKeyOf(a);
     const keyB = this.routeKeyOf(b);
     return keyA && keyB ? keyA === keyB : a.race === b.race;
+  }
+
+  whenIdle(): Promise<void> {
+    return this.ready.then(() => this.repository.whenIdle());
   }
 
   put(record: LapRecord): void {
@@ -225,9 +230,14 @@ export class DeltaLapStore implements DeltaRepositoryHost {
     this.repository.saveSaving(on);
     if (on === this.saving) return;
     this.saving = on;
-    if (on) this.load(() => {
-      this.refs.forEach((record) => this.put(record));
+    if (on) {
+      this.ready = new Promise<void>((resolve) => {
+        this.load(() => {
+          this.refs.forEach((record) => this.put(record));
+          resolve();
+        });
       });
+    }
   }
 
   remove(id: string): boolean {

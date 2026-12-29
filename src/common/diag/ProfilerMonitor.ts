@@ -63,6 +63,9 @@ function metricLine(name: string): string {
 const HUD_METRICS = [
   'main.frameGap', 'main.longtask', 'live.draw', 'live.feed',
   'feed.publish', 'recorder.feed', 'recorder.flatten',
+  'delta.feed', 'delta.finish', 'delta.roam.finish',
+  'delta.write.idleWait', 'delta.write.task', 'delta.write.serialize.lap', 'delta.write.serialize.roam',
+  'storage.write.queueWait', 'storage.write.delta', 'storage.userscript.write',
   'save.total', 'save.prepare', 'prepare.feed', 'write.parquet',
   'write.zip', 'zip.deflate', 'coop.slice', 'coop.yield.wait',
 ];

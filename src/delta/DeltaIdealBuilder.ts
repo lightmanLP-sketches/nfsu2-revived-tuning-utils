@@ -15,8 +15,13 @@ const IDEAL_STRETCH = 150;
 export class DeltaIdealBuilder {
   private ideal: DeltaIdeal | null = null;
   private busyKey = '';
+  private pending: Promise<void> | null = null;
 
   constructor(private readonly store: DeltaLapStore) {}
+
+  whenIdle(): Promise<void> {
+    return this.pending ?? Promise.resolve();
+  }
 
   get current(): DeltaIdeal | null {
     return this.ideal;
@@ -132,11 +137,15 @@ export class DeltaIdealBuilder {
       const busy = key + signature;
       if (this.busyKey !== busy) {
         this.busyKey = busy;
-        setTimeout(() => this.build(source, (record) => {
-          this.busyKey = '';
-          this.ideal = { key, sig: signature, f: record as LapRecord };
-          onReady();
-        }), 0);
+        this.pending = new Promise<void>((resolve) => {
+          setTimeout(() => this.build(source, (record) => {
+            this.busyKey = '';
+            this.ideal = { key, sig: signature, f: record as LapRecord };
+            this.pending = null;
+            resolve();
+            onReady();
+          }), 0);
+        });
       }
     }
   }

@@ -1,50 +1,107 @@
-// Shared deferred write queue for delta persistence. Finishing a lap or a free
-// roam stretch only schedules work; serialization and storage happen later in
-// idle time, one record per idle slice, coalescing repeated writes of one key.
+// Shared low-priority write queue for delta persistence. Finishing a lap or a free
+// roam stretch only schedules work; serialization and storage happen later in a
+// background task, one record at a time, coalescing repeated writes of one key.
+// There is deliberately no forced idle timeout: the game and its input always go
+// first, and record serialization yields cooperatively between small slices.
+import { profiler } from '@nfsu2/common/diag/Profiler';
+
 const FLUSH_BUDGET_MS = 8;
 
+interface BackgroundScheduler {
+  postTask?: (callback: () => void, options?: { priority?: string }) => unknown;
+}
+
 export class DeferredRecordWriter {
-  private readonly pending = new Map<string, () => Promise<void> | void>();
+  private readonly pending = new Map<string, (cancelled: () => boolean) => Promise<void> | void>();
   private scheduled = false;
+  private running: Promise<void> | null = null;
+  private generation = 0;
+  private readonly waiters: Array<() => void> = [];
+  /** performance.now() of the first still-pending schedule, for wait profiling */
+  private waitingSince = 0;
 
-  constructor(private readonly timeoutMs = 2000) {}
-
-  schedule(key: string, run: () => Promise<void> | void): void {
-    this.pending.set(key, run);
+  schedule(key: string, run: (cancelled: () => boolean) => Promise<void> | void): void {
+    if (__PROFILE__ && !this.pending.size) this.waitingSince = performance.now();
+    const generation = this.generation;
+    const cancelled = (): boolean => generation !== this.generation;
+    this.pending.set(key, () => {
+      if (cancelled()) return;
+      return run(cancelled);
+    });
+    if (__PROFILE__) profiler.count('delta.write.scheduled');
     this.scheduleFlush();
   }
 
-  /** Drops writes that have not started yet (saving off, clear, reset). */
+  /** Drops writes that have not started yet and invalidates the ones already running. */
   clear(): void {
+    this.generation++;
     this.pending.clear();
+  }
+
+  /** Waits until every queued write has run or has been cancelled. */
+  async settled(): Promise<void> {
+    if (!this.pending.size && !this.scheduled && !this.running) return;
+    if (this.pending.size && !this.scheduled && !this.running) {
+      this.scheduled = true;
+      await this.drain();
+      return;
+    }
+    await new Promise<void>((resolve) => this.waiters.push(resolve));
+    if (this.pending.size || this.scheduled || this.running) await this.settled();
   }
 
   private scheduleFlush(): void {
     if (this.scheduled || !this.pending.size) return;
     this.scheduled = true;
-    const flush = (): void => { void this.drain(); };
-    try {
-      if (typeof requestIdleCallback === 'function') {
-        requestIdleCallback(flush, { timeout: this.timeoutMs });
+    const flush = (): void => {
+      this.scheduled = false;
+      if (this.running) return;
+      this.running = this.drain().finally(() => {
+        this.running = null;
+        if (this.pending.size) this.scheduleFlush();
+        this.waiters.splice(0).forEach((resolve) => resolve());
+      });
+    };
+    const scheduler = (globalThis as { scheduler?: BackgroundScheduler }).scheduler;
+    if (scheduler && typeof scheduler.postTask === 'function') {
+      try {
+        scheduler.postTask(flush, { priority: 'background' });
         return;
-      }
-    } catch (_) { /* Fall through to timeout. */ }
+      } catch (_) { /* Fall through to a timer task. */ }
+    }
     setTimeout(flush, 0);
   }
 
   private async drain(): Promise<void> {
     const startedAt = performance.now();
+    if (__PROFILE__) {
+      if (this.waitingSince) profiler.record('delta.write.idleWait', startedAt - this.waitingSince);
+      profiler.count('delta.write.batchItems', this.pending.size);
+    }
     while (this.pending.size) {
       const next = this.pending.entries().next();
       if (next.done) break;
       const [key, run] = next.value;
       this.pending.delete(key);
+      const taskAt = performance.now();
       try {
         await run();
       } catch (_) { /* Callers keep their session copy; the next change retries. */ }
+      if (__PROFILE__) {
+        const taskMs = performance.now() - taskAt;
+        profiler.record('delta.write.task', taskMs);
+        if (taskMs >= FLUSH_BUDGET_MS) {
+          profiler.count('delta.write.task.overBudget');
+          profiler.event('delta.write.overBudget', { key, ms: Math.round(taskMs) });
+        }
+      }
       if (performance.now() - startedAt >= FLUSH_BUDGET_MS) break;
     }
-    this.scheduled = false;
-    if (this.pending.size) this.scheduleFlush();
+    if (__PROFILE__) {
+      const flushMs = performance.now() - startedAt;
+      profiler.record('delta.write.flush', flushMs);
+      if (flushMs >= FLUSH_BUDGET_MS) profiler.count('delta.write.flush.overBudget');
+      if (!this.pending.size) this.waitingSince = 0;
+    }
   }
 }

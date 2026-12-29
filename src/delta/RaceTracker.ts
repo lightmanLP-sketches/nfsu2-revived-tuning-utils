@@ -40,6 +40,10 @@ export class RaceTracker {
     });
   }
 
+  whenIdle(): Promise<void> {
+    return Promise.all([this.store.whenIdle(), this.ideals.whenIdle()]).then(() => undefined);
+  }
+
   invalidateReference(record: LapRecord | null, force = false): void {
     if (!this.run) return;
     if (force || (record && this.run.ref === record)) {

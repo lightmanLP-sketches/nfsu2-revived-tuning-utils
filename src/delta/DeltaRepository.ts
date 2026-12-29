@@ -35,13 +35,18 @@ export class DeltaRepository {
     try { host.saving = settingsStorage.getItem(SAVE_KEY) !== '0'; } catch (_) { host.saving = true; }
   }
 
+  whenIdle(): Promise<void> {
+    return this.writes.settled();
+  }
+
   put(record: LapRecord): void {
     if (!this.persistent || !this.host.saving || !this.host.hot(record)) return;
     // Capture the points before DeltaLapStore cools the older lap (pts = null).
     const snapshot = Object.assign({}, record, { pts: record.pts });
-    this.writes.schedule(record.id, () => {
+    this.writes.schedule(record.id, (cancelled) => {
       if (!this.host.saving || !this.host.refs.includes(record)) return;
-      return this.records.write(snapshot).catch(() => { /* Keep for this page. */ });
+      return this.records.write(snapshot, () => cancelled() || !this.host.saving || !this.host.refs.includes(record))
+        .catch(() => { /* Keep for this page. */ });
     });
   }
 
@@ -64,7 +69,7 @@ export class DeltaRepository {
     }
     if (!this.persistent || record.warming) return;
     record.warming = true;
-    void this.records.read(record.id).then((stored) => {
+    void this.writes.settled().then(() => this.records.read(record.id)).then((stored) => {
       record.warming = false;
       if (stored) {
         record.pts = stored.pts;
@@ -92,7 +97,8 @@ export class DeltaRepository {
       then([]);
       return;
     }
-    void Promise.all(records.map((record) => this.records.read(record.id)))
+    void this.writes.settled()
+      .then(() => Promise.all(records.map((record) => this.records.read(record.id))))
       .then((stored) => {
         then(stored
           .filter((record): record is LapRecord => Boolean(record))
@@ -157,9 +163,9 @@ export class DeltaRepository {
     const surviving = new Set(kept.map((record) => record.id));
     const oldToWrite = oldExtension.records.filter((record) => !currentIds.has(record.id) && surviving.has(record.id));
     if (this.persistent && (oldToWrite.length || oldExtension.ids.length || moved.length || oldBest.length)) {
-      this.writes.schedule('compat-migrate', () => {
+      this.writes.schedule('compat-migrate', (cancelled) => {
         if (!this.host.saving) return;
-        return this.migrateCompat(oldToWrite, oldExtension.ids, moved.slice(), oldBest.length > 0);
+        return this.migrateCompat(oldToWrite, oldExtension.ids, moved.slice(), oldBest.length > 0, cancelled);
       });
     }
     this.host.refs.forEach((record) => {
@@ -169,14 +175,20 @@ export class DeltaRepository {
     this.coolOld();
   }
 
-  private async migrateCompat(oldRecords: LapRecord[], oldIds: string[], moved: LapRecord[], hadOldBest: boolean): Promise<void> {
+  private async migrateCompat(oldRecords: LapRecord[], oldIds: string[], moved: LapRecord[], hadOldBest: boolean, cancelled: () => boolean): Promise<void> {
     if (!this.persistent || !this.host.saving) return;
     try {
-      for (const record of oldRecords) await this.records.write(record);
+      for (const record of oldRecords) {
+        if (cancelled()) return;
+        await this.records.write(record, cancelled);
+      }
       if (oldIds.length) this.oldExtension?.remove(oldIds);
     } catch (_) { /* Keep the old keys; the next load retries. */ }
     try {
-      for (const record of moved) await this.records.write(record);
+      for (const record of moved) {
+        if (cancelled()) return;
+        await this.records.write(record, cancelled);
+      }
       if (hadOldBest) this.bestRecordsCompat.clear();
     } catch (_) { /* As above. */ }
   }
@@ -194,19 +206,21 @@ export class DeltaRepository {
       callback(null);
       return;
     }
-    void this.records.readAll().then((records) => callback(records), () => callback(null));
+    void this.writes.settled()
+      .then(() => this.records.readAll())
+      .then((records) => callback(records), () => callback(null));
   }
 
   updateStoredTitle(record: LapRecord, title: string | undefined): void {
     if (!this.persistent || !this.host.saving) return;
     // Let an earlier idle write of this lap land before reading it back.
-    this.writes.schedule('title:' + record.id, async () => {
+    this.writes.schedule('title:' + record.id, async (cancelled) => {
       if (!this.host.saving) return;
       const value = await this.records.read(record.id, false);
-      if (!value) return;
+      if (!value || cancelled()) return;
       if (title) value.title = title;
       else delete value.title;
-      await this.records.write(value);
+      await this.records.write(value, cancelled);
     });
   }
 

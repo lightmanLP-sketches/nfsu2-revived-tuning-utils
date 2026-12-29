@@ -1,12 +1,13 @@
-// Shared storage for a plain analyzer page that has neither extension storage nor
-// a userscript manager. It uses the analyzer's own IndexedDB database, so the
-// settings and the saved recordings live in the same database with the same
-// "kv:" keys as every other host. The old recordings object store is migrated once.
+// Shared async storage for hosts without extension storage: the standalone
+// analyzer and userscript builds. Settings and records live in one IndexedDB
+// database under the same "kv:" keys as every other host; settings changes
+// made in another tab/window are announced through a BroadcastChannel.
 import type { Changes, SettingsBackend, Values } from './backends';
 import { RUN_RECORD_PREFIX } from './RecordStore';
 
-const DATABASE = 'blackbox-analyzer';
-const DATABASE_VERSION = 2;
+export const INDEXED_DB_NAME = 'blackbox';
+export const INDEXED_DB_VERSION = 2;
+export const INDEXED_DB_CHANNEL = 'blackbox-storage';
 const PREFIX = 'kv:';
 const OPEN_TIMEOUT_MS = 4000;
 
@@ -26,6 +27,19 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 
 export class IndexedDbBackend implements SettingsBackend {
   private database: Promise<IDBDatabase> | null = null;
+  private channel: BroadcastChannel | null = null;
+  private readonly watched = new Set<string>();
+
+  constructor(
+    private readonly databaseName = INDEXED_DB_NAME,
+    private readonly databaseVersion = INDEXED_DB_VERSION,
+  ) {}
+
+  private channelFor(): BroadcastChannel | null {
+    if (typeof BroadcastChannel === 'undefined') return null;
+    if (!this.channel) this.channel = new BroadcastChannel(INDEXED_DB_CHANNEL);
+    return this.channel;
+  }
 
   private db(): Promise<IDBDatabase> {
     if (this.database) return this.database;
@@ -40,7 +54,7 @@ export class IndexedDbBackend implements SettingsBackend {
       const timer = setTimeout(() => fail(new Error('IndexedDB open timed out')), OPEN_TIMEOUT_MS);
       let request: IDBOpenDBRequest;
       try {
-        request = indexedDB.open(DATABASE, DATABASE_VERSION);
+        request = indexedDB.open(this.databaseName, this.databaseVersion);
       } catch (error) {
         fail(error);
         return;
@@ -105,10 +119,26 @@ export class IndexedDbBackend implements SettingsBackend {
     if (value === null) store.delete(PREFIX + key);
     else store.put(value, PREFIX + key);
     await transactionDone(transaction);
+    // Broadcast only keys another context is watching: delta records are huge,
+    // and cloning them for an unread message would stall the main thread again.
+    if (this.watched.has(key)) this.channelFor()?.postMessage({ key, value });
   }
 
-  watch(_keys: readonly string[], _onChange: (changes: Changes) => void): void {
-    // A standalone page has no extension-wide change feed; another tab reloads it.
+  watch(keys: readonly string[], onChange: (changes: Changes) => void): void {
+    for (const key of keys) this.watched.add(key);
+    const channel = this.channelFor();
+    if (!channel) return;
+    const wanted = new Set(keys);
+    channel.addEventListener('message', (event) => {
+      const message = event.data as { key?: unknown; value?: unknown } | null;
+      if (!message || typeof message.key !== 'string' || !wanted.has(message.key)) return;
+      const value = message.value;
+      let text: string | null;
+      if (value === null) text = null;
+      else if (typeof value === 'string') text = value;
+      else return;
+      onChange({ [message.key]: text });
+    });
   }
 
   /** Moves takes from the old object store into the shared kv store, once. */

@@ -1,7 +1,10 @@
 // Current delta-lap persistence: one JSON lap record per shared-storage key,
-// through the same SettingsStorage backend every build uses (chrome.storage,
-// GM_*, or the standalone IndexedDB backend).
+// through the same SettingsStorage backend every build uses (chrome.storage or
+// IndexedDB). Serialization is sliced cooperatively so a finish never blocks.
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
+import { profiler } from '@nfsu2/common/diag/Profiler';
+import { CooperativeWork } from '@nfsu2/common/async/CooperativeWork';
+import { jsonInSlices } from '@nfsu2/common/async/jsonInSlices';
 import { lapOk } from '@nfsu2/common/records/LapRecordGuard';
 
 export const DELTA_LAP_RECORD_PREFIX = 'record:delta:lap:';
@@ -23,21 +26,28 @@ export class DeltaLapRecordStore {
   async readAll(): Promise<LapRecord[]> {
     const stored = await settingsStorage.readRecords(DELTA_LAP_RECORD_PREFIX);
     const records: LapRecord[] = [];
+    const work = new CooperativeWork();
     for (const raw of Object.values(stored)) {
+      await work.checkpoint();
       try {
         const parsed: unknown = JSON.parse(raw);
         if (lapOk(parsed)) records.push(parsed);
       } catch (_) {
         // A damaged record is skipped; the rest of the list still loads.
       }
+      await work.checkpoint();
     }
     return records;
   }
 
-  write(record: LapRecord): Promise<void> {
+  async write(record: LapRecord, cancelled?: () => boolean): Promise<void> {
     const copy = Object.assign({}, record);
     delete copy.warming;
-    return settingsStorage.writeRecord(recordKey(record.id), JSON.stringify(copy));
+    const serialize = (): Promise<string> => jsonInSlices(copy, new CooperativeWork());
+    const text = await (__PROFILE__ ? profiler.timeAsync('delta.write.serialize.lap', serialize) : serialize());
+    if (cancelled?.()) return;
+    if (__PROFILE__) profiler.count('delta.write.bytes.lap', text.length);
+    return settingsStorage.writeRecord(recordKey(record.id), text);
   }
 
   removeMany(ids: string[]): Promise<void> {

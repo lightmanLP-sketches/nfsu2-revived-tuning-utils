@@ -20,6 +20,7 @@ export interface DeltaPageApi {
   saving(): boolean;
   setEnabled(on: boolean): void;
   enabled(): boolean;
+  whenIdle(): Promise<void>;
   remove(id: string): boolean;
   forget(id: string): boolean;
   rename(id: string, title: string): boolean;
@@ -57,6 +58,10 @@ export class DeltaService {
 
   enabled(): boolean {
     return this.active;
+  }
+
+  whenIdle(): Promise<void> {
+    return this.tracker.whenIdle();
   }
 
   list(): DeltaListItem[] {
@@ -101,6 +106,7 @@ export class DeltaService {
       saving: () => this.store.saving,
       setEnabled: (on) => this.setEnabled(on),
       enabled: () => this.enabled(),
+      whenIdle: () => this.whenIdle(),
       remove: (id) => this.store.remove(id),
       forget: (id) => this.store.forget(id),
       rename: (id, title) => this.store.rename(id, title),

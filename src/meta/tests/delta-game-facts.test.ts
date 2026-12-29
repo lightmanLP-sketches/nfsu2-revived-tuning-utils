@@ -11,8 +11,13 @@ import { extensionHostBackend } from '@nfsu2/common/storage/host/extension';
 import { SETTINGS_KEYS } from '@nfsu2/common/storage/keys';
 
 const R = 100;
-const tick = () => new Promise((r) => setTimeout(r, 30));
-afterEach(async () => { await tick(); });
+let activeDelta: any = null;
+const tick = async () => {
+  if (activeDelta?.whenIdle) await activeDelta.whenIdle();
+  await settingsStorage.settled();
+  await new Promise((r) => setTimeout(r, 0));
+};
+afterEach(async () => { await tick(); activeDelta = null; });
 
 function world(firstCar: any = 'miata') {
   const store = {};
@@ -31,7 +36,9 @@ function world(firstCar: any = 'miata') {
     globalThis.window = { addEventListener: (n, f) => listeners.push(f), SLPTuningUtils_NFSU2Feed: null };
     await settingsStorage.open([...SETTINGS_KEYS], extensionHostBackend());
     installDelta();
-    return { D: window.SLPTuningUtils_NFSU2Delta, send: (m) => listeners.forEach((f) => f({ detail: m })) };
+    const D = window.SLPTuningUtils_NFSU2Delta;
+    activeDelta = D;
+    return { D, send: (m) => listeners.forEach((f) => f({ detail: m })) };
   }
   // Laps at the given speeds (m/s); `seen` gets what the delta says half way round.
   function drive(send, D, speeds, seen?, swapTo?, race?) {

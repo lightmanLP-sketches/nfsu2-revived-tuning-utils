@@ -25,11 +25,15 @@ const saveDialog = (): SaveFilePicker | null => {
   // wrappedJSObject in older Firefox managers) is the working one. Try the
   // page window first so a broken sandbox wrapper cannot hide it.
   const sandbox = globalThis as unknown as PickerScope;
-  const roots: PickerScope[] = [];
+  const pageRoots: PickerScope[] = [];
   for (const page of [sandbox.unsafeWindow, sandbox.wrappedJSObject]) {
-    if (page && typeof page === 'object') roots.push(page);
+    if (page && typeof page === 'object') pageRoots.push(page);
   }
-  roots.push(sandbox);
+  // When the script has a page window, only trust pickers found there: a
+  // manager's sandbox wrapper can exist yet throw Illegal invocation, which
+  // used to make the Save window appear only after the take was generated
+  // (REG-90015). If the page has none, there is no working native picker.
+  const roots = pageRoots.length ? pageRoots.slice() : [sandbox];
   const visited = new Set<PickerScope>();
   while (roots.length) {
     const scope = roots.shift()!;

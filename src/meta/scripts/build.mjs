@@ -49,8 +49,9 @@ const SANDBOX_EXCLUDES = [
   '*://*.nfsu2.xyz/widget-sandbox.html*',
 ];
 
-// Grants are kept identical to the previous to-userscript build. Dropping them
-// changes the sandbox mode some managers use, which is not part of this refactor.
+// Userscript storage is IndexedDB and never calls GM_*, but the grants stay:
+// dropping them changes the sandbox mode some managers use, and with it the
+// page Save window (REG-90015) and the name prompt order in BrowserDownload.
 const GRANTS = [
   'unsafeWindow',
   'GM_setValue',

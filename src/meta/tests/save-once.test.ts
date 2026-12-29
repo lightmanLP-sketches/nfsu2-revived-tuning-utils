@@ -98,6 +98,20 @@ test('a userscript sandbox prefers the page Save window over its broken global w
   }
 });
 
+test('a broken sandbox picker without a page picker counts as no Save window (REG-90015)', async () => {
+  const before = { window: globals.window, picker: globals.showSaveFilePicker, unsafe: globals.unsafeWindow };
+  globals.window = { prompt: () => 'Enter a file name: fallback' };
+  globals.showSaveFilePicker = () => { throw new TypeError('Illegal invocation'); };
+  globals.unsafeWindow = {};
+  try {
+    assert.equal(hasSaveDialog(), false);
+  } finally {
+    globals.window = before.window;
+    globals.showSaveFilePicker = before.picker;
+    globals.unsafeWindow = before.unsafe;
+  }
+});
+
 test('without a Save window BLACKBOX asks, once', async () => {
   const asked = await withBrowser(undefined, () => {
     assert.equal(hasSaveDialog(), false);
