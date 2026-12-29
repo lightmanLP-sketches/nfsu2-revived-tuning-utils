@@ -1,0 +1,66 @@
+# BLACKBOX 5.9.0 PR review — running summary
+
+PR: **BLACKBOX 5.9.0** (`pr/blackbox-5.9.0`, bundle branch `blackbox-5.9.0`), 5 commits on base
+`c1eb763` (`experimental/main`, 5.7.3). Side-car manual pictures
+(`manual-files/resources/user_manual/images/a-streets.jpg` new and `e-delta-menu.jpg` refreshed)
+accompany the bundle; they are added on the PR branch as LFS pointers in commit
+`Manual: pictures for 5.9.0` (`28a8d98`).
+
+Review runs commit by commit: cherry-pick each PR commit onto `experimental/main`, adapt in numbered
+`Review N:` commits, keep `.tmp/review-current-commit.md` for the current commit. Checks after each step:
+`npm run typecheck`, `npm test`, affected builds.
+
+## Initial whole-PR overview (before commit-by-commit review)
+
+5 PR commits, 61 files, +1631/-305, plus two manual side-car pictures. No telemetry recording fields,
+locked format versions or compat manifests change: **free roam delta gates in every city, analyzer
+loading/replay responsiveness, free roam city streets in replay, versions, manual**.
+
+1. **Free roam delta in every city (`75eb6d5`)**
+   - `src/meta/scripts/roam_gates.py` now takes one `TRACKS` folder per city and writes
+     `ROAM_CITIES` for Bayview (`bayview`, track `4000`), Olympic City (`ug1`, `5002`), Rockport
+     (`rockport`, `6001`) and Palmont (`palmont`, `7001`); Bayview's 267 gates and names are unchanged,
+     other cities' gates get a `city:` prefix.
+   - `src/delta/roam/gates-data.ts`, `RoamGates.ts` (`RoamCity`, `gatesOf(map, track)` matching city
+     and free-roam track), `RoamStore.ts` (`GATE_KEY` accepts the optional city prefix); live delta
+     widget note becomes general; delta section text, build help text and manual chapters 06/13
+     updated; `delta-free-roam.test.ts` covers all four cities and key separation.
+2. **Analyzer stays usable while loading; replay paints only what changes (`4d33e95`, ISSUE-0018, REG-90020)**
+   - Loading: `CooperativeWork` time budgets in busy/loading (11 ms alone, 5 ms beside the game),
+     `csvHeader` fast race-sheet detect (REG-90020), `LineReader` / expected rows / `finishInSlices`
+     and `SLICE = 64` in `parse.ts`, column-group yielding compressed reads (`ParquetFrameTable`),
+     `jsonInSlices` and cooperative `RecordStore`, serialized multi-file loading with Stop and no veil,
+     last-route-first restore with progress/Stop, compressed take direct read and `asSaved` rounding.
+   - Replay: `StillLayer` cache (`display/still-layer.ts`) for whole-track ground, gap graph and small
+     map; road drawing clips to on-screen stretches, ribbon-based `fillBand`, `fit()` canvas reset,
+     pointer/zoom redraw batched to one frame (`frameSoon`), timeline buttons touched only when lit
+     changes.
+   - Guards: new `src/meta/tests/analyzer-responsive.test.ts`; `jsonl-take.test.ts` updated to the
+     time-budget contract. Issue 0018 and REG-90020 records/index updated.
+3. **Replay: city streets around a free roam drive in all four cities (`b15fc38`, ISSUE-0019, HIST-0050)**
+   - `src/meta/scripts/game_tracks.py` exports `freeRoam: { track, joints }` for the four cities'
+     `RoutesFreeRoam.bin` joint network; `game-tracks.ts` adds `RoadPoint`, `StreetNetwork`,
+     `streetNetwork(track)` and cache; `street-piece.ts` cuts the city-street strips around the
+     driven road (38 m reach, 14 m after a crossing, 110 m limit, 4.5 m level, 12 m median, gap
+     filtering, straight lane ends); `track-centre.ts` computes strips per reference lap.
+   - `road.ts` draws paler streets (`showStreets` default on, personal setting, replay checkbox
+     `data-streets`, `streetsTick`, `looks()` theme key); `catmull-rom.ts` shared curve helper; replay
+     wiring; history 0050 and issue 0019 records/index; manual chapter 08; new
+     `analyzer-street-piece.test.ts`.
+4. **Versions (`46ca19b`)**
+   - analyzer, blackbox and live `5.9.0`; common and delta `5.4.0`; analyzer "what's new" text and
+     Blackbox welcome message updated.
+5. **Manual city-streets picture (`d36d8ac`)**
+   - Manual chapter `08-screens.html` references the city streets picture; the side-car adds
+     `a-streets.jpg` (new) and refreshes `e-delta-menu.jpg` as Git LFS pointers.
+
+## Branch state and overlap with newer `experimental/main`
+
+Base `c1eb763` is the current `experimental/main` head; no `experimental/main` commits outside the PR
+at review start. The bundle branch contains no manual image commit; the two images from the bundle
+side-car were committed on the PR branch as LFS pointers, never as raw blobs.
+
+## Status
+
+- Initial whole-PR overview written; branch `pr/blackbox-5.9.0` loaded with side-car LFS pictures.
+- Commit-by-commit review has not started yet.
