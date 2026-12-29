@@ -38,6 +38,7 @@ export class CanvasSurface {
     color?: string,
     align?: CanvasTextAlign,
     weight?: number,
+    widest?: number,
   ): void {
     const context = this.context;
     const { outline, theme } = this.appearance;
@@ -54,12 +55,12 @@ export class CanvasSurface {
     if (edge) {
       context.strokeStyle = outline === 'strong' ? '#000' : thin ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.8)';
       context.lineWidth = edge;
-      context.strokeText(text, x, y);
+      context.strokeText(text, x, y, widest);
     }
-    context.fillText(text, x, y);
+    context.fillText(text, x, y, widest);
   }
 
-  /** A display heading or legend; omitted when Values only is on. */
+  /** A display heading or legend; omitted when Values only is on. A word longer than `widest` is drawn narrower: other languages have those. */
   label(
     text: string,
     x: number,
@@ -68,8 +69,9 @@ export class CanvasSurface {
     color?: string,
     align?: CanvasTextAlign,
     weight?: number,
+    widest?: number,
   ): void {
-    if (!this.appearance.bare) this.text(text, x, y, size, color, align, weight);
+    if (!this.appearance.bare) this.text(text, x, y, size, color, align, weight, widest);
   }
 
   bar(x: number, y: number, width: number, height: number, value: number, color: string): void {

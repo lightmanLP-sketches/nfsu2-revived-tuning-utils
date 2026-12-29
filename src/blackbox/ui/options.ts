@@ -1,6 +1,7 @@
 // The recorder's own pages of the settings window (what to show, its look, recording), beside
 // the shared ones (delta times, keys, themes, the settings file: src/blackbox/settings), and the
 // cog on the BLACKBOX window that opens it. Also the recorder's toast (window.SLPTuningUtils_NFSU2Say) and its keys.
+import { pageTranslator } from '@nfsu2/common/i18n/PageTranslator';
 import { hasSaveDialog } from '@nfsu2/common/io/BrowserDownload';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { shouldUseBareLayout, visibleButtonCount } from './panel-layout';
@@ -484,6 +485,7 @@ export class RecorderOptionsMenu {
     if (!this.toast) {
       this.toast = document.createElement('div');
       this.toast.id = 'nfsu2-blackbox-toast';
+      pageTranslator.watch(this.toast);
     }
     this.toast.textContent = text;
     const host = this.panel.parentElement || document.body;

@@ -1,6 +1,9 @@
 import { WidgetDefinition } from '../WidgetDefinition';
 import type { LiveWidget, WidgetRenderContext } from '../Widget';
 
+/** room for the name of a pedal, left of its bar */
+const NAME_WIDTH = 26;
+
 export class PedalsWidget implements LiveWidget {
   readonly definition = new WidgetDefinition('pedals', 'Throttle, brake, steering', 42, [
     { id: 'bars', label: 'Bars', height: 44 },
@@ -18,13 +21,13 @@ export class PedalsWidget implements LiveWidget {
     const car = telemetry.car;
     const g = surface.context;
     const { colors: C } = surface;
-    surface.label('THR', 8, 11, 9, C.soft);
+    surface.label('THR', 8, 11, 9, C.soft, 'left', undefined, NAME_WIDTH);
     surface.bar(36, 3, width - 80, 9, telemetry.number(car.throttle), C.go);
     surface.text(`${Math.round(telemetry.number(car.throttle) * 100)}%`, width - 8, 11, 9, C.fg, 'right');
-    surface.label('BRK', 8, 24, 9, C.soft);
+    surface.label('BRK', 8, 24, 9, C.soft, 'left', undefined, NAME_WIDTH);
     surface.bar(36, 16, width - 80, 9, telemetry.number(car.brake), C.stop);
     surface.text(`${Math.round(telemetry.number(car.brake) * 100)}%`, width - 8, 24, 9, C.fg, 'right');
-    surface.label('STR', 8, 37, 9, C.soft);
+    surface.label('STR', 8, 37, 9, C.soft, 'left', undefined, NAME_WIDTH);
     const middle = 36 + (width - 80) / 2;
     const steer = Math.max(-1, Math.min(1, telemetry.number(car.steer)));
     surface.bar(36, 29, width - 80, 9, 0, '#000');
@@ -50,7 +53,7 @@ export class PedalsWidget implements LiveWidget {
       g.fillRect(x, 6, 20, 50);
       g.fillStyle = color;
       g.fillRect(x, 6 + 50 * (1 - telemetry.clamp(value)), 20, 50 * telemetry.clamp(value));
-      surface.label(name, x + 10, 68, 8, C.soft, 'center');
+      surface.label(name, x + 10, 68, 8, C.soft, 'center', undefined, 32);
     });
     const steer = Math.max(-1, Math.min(1, telemetry.number(car.steer)));
     const cx = width - 60;
@@ -80,7 +83,7 @@ export class PedalsWidget implements LiveWidget {
     ];
     items.forEach(([name, value, color], index) => {
       const x = 8 + index * ((width - 16) / 3);
-      surface.label(name, x, 11, 8, C.soft);
+      surface.label(name, x, 11, 8, C.soft, 'left', undefined, (width - 16) / 3 - 6);
       surface.text(value, x, 28, 15, color, 'left', 800);
     });
   }
