@@ -45,7 +45,8 @@ test('userscript storage is async IndexedDB while keeping sandbox grants for Sav
   assert.match(build, /'GM_setValue'/);
   const host = read('src/common/storage/host/userscript.ts');
   assert.match(host, /IndexedDbBackend/);
-  assert.doesNotMatch(host, /GM_/);
+  assert.match(host, /UserscriptGmSettingsMigration/);
+  assert.match(host, /new UserscriptGmSettingsMigration/);
   const idb = read('src/common/storage/IndexedDbBackend.ts');
   assert.match(idb, /BroadcastChannel/);
   assert.match(idb, /watch\(/);

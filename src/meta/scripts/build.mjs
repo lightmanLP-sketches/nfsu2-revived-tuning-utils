@@ -9,6 +9,7 @@
 // separately and lays their outputs out under the site's paths.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { zipSync } from 'fflate';
@@ -37,6 +38,18 @@ const USERSCRIPT_ICON = 'data:image/png;base64,' +
 const RELEASE = PROJECT.release;
 const CHANNEL = PROJECT.channel;
 const OUT = path.join(ROOT, 'build');
+
+// Preview channel builds show their git commit in the settings credit line;
+// stable builds keep the plain version.
+function readBuildCommit() {
+  if (RELEASE.latest) return '';
+  try {
+    return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch (_) {
+    return '';
+  }
+}
+const BUILD_COMMIT = readBuildCommit();
 const RELEASE_BASE = RELEASE.latest
   ? `${REPO_URL}/releases/latest/download`
   : `${REPO_URL}/releases/download/${RELEASE.tag}`;
@@ -49,9 +62,10 @@ const SANDBOX_EXCLUDES = [
   '*://*.nfsu2.xyz/widget-sandbox.html*',
 ];
 
-// Userscript storage is IndexedDB and never calls GM_*, but the grants stay:
-// dropping them changes the sandbox mode some managers use, and with it the
-// page Save window (REG-90015) and the name prompt order in BrowserDownload.
+// Userscript storage is IndexedDB; GM_* is read only by the one-time settings
+// migration. The grants stay because dropping them changes the sandbox mode
+// some managers use, and with it the page Save window (REG-90015) and the name
+// prompt order in BrowserDownload.
 const GRANTS = [
   'unsafeWindow',
   'GM_setValue',
@@ -145,7 +159,7 @@ const cssTextLfPlugin = {
 };
 
 /** Build-time flags the sources read as bare names; one left in an output stops the tool on its first line. */
-const BUILD_FLAGS = ['__PROFILE__', '__TARGET__', '__LIVE_FULL__', '__LIVE_PARTS__'];
+const BUILD_FLAGS = ['__PROFILE__', '__TARGET__', '__LIVE_FULL__', '__LIVE_PARTS__', '__BUILD_COMMIT__'];
 
 function assertBuildFlagsReplaced(outputFiles) {
   for (const file of outputFiles) {
@@ -164,7 +178,7 @@ async function bundleOutputs({ define, ...options }) {
     logLevel: 'silent',
     legalComments: 'none',
     ...options,
-    define: { __PROFILE__: PROFILE_BUILD ? 'true' : 'false', ...define },
+    define: { __PROFILE__: PROFILE_BUILD ? 'true' : 'false', __BUILD_COMMIT__: JSON.stringify(BUILD_COMMIT), ...define },
     plugins: [...(options.plugins || []), cssTextLfPlugin],
     loader: { '.woff2': 'binary', ...(options.loader || {}) },
   });
