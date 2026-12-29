@@ -314,8 +314,9 @@ export class BlackboxUiController implements BlackboxUi {
   }
 
   private async runTakeSave(baseName: string): Promise<void> {
-    // Let the panel paint its Saving… state before the cooperative build starts.
-    await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+    // Open the Save dialog inside the click's user gesture: yielding to a timer
+    // first makes showSaveFilePicker reject and silently falls back to a
+    // download generated before any choice (REG-90015).
     try {
       await this.saveTakeWith(baseName);
     } catch (error) {

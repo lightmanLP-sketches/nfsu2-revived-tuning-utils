@@ -214,6 +214,9 @@ test('the Save (last) state keeps the panel width of the normal Save state', () 
   assert.match(control, /this\.put\(elements\.downloadLabel, 'textContent', saving \? 'Saving…' : holdsPreviousTake \? 'Save \(last\)' : 'Save'\)/);
   assert.match(control, /this\.put\(elements\.downloadButton, 'disabled', !hasTake \|\| saving\)/);
   assert.match(control, /this\.pendingSaves \+= 1;\r?\n    this\.updatePanel\(\);/);
+  const runTakeSave = control.match(/private async runTakeSave[\s\S]*?\n  \}/)?.[0] || '';
+  assert.match(runTakeSave, /await this\.saveTakeWith\(baseName\)/);
+  assert.doesNotMatch(runTakeSave, /setTimeout|new Promise/, 'Save dialog must open inside the click gesture (REG-90015)');
   assert.match(css, /#nfsu2-blackbox \.bx-dl \{ display: grid; justify-items: center; align-items: center; \}/);
   assert.match(css, /#nfsu2-blackbox \.bx-dl-text, #nfsu2-blackbox \.bx-dl-reserve \{ grid-area: 1 \/ 1; \}/);
   assert.match(css, /#nfsu2-blackbox \.bx-dl-reserve \{ visibility: hidden; pointer-events: none; \}/);

@@ -3,7 +3,7 @@
 - **Status:** fixed
 - **Area:** blackbox / userscript save, browser download
 - **Source:** `src/common/io/BrowserDownload.ts`, `src/meta/scripts/build.mjs`
-- **Guard:** `src/meta/tests/save-once.test.ts` — "a userscript sandbox reaches the page Save window through unsafeWindow" and "a userscript sandbox prefers the page Save window over its broken global wrapper (REG-90015)"
+- **Guard:** `src/meta/tests/save-once.test.ts` — "a userscript sandbox reaches the page Save window through unsafeWindow" and "a userscript sandbox prefers the page Save window over its broken global wrapper (REG-90015)"; `src/meta/tests/recorder-panel.test.ts` — the main Save handler must call `saveTakeWith` without a timer before it
 
 ## What regressed
 
@@ -30,3 +30,14 @@ returned that broken wrapper, so it never reached the working page picker at
 back to generating the ZIP and downloading it, with no Save window. The page
 window candidates are now queued before the sandbox global, and the test above
 keeps the broken-wrapper case guarded.
+
+### Recurrence (2026-12-29, `4f86c00`)
+
+The Save button's new `Saving…` state wrapped `saveTakeWith` in
+`await new Promise(resolve => setTimeout(resolve, 0))` so the panel could paint
+first. That moved `showSaveFilePicker` out of the click's user gesture: the
+picker rejected in the timer task, `BrowserDownload.saveTake` swallowed the
+error and fell back to generating the take and starting a download without any
+Save window. `runTakeSave` now calls `saveTakeWith` directly inside the click;
+the dialog itself paints while it is open, and cooperative builders yield
+afterwards. Guarded in `recorder-panel.test.ts`.
