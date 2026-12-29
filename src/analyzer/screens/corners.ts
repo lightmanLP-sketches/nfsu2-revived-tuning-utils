@@ -284,7 +284,7 @@ export function createCorners(deps: CreateCornersDeps) {
             const v = laps.map((s) => avgThrough(s, c));
             const top = Math.max(...v.filter((x) => x != null));
             return {
-              attr: 'data-corner="' + c.n + '"',
+              data: { corner: c.n },
               cells: [
                 cornerName(c),
                 ...v.map((x) => (x == null ? { t: '–', dim: true } : { t: num(spd(x), 1), best: list.length > 1 && x === top })),
@@ -310,7 +310,7 @@ export function createCorners(deps: CreateCornersDeps) {
       htmlTable({
         cols: ['Corner', 'Everyone ' + unit(), 'Chosen ' + unit(), 'Difference', 'Slower ◀ ▶ faster'],
         rows: rows.map((r) => ({
-          attr: 'data-corner="' + r.c.n + '"',
+          data: { corner: r.c.n },
           cells: [
             cornerName(r.c),
             num(spd(r.e), 1),

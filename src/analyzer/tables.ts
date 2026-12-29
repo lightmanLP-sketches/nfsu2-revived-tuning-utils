@@ -48,8 +48,10 @@ export function htmlTable(table: TableModel): string {
     table.rows
       .map(
         (row) =>
-          '<tr ' +
-          (row.attr || '') +
+          '<tr' +
+          Object.entries(row.data ?? {})
+            .map(([name, value]) => ' data-' + name + '="' + esc(value) + '"')
+            .join('') +
           '>' +
           row.cells
             .map((input, j) => {

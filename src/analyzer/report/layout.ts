@@ -67,7 +67,7 @@ export function createLayout(deps) {
           for (let s = 1; s < t.cols.length; s += max) {
             const pick = (r) => [r[0], ...r.slice(s, s + max)];
             table(
-              { cols: pick(t.cols), rows: t.rows.map((r) => ({ attr: r.attr, cells: pick(r.cells) })) },
+              { cols: pick(t.cols), rows: t.rows.map((r) => ({ data: r.data, cells: pick(r.cells) })) },
               s === 1 ? title : title && title + ' (continued)',
               s === 1 ? sub : '',
               size,
@@ -85,8 +85,8 @@ export function createLayout(deps) {
             from,
             maxY: PH - 34,
             onRow: (i, x, ry, w, h) => {
-              const c = t.rows[i].attr?.match(/data-corner="(\d+)"/);
-              if (c && g.link) g.link(x, ry, w, h, 'corner:' + c[1]);
+              const corner = t.rows[i].data?.corner;
+              if (corner !== undefined && g.link) g.link(x, ry, w, h, 'corner:' + corner);
             },
           });
           y += r.h + 14;

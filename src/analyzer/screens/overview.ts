@@ -189,13 +189,14 @@ export function createOverview(deps: CreateOverviewDeps) {
       st = refState();
     board.cols.push('Reference');
     board.rows.forEach((r) => {
-      const k = r.attr.match(/data-go="([^"]*)"/)[1],
-        on = st === 'lap' && esc(sel.REF.key) === k;
+      const key = String(r.data?.go ?? ''),
+        k = esc(key),
+        on = st === 'lap' && sel.REF.key === key;
       r.cells.push({
         t: '',
         html: '<button class="play" data-ref="' + (on ? '' : k) + '">' + (on ? '✓ Reference' : 'Set') + '</button>',
       });
-      r.attr = r.attr.replace('data-go', 'data-row');
+      r.data = { row: key };
     });
     const long = board.rows.length > 12;
     if (long && !sel.S.boardAll) {

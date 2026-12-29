@@ -73,7 +73,7 @@ export function boardTableOf(deps: TableDeps,
       })),
     ],
     rows: rows.map(({ s, v }, i) => ({
-      attr: 'data-go="' + esc(s.key) + '"',
+      data: { go: s.key },
       cells: [
         String(i + 1),
         who(deps, s),
@@ -259,7 +259,7 @@ export function libraryTableOf(deps: TableDeps) {
   return {
     cols: ['Route', 'Car', { t: 'Laps / runs' }, 'Personal best', 'Set by'],
     rows: deps.library.map((x, i) => ({
-      attr: 'data-lib="' + i + '"',
+      data: { lib: i },
       cells: [
         x.g.name,
         x.car,
@@ -303,7 +303,7 @@ export function versusTableOf(deps: TableDeps, A, B) {
       deps.label(B) + ' min ' + deps.unit(),
     ],
     rows: cornerRows(deps, A, B).map((x) => ({
-      attr: 'data-corner="' + x.c.n + '"',
+      data: { corner: x.c.n },
       cells: [
         deps.cornerName(x.c),
         x.a.time.toFixed(2),
@@ -345,7 +345,7 @@ export function lossTableOf(deps: TableDeps, list: Segment[], n = 8, jumps?: boo
     rows: lossRows(deps, list)
       .slice(0, n)
       .map((x) => ({
-        attr: 'data-corner="' + x.c.n + '"',
+        data: { corner: x.c.n },
         cells: [
           jumps ? deps.lead(deps.cornerName(x.c), deps.cornerWatch(x, x.top.key)) : deps.cornerName(x.c),
           who(deps, x.s),
@@ -373,7 +373,7 @@ export function consistencyTableOf(deps: TableDeps) {
   return {
     cols: ['Least consistent corners', 'Best s', 'Worst s', 'Typical spread'],
     rows: rows.map((x) => ({
-      attr: 'data-corner="' + x.c.n + '"',
+      data: { corner: x.c.n },
       cells: [deps.cornerName(x.c), x.lo.toFixed(2), x.hi.toFixed(2), '±' + x.sd.toFixed(2) + ' s'],
     })),
   };

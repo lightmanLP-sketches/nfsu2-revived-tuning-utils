@@ -196,9 +196,11 @@ export interface RouteGroup {
   runs: Run[];
   id: string;
   name: string;
+  /** its laps, once the library worked them out for the route shown; the other routes have none */
   cache?: Segment[];
   line: StartLine;
   circuit: boolean;
+  /** m from the start where a run is timed to; written by `routeSegs`, only for a route that is no circuit */
   finish?: number;
   trim?: TrimRange | null;
 }
@@ -382,7 +384,6 @@ export interface TableCell {
   best?: boolean;
   color?: string;
   s?: string | null;
-  attr?: string;
   html?: string;
   wrap?: boolean;
   top?: boolean;
@@ -404,7 +405,8 @@ export interface TableColumn {
 export type TableHeader = string | TableColumn;
 export interface TableRow {
   cells: (TableCell | string | number)[];
-  attr?: string;
+  /** what a click on the row is about: `data-` attributes by name */
+  data?: Record<string, string | number>;
   color?: string;
   key?: string;
   c?: number;
