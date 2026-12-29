@@ -1,4 +1,4 @@
-// What every settings module works with: the store, the open menus ("mounts"),
+// What every settings module works with: the store, where the pages are ("mounts"),
 // the theme being made by hand, and what to do after a change.
 import { notifyCommon } from '@nfsu2/common/page-api';
 import type { DeltaApi, SettingsContext, SettingsMount, SettingsStore, ThemeDraft } from './contracts';
@@ -28,12 +28,13 @@ export class BlackboxSettingsContext implements SettingsContext {
   }
 
   refreshAll(): void {
-    this.mounts.forEach((mount) => {
-      if (mount.el.isConnected) this.refresh(mount.el);
+    this.mounts.forEach(({ el }) => {
+      // a closed settings window stays in the page; it is redrawn as it opens
+      if (el.isConnected && !el.closest('[hidden]')) this.refresh(el);
     });
   }
 
-  /** After any change: save, restyle, show it in every menu, tell the listeners. */
+  /** After any change: save, restyle, show it in the settings, tell the listeners. */
   changed(): void {
     this.save();
     this.customCss();

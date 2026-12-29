@@ -27,14 +27,12 @@ export const DEFAULTS: SettingsStore = {
   secFlash: true,
   autoUpdate: true,
   declutter: false,
-  sec: {},
   customThemes: {},
 };
 
 const CUSTOM_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const THEME_VALUE = /^(c:[a-z0-9][a-z0-9-]{0,47}|[a-z0-9-]{1,24})$/;
 const KEY_CODE = /^[A-Za-z0-9]{1,24}$/;
-const SECTION_KEY = /^[a-z0-9-]{1,24}$/;
 const BOOLEAN_KEYS = ['dEnabled', 'dSave', 'dRoam', 'dRoamLaps', 'sizeCheck', 'bestCsv', 'bestAuto', 'secFlash', 'autoUpdate', 'declutter'] as const;
 
 function readJson(key: string): any {
@@ -70,11 +68,6 @@ export function checkStore(store: SettingsStore): SettingsStore {
   if (!['auto', 'csv', 'zip', 'jsonl'].includes(store.bestFormat)) store.bestFormat = 'auto';
   BOOLEAN_KEYS.forEach((key) => {
     if (typeof store[key] !== 'boolean') store[key] = DEFAULTS[key] as boolean;
-  });
-  if (!isRecord(store.sec)) store.sec = {};
-  else Object.keys(store.sec).forEach((key) => {
-    if (!SECTION_KEY.test(key)) delete store.sec[key];
-    else store.sec[key] = Boolean(store.sec[key]);
   });
   Object.keys(store).forEach((key) => {
     if (!(key in DEFAULTS)) delete store[key];

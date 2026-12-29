@@ -31,15 +31,12 @@ export function refreshControls(ctx: LiveRuntime): void {
   const { box, menu, free, state, button, grp, setBtn, lockBtn } = ctx;
   const waiting = !ctx.message;
   box.classList.toggle('bxl-waiting', waiting);
-  if (menu) box.classList.toggle('bxl-menu-open', !menu.hidden);
   free?.classList.toggle('bxl-waiting', waiting);
   box.classList.toggle('bxl-locked', state.locked);
   for (const element of [box, free]) {
     if (!element) continue;
     setImportant(element, '--bxl-opacity', String(state.opacity));
-    // with the menu open the window itself is not faded (the menu is inside it), so its background is
-    const isWindowFaded = element !== box || !menu || menu.hidden;
-    setImportant(element, '--bxl-backing', String(isWindowFaded ? state.backing : state.backing * state.opacity));
+    setImportant(element, '--bxl-backing', String(state.backing));
   }
   if (menu) {
     menu.querySelectorAll<HTMLInputElement>('[data-w]').forEach((element) => {
@@ -102,6 +99,6 @@ export function refreshControls(ctx: LiveRuntime): void {
       : `Lock the live telemetry: clicks go through to the game (${ctx.lockKeyName()} unlocks)`;
     lockBtn.style.color = '';
   }
-  setBtn?.classList.toggle('on', menu ? !menu.hidden : false);
+  setBtn?.classList.toggle('on', Boolean(ctx.settings?.isOpen));
   requestAnimationFrame(ctx.tint);
 }

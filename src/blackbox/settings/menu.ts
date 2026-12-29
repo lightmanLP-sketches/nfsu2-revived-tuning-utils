@@ -1,7 +1,5 @@
-// Mounts the settings sections into a menu and keeps every open copy in sync.
-// The recorder menu gets Keys, Themes, Settings file and Reload BLACKBOX; the
-// live overlay menu gets Delta times. The recorder shows them only while the overlay, which
-// draws the delta, is not there: never the same section in two menus.
+// The shared pages of the settings window: delta times, keys, themes, the settings file, and
+// what is left (updates, declutter, Reload BLACKBOX).
 import type { SettingsContext, MenuPart, MenuClassNames, SettingsLook } from './contracts';
 import type { KeysSection } from './keys';
 import type { ThemeSection } from './theme-section';
@@ -9,7 +7,7 @@ import type { ThemeMaker } from './theme-maker';
 import type { DeltaSection } from './delta-section';
 import type { SettingsFileSection } from './settings-file';
 import { escapeHtml } from './util';
-import { foldNotes } from './note-fold';
+import { foldNotes } from '@nfsu2/common/ui/note-fold';
 import { BLACKBOX_VERSION } from '../version';
 import { BUILD_COMMIT } from '@nfsu2/common/metadata/build';
 import { CREDITS_HTML } from '@nfsu2/common/metadata/project';
@@ -24,10 +22,6 @@ export interface MenuParts {
 }
 
 export class SettingsMenu {
-  /** the live overlay's menu is there, with the Delta times section in it */
-  private isDeltaInLive = false;
-  private readonly noteResize = new WeakMap<HTMLElement, (() => void) | undefined>();
-
   constructor(
     private readonly ctx: SettingsContext,
     private readonly parts: MenuParts,
@@ -44,23 +38,22 @@ export class SettingsMenu {
 
   html(classes: MenuClassNames): string {
     const section = (id: string, title: string, body: string): string =>
-      `<details class="${classes.sec} bx-common" data-csec="${id}"${this.store.sec[id] ? ' open' : ''}><summary class="${classes.sum}">${title}</summary>${body}</details>`;
+      `<details class="${classes.sec}" data-page="${id}"><summary class="${classes.sum}">${title}</summary>${body}</details>`;
     const noLive = Boolean(window.SLPTuningUtils_NFSU2_NO_LIVE);
     const hasExtension = __TARGET__ === 'extension';
     const version = BUILD_COMMIT ? `${BLACKBOX_VERSION} (${BUILD_COMMIT})` : BLACKBOX_VERSION;
     const credit = `<div class="${classes.credit}">BLACKBOX ${version} · by ${CREDITS_HTML}</div>`;
-    if (classes.delta) return (this.parts.deltaSection ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '') + credit;
     const reload = `<div class="${classes.row} bxc-reload"><button type="button" data-ca="reload" title="Redraws the recorder, the live telemetry and the analyzer and puts their looks back in order. The game keeps running; nothing is lost.">Reload BLACKBOX</button></div>
         <div class="${classes.note}">Something looks wrong? This redraws the recorder, the live telemetry and the analyzer and puts their looks back in order. The game keeps running; nothing is lost.</div>${hasExtension ? `
         <label class="${classes.line}"><input type="checkbox" data-cc="autoUpdate"> Check for updates on launch</label>
         <div class="${classes.note}">Once each time BLACKBOX starts, it looks at the official GitHub page; when there is a newer version, a row on the recorder offers the download (unzip it over your blackbox folder, then ⟳ on BLACKBOX in chrome://extensions). Nothing about you is sent.</div>` : ''}
-        <label class="${classes.line} bxc-calm" title="Hides the notes, explanations and tips in the recorder's and the live telemetry's menus, and the overlay's fit hint. Warnings and update prompts stay."><input type="checkbox" data-cc="declutter"> <span>Declutter the recorder and live telemetry<span class="bxc-aside">The analyzer has its own Declutter, in its Settings.</span></span></label>
-        <div class="${classes.note}">For when you know BLACKBOX well: the menus keep only their settings and buttons. Warnings (saved delta times getting big) and update prompts still show. Untick it to bring everything back.</div>`;
-    return (classes.keys && this.parts.keys ? this.parts.keys.html(classes, noLive) : '')
+        <label class="${classes.line} bxc-calm" title="Hides the notes, explanations and tips in these settings, and the overlay's fit hint. Warnings and update prompts stay."><input type="checkbox" data-cc="declutter"> <span>Declutter the recorder and live telemetry<span class="bxc-aside">The analyzer has its own Declutter, in its Settings.</span></span></label>
+        <div class="${classes.note}">For when you know BLACKBOX well: these pages keep only their settings and buttons. Warnings (saved delta times getting big) and update prompts still show. Untick it to bring everything back.</div>`;
+    return (this.parts.keys ? this.parts.keys.html(classes, noLive) : '')
       + (this.parts.themes ? this.parts.themes.html(classes, this.select.bind(this), section, noLive) : '')
-      + (this.parts.deltaSection && !this.isDeltaInLive ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '')
+      + (this.parts.deltaSection ? this.parts.deltaSection.html(classes, this.select.bind(this)) : '')
       + this.parts.file.html(classes, section)
-      + reload + credit;
+      + section('more', 'Updates and more', reload + credit);
   }
 
   refresh(element: HTMLElement): void {
@@ -75,7 +68,7 @@ export class SettingsMenu {
     this.parts.maker?.renderEditor(query('editor'));
     this.parts.keys?.refresh(element);
     element.querySelectorAll<HTMLElement>('button,input,summary').forEach((item) => { item.tabIndex = -1; });
-    foldNotes(element.parentElement || element, this.noteResize.get(element));
+    foldNotes(element);
   }
 
   private onInput(control: EventTarget | null): void {
@@ -108,32 +101,12 @@ export class SettingsMenu {
     }
   }
 
-  /** The overlay starts after the recorder: its menu takes the section over. */
-  private moveDeltaToLive(): void {
-    this.isDeltaInLive = true;
-    for (const { el } of this.ctx.mounts) el.querySelector('.bxc-delta')?.remove();
-  }
-
-  mount(container: Element, classes: MenuClassNames, onResize?: () => void): HTMLDivElement {
-    if (classes.delta && !this.isDeltaInLive) this.moveDeltaToLive();
+  mount(container: Element, classes: MenuClassNames): HTMLDivElement {
     const element = document.createElement('div');
     element.className = 'bxc';
     element.innerHTML = this.html(classes);
     container.appendChild(element);
-    this.noteResize.set(element, onResize);
-    this.ctx.mounts.push({ el: element, onResize });
-    element.querySelectorAll<HTMLDetailsElement>('details[data-csec]').forEach((details) => {
-      details.addEventListener('toggle', () => {
-        this.store.sec = Object.assign({}, this.store.sec || {}, { [details.dataset.csec!]: details.open });
-        this.ctx.save();
-        this.ctx.mounts.forEach((mount) => {
-          const twin = mount.el.querySelector<HTMLDetailsElement>(`details[data-csec="${details.dataset.csec}"]`);
-          if (twin && twin !== details && twin.open !== details.open) twin.open = details.open;
-        });
-        foldNotes(container, onResize);
-        onResize?.();
-      });
-    });
+    this.ctx.mounts.push({ el: element });
     element.querySelectorAll<HTMLElement>('button,input,summary').forEach((item) => {
       item.addEventListener('focus', () => { if (!item.matches('input[type=text]')) item.blur(); });
     });
@@ -144,7 +117,7 @@ export class SettingsMenu {
     });
     element.addEventListener('toggle', (event) => {
       const target = event.target as Element;
-      if (this.parts.deltaSection && target.closest && this.parts.deltaSection.toggle(target.closest<HTMLDetailsElement>('details.bxc-grp')) && onResize) onResize();
+      this.parts.deltaSection?.toggle(target.closest?.<HTMLDetailsElement>('details.bxc-grp') ?? null);
     }, true);
     ['keydown', 'keyup', 'keypress'].forEach((type) => {
       element.addEventListener(type, (event) => {
@@ -162,7 +135,6 @@ export class SettingsMenu {
       this.onClick(target.closest('button'));
     });
     this.refresh(element);
-    foldNotes(container, onResize);
     return element;
   }
 }

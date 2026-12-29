@@ -43,15 +43,6 @@ function cleanStyles(value: unknown): Record<string, string> {
   return styles;
 }
 
-function cleanSections(value: unknown): Record<string, boolean> {
-  const sections: Record<string, boolean> = {};
-  if (!isRecord(value)) return sections;
-  for (const [id, open] of Object.entries(value)) {
-    if (PART_ID.test(id)) sections[id] = Boolean(open);
-  }
-  return sections;
-}
-
 function cleanFlags(value: unknown): Record<string, boolean> {
   const flags: Record<string, boolean> = {};
   if (!isRecord(value)) return flags;
@@ -87,7 +78,6 @@ function validateState(state: LiveSettings, presets: Record<string, string[]>): 
   state.wscale = cleanNumbers(state.wscale, 0.1, 10);
   state.minimal = cleanFlags(state.minimal);
   state.style = cleanStyles(state.style);
-  state.sec = cleanSections(state.sec);
 }
 
 export class LiveSettingsStore {
@@ -106,7 +96,6 @@ export class LiveSettingsStore {
       fps: 'game',
       noSpeedo: false,
       v: LIVE_SETTINGS_VERSION,
-      sec: { parts: true },
       show: presets.Racing.slice(),
       borderless: false,
       bare: false,

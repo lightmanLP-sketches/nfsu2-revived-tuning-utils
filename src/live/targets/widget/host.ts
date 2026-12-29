@@ -26,7 +26,6 @@ function widgetCommon(themeRef: { value: string }): CommonApi {
     refresh: () => {},
     restyle: () => {},
     on: () => {},
-    mount: () => {},
   };
 }
 

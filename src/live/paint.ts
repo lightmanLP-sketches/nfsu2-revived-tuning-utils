@@ -75,8 +75,8 @@ export class OverlayPainter {
 
   /** Widgets that only mean something in a race; shown in free roam while arranging. */
   shownIds(): string[] {
-    const { menu, state } = this.ctx;
-    if (menu && !menu.hidden) this.arranged(1500);
+    const { settings, state } = this.ctx;
+    if (settings?.isOpen) this.arranged(1500);
     const delta = this.delta();
     const hide = (id: string): boolean => {
       if (!this.racesOnly.has(id) || performance.now() <= this.ctx.arrangeUntil) return false;

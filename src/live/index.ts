@@ -12,8 +12,8 @@ import { profiler } from '@nfsu2/common/diag/Profiler';
 import { loadState, STORE_KEY } from './store';
 import { createCatalog, SPEEDO } from './catalog';
 import { HISTORY_MS } from './overlay/TelemetryFrame';
-import { menuHtml, renderLists, setUpSections, placeMenu } from './menu';
-import { bindMenuSearch } from '@nfsu2/common/ui/menu-search';
+import { OVERLAY_HTML, pagesHtml, renderLists } from './menu';
+import { SETTINGS_TOGGLED, SettingsWindow } from '@nfsu2/common/ui/settings-window';
 import { createLiveButton } from './live-button';
 import { place, refreshControls, lookOf } from './controls';
 import { createPainter } from './paint';
@@ -121,7 +121,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
 
   let box: HTMLDivElement;
   let canvas: HTMLCanvasElement;
-  let menu: HTMLDivElement | null;
+  let menu: HTMLElement | null;
   let free: HTMLDivElement | null;
   if (embedded) {
     box = ctx.box = options.container as HTMLDivElement;
@@ -132,30 +132,26 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     menu = ctx.menu = null;
     free = ctx.free = null;
     ctx.mainG = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
-    ctx.placeMenu = () => {};
   } else {
     box = ctx.box = document.createElement('div');
     box.id = 'nfsu2-blackbox-live';
-    box.innerHTML = menuHtml(ctx.PRESETS);
+    box.innerHTML = OVERLAY_HTML;
     canvas = ctx.canvas = box.querySelector('canvas') as HTMLCanvasElement;
-    menu = ctx.menu = box.querySelector('.bxl-menu') as HTMLDivElement;
+    ctx.settings = new SettingsWindow();
+    menu = ctx.menu = ctx.settings.addPages(pagesHtml(ctx.PRESETS));
     renderLists(ctx);
-    const search = menu.querySelector<HTMLInputElement>('.bxl-search');
-    if (search) bindMenuSearch(menu, search, 'details.bxl-sec', () => ctx.placeMenu());
     ctx.mainG = ctx.g = canvas.getContext('2d') as CanvasRenderingContext2D;
     // Free layout: every part is its own floating piece in this full-screen layer.
     free = ctx.free = document.createElement('div');
     free.id = 'nfsu2-blackbox-live-free';
-    ctx.placeMenu = () => placeMenu(ctx);
   }
-  let sectionsReady = false;
 
   if (!embedded) {
     // Nothing here may steal the keyboard from the game.
-    box.querySelectorAll('button,input,summary').forEach((el) => { if (!el.matches('input[type=text]')) (el as HTMLElement).tabIndex = -1; });
     button.tabIndex = -1;
     button.addEventListener('focus', () => button.blur());
-    const controls = createLiveButton(button, common);
+    // beside the recorder, its ⚙ opens the settings of both
+    const controls = createLiveButton(button, common, ctx.settings!.isOwn);
     Object.assign(ctx, controls);
   } else {
     Object.assign(ctx, { grp: null, setBtn: null, lockBtn: null, tint: () => {}, lockKeyName: () => 'Shift+L' });
@@ -183,13 +179,6 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   function mount() {
     const host = panel.parentElement || document.body;
     if (box.parentElement !== host) host.appendChild(box);
-    // Shared settings are mounted once the overlay menu is in the document, so
-    // another content-script world can find it through the page bridge.
-    if (!sectionsReady) {
-      sectionsReady = true;
-      setUpSections(ctx);
-      ctx.placeMenu();
-    }
     if (state.free) {
       if (free.parentElement !== host) host.appendChild(free);
       if (panel.hasAttribute('popover')) {
@@ -223,7 +212,6 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
       draw();
       ctx.place();
     } else {
-      menu.hidden = true;
       ctx.history = [];
       box.remove();
       free.remove();
@@ -251,7 +239,6 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     save();
     draw();
     ctx.place();
-    ctx.placeMenu();
   }
   ctx.changed = changed;
   if (!embedded) {
@@ -261,7 +248,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   // taken here and shown, without saving them back.
   settingsStorage.onChange((key, value) => {
     if (key !== STORE_KEY || !value || !adopt(value)) return;
-    if (state.locked) menu.hidden = true;
+    if (state.locked) ctx.settings!.close();
     // the recorder reads the overlay's lock here
     panel.setAttribute('data-slp-live-locked', state.locked ? '1' : '0');
     ctx.dirty = true;
@@ -271,10 +258,9 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     ctx.place();
   });
 
-  // Reload BLACKBOX: the menu closes, the floating parts are built again (and trimmed
+  // Reload BLACKBOX: the floating parts are built again (and trimmed
   // afresh), the history starts over and everything is drawn and placed again.
   window.addEventListener('nfsu2-blackbox-reload', () => {
-    menu.hidden = true;
     ctx.pieces.forEach((p) => p.el.remove());
     ctx.pieces.clear();
     ctx.history = [];
@@ -293,43 +279,29 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
       const data = JSON.parse(detail);
       if (!data || typeof data.locked !== 'boolean') return;
       state.locked = data.locked;
-      if (state.locked) menu.hidden = true;
+      if (state.locked) ctx.settings!.close();
       changed();
     } catch (_) { /* ignore malformed lock request */ }
   });
-  function openMenu(open) {
-    if (open && state.locked) { state.locked = false; }
-    menu.hidden = !open;
-    if (open) {
-      window.dispatchEvent(new CustomEvent('nfsu2-blackbox-menu', { detail: 'live' }));
-      if (common) common.refresh();
-    }
-    changed();
-  }
-  ctx.setBtn!.addEventListener('click', () => {
+  ctx.setBtn?.addEventListener('click', () => {
     ctx.setBtn!.blur();
+    const settings = ctx.settings!;
+    if (settings.isOpen) { settings.close(); return; }
     if (!state.open) setOpen(true);
-    openMenu(menu.hidden);
+    settings.open(panel, 'live-parts');
   });
-  ctx.lockBtn!.addEventListener('click', () => { ctx.lockBtn!.blur(); if (!state.open) return; state.locked = !state.locked; if (state.locked) menu.hidden = true; changed(); });
-  // Only one menu at a time: the recorder's own menu closes this one, and the other way round.
-  window.addEventListener('nfsu2-blackbox-menu', (event) => { if ((event as CustomEvent).detail !== 'live' && !menu!.hidden) { menu!.hidden = true; changed(); } });
+  ctx.lockBtn!.addEventListener('click', () => { ctx.lockBtn!.blur(); if (!state.open) return; state.locked = !state.locked; if (state.locked) ctx.settings!.close(); changed(); });
+  // The parts that only show in a race can be placed while the settings are open.
+  ctx.settings!.element.addEventListener(SETTINGS_TOGGLED, () => {
+    if (ctx.settings!.isOpen) common?.refresh();
+    changed();
+  });
 
-  box.addEventListener('mousedown', (event) => {
-    const target = event.target as Element;
-    if (!target.closest('input[type=range],input[type=text],input[type=number],select')) event.preventDefault();
-  });
-  // Nothing in the menu keeps the keyboard (Space or Enter in the game would press the
-  // last button again), except a text box while you type in it. One listener covers the
-  // parts of the menu that are drawn later too (the lap lists, the theme maker, add-ons).
-  box.addEventListener('focusin', (event) => {
-    const el = event.target;
-    if (el instanceof HTMLElement && !el.matches('input[type=text],input[type=number],select')) el.blur();
-  });
-  box.addEventListener('click', (event) => {
+  // a click on the overlay leaves the keyboard with the game
+  box.addEventListener('mousedown', (event) => event.preventDefault());
+  menu!.addEventListener('click', (event) => {
     const el = (event.target as Element).closest('button') as HTMLElement | null;
     if (!el) return;
-    if (el.closest('.bxc')) return; // the shared settings handle their own buttons
     if (el.dataset.a === 'resetpos') { state.pos = {}; changed(); }
     else if (el.dataset.a === 'resetsize') { state.wscale = {}; changed(); }
     else if (el.dataset.a === 'rpmzones') { state.rpmComplementary = 0; state.rpmYellow = 0; state.rpmRed = 0; changed(); }
@@ -341,10 +313,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   };
   menu!.addEventListener('input', (event) => {
     const el = event.target as HTMLInputElement;
-    if (el.classList.contains('bxl-search')) return;
-    // add-on settings first: an add-on's section can sit inside the shared (.bxc) part of the menu
     if (ctx.EXTRA.some((x) => x.input && x.input(el, state))) { changed(); return; }
-    if (el.closest('.bxc')) return;
     if (el.dataset.w) {
       state.show = ctx.WIDGETS.map((w) => w[0]).filter((id) => (menu!.querySelector(`[data-w="${id}"]`) as HTMLInputElement).checked);
     } else if ('opacity' in el.dataset) state.opacity = Number(el.value);
@@ -401,7 +370,6 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
       apply(origin, pointer.clientX - origin.px, pointer.clientY - origin.py);
       arranged();
       ctx.place();
-      ctx.placeMenu();
       if (ctx.dirty) draw();
     });
     const end = () => { if (origin) { origin = null; save(); } };
@@ -418,13 +386,12 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     state.w = Math.round(Math.max(160, Math.min(900, state.w * (event.deltaY < 0 ? 1.06 : 1 / 1.06))));
     arranged();
     ctx.place();
-    ctx.placeMenu();
     ctx.dirty = true;
     draw();
     clearTimeout(wheelSave);
     wheelSave = setTimeout(save, 300);
   }, { passive: false });
-  canvas.addEventListener('dblclick', () => { if (state.locked || state.free) return; state.w = PART_WIDTH * (state.columns === 2 ? 2 : 1); ctx.place(); ctx.placeMenu(); ctx.dirty = true; draw(); save(); });
+  canvas.addEventListener('dblclick', () => { if (state.locked || state.free) return; state.w = PART_WIDTH * (state.columns === 2 ? 2 : 1); ctx.place(); ctx.dirty = true; draw(); save(); });
 
   fitHint = createFitHint(ctx);
   dragger(box.querySelector('.bxl-grip') as Element, (o, dx) => {
@@ -461,20 +428,9 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     else handle();
   });
 
-  window.addEventListener('resize', () => { if (state.open) { ctx.place(); ctx.placeMenu(); ctx.dirty = true; draw(); } });
+  window.addEventListener('resize', () => { if (state.open) { ctx.place(); ctx.dirty = true; draw(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state.open) { ctx.dirty = true; loop.wake(); draw(); } });
   if (!embedded) {
-    // A key pressed while one of the menu's lists still has focus goes to the game, not to the list.
-    window.addEventListener('keydown', (event) => {
-      const a = document.activeElement as HTMLElement | null;
-      if (a && a.tagName === 'SELECT' && box.contains(a)) { event.preventDefault(); a.blur(); }
-      // Enter or Esc in a text box hands the keyboard back to the game
-      else if (a && a.matches && a.matches('input[type=text],input[type=number]') && box.contains(a) && (event.key === 'Enter' || event.key === 'Escape')) { event.preventDefault(); a.blur(); }
-    }, true);
-    document.addEventListener('pointerdown', (event) => {
-      if (menu && !menu.hidden && !box.contains(event.target as Node) && !ctx.grp?.contains(event.target as Node)) { menu.hidden = true; const a = document.activeElement as HTMLElement | null; if (a && box.contains(a)) a.blur(); ctx.refreshControls(); }
-    }, true);
-    menu!.addEventListener('change', (event) => { const target = event.target as HTMLElement; if (target.tagName === 'SELECT' || target.matches('input[type=number]')) target.blur(); });
     document.addEventListener('fullscreenchange', () => {
       setTimeout(() => { if (state.open) { mount(); ctx.dirty = true; ctx.place(); } }, 0);
     });

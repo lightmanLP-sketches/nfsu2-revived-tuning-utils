@@ -16,7 +16,6 @@ test('shared store migrates old recorder/live settings and validates values', ()
     assert.equal(store.themeLive, 'retro');
     assert.equal(store.dTarget, 'newest');
     assert.equal(store.dSave, false);
-    assert.deepEqual(store.sec, {});
     assert.equal(store.saveKey, DEFAULTS.saveKey);
     save();
     assert.ok(settingsStorage.getItem(STORE_KEY));
@@ -54,7 +53,7 @@ test('recorder startup installs shared settings before the options menu', () => 
   assert.ok(start.indexOf('installSettings()') >= 0);
   assert.ok(start.indexOf('installSettings()') < start.indexOf('installOptions()'));
   const options = readFileSync('src/blackbox/ui/options.ts', 'utf8');
-  assert.match(options, /common\.mount\(\s*this\.menu/);
+  assert.match(options, /common\.mount\(shared,/);
   const menu = readFileSync('src/blackbox/settings/menu.ts', 'utf8');
   assert.match(menu, /data-ca="reload"/);
   assert.match(readFileSync('src/blackbox/settings/keys.ts', 'utf8'), /key-hotkey/);

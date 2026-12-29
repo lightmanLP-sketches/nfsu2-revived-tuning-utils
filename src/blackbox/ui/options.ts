@@ -1,12 +1,12 @@
-// Recorder options: the cog on the BLACKBOX window (what to show, its look,
-// recording), with the shared sections under them (keys, themes, the settings file:
-// src/blackbox/settings). Also the recorder's toast (window.SLPTuningUtils_NFSU2Say) and its keys.
+// The recorder's own pages of the settings window (what to show, its look, recording), beside
+// the shared ones (delta times, keys, themes, the settings file: src/blackbox/settings), and the
+// cog on the BLACKBOX window that opens it. Also the recorder's toast (window.SLPTuningUtils_NFSU2Say) and its keys.
 import { hasSaveDialog } from '@nfsu2/common/io/BrowserDownload';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { shouldUseBareLayout, visibleButtonCount } from './panel-layout';
 import { RECORDER_OPTIONS_COMPAT, recorderOptionsCompat } from './compat/RecorderOptionsCompat';
 import { BLACKBOX_VERSION } from '../version';
-import { bindMenuSearch } from '@nfsu2/common/ui/menu-search';
+import { SETTINGS_TOGGLED, SettingsWindow } from '@nfsu2/common/ui/settings-window';
 
 const STORAGE_KEY = 'nfsu2-blackbox-opts';
 const PARTS: Array<[string, string]> = [
@@ -76,7 +76,6 @@ interface RecorderOptionsState extends Record<string, any> {
   autoStart: string;
   saveFormat: 'csv' | 'zip' | 'jsonl';
   askName?: boolean;
-  sec?: Record<string, boolean>;
 }
 
 function keyName(code: unknown): string {
@@ -93,7 +92,9 @@ export class RecorderOptionsMenu {
   private readonly panel: HTMLElement;
   private readonly head: HTMLElement;
   private readonly recordButton: HTMLButtonElement;
-  private readonly menu: HTMLDivElement;
+  private readonly settings = new SettingsWindow();
+  /** the recorder's own pages */
+  private readonly menu: HTMLElement;
   private readonly opts: RecorderOptionsState;
   private readonly common: any;
   private toast: HTMLDivElement | null = null;
@@ -105,7 +106,7 @@ export class RecorderOptionsMenu {
     this.recordButton = recordButton;
     this.common = window.SLPTuningUtils_NFSU2Common;
     this.opts = this.loadOptions();
-    this.menu = this.createMenu();
+    this.menu = this.settings.addPages(this.pagesHtml());
   }
 
   private loadOptions(): RecorderOptionsState {
@@ -139,24 +140,19 @@ export class RecorderOptionsMenu {
     return Boolean(window.SLPTuningUtils_NFSU2Live) || this.panel.hasAttribute('data-slp-live');
   }
 
-  private createMenu(): HTMLDivElement {
-    const menu = document.createElement('div');
-    menu.id = 'nfsu2-blackbox-menu';
-    menu.hidden = true;
-    const select = (name: string, values: number[], unit: string): string =>
-      `<select data-n="${name}">${values.map((value) => `<option value="${value}">${value} ${unit}</option>`).join('')}</select>`;
-    menu.innerHTML = `
-    <div class="bxm-top"><div class="bxm-title">Recorder options</div><input type="text" class="bxm-search" placeholder="Search settings" aria-label="Search settings" spellcheck="false"></div>
+  private pagesHtml(): string {
+    const page = (name: string, title: string, body: string): string =>
+      `<details class="bxm-sec" data-page="${name}"><summary class="bxm-h">${title}</summary>${body}</details>`;
+    return page('rec-show', 'What to show', `
     <div class="bxm-presets">${Object.keys(PRESETS).map((name) => `<button type="button" data-p="${name}">${name}</button>`).join('')}</div>
-    <div class="bxm-h">Show</div>
-    <div class="bxm-grid">${PARTS.map(([id, label]) => `<label data-part="${id}"><input type="checkbox" data-s="${id}"> ${label}</label>`).join('')}
+    <div class="bxm-grid" data-search-group>${PARTS.map(([id, label]) => `<label data-part="${id}"><input type="checkbox" data-s="${id}"> ${label}</label>`).join('')}
       <label><input type="checkbox" data-b="bare"> No title bar (one slim row)</label>
-      <label><input type="checkbox" data-b="shrink"> Shrink while recording</label></div>
-    <div class="bxm-h">Look</div>
+      <label><input type="checkbox" data-b="shrink"> Shrink while recording</label></div>`)
+    + page('rec-look', 'Look', `
     <label class="bxm-line">See-through <input type="range" data-r="alpha" min="0.25" max="1" step="0.05"></label>
     <label class="bxm-line"><input type="checkbox" data-b="borderless"> Borderless (no frame, buttons only)</label>
-    <div class="bxm-row"><button type="button" data-a="lock" title="Clicks go through to the game. Shift + the record key unlocks">Lock (clicks go to the game)</button><button type="button" data-a="home">Reset position</button></div>
-    <div class="bxm-h">Recording</div>
+    <div class="bxm-row"><button type="button" data-a="lock" title="Clicks go through to the game. Shift + the record key unlocks">Lock (clicks go to the game)</button><button type="button" data-a="home">Reset position</button></div>`)
+    + page('rec-recording', 'Recording', `
     <div class="bxm-line bxm-radio-line">Start on move <span class="bxm-radio" role="radiogroup" aria-label="Start when the car moves">
       <label><input type="radio" name="bxm-auto" data-auto value="off" tabindex="-1" checked> Off</label>
       <label><input type="radio" name="bxm-auto" data-auto value="once" tabindex="-1"> Once</label>
@@ -168,8 +164,7 @@ export class RecorderOptionsMenu {
     <label class="bxm-line">Save pop-up closes after <input type="number" class="bxm-spin" data-n="promptSeconds" min="1" max="60" step="1" value="6"> s</label>
     <label class="bxm-line">Save as <select data-f="saveFormat"><option value="csv">CSV</option><option value="zip">Compressed (ZIP + Parquet)</option><option value="jsonl">JSONL</option></select></label>
     ${hasSaveDialog() ? '' : '<label class="bxm-line" title="Turn on when your browser saves files without asking where"><input type="checkbox" data-b="askName"> Ask for a file name</label>'}
-    <div class="bxm-note" data-keynote></div>`;
-    return menu;
+    <div class="bxm-note" data-keynote></div>`);
   }
 
   install(): void {
@@ -191,76 +186,37 @@ export class RecorderOptionsMenu {
       return button;
     };
     const cog = createButton('⚙', 'bx-cog');
-    cog.title = 'Recorder options';
+    cog.title = 'BLACKBOX settings';
     const unlock = createButton('unlock', 'bx-unlock');
     unlock.title = 'Let the recorder take clicks again (or press Shift + the record key)';
     this.head.insertBefore(cog, this.head.querySelector('.bx-min-btn'));
     this.head.insertBefore(unlock, cog);
 
-    this.buildFoldableSections();
     if (common) {
-      common.mount(
-        this.menu,
-        { keys: true, sec: 'bxm-sec', sum: 'bxm-h', line: 'bxm-line', note: 'bxm-note', row: 'bxm-row', sub: 'bxm-sub', divider: 'bxm-divider', credit: 'bxm-credit' },
-        () => this.place(),
-      );
+      const shared = this.settings.addPages('');
+      common.mount(shared, { sec: 'bxm-sec', sum: 'bxm-h', line: 'bxm-line', note: 'bxm-note', row: 'bxm-row', sub: 'bxm-sub', credit: 'bxm-credit' });
+      this.settings.arrange();
     }
-    const search = this.menu.querySelector<HTMLInputElement>('.bxm-search');
-    if (search) bindMenuSearch(this.menu, search, 'details.bxm-sec', () => this.place());
-    this.menu.querySelectorAll<HTMLElement>('button,input,summary').forEach((element) => {
-      if (!element.matches('input[type=text]')) element.tabIndex = -1;
-    });
     this.bindMenuEvents(cog, unlock);
     this.bindResizeGrip();
     this.bindHotkeys();
-    this.bindWindowEvents(cog);
+    this.bindWindowEvents();
     this.apply();
     this.syncPanelAuto(this.opts.autoStart || 'off');
     panel.dispatchEvent(new CustomEvent('bx-refit'));
     this.announce();
   }
 
-  private buildFoldableSections(): void {
-    const children = [...this.menu.children] as HTMLElement[];
-    let section: HTMLDetailsElement | null = null;
-    children.forEach((element) => {
-      if (!element.classList.contains('bxm-h')) {
-        if (section) section.appendChild(element);
-        return;
-      }
-      const name = element.textContent!.trim();
-      section = document.createElement('details');
-      section.className = 'bxm-sec';
-      section.dataset.sec = name;
-      const summary = document.createElement('summary');
-      summary.className = 'bxm-h';
-      summary.textContent = name;
-      section.appendChild(summary);
-      element.replaceWith(section);
-      section.open = (this.opts.sec || { Show: true, Theme: true })[name] === true;
-      section.addEventListener('toggle', () => {
-        this.opts.sec = Object.assign({}, this.opts.sec || { Show: true, Theme: true }, { [name]: section!.open });
-        this.save();
-        this.place();
-      });
-    });
-  }
-
   private bindMenuEvents(cog: HTMLButtonElement, unlock: HTMLButtonElement): void {
     const menu = this.menu;
-    menu.addEventListener('mousedown', (event) => {
-      if (!(event.target as Element).closest('select,input[type=range],input[type=radio],input[type=text],input[type=number]')) event.preventDefault();
-    });
-    menu.addEventListener('focusin', (event) => {
-      const target = event.target;
-      if (target instanceof HTMLElement && !target.matches('input[type=text],input[type=number],select')) target.blur();
-    });
-
     cog.addEventListener('mousedown', (event) => event.preventDefault());
-    window.addEventListener('nfsu2-blackbox-menu', (event) => {
-      if ((event as CustomEvent).detail !== 'rec' && !menu.hidden) this.setOpen(false);
+    cog.addEventListener('click', () => this.setOpen(!this.settings.isOpen));
+    this.settings.element.addEventListener(SETTINGS_TOGGLED, () => {
+      if (this.settings.isOpen) this.apply();
+      // a theme being made shows on the tools for as long as the window is open
+      this.common?.refresh();
+      this.common?.restyle?.();
     });
-    cog.addEventListener('click', () => this.setOpen(menu.hidden));
 
     window.addEventListener('nfsu2-blackbox-reload', () => {
       this.setOpen(false);
@@ -275,7 +231,6 @@ export class RecorderOptionsMenu {
     menu.addEventListener('click', async (event) => {
       const button = (event.target as Element).closest<HTMLButtonElement>('button');
       if (!button) return;
-      if (button.closest('.bxc')) return; // shared sections handle their own buttons
       if (button.dataset.p) {
         this.opts.bare = PRESETS[button.dataset.p].bare;
         this.opts.autoBare = Boolean(PRESETS[button.dataset.p].autoBare);
@@ -293,8 +248,6 @@ export class RecorderOptionsMenu {
     });
     menu.addEventListener('input', (event) => {
       const element = event.target as HTMLInputElement;
-      if (element.classList.contains('bxm-search')) return;
-      if (element.closest('.bxc')) return;
       if (element.dataset.s) this.opts.show = Object.assign({}, this.opts.show, { [element.dataset.s]: element.checked });
       else if (element.dataset.b) {
         this.opts[element.dataset.b] = element.checked;
@@ -323,14 +276,6 @@ export class RecorderOptionsMenu {
       }
       this.changed();
     });
-    menu.addEventListener('change', (event) => {
-      const target = event.target as HTMLElement;
-      if (target.tagName === 'SELECT' || target.matches('input[type=number]')) target.blur();
-    });
-
-    document.addEventListener('pointerdown', (event) => {
-      if (!menu.hidden && !menu.contains(event.target as Node) && event.target !== cog) this.setOpen(false);
-    }, true);
   }
 
   private bindResizeGrip(): void {
@@ -364,16 +309,6 @@ export class RecorderOptionsMenu {
 
   private bindHotkeys(): void {
     window.addEventListener('keydown', (event) => {
-      const focused = document.activeElement as HTMLElement | null;
-      if (focused && focused.tagName === 'SELECT' && this.menu.contains(focused)) {
-        event.preventDefault();
-        focused.blur();
-      } else if (focused && focused.matches?.('input[type=text]') && this.menu.contains(focused) && event.key === 'Enter') {
-        event.preventDefault();
-        focused.blur();
-      }
-      if (event.key === 'Escape' && !this.menu.hidden) this.setOpen(false);
-
       const lockKey = this.opts.hotkey || 'KeyL';
       if (event.shiftKey && event.code === lockKey && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !isTyping(event.composedPath()[0])) {
         event.stopImmediatePropagation();
@@ -391,7 +326,7 @@ export class RecorderOptionsMenu {
         else if (this.panel.hasAttribute('data-slp-live')) {
           document.dispatchEvent(new CustomEvent('SLPTuningUtils_NFSU2LiveLock', { detail: JSON.stringify({ locked: !anyLocked }) }));
         }
-        if (!this.menu.hidden) this.setOpen(false);
+        this.settings.close();
         this.changed();
         this.say(anyLocked ? 'UNLOCKED' : 'LOCKED · SHIFT+' + keyName(lockKey).toUpperCase() + ' UNLOCKS');
         return;
@@ -401,9 +336,8 @@ export class RecorderOptionsMenu {
     }, true);
   }
 
-  private bindWindowEvents(cog: HTMLButtonElement): void {
+  private bindWindowEvents(): void {
     document.addEventListener('fullscreenchange', () => {
-      if (!this.menu.hidden) this.setOpen(false);
       const fullscreen = document.fullscreenElement as HTMLElement | null;
       // Fullscreen canvases/videos reject clicks; keys still work.
       if (fullscreen && /^(CANVAS|VIDEO|IMG|IFRAME|EMBED|OBJECT)$/.test(fullscreen.tagName)) {
@@ -415,7 +349,6 @@ export class RecorderOptionsMenu {
     document.addEventListener('SLPTuningUtils_NFSU2LiveReady', () => {
       this.apply();
       this.panel.dispatchEvent(new CustomEvent('bx-refit'));
-      this.place();
     });
     this.panel.addEventListener('bx-autostart', (event) => {
       const detail = (event as CustomEvent).detail;
@@ -435,7 +368,6 @@ export class RecorderOptionsMenu {
       this.common.on(() => {
         this.apply();
         this.panel.dispatchEvent(new CustomEvent('bx-refit'));
-        this.place();
       });
     }
 
@@ -454,7 +386,6 @@ export class RecorderOptionsMenu {
         Object.assign(this.opts, migrated);
         this.apply();
         this.panel.dispatchEvent(new CustomEvent('bx-refit'));
-        this.place();
       } catch (_) { /* not ours */ }
     });
   }
@@ -477,17 +408,6 @@ export class RecorderOptionsMenu {
         once(`BLACKBOX ${BLACKBOX_VERSION} · DELTA TIMES IN FREE ROAM, IN ALL FOUR CITIES · A FASTER ANALYZER`);
       }
     } catch (_) { /* storage blocked */ }
-  }
-
-  private place(): void {
-    if (this.menu.hidden) return;
-    const bounds = this.panel.getBoundingClientRect();
-    this.menu.style.setProperty('max-height', (window.innerHeight - 16) + 'px', 'important');
-    const width = this.menu.offsetWidth;
-    const height = this.menu.offsetHeight;
-    const left = bounds.left - width - 6 >= 8 ? bounds.left - width - 6 : Math.min(bounds.right + 6, window.innerWidth - width - 8);
-    this.menu.style.setProperty('left', Math.max(8, left) + 'px', 'important');
-    this.menu.style.setProperty('top', Math.max(8, Math.min(bounds.top, window.innerHeight - height - 8)) + 'px', 'important');
   }
 
   private syncPanelAuto(value: string): void {
@@ -553,34 +473,11 @@ export class RecorderOptionsMenu {
   private show(): void {
     this.apply();
     this.panel.dispatchEvent(new CustomEvent('bx-refit'));
-    this.place();
   }
 
   private setOpen(open: boolean): void {
-    const menu = this.menu;
-    menu.hidden = !open;
-    if (!open) {
-      if (menu.hasAttribute('popover')) {
-        try { menu.hidePopover(); } catch (_) { /* closed */ }
-        menu.removeAttribute('popover');
-      }
-      menu.remove();
-      if (this.common && this.common.restyle) this.common.restyle();
-      return;
-    }
-    (this.panel.parentElement || document.body).appendChild(menu);
-    // only one menu at a time: the live telemetry's closes
-    window.dispatchEvent(new CustomEvent('nfsu2-blackbox-menu', { detail: 'rec' }));
-    if (this.panel.hasAttribute('popover')) {
-      menu.setAttribute('popover', 'manual');
-      try { menu.showPopover(); } catch (_) { menu.removeAttribute('popover'); }
-    }
-    this.apply();
-    if (this.common) {
-      this.common.refresh();
-      if (this.common.restyle) this.common.restyle();
-    }
-    this.place();
+    if (open) this.settings.open(this.panel);
+    else this.settings.close();
   }
 
   private say(text: string): void {

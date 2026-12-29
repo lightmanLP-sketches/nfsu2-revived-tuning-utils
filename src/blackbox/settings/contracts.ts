@@ -47,14 +47,12 @@ export interface SettingsStore {
   bestFormat: string;
   bestAuto: boolean;
   autoUpdate: boolean;
-  sec: Record<string, boolean>;
   customThemes: Record<string, ThemeFile>;
   [key: string]: unknown;
 }
 
 export interface SettingsMount {
   el: HTMLElement;
-  onResize?: () => void;
 }
 
 export interface DeltaApi {
@@ -130,9 +128,6 @@ export interface MenuClassNames {
   row: string;
   note: string;
   sub?: string;
-  divider?: string;
   credit?: string;
-  keys?: boolean;
-  delta?: boolean;
   [key: string]: unknown;
 }

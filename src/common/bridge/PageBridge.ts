@@ -10,7 +10,6 @@ export interface CommonApi {
   refresh(): void;
   restyle(): void;
   on(handler: () => void): void;
-  mount(container: Element, options: unknown, onMounted: () => void): void;
 }
 
 export interface ThemeApi {
@@ -70,15 +69,9 @@ interface BridgeResponse {
   error?: string;
 }
 
-interface ServiceMountPayload {
-  selector: string;
-  options?: unknown;
-}
-
 const REQUEST_EVENT = 'SLPTuningUtils_NFSU2ApiRequest';
 const RESPONSE_EVENT = 'SLPTuningUtils_NFSU2ApiResponse';
 const NOTIFY_EVENT = 'SLPTuningUtils_NFSU2ApiNotify';
-const MENU_EVENT = 'SLPTuningUtils_NFSU2ApiMenu';
 
 function eventsAvailable(): boolean {
   return typeof document !== 'undefined'
@@ -98,7 +91,6 @@ function parseJson<T>(value: unknown): T | null {
 export class PageBridge {
   private readonly clientId = 'client-' + Math.random().toString(36).slice(2);
   private requestSequence = 0;
-  private mountSequence = 0;
   private readonly services = new Map<string, Record<string, ServiceHandler>>();
   private readonly routePoints = new Map<string, number[][]>();
 
@@ -193,19 +185,6 @@ export class PageBridge {
           if (detail && detail.service === 'common') handler();
         });
       },
-      mount: (container: Element, options: unknown, onMounted: () => void) => {
-        const id = `m${++this.mountSequence}`;
-        const selector = `[data-bxl-mount="${id}"]`;
-        container.setAttribute('data-bxl-mount', id);
-        document.addEventListener(MENU_EVENT, (event) => {
-          if ((event as CustomEvent).detail === selector) onMounted();
-        });
-        try {
-          this.request('common', 'mount', { selector, options });
-        } catch {
-          // Blackbox settings are unavailable.
-        }
-      },
     };
   }
 
@@ -278,18 +257,6 @@ export class PageBridge {
       if (oldest !== undefined) this.routePoints.delete(oldest);
     }
     this.routePoints.set(route, points);
-  }
-
-  menuEvent(selector: string): void {
-    if (!eventsAvailable()) return;
-    document.dispatchEvent(new CustomEvent(MENU_EVENT, { detail: selector }));
-  }
-
-  mountRequest(payload: ServiceMountPayload): boolean {
-    const container = document.querySelector(payload.selector);
-    if (!container) return false;
-    this.menuEvent(payload.selector);
-    return true;
   }
 }
 

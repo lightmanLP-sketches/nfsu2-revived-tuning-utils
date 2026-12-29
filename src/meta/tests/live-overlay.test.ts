@@ -10,7 +10,7 @@ import { loadState } from '@nfsu2/live/store';
 import { upgradeLiveSettings } from '@nfsu2/live/compat/LiveSettingsCompat';
 import { PART_WIDTH, layOutStack } from '@nfsu2/live/stack-layout';
 import { TelemetryFrame } from '@nfsu2/live/overlay/TelemetryFrame';
-import { commonApi, deltaAvailable, menuEvent, publishService } from '@nfsu2/common/page-api';
+import { commonApi, deltaAvailable, publishService } from '@nfsu2/common/page-api';
 import { createLoop } from '@nfsu2/live/loop';
 import { OverlayPainter } from '@nfsu2/live/paint';
 import { FreeLayout } from '@nfsu2/live/free-layout';
@@ -188,7 +188,8 @@ test('separate live worlds use the shared bridge and DOM presence markers', () =
   assert.match(live, /panel\.setAttribute\('data-slp-live-locked', state\.locked \? '1' : '0'\)/);
   assert.match(live, /SLPTuningUtils_NFSU2LiveLock/);
   assert.match(live, /SLPTuningUtils_NFSU2LiveReady/);
-  assert.ok(live.indexOf('if (!sectionsReady)') > live.indexOf('function mount()'));
+  // the two worlds share the settings window through the page
+  assert.match(readFileSync('src/common/ui/settings-window.ts', 'utf8'), /document\.querySelector<HTMLElement>\(`#\$\{WINDOW_ID\}\[data-settings-window\]`\)/);
   assert.match(readFileSync('src/blackbox/settings/index.ts', 'utf8'), /data-slp-common-ready/);
   const start = readFileSync('src/blackbox/ui/start.ts', 'utf8');
   assert.match(start, /data-slp-live/);
@@ -199,7 +200,7 @@ test('separate live worlds use the shared bridge and DOM presence markers', () =
   assert.match(readFileSync('src/common/ui/panel.css', 'utf8'), /\.bx-hide-live \.bx-livebtn/);
 });
 
-test('page bridge answers synchronous service calls and mount requests', () => {
+test('page bridge answers synchronous service calls', () => {
   const prevDoc = (globalThis as any).document;
   const prevWin = (globalThis as any).window;
   const prevEvent = (globalThis as any).CustomEvent;
@@ -226,22 +227,14 @@ test('page bridge answers synchronous service calls and mount requests', () => {
   (globalThis as any).window = {};
   (globalThis as any).CustomEvent = FakeEvent;
   try {
-    let mounted = '';
     assert.equal(deltaAvailable(), false);
     publishService('delta', { available: () => true });
     assert.equal(deltaAvailable(), true);
     publishService('common', {
       get: (p: any) => (p.key === 'hotkey' ? 'KeyY' : null),
-      mount: (p: any) => { mounted = p.selector; menuEvent(p.selector); return true; },
     });
     const api = commonApi();
     assert.equal(api.get('hotkey'), 'KeyY');
-    const element = { attrs: {} as Record<string, string>, setAttribute(name: string, value: string) { this.attrs[name] = value; } };
-    let opened = false;
-    api.mount(element, {}, () => { opened = true; });
-    assert.match(mounted, /^\[data-bxl-mount="m\d+"\]$/);
-    assert.equal(mounted, element.attrs['data-bxl-mount'] ? `[data-bxl-mount="${element.attrs['data-bxl-mount']}"]` : '');
-    assert.equal(opened, true);
   } finally {
     (globalThis as any).document = prevDoc;
     (globalThis as any).window = prevWin;
@@ -263,17 +256,6 @@ test('live overlay reversed layout option flips the order of parts', () => {
   assert.match(controls, /querySelector\('\[data-reversed\]'\) as HTMLInputElement\)\.checked = Boolean\(state\.reversed\)/);
   assert.match(index, /'reversed' in el\.dataset\) state\.reversed = el\.checked/);
   assert.match(paint, /return state\.reversed \? ids\.reverse\(\) : ids;/);
-});
-
-test('live settings menu stays beside the recorder while the telemetry overlay is dragged', () => {
-  const read = (path: string) => readFileSync(path, 'utf8');
-  const css = read('src/common/ui/panel.css');
-  const menu = read('src/live/menu.ts');
-  const live = read('src/live/index.ts');
-  assert.match(css, /#nfsu2-blackbox-live \.bxl-menu \{\s+position: absolute;\s+z-index: 2;\s+bottom: 100%;\s+left: 0;/);
-  assert.match(menu, /set\('left', \(left - boxRect\.left\) \+ 'px'\);/);
-  assert.match(menu, /set\('top', \(Math\.max\(8, Math\.min\(anchor\.top, window\.innerHeight - neededHeight - 8\)\) - boxRect\.top\) \+ 'px'\);/);
-  assert.match(live, /ctx\.place\(\);\s+ctx\.placeMenu\(\);/);
 });
 
 test('live loop sleeps while hidden or before the game sends a message', () => {
@@ -349,7 +331,6 @@ test('live runs standalone without Blackbox with its own settings host and no de
   assert.doesNotMatch(live, /installDelta\(/, 'live does not install delta runtime itself');
   assert.match(standalone, /nfsu2-live-host/);
   assert.match(standalone, /bx-livebtn/);
-  assert.match(menu, /common && ctx\.deltaAvailable/);
   assert.match(feed, /querySelector\('\[data-slp-live\]'\)/);
   assert.match(delta, /available: \(\) => true/);
   assert.match(css, /#nfsu2-live-host \{/);
@@ -370,8 +351,7 @@ test('live overlay hides when the car feed is not in driving gameplay', () => {
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { hudHidden: true } }), false);
   assert.equal(shouldShowLiveOverlay({ nfsu2: 'car', state: { world: false, driving: true } }), false);
   const css = readFileSync('src/common/ui/panel.css', 'utf8');
-  assert.match(css, /#nfsu2-blackbox-live\.bxl-idle:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live-free\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
-  assert.match(css, /#nfsu2-blackbox-live\.bxl-idle\.bxl-menu-open > :not\(\.bxl-menu\) \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
   assert.match(css, /#nfsu2-blackbox\.bx-idle \{ display: none !important; \}/);
   assert.match(readFileSync('src/blackbox/ui/control.ts', 'utf8'), /shouldShowGameplayOverlay\(state\.latestMessage\)/);
   assert.match(readFileSync('src/blackbox/ui/control.ts', 'utf8'), /classList\.toggle\('bx-idle'/);

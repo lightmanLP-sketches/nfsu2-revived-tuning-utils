@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-test('Blackbox startup installs delta timing before the feed and recorder menu owns the section', () => {
+test('Blackbox startup installs delta timing before the feed and the settings have the section', () => {
   const start = readFileSync('src/blackbox/ui/start.ts', 'utf8');
   const install = start.indexOf('installDelta()');
   assert.ok(install >= 0, 'startBlackbox installs delta timing');
@@ -20,9 +20,6 @@ test('Blackbox startup installs delta timing before the feed and recorder menu o
 
   const menu = readFileSync('src/blackbox/settings/menu.ts', 'utf8');
   assert.match(menu, /parts\.deltaSection\.html\(classes, this\.select\.bind\(this\)\)/);
-  const recorderReturn = menu.slice(menu.indexOf('const reload ='), menu.indexOf('refresh(element'));
-  assert.match(recorderReturn, /parts\.deltaSection\.html/, 'recorder menu contains Delta times, not only the live overlay');
-  assert.match(menu, /if \(classes\.delta\)/, 'live overlay menu still has its own delta section when present');
 
   const context = readFileSync('src/blackbox/settings/context.ts', 'utf8');
   assert.match(context, /delta\(\): DeltaApi \| null \{\s*return \(window as any\)\.SLPTuningUtils_NFSU2Delta/);

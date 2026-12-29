@@ -47,22 +47,25 @@ test('no default live border line; resize grips are small diagonal bottom-right 
   assert.match(css, /#nfsu2-blackbox\.bx-borderless \.bx-grip \{ opacity: 0;/);
 });
 
-test('recorder and live options menus have a settings search field', () => {
-  const options = read('src/blackbox/ui/options.ts');
-  const liveMenu = read('src/live/menu.ts');
-  const live = read('src/live/index.ts');
-  const css = read('src/common/ui/panel.css');
-  assert.match(options, /class="bxm-search" placeholder="Search settings"/);
-  assert.match(options, /bindMenuSearch\(this\.menu, search, 'details\.bxm-sec', \(\) => this\.place\(\)\)/);
-  assert.match(options, /classList\.contains\('bxm-search'\)\) return;/);
-  assert.match(liveMenu, /class="bxl-search" placeholder="Search settings"/);
-  assert.match(liveMenu, /data-wlist data-search-group/);
-  assert.match(liveMenu, /data-slist data-search-group/);
-  assert.match(live, /bindMenuSearch\(menu, search, 'details\.bxl-sec', \(\) => ctx\.placeMenu\(\)\)/);
-  assert.match(read('src/common/ui/menu-search.ts'), /onFiltered\?\.\(\)/);
-  assert.match(live, /classList\.contains\('bxl-search'\)\) return;/);
-  assert.match(css, /\[data-search-hidden\] \{ display: none !important; \}/);
-  assert.match(css, /#nfsu2-blackbox-live \.bxl-search \{ width: 100%; flex: 1 1 100%;/);
+test('every page of the tools has its place in the one settings window, and one search finds them all', () => {
+  const settingsWindow = read('src/common/ui/settings-window.ts');
+  const listed = [...settingsWindow.slice(settingsWindow.indexOf('const LISTS'), settingsWindow.indexOf('];')).matchAll(/'([a-z-]+)'/g)].map((match) => match[1]);
+  const pages = [
+    ...['menu', 'keys', 'theme-section', 'delta-section', 'settings-file'].map((name) => read(`src/blackbox/settings/${name}.ts`)),
+    read('src/blackbox/ui/options.ts'),
+    read('src/live/menu.ts'),
+    read('src/live/addons/braking-point.ts').replace('data-sec="', 'data-page="live-'),
+  ].flatMap((source) => [...source.matchAll(/data-page="([a-z-]+)"|\bpage\('([a-z-]+)'|\bsection\('([a-z-]+)'/g)].map((match) => match[1] ?? match[2] ?? match[3]));
+  assert.deepEqual([...pages].sort(), [...listed].sort());
+  assert.match(settingsWindow, /bindMenuSearch\(find\('pages'\), search, PAGE,/);
+  assert.match(read('src/live/menu.ts'), /data-wlist data-search-group[\s\S]*data-slist data-search-group/);
+  assert.match(read('src/common/ui/panel.css'), /\[data-search-hidden\] \{ display: none !important; \}/);
+});
+
+test('the live overlay has a settings button of its own only where nothing else opens the settings', () => {
+  assert.match(read('src/live/index.ts'), /createLiveButton\(button, common, ctx\.settings!\.isOwn\)/);
+  assert.match(read('src/live/live-button.ts'), /\$\{hasSettings \? '<button[^']*data-l="set"/);
+  assert.match(read('src/live/index.ts'), /embedded[\s\S]*menu = ctx\.menu = null;/, 'a widget has no settings window');
 });
 
 test('Live is hidden without live telemetry and removed for the widget', () => {
@@ -75,30 +78,6 @@ test('Live is hidden without live telemetry and removed for the widget', () => {
   assert.match(read('src/blackbox/ui/options.ts'), /SLPTuningUtils_NFSU2_NO_LIVE/);
   assert.match(read('src/blackbox/targets/widget/index.ts'), /\{\s*live: false,\s*drag: false,\s*optionsMenu: false\s*\}/);
   assert.match(read('src/common/ui/panel.css'), /\.bx-no-live \.bx-livebtn/);
-});
-
-test('menu summary arrows are self-contained and use the rotating border shape', () => {
-  const css = read('src/common/ui/panel.css');
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary::before,[\s\S]*?content: ""/);
-  assert.match(css, /border-width: 0 2px 2px 0/);
-  assert.match(css, /transform: translate\(-2px, -0\.9px\) rotate\(-45deg\)/);
-  assert.match(css, /transform: translate\(0, -4\.5px\) rotate\(45deg\)/);
-  for (const block of css.split('}').filter((b) => b.includes('summary') && b.includes('::before'))) {
-    assert.doesNotMatch(block, /content:\s*["'][▸▾▴]/);
-  }
-  assert.doesNotMatch(css, /в–/);
-});
-
-test('collapsed menu sections are only their text row', () => {
-  const css = read('src/common/ui/panel.css');
-  assert.match(
-    css,
-    /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\), #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) \{ padding: 0; \}/,
-  );
-  assert.match(
-    css,
-    /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 7px 0 5px; min-height: 0; \}/,
-  );
 });
 
 test('recorder presets keep the title on three buttons and drop it only on four', () => {
@@ -148,15 +127,6 @@ test('saved Buttons preset states adopt auto bare but manual bare stays', () => 
   assert.equal(v4Manual.autoBare, undefined);
 });
 
-test('menu section gaps stay compact after the presets and before Reload BLACKBOX', () => {
-  const css = read('src/common/ui/panel.css');
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-presets \+ \.bxm-sec \{ padding-top: 0; \}/);
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-presets \+ \.bxm-sec > summary \{ margin-top: 0; \}/);
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > \.bxm-row:last-child \{ margin-bottom: 0; \}/);
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-row\.bxc-reload \{ margin-top: 0; \}/);
-});
-
-
 test('a dragged panel keeps its width and the bare row stays tight with three buttons', () => {
   const css = read('src/common/ui/panel.css');
   // max-content keeps a fixed panel's width independent of the left clamp while dragging.
@@ -166,12 +136,6 @@ test('a dragged panel keeps its width and the bare row stays tight with three bu
   // intrinsic width, so three visible buttons get an even row and no blank tail.
   assert.match(css, /#nfsu2-blackbox\.bx-bare \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\);[^}]*width: max-content;/);
   assert.match(css, /#nfsu2-blackbox\.bx-bare \.bx-auto, #nfsu2-blackbox\.bx-bare \.bx-stats, #nfsu2-blackbox\.bx-bare \.bx-car \{ grid-column: 1 \/ -1; \}/);
-});
-
-test('folded-section labels sit centred vertically in their row', () => {
-  const css = read('src/common/ui/panel.css');
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary, #nfsu2-blackbox-live \.bxl-sec > summary \{ padding: 7px 0 3px; \}/);
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec:not\(\[open\]\) > summary, #nfsu2-blackbox-live \.bxl-sec:not\(\[open\]\) > summary \{ margin: 0; padding: 7px 0 5px; min-height: 0; \}/);
 });
 
 test('Buttons layout hides the title on four buttons like the PR and keeps it on three', () => {
@@ -283,9 +247,9 @@ test('the stop-after checkbox and controls stay together on the left', () => {
 test('the menu spinner wears the same skin as selects and keeps its arrows on the right', () => {
   const css = read('src/common/ui/panel.css');
   const look = read('src/blackbox/settings/theme-look.ts');
-  assert.match(css, /#nfsu2-blackbox \.bx-stop-sec,\s+#nfsu2-blackbox-menu input\[type=number\],\s+#nfsu2-blackbox-live \.bxl-menu input\[type=number\] \{[^}]*color: #eafff4; background: #0a2623; border: 1px solid rgba\(59, 214, 230, 0\.4\); border-radius: 4px;/);
-  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\],\s+#nfsu2-blackbox-live \.bxl-menu input\[type=number\] \{ width: 48px; height: 22px; padding: 0 1px 0 4px;/);
-  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\]::-webkit-inner-spin-button,\s+#nfsu2-blackbox-live \.bxl-menu input\[type=number\]::-webkit-inner-spin-button \{ opacity: 1; margin-left: auto; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-stop-sec,\s+#nfsu2-blackbox-menu input\[type=number\] \{[^}]*color: #eafff4; background: #0a2623; border: 1px solid rgba\(59, 214, 230, 0\.4\); border-radius: 4px;/);
+  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\] \{ width: 48px; height: 22px; padding: 0 1px 0 4px;/);
+  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\]::-webkit-inner-spin-button \{ opacity: 1; margin-left: auto; \}/);
   for (const theme of ['map', 'min', 'retro', 'digi', 'claude']) {
     assert.match(css, new RegExp(`:root\\[data-bx-rec="${theme}"\\] #nfsu2-blackbox-menu input\\[type=number\\]`));
   }
@@ -293,29 +257,21 @@ test('the menu spinner wears the same skin as selects and keeps its arrows on th
 });
 
 test('long settings notes get a three-line preview with a Show more / Show less control', () => {
-  const helper = read('src/blackbox/settings/note-fold.ts');
+  const helper = read('src/common/ui/note-fold.ts');
   const menu = read('src/blackbox/settings/menu.ts');
   const css = read('src/common/ui/panel.css');
   assert.match(helper, /const NOTE_SELECTOR = '\.bxm-note, \.bxl-note, \.bxc-note'/);
   assert.match(helper, /'Show less' : 'Show more'/);
-  assert.match(menu, /import \{ foldNotes \} from '\.\/note-fold'/);
-  assert.match(menu, /foldNotes\(element\.parentElement \|\| element, this\.noteResize\.get\(element\)\)/);
-  assert.match(menu, /foldNotes\(container, onResize\)/);
-  assert.match(css, /#nfsu2-blackbox-menu \.bxf-note-collapsed, #nfsu2-blackbox-live \.bxf-note-collapsed, \.bxc \.bxf-note-collapsed \{[^}]*-webkit-line-clamp: 3;/);
+  assert.match(menu, /import \{ foldNotes \} from '@nfsu2\/common\/ui\/note-fold'/);
+  assert.match(menu, /foldNotes\(element\)/);
+  assert.match(read('src/common/ui/settings-window.ts'), /if \(this\.isOpen\) foldNotes\(this\.element\);/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxf-note-collapsed, \.bxc \.bxf-note-collapsed \{[^}]*-webkit-line-clamp: 3;/);
   assert.match(css, /button\.bxf-note-toggle\[data-bxf-toggle\]/);
   assert.match(helper, /note\.scrollHeight > note\.clientHeight \+ 1/);
   assert.match(helper, /toggle\.hidden = !long;/);
   assert.match(helper, /if \(note\.hidden\) long = false;/);
   assert.match(css, /button\.bxf-note-toggle\[data-bxf-toggle\]\[hidden\] \{ display: none !important; \}/);
 });
-
-
-test('expanded menu sections do not add a gap above their summary', () => {
-  const css = read('src/common/ui/panel.css');
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec > summary,[\s\S]*?#nfsu2-blackbox-live \.bxl-sec > summary \{[^}]*margin: 0;/);
-  assert.match(css, /#nfsu2-blackbox-menu \.bxm-sec\[open\] \{ padding-top: 0; \}/);
-});
-
 
 test('theme rows stretch their selects to the right edge like the key rows', () => {
   const themes = read('src/blackbox/settings/theme-section.ts');
@@ -337,16 +293,14 @@ test('Save pop-up closes after uses the same numeric spinner as Stop after', () 
 
 test('live Braking point lead uses a numeric spinner with the shared skin', () => {
   const addon = read('src/live/addons/braking-point.ts');
-  const live = read('src/live/index.ts');
   const css = read('src/common/ui/panel.css');
   const look = read('src/blackbox/settings/theme-look.ts');
-  assert.match(addon, /Show it <input type="number" class="bxl-spin" data-bplead min="1" max="6" step="1" value="3"> s ahead/);
+  assert.match(addon, /Show it <input type="number" class="bxm-spin" data-bplead min="1" max="6" step="1" value="3"> s ahead/);
   assert.doesNotMatch(addon, /<select data-bplead/);
   assert.match(addon, /opts\.lead = Math\.min\(6, Math\.max\(1, lead\)\)/);
-  assert.match(live, /input\[type=text\],input\[type=number\],select/);
-  assert.match(live, /input\[type=range\],input\[type=text\],input\[type=number\],select/);
-  assert.match(css, /#nfsu2-blackbox-live \.bxl-menu input\[type=number\][\s\S]*?border-radius: 4px/);
-  assert.match(look, /\$\{prefix\} \.bxl-menu input\[type=number\]/);
+  assert.match(read('src/common/ui/settings-window.ts'), /isTextBox\(target\) && target\.tagName !== 'SELECT'\) target\.blur\(\);/);
+  assert.match(css, /#nfsu2-blackbox-menu input\[type=number\][\s\S]*?border-radius: 4px/);
+  assert.match(look, /\$\{prefix\}-menu input\[type=number\]/);
 });
 
 
@@ -360,11 +314,9 @@ test('live telemetry is not drawn while waiting for the game', () => {
   assert.match(paint, /this\.ctx\.dirty = false;\s+if \(!this\.ctx\.message \|\| !shouldShowLiveOverlay\(this\.ctx\.message\)\) return;/);
   assert.match(controls, /const waiting = !ctx\.message;/);
   assert.match(controls, /box\.classList\.toggle\('bxl-waiting', waiting\);/);
-  assert.match(controls, /if \(menu\) box\.classList\.toggle\('bxl-menu-open', !menu\.hidden\);/);
   assert.match(controls, /free\?\.classList\.toggle\('bxl-waiting', waiting\);/);
   assert.match(index, /if \(firstMessage\) \{ ctx\.refreshControls\(\); ctx\.place\(\); loop\.wake\(\); \}/);
-  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live\.bxl-idle:not\(\.bxl-menu-open\),\s+#nfsu2-blackbox-live-free\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
-  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting\.bxl-menu-open > :not\(\.bxl-menu\),\s+#nfsu2-blackbox-live\.bxl-idle\.bxl-menu-open > :not\(\.bxl-menu\) \{ display: none !important; \}/);
+  assert.match(css, /#nfsu2-blackbox-live\.bxl-waiting,\s+#nfsu2-blackbox-live\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-idle,\s+#nfsu2-blackbox-live-free\.bxl-waiting \{ display: none !important; \}/);
 });
 
 
@@ -408,6 +360,6 @@ test('recorder saves compressed ZIP by default unless another format was chosen'
 
 test('live grip resize places the new width before redrawing so the aspect stays intact', () => {
   const live = read('src/live/index.ts');
-  assert.match(live, /ctx\.place\(\);\s+ctx\.placeMenu\(\);\s+if \(ctx\.dirty\) draw\(\);/);
+  assert.match(live, /ctx\.place\(\);\s+if \(ctx\.dirty\) draw\(\);/);
   assert.match(live, /dragger\(box\.querySelector\('\.bxl-grip'\) as Element,[\s\S]*?ctx\.dirty = true;\s*\}\);/);
 });

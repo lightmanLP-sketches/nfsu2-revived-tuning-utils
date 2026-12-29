@@ -21,7 +21,7 @@ export class ThemeSection implements MenuPart {
   }
 
   html(classes: MenuClassNames, select: SelectBuilder, section: SectionBuilder, noLive: boolean): string {
-    return `<details class="${classes.sec} bx-common" data-csec="themes"${this.store.sec.themes ? ' open' : ''}><summary class="${classes.sum}">Themes</summary>
+    return `<details class="${classes.sec}" data-page="themes"><summary class="${classes.sum}">Themes</summary>
         <label class="${classes.line} bxc-theme-row">Recorder ${select('themeRec', this.optionsWithCustom(THEMES), this.store.themeRec)}</label>
         ${noLive ? '' : `<label class="${classes.line} bxc-theme-row">Live telemetry ${select('themeLive', this.optionsWithCustom(THEMES), this.store.themeLive)}</label>`}
         <label class="${classes.line} bxc-theme-row">Analyzer ${select('themeAnalyzer', this.optionsWithCustom(AN_THEMES), this.store.themeAnalyzer)}</label>

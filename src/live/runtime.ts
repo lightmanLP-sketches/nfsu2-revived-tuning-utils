@@ -1,5 +1,6 @@
 // Typed runtime object shared by the live overlay modules. The overlay mount wires
 // the pieces into this state; modules depend only on the LiveRuntime contract.
+import type { SettingsWindow } from '@nfsu2/common/ui/settings-window';
 import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
 import type { LiveRuntime, LiveSettings, LiveExtra, FloatingPiece, LiveColors, CarInfo, CarMessage, HistoryPoint } from './types';
 import type { LiveCatalog } from './catalog';
@@ -16,7 +17,8 @@ export class LiveRuntimeState implements LiveRuntime {
   deltaAvailable: boolean;
   box!: HTMLDivElement;
   canvas!: HTMLCanvasElement;
-  menu: HTMLDivElement | null = null;
+  menu: HTMLElement | null = null;
+  settings: SettingsWindow | null = null;
   free: HTMLDivElement | null = null;
   mainG!: CanvasRenderingContext2D;
   g!: CanvasRenderingContext2D;
@@ -48,7 +50,6 @@ export class LiveRuntimeState implements LiveRuntime {
   drawPieces: LiveRuntime['drawPieces'] = () => {};
   arranged: LiveRuntime['arranged'] = () => {};
   place: LiveRuntime['place'] = () => {};
-  placeMenu: LiveRuntime['placeMenu'] = () => {};
   refreshControls: LiveRuntime['refreshControls'] = () => {};
   changed: LiveRuntime['changed'] = () => {};
   grp: HTMLElement | null = null;

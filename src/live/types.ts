@@ -1,4 +1,5 @@
 // Typed model shared by the live overlay modules. No Blackbox imports here.
+import type { SettingsWindow } from '@nfsu2/common/ui/settings-window';
 import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
 import type { SectorSplits } from './sector-splits';
 import type { CanvasSurface } from './overlay/CanvasSurface';
@@ -25,7 +26,6 @@ export interface LiveSettings {
   fps: 'game' | number;
   noSpeedo: boolean;
   v: number;
-  sec: Record<string, boolean>;
   show: string[];
   borderless: boolean;
   bare: boolean;
@@ -255,7 +255,8 @@ export interface LiveFitHint {
 
 export interface LiveHostControls {
   grp: HTMLElement;
-  setBtn: HTMLButtonElement;
+  /** only where the overlay is by itself */
+  setBtn: HTMLButtonElement | null;
   lockBtn: HTMLButtonElement;
   tint: () => void;
   lockKeyName: () => string;
@@ -270,7 +271,9 @@ export interface LiveRuntime {
   deltaAvailable: boolean;
   box: HTMLDivElement;
   canvas: HTMLCanvasElement;
-  menu: HTMLDivElement | null;
+  /** the overlay's pages in the settings window */
+  menu: HTMLElement | null;
+  settings: SettingsWindow | null;
   free: HTMLDivElement | null;
   mainG: CanvasRenderingContext2D;
   g: CanvasRenderingContext2D;
@@ -304,7 +307,6 @@ export interface LiveRuntime {
   drawPieces(ids: string[]): void;
   arranged(ms?: number): void;
   place(): void;
-  placeMenu(): void;
   refreshControls(): void;
   changed(): void;
   grp: HTMLElement | null;

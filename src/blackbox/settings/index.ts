@@ -11,7 +11,7 @@ import { DeltaSection } from './delta-section';
 import { SizeCheckScheduler } from './size-check';
 import { SettingsFileSection } from './settings-file';
 import { SettingsMenu } from './menu';
-import { menuEvent, publishService } from '@nfsu2/common/page-api';
+import { publishService } from '@nfsu2/common/page-api';
 import { SETTINGS_KEYS } from '@nfsu2/common/storage/keys';
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import { SHARED_STORAGE_CHANGED_EVENT, SHARED_STORAGE_SERVICE } from '@nfsu2/common/storage/RecorderBackend';
@@ -141,12 +141,6 @@ export class BlackboxSettingsService {
       liveLook: () => common.liveLook(),
       refresh: () => { context.refreshAll(); return true; },
       restyle: () => { look.customCss(); context.notify(); return true; },
-      mount: (payload: any) => {
-        const element = document.querySelector(payload.selector);
-        if (!element) return false;
-        menu.mount(element, payload.options, () => menuEvent(payload.selector));
-        return true;
-      },
     });
     publishService('theme', {
       refresh: () => { context.changed(); return true; },

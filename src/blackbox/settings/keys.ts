@@ -10,7 +10,7 @@ export class KeysSection {
 
   html(classes: MenuClassNames, noLive: boolean): string {
     const { store } = this.ctx;
-    return `<details class="${classes.sec} bxc-keys" data-csec="keys"${store.sec.keys ? ' open' : ''}><summary class="${classes.sum}">Keys</summary>
+    return `<details class="${classes.sec} bxc-keys" data-page="keys"><summary class="${classes.sum}">Keys</summary>
         <div class="${classes.line} bxc-key">Record / stop <button type="button" data-ca="key-hotkey"></button></div>
         <div class="${classes.line} bxc-key">Save a new best lap <button type="button" data-ca="key-saveKey"></button></div>
         <div class="${classes.note}">Press a button, then any key; Backspace turns the key off. Shift + the record key locks and unlocks the recorder${noLive ? '' : ' and the live overlay'} (Shift+L when the record key is off). The save key saves the newest best lap waiting on the recorder as a CSV.</div></details>`;

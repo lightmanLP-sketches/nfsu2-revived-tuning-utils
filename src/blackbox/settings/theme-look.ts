@@ -29,8 +29,7 @@ export class ThemeLook {
   }
 
   private menuOpen(): boolean {
-    const menu = document.getElementById('nfsu2-blackbox-menu');
-    return Boolean(menu && menu.isConnected && !(menu as HTMLElement).hidden);
+    return Boolean(document.querySelector('#nfsu2-blackbox-menu:not([hidden])'));
   }
 
   showing(): boolean {
@@ -98,7 +97,7 @@ ${prefix} button, ${prefix}-menu button, ${prefix}-prompt button, ${prefix}-dpro
 ${prefix} button:hover:not(:disabled), ${prefix}-menu button:hover, ${prefix}-prompt button:hover { background: ${colors.accent} !important; border-color: ${colors.accent} !important; color: ${colors.background} !important; }
 ${prefix} .bx-rec, ${prefix}-prompt .bxp-save { border-color: ${colors.accent} !important; }
 ${prefix} .bx-stats, ${prefix} .bx-car, ${prefix} .bx-auto, ${prefix}-menu .bxm-note, ${prefix}-prompt .bxp-text { color: ${colors.dim} !important; }
-${prefix}-menu .bxm-h, ${prefix}-menu .bxm-sub, ${prefix}-menu .bxm-divider { color: ${colors.accent2} !important; border-color: ${colors.line} !important; }
+${prefix}-menu .bxm-h, ${prefix}-menu .bxm-sub { color: ${colors.accent2} !important; border-color: ${colors.line} !important; }
 ${prefix}-menu input, ${prefix} input { accent-color: ${colors.accent} !important; }
 ${prefix}-prompt .bxp-time { background: ${colors.accent} !important; }`);
     }
@@ -108,12 +107,8 @@ ${prefix}-prompt .bxp-time { background: ${colors.accent} !important; }`);
       const prefix = '#nfsu2-blackbox-live';
       chunks.push(`${prefix}, ${prefix}-free .bxl-piece { background: rgba(${ThemeLook.rgb(colors.background).join(',')}, var(--bxl-backing, 0.6)) !important; border-color: ${colors.line} !important; color: ${colors.text} !important; --bxsb: ${colors.accent}; }
 ${prefix} .bxl-bar span { color: ${colors.accent} !important; }
-${prefix} .bxl-menu { background: ${ThemeLook.rgba(colors.background, 0.97)} !important; border-color: ${colors.line} !important; color: ${colors.text} !important; }
-${prefix} button, ${prefix} select, ${prefix} .bxl-menu input[type=number] { background: ${colors.panel} !important; border-color: ${colors.line} !important; color: ${colors.text} !important; }
-${prefix} button:hover { background: ${colors.accent} !important; border-color: ${colors.accent} !important; color: ${colors.background} !important; }
-${prefix} .bxl-sec > summary, ${prefix} .bxl-sub, ${prefix} .bxl-divider { color: ${colors.accent2} !important; border-color: ${colors.line} !important; }
-${prefix} .bxl-note { color: ${colors.dim} !important; }
-${prefix} input { accent-color: ${colors.accent} !important; }`);
+${prefix} button { background: ${colors.panel} !important; border-color: ${colors.line} !important; color: ${colors.text} !important; }
+${prefix} button:hover { background: ${colors.accent} !important; border-color: ${colors.accent} !important; color: ${colors.background} !important; }`);
     }
     this.themeSheet(chunks.join('\n'));
   }
