@@ -89,7 +89,6 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0075](0075-live-overlay-fake-oop-parts.md) | Live `parts` tree was fake OOP; burned and rebuilt under `src/live/overlay` | fixed | architecture / live overlay, add-ons |
 | [REG-0076](0076-telemetry-save-blocked-game.md) | Telemetry saves blocked the game main thread | fixed | blackbox / recorder save, telemetry compat export |
 | [REG-90014](90014-issue-history-rewritten.md) | Issue history was rewritten instead of appended | fixed | context / issues history |
-| [REG-90015](90015-userscript-save-window-after-generation.md) | Userscript Save window appeared only after generating the take | fixed | blackbox / userscript save, browser download |
 | [REG-90016](90016-workspace-metadata-and-dependency-drift.md) | Package versions, dependencies and author credits drifted across manifests, docs and UI | fixed | architecture / workspace packages, metadata, build |
 | [REG-90017](90017-tampermonkey-linter-noise.md) | Tampermonkey editor showed ESLint noise for minified userscripts | fixed | build / userscript, editor lint |
 | [REG-90018](90018-build-flag-left-in-output.md) | Every tool stopped on start: a build flag was left in the outputs | fixed | build / userscripts, extensions, widgets, analyzer |
