@@ -3,6 +3,7 @@ import type { CanvasFit, CanvasText, CurrentRoute, EscapeHtml, HtmlBuilder, Labe
 import type { Run } from '../model';
 import type { ThemePalette } from '../model';
 import { interp } from '../features/gears';
+import { RoadPowerView } from './road-power';
 
 type CreateDrivingDeps = {
   sel: Sel;
@@ -55,6 +56,12 @@ export function createDriving(deps: CreateDrivingDeps) {
     return s.length ? s[Math.floor(s.length / 2)] : null;
   };
   const gearColor = (g) => ['#6f8cf0', '#4fc3d9', '#4cc38a', '#f0a04b', '#e5668a', '#c084fc'][(g - 1) % 6];
+
+  const onTheRoad = new RoadPowerView({
+    add, h3, htmlTable, card, fit, text, num, getTheme,
+    gearColour: gearColor,
+    fullAt: () => Math.min(0.999, (sel.S.fullAt ?? 95) / 100),
+  });
 
   function pullChart(curves) {
     const cv = card('Acceleration (m/s²) against speed (' + unit() + ')');
@@ -262,6 +269,7 @@ export function createDriving(deps: CreateDrivingDeps) {
       );
       pullChart(curves);
     }
+    if (d.info?.mass && d.info.curve_rpm.length > 3) onTheRoad.view(runs);
     add(
       h3('Gearing') +
         htmlTable({

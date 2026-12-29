@@ -1,7 +1,7 @@
 # ISSUE-0007 — Decide: in-game Dyno screen vs game-accurate in-race Dyno
 
 - **Source:** developer
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / Dyno modelling / tune analysis
 
 ## Complaint
@@ -45,3 +45,28 @@ contract, wording and verification before implementing.
 
 Asked together with the other open wishes, SCANDALOUZ did not pick a dyno from real driving for this round. The Dyno
 card and the planner stay what they are: the game's Dyno screen, labelled as such. The question stays open.
+
+## Decided and built (2026-12-29)
+
+SCANDALOUZ asked for the open issues to be done ("DO EVERYTHING FROM WHAT YOU LISTED EXCEPT OTHER LANGUAGES"). **Both, as separate views.**
+
+- The Dyno card, the planner and all of Tuning stay the game's Dyno screen, labelled as such. Nothing in them changed.
+- **Power on the road** is new, on Driving & car under Gears & shifting: `src/analyzer/analysis/road-power.ts` (measuring),
+  `src/analyzer/screens/road-power.ts` (chart and table). Marked experimental.
+
+**Contract.** Power on the road = weight × (acceleration + g × climb) × speed. That is what sped the car up, after all losses. It uses no
+engine figure, and it is shown beside the engine curve the game reports, never turned into one.
+
+**Why no engine power from driving.** Tried on the recordings at hand: engine force by the game's curve less the measured one, by speed and gear. In one
+recording the same car lost 1,800 N at 144–180 km/h in third, in another 5,600 N ± 850. What goes into the air, the tires and the driveline cannot
+be told apart, so an "engine figure from driving" would be a guess.
+
+**What counts as a pull:** full throttle, one gear, clutch in, straight (under 0.06 rad/s), all wheels on road and within 1.5 m/s of its speed, no
+nitrous, brake, jump or hit, a climb under 12 %, short of the limiter. Acceleration is the slope of the speed over 0.3 s. Bands of 500 rpm per gear need
+two separate pulls and a middle half within 15 % of the engine's power, else they are left out. Only recordings with the weight and engine curve of the
+car's newest one are put together. With nothing measured it says how to.
+
+**Checked** against drives made of known forces: within 2 % on the flat, up and down a 5 % hill. On real recordings of two cars five bands came out, their
+middle halves 3 to 6 % wide; a third recording, with much wheelspin, gives none.
+
+Guard: `src/meta/tests/analyzer-road-power.test.ts`. Open: few cars tried, none with all-wheel drive.
