@@ -3140,5 +3140,19 @@
  "barrier": "แนวกั้น",
  "coasting": "ปล่อยไหล",
  "turbo": "เทอร์โบ",
- "nitrous": "ไนตรัส"
+ "nitrous": "ไนตรัส",
+ "User manual": "คู่มือ",
+ "Read the manual": "อ่านคู่มือ",
+ "Manual as a PDF (English)": "คู่มือแบบ PDF (ภาษาอังกฤษ)",
+ "Convert telemetry": "แปลงเทเลเมทรี",
+ "Open the analyzer": "เปิดตัววิเคราะห์",
+ "Install the userscript: {0}": "ติดตั้งยูสเซอร์สคริปต์: {0}",
+ "Download the zip: {0}": "ดาวน์โหลด zip: {0}",
+ "Download: {0}": "ดาวน์โหลด: {0}",
+ "Version {0}": "รุ่น {0}",
+ "Stable": "รุ่นเสถียร",
+ "Source": "ซอร์สโค้ด",
+ "Releases": "รุ่นที่ออก",
+ "Converter": "ตัวแปลงไฟล์",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "ดาวน์โหลด: NFSU2 Live Telemetry: วิดเจ็ตแยก (ชุด)"
 }

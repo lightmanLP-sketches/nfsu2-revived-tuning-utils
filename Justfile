@@ -19,7 +19,7 @@ typecheck:
 # Run typecheck and tests.
 check: typecheck test
 
-# Build the feature manual PDF.
+# Build the feature manual: the PDF and the HTML page in every language.
 user_manual:
     python src/user_manual/build.py
 

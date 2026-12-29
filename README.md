@@ -57,6 +57,11 @@ in the browser.
 
 Source: [`src/converter/`](src/converter/). Open [stable](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/converter/index.html) / [experimental](https://lightmanlp-sketches.github.io/nfsu2-revived-tuning-utils/experimental/converter/index.html).
 
+### Languages
+
+Every tool and the manual speak the 22 languages of nfsu2.xyz and Bulgarian. The translations are plain JSON files in
+[`src/locales/`](src/locales/README.md) and `src/user_manual/locales/`; they were made by an AI, and corrections are welcome.
+
 ## Installation
 
 ### Userscripts
@@ -97,7 +102,7 @@ Tasks live in [`Justfile`](Justfile); run `just` to list them:
 ```sh
 just build        # writes build/<tool>/{script,extension,widget} and site pages
 just check        # typecheck and tests
-just user_manual  # build/user_manual/BLACKBOX-<version>-feature-documentation.pdf
+just user_manual  # build/user_manual/BLACKBOX-<version>-feature-documentation.pdf, and .html in every language
 ```
 
 The raw npm scripts still work directly (`npm run build`, `npm test`, `npm run typecheck`).

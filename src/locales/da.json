@@ -3140,5 +3140,19 @@
  "barrier": "barriere",
  "coasting": "friløb",
  "turbo": "turbo",
- "nitrous": "nitro"
+ "nitrous": "nitro",
+ "User manual": "Manual",
+ "Read the manual": "Læs manualen",
+ "Manual as a PDF (English)": "Manualen som PDF (engelsk)",
+ "Convert telemetry": "Konvertér telemetri",
+ "Open the analyzer": "Åbn analyseprogrammet",
+ "Install the userscript: {0}": "Installer brugerscriptet: {0}",
+ "Download the zip: {0}": "Hent zip-filen: {0}",
+ "Download: {0}": "Hent: {0}",
+ "Version {0}": "Version {0}",
+ "Stable": "Stabil",
+ "Source": "Kildekode",
+ "Releases": "Udgivelser",
+ "Converter": "Konverter",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "Hent: NFSU2 Live Telemetry: enkelte widgets (pakke)"
 }

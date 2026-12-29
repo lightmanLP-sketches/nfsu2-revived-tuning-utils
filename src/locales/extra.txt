@@ -151,3 +151,17 @@ barrier
 coasting
 turbo
 nitrous
+User manual
+Read the manual
+Manual as a PDF (English)
+Convert telemetry
+Open the analyzer
+Install the userscript: {0}
+Download the zip: {0}
+Download: {0}
+Version {0}
+Stable
+Source
+Releases
+Converter
+Download: NFSU2 Live Telemetry: individual widgets (pack)

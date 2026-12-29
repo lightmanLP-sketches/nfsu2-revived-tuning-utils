@@ -3140,5 +3140,19 @@
  "barrier": "방호벽",
  "coasting": "관성 주행",
  "turbo": "터보",
- "nitrous": "니트로"
+ "nitrous": "니트로",
+ "User manual": "설명서",
+ "Read the manual": "설명서 읽기",
+ "Manual as a PDF (English)": "설명서 PDF(영어)",
+ "Convert telemetry": "텔레메트리 변환",
+ "Open the analyzer": "분석기 열기",
+ "Install the userscript: {0}": "유저스크립트 설치: {0}",
+ "Download the zip: {0}": "zip 내려받기: {0}",
+ "Download: {0}": "내려받기: {0}",
+ "Version {0}": "버전 {0}",
+ "Stable": "안정 버전",
+ "Source": "소스 코드",
+ "Releases": "릴리스",
+ "Converter": "변환기",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "내려받기: NFSU2 Live Telemetry: 개별 위젯(묶음)"
 }

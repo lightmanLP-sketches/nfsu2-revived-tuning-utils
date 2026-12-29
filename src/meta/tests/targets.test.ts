@@ -190,6 +190,7 @@ test('build channels, release assets and the Pages site keep their fixed layout'
   assert.doesNotMatch(ci, /build\.mjs --experimental/);
   assert.match(read('src/landing/index.html'), /<!-- build:user_manual -->/);
   assert.match(build, /user_manual\/BLACKBOX-\$\{escapeAttr\(main\.version\)\}-feature-documentation\.pdf/);
+  assert.match(build, /user_manual\/BLACKBOX-\$\{escapeAttr\(main\.version\)\}-feature-documentation\.html/);
   assert.match(ci, /if \[ -f src\/user_manual\/build\.py \]; then python3 src\/user_manual\/build\.py; fi/);
   assert.match(read('src/user_manual/build.py'), /build\/user_manual\/BLACKBOX-/);
   assert.doesNotMatch(ci, /playwright install/);

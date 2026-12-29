@@ -3140,5 +3140,19 @@
  "barrier": "bariyer",
  "coasting": "boşta gidiş",
  "turbo": "turbo",
- "nitrous": "nitro"
+ "nitrous": "nitro",
+ "User manual": "Kılavuz",
+ "Read the manual": "Kılavuzu oku",
+ "Manual as a PDF (English)": "PDF olarak kılavuz (İngilizce)",
+ "Convert telemetry": "Telemetri dönüştür",
+ "Open the analyzer": "Analiz aracını aç",
+ "Install the userscript: {0}": "Kullanıcı betiğini kur: {0}",
+ "Download the zip: {0}": "Zip'i indir: {0}",
+ "Download: {0}": "İndir: {0}",
+ "Version {0}": "Sürüm {0}",
+ "Stable": "Kararlı",
+ "Source": "Kaynak kodu",
+ "Releases": "Sürümler",
+ "Converter": "Dönüştürücü",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "İndir: NFSU2 Live Telemetry: ayrı widget'lar (paket)"
 }

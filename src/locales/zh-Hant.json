@@ -3140,5 +3140,19 @@
  "barrier": "護欄",
  "coasting": "滑行",
  "turbo": "渦輪",
- "nitrous": "氮氣"
+ "nitrous": "氮氣",
+ "User manual": "使用手冊",
+ "Read the manual": "閱讀手冊",
+ "Manual as a PDF (English)": "手冊 PDF(英文)",
+ "Convert telemetry": "轉換遙測檔",
+ "Open the analyzer": "開啟分析器",
+ "Install the userscript: {0}": "安裝使用者腳本:{0}",
+ "Download the zip: {0}": "下載 zip:{0}",
+ "Download: {0}": "下載:{0}",
+ "Version {0}": "版本 {0}",
+ "Stable": "穩定版",
+ "Source": "原始碼",
+ "Releases": "發行版本",
+ "Converter": "轉換器",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "下載:NFSU2 Live Telemetry:個別小工具(套件)"
 }

@@ -3140,5 +3140,19 @@
  "barrier": "kaide",
  "coasting": "rullaus",
  "turbo": "turbo",
- "nitrous": "typpi"
+ "nitrous": "typpi",
+ "User manual": "Käyttöopas",
+ "Read the manual": "Lue käyttöopas",
+ "Manual as a PDF (English)": "Käyttöopas PDF:nä (englanniksi)",
+ "Convert telemetry": "Muunna telemetriaa",
+ "Open the analyzer": "Avaa analysaattori",
+ "Install the userscript: {0}": "Asenna käyttäjäskripti: {0}",
+ "Download the zip: {0}": "Lataa zip: {0}",
+ "Download: {0}": "Lataa: {0}",
+ "Version {0}": "Versio {0}",
+ "Stable": "Vakaa",
+ "Source": "Lähdekoodi",
+ "Releases": "Julkaisut",
+ "Converter": "Muunnin",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "Lataa: NFSU2 Live Telemetry: yksittäiset widgetit (paketti)"
 }

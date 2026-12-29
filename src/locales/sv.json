@@ -3140,5 +3140,19 @@
  "barrier": "barriär",
  "coasting": "frirullning",
  "turbo": "turbo",
- "nitrous": "lustgas"
+ "nitrous": "lustgas",
+ "User manual": "Handbok",
+ "Read the manual": "Läs handboken",
+ "Manual as a PDF (English)": "Handboken som PDF (engelska)",
+ "Convert telemetry": "Konvertera telemetri",
+ "Open the analyzer": "Öppna analysverktyget",
+ "Install the userscript: {0}": "Installera användarskriptet: {0}",
+ "Download the zip: {0}": "Hämta zip-filen: {0}",
+ "Download: {0}": "Hämta: {0}",
+ "Version {0}": "Version {0}",
+ "Stable": "Stabil",
+ "Source": "Källkod",
+ "Releases": "Utgåvor",
+ "Converter": "Konverterare",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "Hämta: NFSU2 Live Telemetry: enskilda widgetar (paket)"
 }

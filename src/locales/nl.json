@@ -3140,5 +3140,19 @@
  "barrier": "vangrail",
  "coasting": "uitrollen",
  "turbo": "turbo",
- "nitrous": "nitro"
+ "nitrous": "nitro",
+ "User manual": "Handleiding",
+ "Read the manual": "Lees de handleiding",
+ "Manual as a PDF (English)": "Handleiding als pdf (Engels)",
+ "Convert telemetry": "Telemetrie omzetten",
+ "Open the analyzer": "Open de analyzer",
+ "Install the userscript: {0}": "Installeer het userscript: {0}",
+ "Download the zip: {0}": "Download de zip: {0}",
+ "Download: {0}": "Download: {0}",
+ "Version {0}": "Versie {0}",
+ "Stable": "Stabiel",
+ "Source": "Broncode",
+ "Releases": "Uitgaven",
+ "Converter": "Converter",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "Download: NFSU2 Live Telemetry: losse widgets (pakket)"
 }

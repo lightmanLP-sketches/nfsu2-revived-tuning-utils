@@ -3140,5 +3140,19 @@
  "barrier": "バリア",
  "coasting": "惰性走行",
  "turbo": "ターボ",
- "nitrous": "ナイトロ"
+ "nitrous": "ナイトロ",
+ "User manual": "マニュアル",
+ "Read the manual": "マニュアルを読む",
+ "Manual as a PDF (English)": "マニュアルのPDF(英語)",
+ "Convert telemetry": "テレメトリーを変換",
+ "Open the analyzer": "アナライザーを開く",
+ "Install the userscript: {0}": "ユーザースクリプトをインストール: {0}",
+ "Download the zip: {0}": "zipをダウンロード: {0}",
+ "Download: {0}": "ダウンロード: {0}",
+ "Version {0}": "バージョン{0}",
+ "Stable": "安定版",
+ "Source": "ソースコード",
+ "Releases": "リリース",
+ "Converter": "コンバーター",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "ダウンロード: NFSU2 Live Telemetry: 個別ウィジェット(パック)"
 }

@@ -3140,5 +3140,19 @@
  "barrier": "μπάρα",
  "coasting": "κύλιση",
  "turbo": "τούρμπο",
- "nitrous": "νίτρο"
+ "nitrous": "νίτρο",
+ "User manual": "Εγχειρίδιο",
+ "Read the manual": "Διάβασε το εγχειρίδιο",
+ "Manual as a PDF (English)": "Εγχειρίδιο σε PDF (αγγλικά)",
+ "Convert telemetry": "Μετατροπή τηλεμετρίας",
+ "Open the analyzer": "Άνοιξε τον αναλυτή",
+ "Install the userscript: {0}": "Εγκατάσταση userscript: {0}",
+ "Download the zip: {0}": "Λήψη του zip: {0}",
+ "Download: {0}": "Λήψη: {0}",
+ "Version {0}": "Έκδοση {0}",
+ "Stable": "Σταθερή",
+ "Source": "Πηγαίος κώδικας",
+ "Releases": "Εκδόσεις",
+ "Converter": "Μετατροπέας",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "Λήψη: NFSU2 Live Telemetry: ξεχωριστά widget (πακέτο)"
 }

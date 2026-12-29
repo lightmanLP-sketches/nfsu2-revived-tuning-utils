@@ -3140,5 +3140,19 @@
  "barrier": "barrera",
  "coasting": "por inercia",
  "turbo": "turbo",
- "nitrous": "nitro"
+ "nitrous": "nitro",
+ "User manual": "Manual de uso",
+ "Read the manual": "Leer el manual",
+ "Manual as a PDF (English)": "Manual en PDF (inglés)",
+ "Convert telemetry": "Convertir telemetría",
+ "Open the analyzer": "Abrir el analizador",
+ "Install the userscript: {0}": "Instalar el userscript: {0}",
+ "Download the zip: {0}": "Descargar el zip: {0}",
+ "Download: {0}": "Descargar: {0}",
+ "Version {0}": "Versión {0}",
+ "Stable": "Estable",
+ "Source": "Código fuente",
+ "Releases": "Publicaciones",
+ "Converter": "Conversor",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "Descargar: NFSU2 Live Telemetry: widgets sueltos (paquete)"
 }

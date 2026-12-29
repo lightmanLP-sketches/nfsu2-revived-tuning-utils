@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** open
+- **Status:** fixed
 - **Area:** localization / accessibility / UI copy
 
 ## Complaint
@@ -32,3 +32,16 @@ A simple locale mechanism and initial translated locales based on the original s
   - `src/analyzer/analysis/tuning.ts`, `features/dyno-text.ts`, `screens/dyno-card.ts`, `report/dyno-picture.ts` format numbers with `'en'`; some history/report/share-card code uses the default locale for dates.
   - `context/history/0001-analyzer-code-review-2026-12-14.md` notes that the PDF cover uses `new Date().toLocaleDateString()`, making PDF bytes date-dependent (keep report/regression checks in mind if date formatting changes).
 - Gap: repo docs contain no localization architecture, message catalog, language picker, translation workflow or locale tests. The original site's language list is not in repo docs; re-confirm the reference list recorded in this issue's Context against the original site before implementation. The existing localized game-name/reverse handling is the only locale-sensitive path and has its own guard.
+
+## Conclusion (2026-12-30)
+
+Every language of the list above, and Bulgarian, in every tool: recorder, live telemetry, settings window, analyzer with its help, guide, reports, pictures and video, widgets, converter, start page, and
+the manual (HIST-0061).
+
+- **Chosen** in ⚙ → Language, in the analyzer's top bar and on the start page and the converter. Until then the tools follow the browser, widgets always the site.
+- **English is the key**: the sources keep their English texts, and `src/locales/<code>.json` holds English → translation. What has none shows in English. No framework was added.
+- **Saved data does not know of languages**: settings, recordings, file columns, route keys and tune names are what they were, so a file opens the same in every language.
+- **Stay in English**: names the game or the site uses, file columns, what is sent to Claude, the theme template for an AI, and the manual as a PDF and its pictures.
+
+The list was taken from this issue. The site's own menu could not be read from where this was made, so please compare it once.
+The translations were made by an AI and no native speaker has read them. `src/locales/README.md` says how to correct one.

@@ -3140,5 +3140,19 @@
  "barrier": "bariéra",
  "coasting": "dojezd",
  "turbo": "turbo",
- "nitrous": "nitro"
+ "nitrous": "nitro",
+ "User manual": "Příručka",
+ "Read the manual": "Přečíst příručku",
+ "Manual as a PDF (English)": "Příručka jako PDF (anglicky)",
+ "Convert telemetry": "Převést telemetrii",
+ "Open the analyzer": "Otevřít analyzátor",
+ "Install the userscript: {0}": "Nainstalovat uživatelský skript: {0}",
+ "Download the zip: {0}": "Stáhnout zip: {0}",
+ "Download: {0}": "Stáhnout: {0}",
+ "Version {0}": "Verze {0}",
+ "Stable": "Stabilní",
+ "Source": "Zdrojový kód",
+ "Releases": "Vydání",
+ "Converter": "Převodník",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "Stáhnout: NFSU2 Live Telemetry: jednotlivé widgety (balíček)"
 }

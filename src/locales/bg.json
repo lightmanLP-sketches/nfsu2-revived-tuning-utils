@@ -3140,5 +3140,19 @@
  "barrier": "ограда",
  "coasting": "по инерция",
  "turbo": "турбо",
- "nitrous": "нитро"
+ "nitrous": "нитро",
+ "User manual": "Ръководство",
+ "Read the manual": "Прочети ръководството",
+ "Manual as a PDF (English)": "Ръководството като PDF (на английски)",
+ "Convert telemetry": "Конвертирай телеметрия",
+ "Open the analyzer": "Отвори анализатора",
+ "Install the userscript: {0}": "Инсталирай потребителския скрипт: {0}",
+ "Download the zip: {0}": "Изтегли zip файла: {0}",
+ "Download: {0}": "Изтегли: {0}",
+ "Version {0}": "Версия {0}",
+ "Stable": "Стабилна",
+ "Source": "Изходен код",
+ "Releases": "Издания",
+ "Converter": "Конвертор",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "Изтегли: NFSU2 Live Telemetry: отделни уиджети (пакет)"
 }

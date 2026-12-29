@@ -426,10 +426,14 @@ function landingPage(entries) {
   const slots = {
     version: main ? [`${escapeHtml(main.name.replace(/^NFSU2\s+/i, ''))} ${escapeHtml(short(main.version))} ${escapeHtml(CHANNEL.name)}`] : [],
     hero: main ? [`<a class="btn" href="#get">Get it</a>`] : [],
-    'user_manual-nav': main ? [`<a href="user_manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Manual</a>`] : [],
+    'user_manual-nav': main ? [`<a href="user_manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.html">User manual</a>`] : [],
     channel: [`<a class="channel" href="${escapeAttr(CHANNEL.switch.href)}">${escapeHtml(CHANNEL.switch.label)}</a>`],
     credits: [escapeHtml(CREDITS)],
-    user_manual: main ? [`<a class="btn ghost" href="user_manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Read the manual (PDF)</a>`] : [],
+    // the page has every language; the PDF is the English one, for printing
+    user_manual: main ? [
+      `<a class="btn ghost" href="user_manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.html">Read the manual</a>`,
+      `<a class="btn ghost" href="user_manual/BLACKBOX-${escapeAttr(main.version)}-feature-documentation.pdf">Manual as a PDF (English)</a>`,
+    ] : [],
     extensions: shown.map((e) => button(`${RELEASE_BASE}/${e.extension}`, named(e, 'Download the zip'), e.version)),
     userscripts: shown.map((e) => button(`${RELEASE_BASE}/${e.userScript}`, named(e, 'Install the userscript'), e.version)),
     widgets: shown.flatMap((e) => (e.widgets || []).map((w) =>

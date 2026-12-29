@@ -3140,5 +3140,19 @@
  "barrier": "korlát",
  "coasting": "gurulás",
  "turbo": "turbó",
- "nitrous": "nitró"
+ "nitrous": "nitró",
+ "User manual": "Kézikönyv",
+ "Read the manual": "A kézikönyv elolvasása",
+ "Manual as a PDF (English)": "Kézikönyv PDF-ben (angol)",
+ "Convert telemetry": "Telemetria átalakítása",
+ "Open the analyzer": "Az elemző megnyitása",
+ "Install the userscript: {0}": "A felhasználói szkript telepítése: {0}",
+ "Download the zip: {0}": "A zip letöltése: {0}",
+ "Download: {0}": "Letöltés: {0}",
+ "Version {0}": "{0} verzió",
+ "Stable": "Stabil",
+ "Source": "Forráskód",
+ "Releases": "Kiadások",
+ "Converter": "Átalakító",
+ "Download: NFSU2 Live Telemetry: individual widgets (pack)": "Letöltés: NFSU2 Live Telemetry: külön widgetek (csomag)"
 }

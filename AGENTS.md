@@ -11,7 +11,7 @@ NFSU2 tuning utilities built on the game page's `car` feed: Blackbox recorder, A
 - `npm test` — bundle `src/meta/tests/*.test.ts` with esbuild and run them with `node --test`.
 - `npm run typecheck` — TypeScript check for `src/blackbox`, `src/live`, `src/common`, `src/lib`, `src/analyzer` and `src/converter` (see `tsconfig.blackbox.json`).
 - `npm run build` — build all outputs into `build/`.
-- `just user_manual` (or `python src/user_manual/build.py`) — build the feature manual PDF from `resources/user_manual/` via `src/user_manual/` into `build/user_manual/`. Python dependencies are split by target into dependency groups in the repository's `pyproject.toml` (`user-manual` for the manual, `all` includes every target group).
+- `just user_manual` (or `python src/user_manual/build.py`) — build the feature manual (an English PDF and one HTML page in every language) from `resources/user_manual/` via `src/user_manual/` into `build/user_manual/`. Python dependencies are split by target into dependency groups in the repository's `pyproject.toml` (`user-manual` for the manual, `all` includes every target group).
 
 `build/` is a CI artifact; nothing under it is committed. Built userscripts live in `build/<tool>/script/` locally and `build/<channel>/<tool>/script/` in CI — that layout must not move.
 
