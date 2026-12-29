@@ -31,6 +31,7 @@ export class BlackboxSettingsService {
       delta.setEnabled(store.dEnabled !== false);
       delta.setSave(store.dSave !== false);
       delta.setRoam(store.dRoam !== false);
+      delta.setRoamLaps(store.dRoamLaps !== false);
       delta.setTarget(store.dTarget, store.dPick);
     };
     applyDelta();

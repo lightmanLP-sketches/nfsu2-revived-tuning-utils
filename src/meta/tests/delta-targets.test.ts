@@ -20,7 +20,7 @@ const tick = async () => {
 afterEach(async () => { await tick(); activeDelta = null; });
 const lapKeys = (store) => Object.keys(store).filter((key) => key.startsWith('kv:record:delta:lap:'));
 
-function world(firstCar: any = 'miata') {
+function world(firstCar: any = 'miata', routeKey?: string) {
   const store = {};
   const ls = {};
   let T = 0, ang = 0, lap = 1, car = firstCar;
@@ -43,7 +43,7 @@ function world(firstCar: any = 'miata') {
   }
   // Laps at the given speeds (m/s); `seen` gets what the delta says half way round.
   function drive(send, D, speeds, seen?, swapTo?) {
-    const msg = (v) => ({ nfsu2: 'car', carKey: car, time: T, speed: v, brake: 0, pos: [R * Math.cos(ang), R * Math.sin(ang), 0], race: { kind: 'circuit', name: 'Test Track', laps: 99, lap }, state: {} });
+    const msg = (v) => ({ nfsu2: 'car', carKey: car, time: T, speed: v, brake: 0, pos: [R * Math.cos(ang), R * Math.sin(ang), 0], race: { kind: 'circuit', name: 'Test Track', laps: 99, lap, routeKey }, state: {} });
     for (let i = 0; i < 30; i++) { T += 1 / 60; send(msg(0)); }
     // a speed per lap, or [first half, second half] of the lap
     for (const sv of speeds) {
@@ -141,8 +141,8 @@ test('separate bests: a standing-start lap and a flying lap are only compared wi
   assert.equal(flying().time, f1);
 });
 
-test('ideal lap: the fastest half of each lap, stitched together', async () => {
-  const w = world();
+for (const routeKey of [undefined, 'bayview:4001:f']) test(`ideal lap: the fastest half of each lap, stitched together (${routeKey ?? 'without a route key'})`, async () => {
+  const w = world('miata', routeKey); // the game gives every race one (REG-90025)
   const { D, send } = await w.boot();
   await tick();
   // lap A fast in the first half, lap B fast in the second: neither alone is the ideal

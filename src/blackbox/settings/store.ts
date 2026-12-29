@@ -19,6 +19,7 @@ export const DEFAULTS: SettingsStore = {
   dEnabled: true,
   dSave: true,
   dRoam: true,
+  dRoamLaps: true,
   sizeCheck: true,
   bestCsv: true,
   bestFormat: 'auto',
@@ -34,7 +35,7 @@ const CUSTOM_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const THEME_VALUE = /^(c:[a-z0-9][a-z0-9-]{0,47}|[a-z0-9-]{1,24})$/;
 const KEY_CODE = /^[A-Za-z0-9]{1,24}$/;
 const SECTION_KEY = /^[a-z0-9-]{1,24}$/;
-const BOOLEAN_KEYS = ['dEnabled', 'dSave', 'dRoam', 'sizeCheck', 'bestCsv', 'bestAuto', 'secFlash', 'autoUpdate', 'declutter'] as const;
+const BOOLEAN_KEYS = ['dEnabled', 'dSave', 'dRoam', 'dRoamLaps', 'sizeCheck', 'bestCsv', 'bestAuto', 'secFlash', 'autoUpdate', 'declutter'] as const;
 
 function readJson(key: string): any {
   try { return JSON.parse(settingsStorage.getItem(key) || 'null'); } catch (_) { return null; }

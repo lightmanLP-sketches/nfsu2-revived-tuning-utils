@@ -84,6 +84,8 @@ interface DeltaFlash {
   replaced?: boolean;
   /** the lap was timed from a standstill */
   standing?: boolean;
+  /** a canyon from end to end, no lap */
+  isSprint?: boolean;
   note?: string;
 }
 

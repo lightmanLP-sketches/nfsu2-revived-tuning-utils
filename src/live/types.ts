@@ -120,13 +120,15 @@ export interface DeltaFlash {
   tag?: string;
   saved?: boolean;
   standing?: boolean;
+  /** a canyon from end to end, no lap */
+  isSprint?: boolean;
   replaced?: boolean;
   note?: string;
 }
 
 /** Free roam: the stretch of street under way and the one before it. */
 export interface DeltaStretch {
-  note?: 'off' | 'no-map' | 'waiting';
+  note?: 'off' | 'no-map' | 'waiting' | 'sprint';
   isKnown?: boolean;
   isNew?: boolean;
   split?: { time: number; gap: number | null; isBest: boolean; at: number } | null;

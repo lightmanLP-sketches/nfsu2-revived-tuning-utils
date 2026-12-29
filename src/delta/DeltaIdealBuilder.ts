@@ -27,6 +27,11 @@ export class DeltaIdealBuilder {
     return this.ideal;
   }
 
+  /** The one name an ideal lap is made and looked for under. */
+  static keyOf(source: DeltaRouteQuery): string {
+    return source.car + '\u0001' + (source.rkey || source.routeKey || source.race);
+  }
+
   signatureFor(source: DeltaRouteQuery): string {
     const records = this.store.refs;
     const best = records
@@ -127,7 +132,7 @@ export class DeltaIdealBuilder {
   }
 
   async ensure(source: DeltaRouteQuery, onReady: () => void): Promise<void> {
-    const key = source.car + '\u0001' + (source.rkey || source.routeKey || source.race);
+    const key = DeltaIdealBuilder.keyOf(source);
     const signature = this.signatureFor(source);
     const current = this.ideal;
     const fits = (candidate: LapRecord): boolean => this.store.sameRoute(candidate, source) && this.store.startsHere(candidate, source);

@@ -124,7 +124,9 @@ export class DeltaSection {
         <div class="${classes.note}" data-cv="dtnote"></div>
         <div class="bxc-fold" data-cv="pickfold"></div>
         <label class="${classes.line}"><input type="checkbox" data-cc="dRoam"> Delta in free roam too</label>
-        <div class="${classes.note}"><b>In free roam</b> there are no laps, so the streets of Bayview, Olympic City, Rockport and Palmont are cut into stretches by fixed gates, the same for everyone. Each stretch is timed by itself and raced against your best drive over it with this car (or your newest, when you race against your newest lap). The delta is the total since you set off; it starts at the first gate you pass and is over when you stop for more than 3 seconds. The braking point stays with races.</div>
+        <div class="${classes.note}"><b>In free roam</b> the streets of Bayview, Olympic City, Rockport and Palmont are cut into stretches by fixed gates, the same for everyone. Each stretch is timed by itself and raced against your best drive over it with this car (or your newest, when you race against your newest lap). The delta is the total since you set off; it starts at the first gate you pass and is over when you stop for more than 3 seconds.</div>
+        <label class="${classes.line}"><input type="checkbox" data-cc="dRoamLaps"> Laps and canyon runs in free roam</label>
+        <div class="${classes.note}"><b>Laps:</b> drive any loop in one of the cities and come back to where you were: that was a lap. It is saved in the list below with the races, named after its place, length and direction, and from then on the delta (and the braking point) races it like a race lap, for as long as you stay on that loop. The other way round is a loop of its own. Stopping for more than 3 seconds, a reset or turning back ends it. <b>Canyons</b> are timed from end to end: from moving off at either end, or from the line if you come to it at speed. Uphill and downhill keep their own bests, and so do standing and rolling starts.</div>
         <label class="${classes.line}"><input type="checkbox" data-cc="secFlash"> Flash the game's sector times</label>
         <div class="${classes.note}">At each of the game's three sector lines the delta shows that split for a few seconds: its time and how far it is from your best of that sector this session (purple a new best, green quicker, amber slower). The pips at its top left show this lap's sectors so far. The last sector ends at the finish line, so its split shows together with the lap time.</div>
         <label class="${classes.line}"><input type="checkbox" data-cc="bestCsv"> Offer a new best lap to save</label>
@@ -234,7 +236,7 @@ export class DeltaSection {
     const bytes = all.reduce((total, record) => total + record.bytes, 0);
     const roam = delta?.roam() ?? { stretches: 0, cars: 0, bytes: 0 };
     const roamRow = roam.stretches
-      ? `<div class="bxc-run"><span>Free roam<i>${count(roam.stretches, 'stretch', 'stretches')} · ${count(roam.cars, 'car', 'cars')} · ${sizeText(roam.bytes)}</i></span><button type="button" data-ca="clearroam" title="Forget every free roam time">×</button></div>`
+      ? `<div class="bxc-run"><span>Free roam streets<i>${count(roam.stretches, 'stretch', 'stretches')} · ${count(roam.cars, 'car', 'cars')} · ${sizeText(roam.bytes)}</i></span><button type="button" data-ca="clearroam" title="Forget every free roam time">×</button></div>`
       : '';
     savedFold.innerHTML = roamRow + (!all.length ? (roamRow ? '' : '<div class="bxc-empty">Nothing saved yet.</div>')
       : `<button type="button" class="bxc-foldbtn${this.folds.saved ? ' open' : ''}" data-fold="saved">${real.length || !races.some((race) => race.old) ? count(real.length, 'race', 'races') + ' · ' + count(lapCount, 'lap', 'laps') : count(all.length, 'old free-roam run', 'old free-roam runs')}<i>${sizeText(bytes)}</i></button>`
@@ -292,6 +294,11 @@ export class DeltaSection {
     if (name === 'dRoam') {
       this.store.dRoam = (control as HTMLInputElement).checked;
       this.delta()?.setRoam(this.store.dRoam);
+      return 'changed';
+    }
+    if (name === 'dRoamLaps') {
+      this.store.dRoamLaps = (control as HTMLInputElement).checked;
+      this.delta()?.setRoamLaps(this.store.dRoamLaps);
       return 'changed';
     }
     if (name === 'dSave') {

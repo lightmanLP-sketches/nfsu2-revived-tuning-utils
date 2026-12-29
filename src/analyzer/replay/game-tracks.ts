@@ -66,7 +66,7 @@ const JOINT_M = 2;
 const bytesOf = (text: string): ArrayBuffer =>
   inflateSync(Uint8Array.from(atob(text), (character) => character.charCodeAt(0))).slice().buffer;
 
-function roadsOf(map: GameMapData): RoadPoint[][] {
+export function roadsOfMap(map: GameMapData): RoadPoint[][] {
   const numbers = new Int16Array(bytesOf(map.roads));
   const roads: RoadPoint[][] = [];
   let at = 0;
@@ -94,7 +94,7 @@ export function streetNetwork(track: number): StreetNetwork | null {
   if (map?.freeRoam) {
     const numbers = new Uint16Array(bytesOf(map.freeRoam.joints));
     network = {
-      roads: roadsOf(map),
+      roads: roadsOfMap(map),
       joints: Array.from({ length: numbers.length / 4 }, (_, i): StreetNetwork['joints'][number] => [numbers[i * 4], numbers[i * 4 + 1], numbers[i * 4 + 2], numbers[i * 4 + 3]]),
     };
   }
@@ -112,7 +112,7 @@ export class GameTrack {
   readonly isOriginal: boolean;
 
   /** `track` null: its roads only, as the barriers belong to one race. */
-  constructor(map: GameMapData, track: number | null, roads: readonly RoadPoint[][] = roadsOf(map)) {
+  constructor(map: GameMapData, track: number | null, roads: readonly RoadPoint[][] = roadsOfMap(map)) {
     this.isOriginal = map.isOriginal;
     for (const points of roads) this.addRoad(points);
     const ends = new Int16Array(bytesOf(map.barriers));
@@ -127,7 +127,7 @@ export class GameTrack {
   static *inSteps(map: GameMapData, track: number | null): Generator<void, GameTrack> {
     const built = new GameTrack(map, track, []);
     yield;
-    const roads = roadsOf(map);
+    const roads = roadsOfMap(map);
     for (const points of roads) {
       yield;
       built.addRoad(points);

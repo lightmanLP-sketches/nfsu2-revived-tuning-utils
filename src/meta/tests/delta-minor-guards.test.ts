@@ -24,12 +24,10 @@ test('an unclean picked lap is not warmed or hydrated', () => {
 
 test('an unclean finish clears best/delta on the flash', () => {
   const flashes: any[] = [];
-  let last: any = null;
   const host = {
     store: { keepLap() {}, typical: () => 0 },
     setFlash: (flash: any) => flashes.push(flash),
     tell: () => {},
-    setLastRun: (run: any) => { last = run; },
   };
   const handler = new DeltaFinishHandler(host as any);
   const run = { uid: 'u1', race: 'circuit', model: 'x', rolling: true, pts: [], c: {} } as any;
@@ -37,7 +35,6 @@ test('an unclean finish clears best/delta on the flash', () => {
   assert.equal(flashes.length, 1);
   assert.equal(flashes[0].best, null);
   assert.equal(flashes[0].time, 30);
-  assert.equal(last, run);
 });
 
 test('recorded outline sector shares stop before the trailing 1 finish share', () => {

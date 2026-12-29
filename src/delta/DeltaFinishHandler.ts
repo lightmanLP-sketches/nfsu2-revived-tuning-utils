@@ -8,7 +8,6 @@ export interface DeltaFinishHost {
   readonly store: DeltaLapStore;
   setFlash(flash: DeltaFlash): void;
   tell(detail: FinishDetail): void;
-  setLastRun(run: DeltaRun): void;
 }
 
 export class DeltaFinishHandler {
@@ -28,6 +27,7 @@ export class DeltaFinishHandler {
       at: performance.now(),
       tag: run.tag || 'best',
       standing: run.rolling === false,
+      isSprint: run.raceKind === 'canyon',
     };
     this.host.setFlash(flash);
     run.time = time;
@@ -36,8 +36,7 @@ export class DeltaFinishHandler {
       : 0;
     if (typical && run.len < typical * 0.85) {
       this.host.setFlash({ time, best: null, at: performance.now(), note: 'lap not counted: shorter than a full lap here' });
-      this.host.setLastRun(run);
-      this.host.tell({ phase: 'end', time, best: false, race: run.race, routeKey: run.routeKey, model: run.model, short: true });
+        this.host.tell({ phase: 'end', time, best: false, race: run.race, routeKey: run.routeKey, model: run.model, short: true });
       return;
     }
     if (run.invalid) {
@@ -51,7 +50,6 @@ export class DeltaFinishHandler {
     const keepLap = (): void => this.host.store.keepLap(run, time);
     if (__PROFILE__) profiler.time('delta.finish.keepLap', keepLap);
     else keepLap();
-    this.host.setLastRun(run);
     const best = this.host.store.findBestForRun(run);
     this.host.tell({
       phase: 'end',
@@ -81,7 +79,6 @@ export class DeltaFinishHandler {
       note: 'lap not clean: kept in the list, never a best',
     });
     this.host.store.keepLap(run, time);
-    this.host.setLastRun(run);
     this.host.tell({
       phase: 'end', time, best: false, race: run.race, routeKey: run.routeKey, model: run.model, run: run.uid,
       invalid: true, standing: run.rolling === false,

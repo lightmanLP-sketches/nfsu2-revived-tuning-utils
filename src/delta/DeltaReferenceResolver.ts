@@ -1,6 +1,6 @@
 // Chooses the lap a run is compared with: newest, picked lap, ideal builder
 // result or the best matching route/start kind.
-import type { DeltaIdealBuilder } from './DeltaIdealBuilder';
+import { DeltaIdealBuilder } from './DeltaIdealBuilder';
 import type { DeltaLapStore } from './DeltaLapStore';
 import type { DeltaRun } from './DeltaRaceTypes';
 
@@ -29,7 +29,7 @@ export class DeltaReferenceResolver {
         return lap;
       }
     } else if (target.mode === 'ideal') {
-      const key = run.car + '\u0001' + run.race;
+      const key = DeltaIdealBuilder.keyOf(run);
       const signature = ideals.signatureFor(run);
       const current = ideals.current;
       if (current && current.key === key && current.sig === signature) {

@@ -39,7 +39,9 @@ export interface CarMessage {
   map?: unknown;
   state: CarState;
   race?: RaceInfo;
-  events?: { lapsCompleted?: number };
+  events?: { lapsCompleted?: number; resets?: number };
+  /** where the game says the car is, in words: a district, a region or a canyon; '' when it does not say */
+  place: string;
 }
 
 function readState(value: unknown): CarState {
@@ -52,6 +54,20 @@ function readState(value: unknown): CarState {
     roam: Boolean(state.roam),
     driving: Boolean(state.driving),
   };
+}
+
+function readEvents({ lapsCompleted, resets }: Record<string, unknown>): CarMessage['events'] {
+  return {
+    ...(typeof lapsCompleted === 'number' ? { lapsCompleted } : {}),
+    ...(typeof resets === 'number' ? { resets } : {}),
+  };
+}
+
+const words = (value: unknown): string => (typeof value === 'string' ? value.replace(/[<>&"|]/g, '').trim().slice(0, 60) : '');
+
+function readPlace(value: Record<string, unknown>): string {
+  const mode = isRecord(value.mode) && isRecord(value.mode.canyon) ? value.mode.canyon : {};
+  return words(mode.name) || words(value.district) || words(value.area);
 }
 
 function readRace(value: unknown): RaceInfo | undefined {
@@ -76,9 +92,7 @@ export function readCarMessage(value: unknown): CarMessage | null {
   const position = value.pos;
   if (!position || typeof value.time !== 'number' || !Array.isArray(position)) return null;
   const race = readRace(value.race);
-  const events = isRecord(value.events) && typeof value.events.lapsCompleted === 'number'
-    ? { lapsCompleted: value.events.lapsCompleted }
-    : undefined;
+  const events = isRecord(value.events) ? readEvents(value.events) : undefined;
   return {
     time: value.time,
     pos: position.map((coordinate) => Number(coordinate)),
@@ -94,5 +108,6 @@ export function readCarMessage(value: unknown): CarMessage | null {
     state: readState(value.state),
     race,
     events,
+    place: readPlace(value),
   };
 }

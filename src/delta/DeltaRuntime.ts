@@ -32,6 +32,8 @@ export interface DeltaPageApi {
   /** Every saved time: laps and free roam. */
   clear(): void;
   setRoam(on: boolean): void;
+  /** loops as laps, and canyons from end to end */
+  setRoamLaps(on: boolean): void;
   roam(): RoamSummary;
   clearRoam(): void;
   backupRoam(): RoamStretch[];
@@ -86,6 +88,10 @@ export class DeltaService {
     if (this.tracker.roam.on !== on) this.tracker.roam.setOn(on);
   }
 
+  setRoamLaps(on: boolean): void {
+    this.tracker.setRoamLaps(on);
+  }
+
   clearRoam(): void {
     this.tracker.roamStore.clear();
     this.tracker.roam.end();
@@ -120,6 +126,7 @@ export class DeltaService {
         this.clearRoam();
       },
       setRoam: (on) => this.setRoam(on),
+      setRoamLaps: (on) => this.setRoamLaps(on),
       roam: () => this.tracker.roamStore.summary(),
       clearRoam: () => this.clearRoam(),
       backupRoam: () => this.tracker.roamStore.backup(),

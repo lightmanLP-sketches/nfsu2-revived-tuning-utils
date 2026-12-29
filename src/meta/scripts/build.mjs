@@ -695,6 +695,10 @@ function liveWidgetSpecs(widgetDir) {
     key: 'delta_roam', label: 'Delta in free roam too', type: 'bool', default: true, group: 'Delta',
     help: 'Times the cities\' streets from gate to gate. For this session only.',
   };
+  const roamLapsSetting = {
+    key: 'delta_roam_laps', label: 'Laps and canyons in free roam', type: 'bool', default: true, group: 'Delta',
+    help: 'A loop driven back to where it began is a lap; a canyon is timed from end to end. For this session only.',
+  };
   const specs = [];
   const fullParts = parts.map((p) => p.id);
   const fullSettings = [
@@ -712,7 +716,7 @@ function liveWidgetSpecs(widgetDir) {
     ...cueSettings,
     enabledSetting,
     deltaSetting,
-    roamSetting,
+    roamSetting, roamLapsSetting,
   ];
   specs.push({
     source: Object.assign({}, base, {
@@ -737,7 +741,7 @@ function liveWidgetSpecs(widgetDir) {
     }
     if (part.id === 'dial' || part.id === 'rpm' || part.id === 'speed') settings.push(...rpmZoneSettings);
     if (part.id === 'cue') settings.push(...cueSettings);
-    if (part.id === 'delta') settings.push(enabledSetting, deltaSetting, roamSetting);
+    if (part.id === 'delta') settings.push(enabledSetting, deltaSetting, roamSetting, roamLapsSetting);
     specs.push({
       source: Object.assign({}, base, {
         id: 'lightmanlp.nfsu2-live-' + part.id,

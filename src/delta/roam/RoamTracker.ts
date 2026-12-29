@@ -25,7 +25,8 @@ const JUMP_METRES = 40;
 const LOOK_BACK = 8;
 const LOOK_AHEAD = 40;
 
-export type RoamNote = 'off' | 'no-map' | 'waiting';
+/** 'sprint' is RoamSprints': in a canyon, with no drive of it under way */
+export type RoamNote = 'off' | 'no-map' | 'waiting' | 'sprint';
 
 export interface RoamSplit {
   time: number;

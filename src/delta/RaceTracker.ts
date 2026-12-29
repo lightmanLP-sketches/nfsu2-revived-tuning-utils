@@ -2,13 +2,12 @@
 // in the DeltaLapStore (best, newest, picked or the ideal built by DeltaIdealBuilder).
 // Races only: free roam is RoamTracker's. The lap boundary is detected from lap counters,
 // the finish flag, or crossing the starting point after a full lap.
-import { distance, nearestPoint, shareAlong } from './DeltaGeometry';
-import { DeltaIdealBuilder } from './DeltaIdealBuilder';
-import { DeltaLapStore } from './DeltaLapStore';
+import { distance } from './DeltaGeometry';
+import type { DeltaLapStore } from './DeltaLapStore';
 import { readCarMessage, type CarMessage, type RaceInfo } from './DeltaMessage';
-import { DeltaReferenceResolver } from './DeltaReferenceResolver';
-import { DeltaFinishHandler } from './DeltaFinishHandler';
-import type { DeltaRun, FinishDetail, PedalTotals, PreviousSample } from './DeltaRaceTypes';
+import type { DeltaRun, PreviousSample } from './DeltaRaceTypes';
+import { LapBook } from './LapBook';
+import { PedalPoints } from './PedalPoints';
 
 const STEP_METRES = 3;
 const MIN_LAP_METRES = 400;
@@ -20,59 +19,18 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export class RaceTracker {
   private run: DeltaRun | null = null;
   private previous: PreviousSample | null = null;
-  private lastRun: DeltaRun | null = null;
   private output: DeltaState = { status: 'idle' };
-  private flash: DeltaFlash | null = null;
   private roaming = false;
   private shownStatus = '';
-  private readonly pedals: PedalTotals = { throttle: 100, brake: 0, handbrake: 0, nitrous: 0 };
-  private readonly ideals: DeltaIdealBuilder;
-  private readonly references = new DeltaReferenceResolver();
-  private readonly finishHandler: DeltaFinishHandler;
+  private readonly pedals = new PedalPoints();
+  private readonly store: DeltaLapStore;
 
-  constructor(private readonly store: DeltaLapStore) {
-    this.ideals = new DeltaIdealBuilder(store);
-    this.finishHandler = new DeltaFinishHandler({
-      store,
-      setFlash: (flash) => { this.flash = flash; },
-      tell: (detail) => this.tell(detail),
-      setLastRun: (run) => { this.lastRun = run; },
-    });
-  }
-
-  whenIdle(): Promise<void> {
-    return Promise.all([this.store.whenIdle(), this.ideals.whenIdle()]).then(() => undefined);
+  constructor(private readonly book: LapBook) {
+    this.store = book.store;
   }
 
   invalidateReference(record: LapRecord | null, force = false): void {
-    if (!this.run) return;
-    if (force || (record && this.run.ref === record)) {
-      this.run.ref = null;
-      this.run.looked = undefined;
-    }
-  }
-
-  private tell(detail: FinishDetail): void {
-    try {
-      window.dispatchEvent(new CustomEvent('nfsu2-blackbox-lap', { detail }));
-    } catch (_) { /* No listener. */ }
-  }
-
-  private percent(value: unknown): number {
-    return Math.round(Math.max(0, Math.min(1, Number(value) || 0)) * 100);
-  }
-
-  private makePoint(x: number, y: number, time: number, speedKmh: number): DeltaPoint {
-    const brakeOn = this.pedals.brake > 20 || this.pedals.handbrake > 20 ? 1 : 0;
-    const point: DeltaPoint = [
-      x, y, time, brakeOn, speedKmh,
-      this.pedals.throttle, this.pedals.brake, this.pedals.handbrake, this.pedals.nitrous,
-    ];
-    this.pedals.throttle = 100;
-    this.pedals.brake = 0;
-    this.pedals.handbrake = 0;
-    this.pedals.nitrous = 0;
-    return point;
+    if (this.run) LapBook.forgetReference(this.run, record, force);
   }
 
   raceKey(message: { race?: RaceInfo }): string | null {
@@ -121,99 +79,29 @@ export class RaceTracker {
       dir: null,
       uid: this.store.newId(),
       len: 0,
-      pts: [this.makePoint(x, y, 0, Math.round((message.speed || 0) * 3.6))],
+      pts: [this.pedals.point(x, y, 0, Math.round((message.speed || 0) * 3.6))],
       ref: null,
       index: 0,
       index0: 0,
       rolling: this.startsRolling(message, rolling),
     };
     this.run = run;
-    this.tell({ phase: 'start', race: run.race });
-  }
-
-  private findReference(): LapRecord | null {
-    return this.references.find(this.store, this.ideals, this.run!);
-  }
-
-  private finish(time: number): void {
-    this.finishHandler.finish(this.run!, time);
-  }
-
-  private finishUnclean(run: DeltaRun, time: number): void {
-    this.finishHandler.finishUnclean(run, time);
+    this.book.tell({ phase: 'start', race: run.race });
   }
 
   reset(): void {
     this.run = null;
     this.previous = null;
-    this.lastRun = null;
     this.output = { status: 'idle' };
-    this.flash = null;
+    this.book.forgetFlash();
     this.roaming = false;
     this.shownStatus = '';
   }
 
   private abandon(): void {
-    if (this.run) this.tell({ phase: 'abandon' });
-    if (this.run && this.run.len > 100) this.lastRun = this.run;
+    if (this.run) this.book.tell({ phase: 'abandon' });
     this.run = null;
     this.output = { status: 'idle' };
-  }
-
-  private compare(x: number, y: number, time: number, speed: number): void {
-    const run = this.run!;
-    if (!run.ref) {
-      if (run.looked !== undefined && time - run.looked >= 0 && time - run.looked < 0.5
-        && run.lookedAt === this.store.refs.length) {
-        this.output = { status: 'learning', time, mode: this.store.target.mode };
-        return;
-      }
-      run.looked = time;
-      run.lookedAt = this.store.refs.length;
-      const reference = this.findReference();
-      if (!reference) {
-        this.output = { status: 'learning', time, mode: this.store.target.mode };
-        return;
-      }
-      run.ref = reference;
-      const referencePoints = reference.pts || [];
-      const start = nearestPoint(referencePoints, run.x0, run.y0, 0, Math.ceil(referencePoints.length * 0.15));
-      run.index0 = start.i;
-      run.index = start.i;
-    }
-    const points = run.ref.pts || [];
-    let hit = nearestPoint(points, x, y, run.index - 10, run.index + 60);
-    if (hit.d > 40) hit = nearestPoint(points, x, y, run.index, run.index + 600);
-    if (hit.d > 45) {
-      this.output = { status: 'off', time, best: run.ref.time };
-      return;
-    }
-    run.index = hit.i;
-    const a = points[hit.i];
-    const b = points[Math.min(points.length - 1, hit.i + 1)];
-    const lengthSquared = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
-    const fraction = shareAlong(a, b, x, y);
-    const referenceTime = a[2] + (b[2] - a[2]) * fraction - points[run.index0][2];
-    const ideal = this.ideals.current;
-    const route = run.ref.id === 'ideal' && ideal && run.ref === ideal.f
-      ? `ideal:${ideal.key}:${ideal.sig}`
-      : String(run.ref.id);
-    const on: DeltaOn = {
-      route,
-      pts: points,
-      i: hit.i,
-      f: Math.max(0, fraction),
-      step: Math.sqrt(lengthSquared),
-      speed,
-    };
-    this.output = {
-      status: 'ok',
-      delta: time < 0.3 ? 0 : time - referenceTime,
-      time,
-      best: run.ref.time,
-      on,
-      tag: run.tag || 'best',
-    };
   }
 
   handleCarMessage(value: unknown): void {
@@ -285,13 +173,10 @@ export class RaceTracker {
       run.dir = [(x - run.x0) / directionDistance, (y - run.y0) / directionDistance];
       run.ref = null;
     }
-    this.pedals.throttle = Math.min(this.pedals.throttle, this.percent(message.throttle));
-    this.pedals.brake = Math.max(this.pedals.brake, this.percent(message.brake));
-    this.pedals.handbrake = Math.max(this.pedals.handbrake, this.percent(message.handbrake));
-    if (message.nitrousOn) this.pedals.nitrous = 1;
+    this.pedals.take(message);
     const tail = run.pts[run.pts.length - 1];
     if (distance(x, y, tail[0], tail[1]) >= STEP_METRES && run.pts.length < 6000) {
-      run.pts.push(this.makePoint(
+      run.pts.push(this.pedals.point(
         Math.round(x * 10) / 10,
         Math.round(y * 10) / 10,
         Math.round(elapsed * 100) / 100,
@@ -309,7 +194,7 @@ export class RaceTracker {
     const lapsUp = laps !== null && before.laps !== null && before.laps !== undefined && laps > before.laps;
     if (lapsUp || (counted && typeof before.lap === 'number' && typeof race?.lap === 'number' && race.lap > before.lap)) {
       if (race?.lapValid === false) run.invalid = true;
-      this.finish(officialTime(elapsed));
+      this.book.finish(run, officialTime(elapsed));
       if (state.finished) {
         this.run = null;
         this.output = { status: 'idle' };
@@ -318,7 +203,7 @@ export class RaceTracker {
       this.begin(message, x, y, true);
     } else if (state.finished && !before.finished) {
       if (race?.lapValid === false) run.invalid = true;
-      this.finish(elapsed);
+      this.book.finish(run, elapsed);
       this.run = null;
       this.output = { status: 'idle' };
       return;
@@ -335,14 +220,14 @@ export class RaceTracker {
         const direction = run.dir;
         const x0 = run.x0;
         const y0 = run.y0;
-        this.finish(at - run.t0);
+        this.book.finish(run, at - run.t0);
         this.begin(message, x0, y0, true);
         run.t0 = at;
         run.dir = direction;
-        run.pts[0] = this.makePoint(x0, y0, 0, Math.round(speed * 3.6));
+        run.pts[0] = this.pedals.point(x0, y0, 0, Math.round(speed * 3.6));
       }
     }
-    this.compare(x, y, message.time - run.t0, speed);
+    this.output = this.book.compare(this.run!, x, y, message.time - run.t0, speed);
   }
 
   readState(): DeltaState {
@@ -350,7 +235,6 @@ export class RaceTracker {
       this.shownStatus = this.output.status;
       try { document.documentElement.setAttribute('data-bx-delta', this.shownStatus); } catch (_) { /* Fine. */ }
     }
-    const flash = this.flash && performance.now() - (this.flash.at || 0) < 5000 ? this.flash : null;
-    return Object.assign({ flash, saved: this.store.refs.length, roam: this.roaming }, this.output);
+    return Object.assign({ flash: this.book.flash(), saved: this.store.refs.length, roam: this.roaming }, this.output);
   }
 }

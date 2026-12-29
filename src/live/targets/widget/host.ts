@@ -106,6 +106,7 @@ export function installLiveWidget(): void {
     delta.setEnabled(settings.delta_enabled !== false);
     deltaHost.setTarget(target, '');
     delta.setRoam(settings.delta_roam !== false);
+    delta.setRoamLaps(settings.delta_roam_laps !== false);
   };
 
   applySettings(initial);

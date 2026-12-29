@@ -12,6 +12,7 @@ const ROAM_NOTES = {
   off: 'free roam is off in Delta times',
   'no-map': 'free roam: no gates on this map',
   waiting: 'free roam: starts at the next gate',
+  sprint: 'canyon: timed from either end',
 };
 
 const isTight = (split: SectorSplit, width: number): boolean => width < NARROW_WIDTH || (split.timeMs ?? 0) >= LONG_SECTOR_MS;
@@ -88,14 +89,9 @@ export class DeltaWidget implements LiveWidget {
       if (finishSplit) surface.text(`S${finishSplit.number} ${splitTime(finishSplit.timeMs ?? 0)} ${splitGap(finishSplit)}`.trim(), width - 8, 13, 9, splitColour(finishSplit, C), 'right', 800);
       return;
     }
-    if (delta.status === 'roam') {
-      surface.label('DELTA', 8, 13, 9, C.soft);
-      surface.text(ROAM_NOTES[delta.stretch?.note ?? 'waiting'], 8, 30, 10, C.soft);
-      return;
-    }
     if (delta.flash) {
       const flash = delta.flash;
-      surface.text(`LAP ${telemetry.lapClock(flash.time ?? 0)}`, 8, 17, 15, '#fff', 'left', 800);
+      surface.text(`${flash.isSprint ? 'RUN' : 'LAP'} ${telemetry.lapClock(flash.time ?? 0)}`, 8, 17, 15, '#fff', 'left', 800);
       if (flash.best !== null && flash.best !== undefined) surface.text(`${flash.best <= 0 ? '−' : '+'}${Math.abs(flash.best).toFixed(2)}`, width - 8, 19, 18, flash.best <= 0 ? C.go : C.stop, 'right', 800);
       if (finishSplit) {
         surface.text(`S${finishSplit.number}  ${splitTime(finishSplit.timeMs ?? 0)}`, 8, 34, 10, '#fff', 'left', 800);
@@ -110,6 +106,11 @@ export class DeltaWidget implements LiveWidget {
             ? 'against your ' + flash.tag + ' lap'
             : 'best unchanged';
       surface.text(explanation, 8, 33, 9, C.soft);
+      return;
+    }
+    if (delta.status === 'roam') {
+      surface.label('DELTA', 8, 13, 9, C.soft);
+      surface.text(ROAM_NOTES[delta.stretch?.note ?? 'waiting'], 8, 30, 10, C.soft);
       return;
     }
     if (delta.status !== 'ok') {
@@ -159,14 +160,14 @@ export class DeltaWidget implements LiveWidget {
       surface.text(delta.flash.note.slice(0, 34), 8, 16, 9, C.stop);
       return;
     }
-    if (delta.status === 'roam') {
-      surface.text(surface.bare ? 'free roam' : 'DELTA  free roam', 8, 16, 10, C.soft);
-      return;
-    }
     if (delta.flash) {
       const flash = delta.flash;
-      surface.text(`LAP ${telemetry.lapClock(flash.time ?? 0)}`, 8, 17, 13, '#fff', 'left', 800);
+      surface.text(`${flash.isSprint ? 'RUN' : 'LAP'} ${telemetry.lapClock(flash.time ?? 0)}`, 8, 17, 13, '#fff', 'left', 800);
       if (flash.best !== null && flash.best !== undefined) surface.text(`${flash.best <= 0 ? '−' : '+'}${Math.abs(flash.best).toFixed(2)}`, width - 8, 18, 16, flash.best <= 0 ? C.go : C.stop, 'right', 800);
+      return;
+    }
+    if (delta.status === 'roam') {
+      surface.text(surface.bare ? 'free roam' : 'DELTA  free roam', 8, 16, 10, C.soft);
       return;
     }
     if (delta.status !== 'ok') {

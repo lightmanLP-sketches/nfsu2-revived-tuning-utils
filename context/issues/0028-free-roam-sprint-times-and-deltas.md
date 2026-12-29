@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** open
+- **Status:** fixed
 - **Area:** delta times / free roam / sprints / canyon / laps
 
 ## Complaint
@@ -22,3 +22,19 @@ Canyons are the simplest free-roam sprint: a point-to-point run, not a loop, so 
 Add delta times and complete-run ("lap, not lap") times for free-roam sprints, starting with canyons as the first case, then deciding how far to extend them to other free-roam sprint roads.
 
 Decisions to settle: how a sprint run starts and finishes in free roam (game mode progress/start-finish events, fixed course anchors, or manual/gate anchors); how full-run records are stored/listed alongside lap and free-roam stretch records; how live delta works on a single road without city gates (position-aligned reference drive or fixed checkpoints/sector splits); how resets, jumps/tows, wrong-way, stopping or leaving the course invalidate a run; how traffic/rolling vs standing starts affect comparability. Treat **uphill and downhill separately** — different direction/route key, reference drives and best/newest times — and verify direction detection works both via game route/reverse data and measured position along the road. Keep existing city free-roam stretch timing and race lap deltas working.
+
+## Conclusion (2026-12-29)
+
+All ten canyons (7004 to 7013) are timed from end to end in free roam (HIST-0058).
+
+- **Start and finish** are two fixed lines, 140 m from the ends of the road. The run counts from moving off when the car stood before the line, and from the
+  line when it came to it at speed: a standing and a rolling best, as races have.
+- **Uphill and downhill** are courses of their own, told apart by the heights of the two lines, not by a name.
+- **Kept and raced as laps are**, so the live delta, ideal run, picking, backup and the braking point work without anything of their own.
+- **The game's reset** does not end a run but marks it not clean: kept, never a best, as in a race. A jump, a tow, another car or going back to the start
+  ends it. Stopping does not; the clock goes on. Traffic is not looked at.
+
+Checked with the 28 recordings in dataset/junction: one time for each, the right way, the ones with a reset marked, and the one that its driver wrote down
+(2m16s840ms) within 0.05 s.
+
+Other free roam sprints: a road with two ends needs only its two lines (`sprint_lines.py`). None but the canyons is such a road today.
