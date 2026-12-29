@@ -8,6 +8,10 @@ import { RUN_RECORD_PREFIX } from './RecordStore';
 export const INDEXED_DB_NAME = 'blackbox';
 export const INDEXED_DB_VERSION = 2;
 export const INDEXED_DB_CHANNEL = 'blackbox-storage';
+/** what the standalone analyzer kept its recordings and settings in until 5.9 */
+const FORMER_DB_NAME = 'blackbox-analyzer';
+/** beside the "kv:" keys, so it is no value of anyone's */
+const FORMER_TAKEN_KEY = 'former-database-taken';
 const PREFIX = 'kv:';
 const OPEN_TIMEOUT_MS = 4000;
 
@@ -22,6 +26,21 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error('IndexedDB transaction failed'));
+  });
+}
+
+/** A database that is there already; null instead of making an empty one. */
+function openExisting(name: string): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
+    let isNew = false;
+    const request = indexedDB.open(name);
+    request.onupgradeneeded = () => {
+      isNew = true;
+      request.transaction?.abort();
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+    request.onblocked = () => { if (!isNew) resolve(null); };
   });
 }
 
@@ -118,6 +137,8 @@ export class IndexedDbBackend implements SettingsBackend {
     const store = transaction.objectStore('kv');
     if (value === null) store.delete(PREFIX + key);
     else store.put(value, PREFIX + key);
+    // not left to the browser: a page that is being closed does not get that far
+    transaction.commit?.();
     await transactionDone(transaction);
     // Broadcast only keys another context is watching: delta records are huge,
     // and cloning them for an unread message would stall the main thread again.
@@ -139,6 +160,36 @@ export class IndexedDbBackend implements SettingsBackend {
       else return;
       onChange({ [message.key]: text });
     });
+  }
+
+  /**
+   * Copies what the standalone analyzer kept in the database of its former name, once. What is here
+   * already stays. The former database is left as it is, for going back to an older version.
+   */
+  async takeOverFormerDatabase(): Promise<void> {
+    const db = await this.db();
+    if (await requestResult(db.transaction('kv').objectStore('kv').get(FORMER_TAKEN_KEY))) return;
+    const former = await openExisting(FORMER_DB_NAME);
+    if (former) {
+      try {
+        for (const name of ['kv', 'runs']) {
+          if (!former.objectStoreNames.contains(name)) continue;
+          for (const key of await requestResult(former.transaction(name).objectStore(name).getAllKeys())) {
+            // one at a time: a library can be larger than what fits in memory twice
+            const value: unknown = await requestResult(former.transaction(name).objectStore(name).get(key));
+            const write = db.transaction(name, 'readwrite');
+            const store = write.objectStore(name);
+            if ((await requestResult(store.count(key))) === 0) store.put(value, name === 'kv' ? key : undefined);
+            await transactionDone(write);
+          }
+        }
+      } finally {
+        former.close();
+      }
+    }
+    const done = db.transaction('kv', 'readwrite');
+    done.objectStore('kv').put(true, FORMER_TAKEN_KEY);
+    await transactionDone(done);
   }
 
   /** Moves takes from the old object store into the shared kv store, once. */

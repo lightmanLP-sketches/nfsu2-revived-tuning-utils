@@ -97,6 +97,7 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-90021](90021-free-layout-waited-for-the-graphics-card.md) | Measuring a floating part made the page wait for the graphics card | fixed | live telemetry / free layout, game input |
 | [REG-90022](90022-userscript-storage-rewritten-while-driving.md) | One saved time made the userscript manager write everything again, while driving | fixed | delta times / storage, game input |
 | [REG-90023](90023-pop-ups-of-the-analyzer-in-the-game.md) | In the userscript's analyzer window messages scrolled away and the (?) showed nothing | fixed | blackbox / analyzer window in the game, help |
+| [REG-90024](90024-analyzer-library-under-a-former-name.md) | The standalone analyzer opened empty: its database had a new name | fixed | analyzer / standalone page, storage |
 | [REG-90026](90026-replay-zoom-not-to-cursor.md) | Replay wheel zoom moved the view to the centre instead of the cursor | fixed | analyzer / replay, track camera |
 | [REG-90027](90027-sprint-auto-finish-used-late-impact.md) | Auto sprint finish used a late impact instead of the common finish | fixed | analyzer / routes, sprint finish |
 | [REG-90027](90027-corners-wheel-zoom-not-to-cursor.md) | Corners close-up wheel zoom moved the view around the centre instead of the cursor | fixed | analyzer / Corners, close-up stage |

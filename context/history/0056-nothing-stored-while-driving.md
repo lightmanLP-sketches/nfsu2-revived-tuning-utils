@@ -7,8 +7,9 @@
 
 ## Context
 
-Three fixes had made saving "asynchronous" (REG-0089, REG-0091, REG-0092, HIST-0048) and the controls still hung. Slices, idle time and promises
-only arrange what the page does itself. Two things hold up the keys from outside of it: waiting for the graphics card, and work in
+Three fixes had made saving "asynchronous" (REG-0089, REG-0091, REG-0092, HIST-0048) and the controls still hung. HIST-0053, made at the same time as
+this, took the userscript off the manager's storage and slices the records; its audit (HIST-0052) asked for a gate on the game's state as the
+first step, which is what follows. Slices, idle time and promises only arrange what the page does itself. Two things hold up the keys from outside of it: waiting for the graphics card, and work in
 the browser's own process. Neither has a cheap moment while the game runs, so neither may happen while driving.
 
 ## Decision
@@ -20,16 +21,23 @@ the browser's own process. Neither has a cheap moment while the game runs, so ne
   and whoever waits for a write to end does not wait for the car.
 - A setting changed by hand is stored at once: whoever clicks in a menu is not steering, and the analyzer may read it a second later.
 - Leaving the page (`pagehide`, or the tab going to the background) stores everything at once. No write waits for another there.
-- The same for all builds, though only the userscript needs it: one path to test, and the promise is easy to check.
+- The same for all builds and on top of HIST-0053: one path to test, and the promise is easy to check. `DeferredRecordWriter` serializes in the background as
+  before; what it hands over waits in the storage. When the page is left it serializes the rest in one go, as no later slice would run.
 - Pixels of a canvas on the screen are never read (`getImageData`, `drawImage` into another canvas, `toDataURL`).
 - `returnKeyboardToGame` gives the focus back to what had it when a control of ours lets go of it.
 
 ## What it costs
 
-If the browser crashes or the computer goes off, the times since the last stop are lost. Before it was the last two seconds.
+If the browser crashes or the computer goes off, the times since the last stop are lost. Before it was the last moments.
 
-## Left out
+## Checked together with HIST-0053
 
-The userscript's store still grows with every lap (about 78 KB each, twice for a best) and with every file opened in the analyzer inside the game, and it is read
-whole at the start of the game.
-A store of its own would need the page's IndexedDB, which is not ours to use (zero-mark contract).
+A real Chrome with accelerated canvases, a card kept busy, free roam, keys pressed all the time; the latest key:
+
+| | extension, 11 free parts |
+|---|---|
+| 5.9.0 | 166 ms |
+| with HIST-0053 only | 158 ms |
+| with both | 5 ms |
+
+The userscript in Violentmonkey with 300 laps in IndexedDB: 7 ms, nothing stored while driving, all three stretches there after a stop and after the page was closed in the middle of a drive.

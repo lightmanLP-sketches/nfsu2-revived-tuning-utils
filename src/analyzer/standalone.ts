@@ -8,6 +8,7 @@ import { SettingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 async function boot(): Promise<void> {
   try {
     const backend = new IndexedDbBackend();
+    await backend.takeOverFormerDatabase().catch(() => { /* the next start tries again */ });
     await backend.migrateCompatRuns();
     const storage = new SettingsStorage();
     await storage.open(['bbx-settings'], backend);

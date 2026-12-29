@@ -50,6 +50,7 @@ test('userscript storage is async IndexedDB while keeping sandbox grants for Sav
   const idb = read('src/common/storage/IndexedDbBackend.ts');
   assert.match(idb, /BroadcastChannel/);
   assert.match(idb, /watch\(/);
+  assert.match(read('src/analyzer/standalone.ts'), /takeOverFormerDatabase\(\)/, 'recordings of 5.9 and before are not left behind (REG-90024)');
   const writer = read('src/delta/DeferredRecordWriter.ts');
   assert.doesNotMatch(writer, /requestIdleCallback|timeoutMs/);
   assert.match(writer, /priority:\s*'background'/);

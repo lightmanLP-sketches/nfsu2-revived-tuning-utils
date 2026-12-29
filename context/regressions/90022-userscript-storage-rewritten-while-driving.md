@@ -20,10 +20,10 @@ stamp a minute after the start, wherever the car was.
 
 Violentmonkey 2.50.8 (its MV3 build), 35 MB stored, free roam: the frame was 122 to 144 ms late at each of three saves, a key sent to the browser took
 up to 56 ms (10 ms between the saves). After: no hitch, 12 ms, and the three stretches are stored once the car stands. The time goes
-with the size of the store; with 100 MB in it the script did not start within a minute, which this does not change.
+with the size of the store; with 100 MB in it the script did not start within a minute.
 
 The extension keeps one value per key and showed no hitch at a save, with 300 MB stored either.
 
 ## Fix
 
-See HIST-0056: nothing is stored while the car is driven.
+The userscript keeps its data in IndexedDB now (HIST-0053), which takes one record at a time. And nothing is stored while the car is driven, in any build (HIST-0056).
