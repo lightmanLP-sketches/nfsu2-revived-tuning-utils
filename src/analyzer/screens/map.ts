@@ -36,6 +36,8 @@ type CreateMapsDeps = {
   hasGameRoad: () => boolean;
   barriersTick: () => string;
   hasSectorLines: () => boolean;
+  /** the game runs in the same window: a new map is drawn in a frame of its own */
+  isBesideGame: boolean;
 };
 
 /** how close to a pin a press counts, and how far a press may move and still be one (px) */
@@ -172,10 +174,13 @@ export function createMaps(deps: CreateMapsDeps) {
     };
     new MapZoom(d.querySelector('.stagewrap') as HTMLElement, cv, view, paintMap, () => m?.frame ?? null);
     chrome();
-    paintMap();
+    if (deps.isBesideGame) {
+      cv.style.height = height() + 'px';
+      requestAnimationFrame(() => { if (cv.isConnected) paintMap(); });
+    } else paintMap();
     const pinAt = (e: MouseEvent) => {
       const b = cv.getBoundingClientRect();
-      return m.pins.find((pin) => (pin.x - e.clientX + b.left) ** 2 + (pin.y - e.clientY + b.top) ** 2 < PIN_REACH ** 2);
+      return m?.pins.find((pin) => (pin.x - e.clientX + b.left) ** 2 + (pin.y - e.clientY + b.top) ** 2 < PIN_REACH ** 2);
     };
     let pressedAt: [number, number] = [0, 0];
     cv.addEventListener('pointerdown', (e) => (pressedAt = [e.clientX, e.clientY]));
@@ -186,7 +191,7 @@ export function createMaps(deps: CreateMapsDeps) {
     };
     cv.onpointermove = (e) => {
       cv.style.cursor = pinAt(e) ? 'pointer' : '';
-      if (cv.classList.contains('dragging')) return;
+      if (!m || cv.classList.contains('dragging')) return;
       const b = cv.getBoundingClientRect(),
         mx = e.clientX - b.left,
         my = e.clientY - b.top;

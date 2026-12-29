@@ -102,15 +102,19 @@ export function streetNetwork(track: number): StreetNetwork | null {
   return network;
 }
 
+/** cells to one side of the middle of a map, more than any map has */
+const CELLS_ASIDE = 1 << 15;
+const cellKey = (column: number, row: number): number => (column + CELLS_ASIDE) * 2 * CELLS_ASIDE + row + CELLS_ASIDE;
+
 export class GameTrack {
-  private readonly cells = new Map<string, RoadPiece[]>();
+  private readonly cells = new Map<number, RoadPiece[]>();
   readonly barriers: readonly Barrier[];
   readonly isOriginal: boolean;
 
   /** `track` null: its roads only, as the barriers belong to one race. */
-  constructor(map: GameMapData, track: number | null) {
+  constructor(map: GameMapData, track: number | null, roads: readonly RoadPoint[][] = roadsOf(map)) {
     this.isOriginal = map.isOriginal;
-    this.addRoads(roadsOf(map));
+    for (const points of roads) this.addRoad(points);
     const ends = new Int16Array(bytesOf(map.barriers));
     const used = track !== null && map.barriersOf[track] ? new Uint16Array(bytesOf(map.barriersOf[track])) : new Uint16Array();
     this.barriers = Array.from(used, (line): Barrier => {
@@ -119,12 +123,23 @@ export class GameTrack {
     });
   }
 
-  private addRoads(roads: RoadPoint[][]): void {
-    for (const points of roads)
-      for (let i = 1; i < points.length; i++) {
-        const [a, b] = [points[i - 1], points[i]];
-        this.addPiece({ ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, left: [a.left, b.left], right: [a.right, b.right] });
-      }
+  /** The same in steps, a road each. */
+  static *inSteps(map: GameMapData, track: number | null): Generator<void, GameTrack> {
+    const built = new GameTrack(map, track, []);
+    yield;
+    const roads = roadsOf(map);
+    for (const points of roads) {
+      yield;
+      built.addRoad(points);
+    }
+    return built;
+  }
+
+  private addRoad(points: RoadPoint[]): void {
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1], points[i]];
+      this.addPiece({ ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, left: [a.left, b.left], right: [a.right, b.right] });
+    }
   }
 
   private addPiece(piece: RoadPiece): void {
@@ -133,7 +148,7 @@ export class GameTrack {
     const [y0, y1] = [Math.min(piece.ay, piece.by) - REACH_M, Math.max(piece.ay, piece.by) + REACH_M];
     for (let cx = cell(x0); cx <= cell(x1); cx++)
       for (let cy = cell(y0); cy <= cell(y1); cy++) {
-        const key = cx + ',' + cy;
+        const key = cellKey(cx, cy);
         const list = this.cells.get(key);
         if (list) list.push(piece);
         else this.cells.set(key, [piece]);
@@ -147,7 +162,7 @@ export class GameTrack {
    */
   sides(x: number, y: number, z: number | null, leftX: number, leftY: number, offset = 0): [right: number, left: number] | null {
     const spans: [number, number][] = [];
-    for (const piece of this.cells.get(Math.floor(x / CELL_M) + ',' + Math.floor(y / CELL_M)) ?? []) {
+    for (const piece of this.cells.get(cellKey(Math.floor(x / CELL_M), Math.floor(y / CELL_M))) ?? []) {
       const span = this.across(piece, x, y, z, leftX, leftY);
       if (span) spans.push(span);
     }
@@ -216,12 +231,27 @@ export function mapByRoads(fit: (map: GameTrack) => number, least: number): Game
   return best.share >= least ? best.map : null;
 }
 
+const mapOf = (track: number): GameMapData | undefined => GAME_MAPS.find(({ tracks }) => tracks.includes(track));
+
 /** The game's own roads for a race by its number; null when its map is not in the files. */
 export function gameTrack(track: number): GameTrack | null {
   const cached = known.get(track);
   if (cached !== undefined) return cached;
-  const map = GAME_MAPS.find((each) => each.tracks.includes(track));
+  const map = mapOf(track);
   const found = map ? new GameTrack(map, track) : null;
   known.set(track, found);
   return found;
+}
+
+/** Reads a race's roads before they are asked for, in slices. */
+export async function prepareGameTrack(track: number, pause: () => Promise<void>): Promise<void> {
+  const map = mapOf(track);
+  if (!map || known.has(track)) return;
+  const steps = GameTrack.inSteps(map, track);
+  let step = steps.next();
+  while (!step.done) {
+    await pause();
+    step = steps.next();
+  }
+  known.set(track, step.value);
 }

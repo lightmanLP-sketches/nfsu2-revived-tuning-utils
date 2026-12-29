@@ -69,6 +69,8 @@ const CACHED_BANDS = 40;
 /** the stretch of road looked at to find its edges at one place */
 const EDGE_REACH_M = 40;
 const EDGE_STEP_M = 4;
+/** between the places of the road on a map of the whole track */
+const MAP_STEP_M = 5;
 /** the game's own width is used when it is known for this share of the places */
 const MOSTLY = 0.9;
 /** the road's outline has a point about this often on the screen */
@@ -368,9 +370,9 @@ export function createRoad(deps: RoadDeps) {
   /**
    * The band along the game's own road, at the game's width. Where that is not known each side
    * is the assumed width, wider where a car was on the road further out and narrower where a
-   * wheel found the road's end.
+   * wheel found the road's end. In steps, as a whole track takes a while.
    */
-  function gameBand(road: [number, number][], lines: RoadLine[], places: number[], step: number, mult: number): RoadBand {
+  function* gameBand(road: [number, number][], lines: RoadLine[], places: number[], step: number, mult: number): Generator<void, RoadBand> {
     let hint: number | null = null;
     const centre = places.map((x) => {
       const r = refFrame(x);
@@ -378,9 +380,11 @@ export function createRoad(deps: RoadDeps) {
       hint = index;
       return point;
     });
+    yield;
     const [a, b] = [places[0], places[places.length - 1]];
     const sideways = sidewaysOf(centre, false);
     const real = gameSides(centre, sideways, places);
+    yield;
     const known = drivenRoad(centre, sideways, real ? [] : deps.laps?.() ?? lines, a, step);
     const side = (driven: Float64Array, end: Float64Array, sign: 1 | -1): Float64Array =>
       softened(driven.map((offset, i) => Math.min(sign * end[i], Math.max(GAME_HALF_M, Number.isNaN(offset) ? 0 : sign * offset + CAR_HALF_M))), step);
@@ -392,7 +396,9 @@ export function createRoad(deps: RoadDeps) {
       const shift = (toLeft[i] - toRight[i]) / 2;
       return [x + sideways[i][0] * shift, y + sideways[i][1] * shift, toLeft[i] + toRight[i] - ROAD_M];
     });
+    yield;
     const extra = missingWidth(band, (i) => (ROAD_M + band[i][2]) / 2, pointsOnRoad(lines, a, b, mult), a, step, GAME_ROAD_REACH_M);
+    yield;
     const whole = band.map(([x, y, width], i): BandPoint => [x, y, width + 2 * extra[i]]);
     const [outer, inner] = [filled(known.left), filled(known.right)];
     if (!outer || !inner) return { whole, driven: null };
@@ -437,6 +443,13 @@ export function createRoad(deps: RoadDeps) {
 
   /** ONE road for the track between a and b, however many lines are on it. */
   function roadBand(laps: RoadLine[], a: number, b: number, step: number, mult = 1): RoadBand {
+    const steps = roadBandInSteps(laps, a, b, step, mult);
+    let done = steps.next();
+    while (!done.done) done = steps.next();
+    return done.value;
+  }
+
+  function* roadBandInSteps(laps: RoadLine[], a: number, b: number, step: number, mult: number): Generator<void, RoadBand> {
     const R = ref(),
       road = gameRoad(),
       routeLaps = deps.laps?.() ?? [];
@@ -457,11 +470,16 @@ export function createRoad(deps: RoadDeps) {
         return entry.band;
     }
     const places = Array.from({ length: Math.max(2, Math.floor((b - a) / step) + 1) }, (_, i) => Math.min(b, a + i * step));
-    const band = road ? gameBand(road, laps, places, step, mult) : { whole: lapBand(laps, places, step, mult), driven: null };
+    const band = road ? yield* gameBand(road, laps, places, step, mult) : { whole: lapBand(laps, places, step, mult), driven: null };
     if (bandCache.length >= CACHED_BANDS) bandCache.shift();
     bandCache.push({ ref: R, laps: [...laps], a, b, step, mult, gameRoad: road, routeLaps: [...routeLaps], band });
     return band;
   }
+
+  /** The road under the reference lap, from start to finish: the maps'. */
+  const wholeTrack = (): RoadBand => roadBand([ref()], 0, len(), MAP_STEP_M);
+  /** The same before it is asked for, a step at a time. */
+  const wholeTrackInSteps = (): Generator<void, RoadBand> => roadBandInSteps([ref()], 0, len(), MAP_STEP_M, 1);
 
   /**
    * Draws a band; `k` is pixels per metre. `linePx` is half the thickness of the widest
@@ -642,12 +660,16 @@ export function createRoad(deps: RoadDeps) {
     const list = (track?.barriers ?? []).flatMap((ends) => {
       const [x, y] = [(ends[0] + ends[2]) / 2, (ends[1] + ends[3]) / 2];
       const half = Math.hypot(ends[2] - ends[0], ends[3] - ends[1]) / 2;
-      let [nearest, metres] = [Infinity, 0];
+      const { pos_x: xs, pos_y: ys } = R.c;
+      let nearest = Infinity;
+      let place = 0;
       for (let i = 0; i < R.n; i++) {
-        const distance = Math.hypot(R.c.pos_x[i] - x, R.c.pos_y[i] - y);
-        if (distance < nearest) [nearest, metres] = [distance, R.d[i]];
+        const squared = (xs[i] - x) ** 2 + (ys[i] - y) ** 2;
+        if (squared >= nearest) continue;
+        nearest = squared;
+        place = i;
       }
-      return nearest < half + GAME_ROAD_REACH_M ? [{ ends, metres }] : [];
+      return Math.sqrt(nearest) < half + GAME_ROAD_REACH_M ? [{ ends, metres: R.d[place] }] : [];
     });
     barrierCache = { key, track, list };
     return list;
@@ -753,7 +775,7 @@ export function createRoad(deps: RoadDeps) {
   }
 
   return {
-    ROAD_M, SPREAD_M, roadCols, strokePath, refIdx, refHeading, refFrame, spreadAt, linePoints, roadBand, roadDraw, roadNote, looks,
+    ROAD_M, SPREAD_M, roadCols, strokePath, refIdx, refHeading, refFrame, spreadAt, linePoints, roadBand, wholeTrack, wholeTrackInSteps, roadDraw, roadNote, looks,
     gameRoad, gameTrack: () => deps.centre?.gameTrack() ?? null, gameSides, edgesAt, directionArrow, sectorLines, barriersDraw, barriersShown, barriersTick, streets, streetsTick, BARRIER_COLOUR,
   };
 }

@@ -41,10 +41,14 @@ function smooth(points: CentrePoint[]): CentrePoint[] {
 }
 
 /** Distance from a point to a piece of line. */
-export function distanceToPiece(x: number, y: number, [ax, ay]: readonly number[], [bx, by]: readonly number[]): { distance: number; along: number } {
-  const [dx, dy] = [bx - ax, by - ay];
-  const along = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
-  return { distance: Math.hypot(x - ax - along * dx, y - ay - along * dy), along };
+export function distanceToPiece(x: number, y: number, from: readonly number[], to: readonly number[]): { distance: number; along: number } {
+  // asked for a hundred thousand times for one picture: no lists made on the way, and no Math.hypot
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const along = Math.max(0, Math.min(1, ((x - from[0]) * dx + (y - from[1]) * dy) / (dx * dx + dy * dy || 1)));
+  const besideX = x - from[0] - along * dx;
+  const besideY = y - from[1] - along * dy;
+  return { distance: Math.sqrt(besideX * besideX + besideY * besideY), along };
 }
 
 /** Every track the take was on: one started before the race loads begins on another. */
@@ -149,6 +153,12 @@ export class TrackCentre {
   /** The smoothed centre line, a point every 2 m or less; null when this track's road is not known. */
   points(): CentrePoint[] | null {
     return this.current().points;
+  }
+
+  /** The numbers of the tracks the lap's recording was on. */
+  tracks(): number[] {
+    const run = this.deps.ref()?.run;
+    return run ? [...tracksOf(run)].map(Number) : [];
   }
 
   /** The game's roads and barriers of this race; null on maps that are not the original game's. */

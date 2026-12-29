@@ -104,6 +104,7 @@ type CreateScreensDeps = {
   MODE_NEEDS: DrawApi['MODE_NEEDS'];
   /** the key moments among these laps, or none when their marks are switched off */
   momentMarks: (list: Segment[]) => import('../model').ReplayMoment[] | null;
+  isBesideGame: boolean;
   SETUP: string[];
   sections: () => [number, number][];
   evidence: Evidence;
@@ -213,6 +214,7 @@ export function createScreens(deps: CreateScreensDeps) {
 
   const { mapCard } = createMaps({
     momentMarks: deps.momentMarks,
+    isBesideGame: deps.isBesideGame,
     document: deps.document,
     add,
     sel,

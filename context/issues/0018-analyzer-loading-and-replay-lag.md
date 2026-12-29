@@ -295,3 +295,21 @@ pixel by pixel, no difference beyond edge smoothing.
 the text of a recording stays in memory (3.1), as exports, backups and the check for duplicates need it.
 
 Guards (3.3): `src/meta/tests/analyzer-responsive.test.ts`.
+
+## On the game's page (2026-12-29)
+
+Measured where it matters this time: the userscript in Violentmonkey, a race under way, keys pressed all the time, a graphics card kept busy,
+View pressed on a recording of 6,000 rows. (In the extension the analyzer has a process of its own: the latest key came after 5 ms.)
+
+| | 5.9.0 | now |
+|---|---|---|
+| latest key after View | 234 ms | 80 ms |
+| the same with the processor slowed down 4 times | 1,293 ms | 185 ms |
+| longest block | 322 ms | 90 ms |
+
+The block was the first drawing. Most of it was not drawing: the roads of the game's map, the barriers beside the lap and the
+road's width, all worked out when the map asked for them. `prepareFirstScreen` asks earlier, a part at a time (the roads one by one, the
+width in steps), and the map is drawn in a frame of its own next to the game. Setting up the window takes two frames
+instead of one. What is left is one layout of the whole page by the browser.
+
+18 pictures (charts, corners, replay cameras) are the same as before, pixel by pixel.

@@ -324,7 +324,7 @@ export function createDraw(deps: {
     const [a, b] = [P(0, 0), P(16, 0)];
     const pixelsPerMetre = Math.hypot(b[0] - a[0], b[1] - a[1]) / 16;
     g.save();
-    road.roadDraw(g, road.roadBand([ref()], 0, len(), 5), P, pixelsPerMetre, lineWidth / 2, lineWidth + 4);
+    road.roadDraw(g, road.wholeTrack(), P, pixelsPerMetre, lineWidth / 2, lineWidth + 4);
     road.barriersDraw(g, P, 0, len(), 1, 2.5);
     g.restore();
   }

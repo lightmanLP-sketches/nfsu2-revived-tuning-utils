@@ -38,6 +38,8 @@ type CreateLoadingDeps = {
   fromBackup: (txt: string) => StoredRun[];
   refresh: (reset?: boolean) => void;
   render: () => void;
+  /** works out, in slices, what the drawing after a load needs */
+  prepareScreen: () => Promise<void>;
   msg: (t: string) => void;
   keep: () => void;
   sheets: RaceSheetLibrary;
@@ -214,6 +216,7 @@ export class RecordingLoader {
     if (n < files.length) errors.push('Stopped after ' + n + ' of ' + files.length + ' files');
     job('Working out laps and routes…', { block: true });
     await painted();
+    if (!torn()) await this.deps.prepareScreen();
     if (torn()) {
       job('');
       return;

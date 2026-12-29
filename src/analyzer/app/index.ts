@@ -60,6 +60,7 @@ import { ShareText } from '../features/share-text';
 import { ClearPanel } from '../ui/clear-panel';
 import { FeatureActions } from '../ui/feature-actions';
 import { copyOrSave } from '../ui/copy-text';
+import { prepareFirstScreen } from '../ui/first-screen';
 import { createRoad } from '../replay/road';
 import { TrackCentre } from '../replay/track-centre';
 import { IdealLine } from '../replay/ideal-line';
@@ -453,9 +454,10 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   /* The canvas primitives live in draw.ts; the palette, the reference lap and the
      route length stay here and are read through accessors. */
   const curRouteRuns = () => curRoute()?.runs ?? [];
+  const trackCentre = new TrackCentre({ ref: () => REF, runs: curRouteRuns });
   const road = createRoad({
     ref: () => REF, len: () => LEN, at, S: () => S, theme: () => TH,
-    centre: new TrackCentre({ ref: () => REF, runs: curRouteRuns }),
+    centre: trackCentre,
     laps: () => VALID,
   });
   const sectorCuts = () => (laps.usesGameSectors() ? laps.sections().map(([from]) => from).concat(LEN) : null);
@@ -735,6 +737,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     suspensionTable,
     brakeTable,
     momentMarks: (list: Segment[]) => (S.marks ? momentsOf(list) : null),
+    isBesideGame: EMBED || Boolean(HOST),
     setupHistory,
     eventTable,
     groupPair,
@@ -990,7 +993,20 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     if (__PROFILE__) profiler.time('view.render', renderFrame);
     else renderFrame();
   };
+  const prepareScreen = (): Promise<void> => prepareFirstScreen({
+    breathe,
+    isTorn: () => isTorn(),
+    tracks: () => trackCentre.tracks(),
+    parts: () => (!REF ? [] : [
+      ...SEGS.map((segment) => () => stats(segment)),
+      () => corners(),
+      () => trackCentre.points(),
+      () => road.barriersTick(),
+    ]),
+    road: () => road.wholeTrackInSteps(),
+  });
   const loader = new RecordingLoader({
+    prepareScreen,
     torn: () => isTorn(),
     sel,
     makeRun: (rec: StoredRun, pause: () => Promise<void>, take?: TelemetryTake) =>
@@ -1656,6 +1672,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   /* The boot and the Blackbox iframe bridge live in ui/start.ts. It runs as soon
      as it is built, exactly where the old IIFE sat. */
   createStart({
+    prepareScreen,
     applyLook,
     readEmbedded,
     msg,

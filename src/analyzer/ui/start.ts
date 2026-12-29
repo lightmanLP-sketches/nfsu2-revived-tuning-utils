@@ -32,6 +32,8 @@ type CreateStartDeps = {
   breathe: () => Promise<void>;
   refresh: Action;
   render: Action;
+  /** works out, in slices, what the next drawing needs */
+  prepareScreen: () => Promise<void>;
   REPORT: boolean;
   load: (files: LoadFile[]) => Promise<void>;
   toast: (text: string) => void;
@@ -120,6 +122,8 @@ export function createStart(deps: CreateStartDeps) {
       if (!i && first >= 0) {
         sel.routeId = lastRoute;
         refresh();
+        await deps.prepareScreen();
+        if (getTorn()) return;
         render();
       }
       deps.job(`Loading ${i + 2} of ${recs.length} saved recordings…`, { stop: () => (isStopped = true) });
@@ -130,6 +134,8 @@ export function createStart(deps: CreateStartDeps) {
     // the route picked while the others were being read stays
     if (!REPORT) sel.routeId = sel.routeId || lastRoute;
     refresh();
+    await deps.prepareScreen();
+    if (getTorn()) return;
     render();
     if (EMBED) embedPost({ type: EMBED_MESSAGE.READY });
     else if (!REPORT) deps.tellWhatsNew();

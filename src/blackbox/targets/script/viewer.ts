@@ -149,7 +149,12 @@ export class ScriptAnalyzerViewer {
       target.addEventListener(type, fn, options);
       listeners.push([target, type, fn, options]);
     };
-    return createAnalyzer({ document: scopedDocument, scroll, addEventListener, host, settings: settingsStorage, sharedStorage: settingsStorage });
+    // on the game's page: what it remembers is stored once the car stands
+    const settings = {
+      getItem: (key: string) => settingsStorage.getItem(key),
+      setItem: (key: string, value: string) => settingsStorage.setItemAtRest(key, value),
+    };
+    return createAnalyzer({ document: scopedDocument, scroll, addEventListener, host, settings, sharedStorage: settingsStorage });
   }
 
   private readThemesBridge(): { theme?: string; custom?: any } | null {
@@ -224,6 +229,9 @@ export class ScriptAnalyzerViewer {
         sheet.replaceSync(ANALYZER_CSS);
         shadow.adoptedStyleSheets = [sheet];
       }
+      // the page is laid out in one frame and brought to life in the next
+      await afterPaint();
+      if (this.session !== session) return;
 
       // The analyzer reads these back as text when it exports a report. They are
       // inert carriers: a script element with an unknown type never runs.

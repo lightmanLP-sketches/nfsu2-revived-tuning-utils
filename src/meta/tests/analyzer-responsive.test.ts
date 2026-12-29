@@ -3,6 +3,9 @@
 // still in the replay is painted once.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { prepareFirstScreen } from '@nfsu2/analyzer/ui/first-screen';
+import { GAME_MAPS } from '@nfsu2/analyzer/replay/game-tracks-data';
+import { GameTrack, gameTrack } from '@nfsu2/analyzer/replay/game-tracks';
 import test from 'node:test';
 import { jsonInSlices } from '@nfsu2/common/async/jsonInSlices';
 import { csvHeader, isRaceSheet, parseCsvTable, readZipIfCompressed, telemetryRecorderCsvAdapter, writeZip } from '@nfsu2/common/telemetry/compat/index';
@@ -98,4 +101,35 @@ test('a still layer is painted once, and again when something it shows changes',
   } finally {
     holder.document = before;
   }
+});
+
+test('what the first screen needs is worked out a part at a time, and not for a window that was closed', async () => {
+  const done: string[] = [];
+  let pauses = 0;
+  let isTorn = false;
+  const part = (name: string) => () => done.push(name);
+  const deps = {
+    breathe: async () => { pauses++; },
+    isTorn: () => isTorn,
+    tracks: () => [4062],
+    parts: () => [part('stats'), part('corners')],
+    *road() { done.push('road 1'); yield; done.push('road 2'); yield; },
+  };
+  await prepareFirstScreen(deps);
+  assert.deepEqual(done, ['stats', 'corners', 'road 1', 'road 2']);
+  assert.ok(pauses > 20, 'the roads of a map come one by one');
+  assert.ok(gameTrack(4062)?.sides(-1551.4, 1170, null, 0, 1), 'and are complete');
+
+  done.length = 0;
+  deps.breathe = async () => { isTorn = true; };
+  await prepareFirstScreen(deps);
+  assert.deepEqual(done, ['stats'], 'nothing more after the window closed');
+});
+
+test('a track read in steps has the same roads as one read at once', () => {
+  const map = GAME_MAPS.find(({ tracks }) => tracks.includes(4062))!;
+  const steps = GameTrack.inSteps(map, 4062);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  assert.deepEqual(step.value, new GameTrack(map, 4062));
 });
