@@ -46,7 +46,7 @@ test('a browser with a Save window is the only one to ask', async () => {
   assert.equal(written[0].size, 2);
 });
 
-test('a userscript sandbox reaches the page Save window through unsafeWindow', async () => {
+test('the Save window roots follow the __TARGET__ branch', async () => {
   const before = { window: globals.window, picker: globals.showSaveFilePicker, unsafe: globals.unsafeWindow };
   const written: Blob[] = [];
   globals.window = { prompt: () => 'wrong fallback' };
@@ -61,9 +61,14 @@ test('a userscript sandbox reaches the page Save window through unsafeWindow', a
     }),
   };
   try {
-    assert.equal(hasSaveDialog(), true);
-    await new BrowserDownload().saveTake(take);
-    assert.equal(written[0].size, 2);
+    if (__TARGET__ === 'userscript') {
+      assert.equal(hasSaveDialog(), true);
+      await new BrowserDownload().saveTake(take);
+      assert.equal(written[0].size, 2);
+    } else {
+      assert.equal(hasSaveDialog(), false, 'extension/widget roots do not probe unsafeWindow');
+      assert.equal(written.length, 0);
+    }
   } finally {
     globals.window = before.window;
     globals.showSaveFilePicker = before.picker;
@@ -71,7 +76,8 @@ test('a userscript sandbox reaches the page Save window through unsafeWindow', a
   }
 });
 
-test('a userscript sandbox prefers the page Save window over its broken global wrapper (REG-90015)', async () => {
+test('a userscript target prefers the page Save window over its broken global wrapper', async () => {
+  if (__TARGET__ !== 'userscript') return;
   const before = { window: globals.window, picker: globals.showSaveFilePicker, unsafe: globals.unsafeWindow };
   const written: Blob[] = [];
   globals.window = { prompt: () => 'wrong fallback' };
@@ -98,13 +104,13 @@ test('a userscript sandbox prefers the page Save window over its broken global w
   }
 });
 
-test('a broken sandbox picker without a page picker counts as no Save window (REG-90015)', async () => {
+test('a broken sandbox picker without a page picker counts as no Save window in userscript', async () => {
   const before = { window: globals.window, picker: globals.showSaveFilePicker, unsafe: globals.unsafeWindow };
   globals.window = { prompt: () => 'Enter a file name: fallback' };
   globals.showSaveFilePicker = () => { throw new TypeError('Illegal invocation'); };
   globals.unsafeWindow = {};
   try {
-    assert.equal(hasSaveDialog(), false);
+    assert.equal(hasSaveDialog(), __TARGET__ !== 'userscript');
   } finally {
     globals.window = before.window;
     globals.showSaveFilePicker = before.picker;

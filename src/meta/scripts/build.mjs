@@ -63,19 +63,13 @@ const SANDBOX_EXCLUDES = [
 ];
 
 // Userscript storage is IndexedDB; GM_* is read only by the one-time settings
-// migration. The grants stay because dropping them changes the sandbox mode
-// some managers use, and with it the page Save window (REG-90015) and the name
-// prompt order in BrowserDownload.
+// migration. Keep the sandbox explicit so every manager uses the page window
+// path for Save.
 const GRANTS = [
   'unsafeWindow',
   'GM_setValue',
   'GM_getValue',
-  'GM_listValues',
   'GM_deleteValue',
-  'GM_addValueChangeListener',
-  'GM_xmlhttpRequest',
-  'GM_registerMenuCommand',
-  'GM_openInTab',
 ];
 
 const PROFILE_BUILD = process.argv.includes('--profile');
@@ -293,7 +287,8 @@ function userScriptHeader(tool, manifest, version, url) {
 // @namespace   ${tool.namespace}
 // @author      ${CREDITS}
 // @icon        ${USERSCRIPT_ICON}
-${matches}${grants}// @run-at      document-idle
+${matches}${grants}// @sandbox     raw
+// @run-at      document-idle
 ${excludes}// @downloadURL ${url}
 // @updateURL   ${url}
 // ==/UserScript==

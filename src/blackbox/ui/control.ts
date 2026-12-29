@@ -316,7 +316,7 @@ export class BlackboxUiController implements BlackboxUi {
   private async runTakeSave(baseName: string): Promise<void> {
     // Open the Save dialog inside the click's user gesture: yielding to a timer
     // first makes showSaveFilePicker reject and silently falls back to a
-    // download generated before any choice (REG-90015).
+    // download generated before any choice.
     try {
       await this.saveTakeWith(baseName);
     } catch (error) {

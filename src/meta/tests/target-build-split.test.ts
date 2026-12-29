@@ -58,6 +58,7 @@ test('userscript storage is async IndexedDB while keeping sandbox grants for Sav
 });
 
 test('target-only branches are compile-time guarded', () => {
+  assert.match(read('src/common/io/BrowserDownload.ts'), /__TARGET__ !== 'userscript'/);
   assert.match(read('src/common/bridge/FeedBridge.ts'), /__TARGET__ === 'widget'/);
   assert.match(read('src/common/storage/SettingsStorage.ts'), /__TARGET__ === 'widget'/);
   assert.match(read('src/blackbox/settings/menu.ts'), /__TARGET__ === 'extension'/);

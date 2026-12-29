@@ -5,6 +5,7 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { build } from 'esbuild';
 
 const out = '.tmp/test';
+const targets = ['extension', 'userscript'];
 const files = readdirSync('src/meta/tests').filter((f) => f.endsWith('.test.ts'));
 if (!files.length) {
   console.log('test: no src/meta/tests/*.test.ts files');
@@ -12,15 +13,20 @@ if (!files.length) {
 }
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-await build({
-  entryPoints: files.map((f) => 'src/meta/tests/' + f),
-  outdir: out,
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  define: { __PROFILE__: 'false', __TARGET__: JSON.stringify('extension') },
-  outExtension: { '.js': '.mjs' },
-  logLevel: 'warning',
-});
-const run = spawnSync(process.execPath, ['--test', ...files.map((f) => out + '/' + f.replace(/\.ts$/, '.mjs'))], { stdio: 'inherit' });
-process.exit(run.status ?? 1);
+for (const target of targets) {
+  const targetOut = `${out}/${target}`;
+  mkdirSync(targetOut, { recursive: true });
+  await build({
+    entryPoints: files.map((f) => 'src/meta/tests/' + f),
+    outdir: targetOut,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    define: { __PROFILE__: 'false', __TARGET__: JSON.stringify(target) },
+    outExtension: { '.js': '.mjs' },
+    logLevel: 'warning',
+  });
+  console.log(`test target: ${target}`);
+  const run = spawnSync(process.execPath, ['--test', ...files.map((f) => `${targetOut}/${f.replace(/\.ts$/, '.mjs')}`)], { stdio: 'inherit' });
+  if (run.status !== 0) process.exit(run.status ?? 1);
+}

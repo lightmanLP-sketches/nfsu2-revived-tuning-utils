@@ -25,8 +25,8 @@ behind the game and driving input.
    The database name is centralized (`blackbox`) instead of `blackbox-analyzer`.
 3. **Destroy old GM storage.** Existing fifth-release GM data is not migrated and the
    userscript code no longer calls GM storage. The metadata grants themselves stay: dropping
-   them changed the manager sandbox mode and regressed the Save window/name prompt order
-   (REG-90015). A major-version bump on the experimental channel covers the reset.
+   them changed the manager sandbox mode and regressed the Save window/name prompt order.
+   A major-version bump on the experimental channel covers the reset.
 4. **Implement cross-tab change notification for IndexedDB.** If settings/records can
    change in another tab/window, `IndexedDbBackend.watch()` must report those changes
    (BroadcastChannel), not remain a no-op.
@@ -51,7 +51,7 @@ behind the game and driving input.
 - Old GM data is abandoned (per decision 3); no GM migration path is kept.
 - `src/common/io/BrowserDownload.ts`: `saveDialog()` trusts only a picker found on the
   page window when `unsafeWindow`/`wrappedJSObject` exists, so a broken sandbox wrapper
-  cannot make the Save dialog appear only after generation (REG-90015).
+  cannot make the Save dialog appear only after generation.
 - `src/analyzer/storage/IndexedDbRunStore.ts`: fallback store uses the shared
   `blackbox` database/version and creates both `kv` and `runs` stores on upgrade.
 - `src/common/async/jsonInSlices.ts`: now slices long arrays and nested objects as well

@@ -299,6 +299,7 @@ test('the game sends car keys as numbers: those laps are kept after a restart, b
 
 
 test('old extension b: records and old best array move into shared delta records', async () => {
+  if (__TARGET__ !== 'extension') return;
   const w = world();
   let { D, send } = await w.boot();
   await tick();

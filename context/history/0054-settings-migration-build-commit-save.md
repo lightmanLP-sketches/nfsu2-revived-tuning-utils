@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-29
 - **Area:** shared storage migration, settings UI, saving, release versioning
-- **Related:** HIST-0053, REG-90015, ISSUE-0004
+- **Related:** HIST-0053, ISSUE-0004
 
 ## Decisions
 
@@ -25,7 +25,7 @@
    recorder and the live overlay menu.
 4. **Save must run inside the button click.** The Save dialog must be opened
    synchronously from the Save click; no timer or await may run before
-   `showSaveFilePicker`/fallback prompt (REG-90015). Generation stays async and the
+   `showSaveFilePicker`/fallback prompt. Generation stays async and the
    file is written through the picker's async writable stream. The old `setTimeout`
    before Save was removed; the test commit was renamed.
 5. **Keep the shared storage abstractions** (`SettingsStorage`, `SettingsBackend`,
@@ -46,4 +46,4 @@
   to the replaced-build-flags check; updated the GM grants comment (GM is used only
   for the one-time settings migration).
 - `src/blackbox/ui/control.ts`: Save dialog opens directly in the click gesture;
-  regression guard in `recorder-panel.test.ts` and REG-90015.
+  regression guard in `recorder-panel.test.ts`.

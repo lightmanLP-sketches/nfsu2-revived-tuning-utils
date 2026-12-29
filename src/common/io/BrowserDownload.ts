@@ -17,23 +17,31 @@ interface PickerScope {
   wrappedJSObject?: PickerScope;
 }
 
+declare const unsafeWindow: PickerScope | undefined;
+
 /** The browser's own Save window (Chrome, Edge), where the player types the name; Firefox has none. */
 const saveDialog = (): SaveFilePicker | null => {
+  const sandbox = globalThis as unknown as PickerScope;
+  if (__TARGET__ !== 'userscript') {
+    const picker = sandbox.showSaveFilePicker;
+    return typeof picker === 'function' ? picker.bind(sandbox) as SaveFilePicker : null;
+  }
   // Userscript managers with GM grants run in a sandbox: its own
   // showSaveFilePicker (Chrome Tampermonkey exposes one) throws "Illegal
   // invocation", while the page window behind unsafeWindow (or
   // wrappedJSObject in older Firefox managers) is the working one. Try the
   // page window first so a broken sandbox wrapper cannot hide it.
-  const sandbox = globalThis as unknown as PickerScope;
+  const roots: PickerScope[] = [];
   const pageRoots: PickerScope[] = [];
-  for (const page of [sandbox.unsafeWindow, sandbox.wrappedJSObject]) {
+  const pageUnsafe = typeof unsafeWindow !== 'undefined' ? unsafeWindow : sandbox.unsafeWindow;
+  for (const page of [pageUnsafe, sandbox.wrappedJSObject]) {
     if (page && typeof page === 'object') pageRoots.push(page);
   }
   // When the script has a page window, only trust pickers found there: a
   // manager's sandbox wrapper can exist yet throw Illegal invocation, which
-  // used to make the Save window appear only after the take was generated
-  // (REG-90015). If the page has none, there is no working native picker.
-  const roots = pageRoots.length ? pageRoots.slice() : [sandbox];
+  // used to make the Save window appear only after the take was generated.
+  // If the page has none, there is no working native picker.
+  roots.push(...(pageRoots.length ? pageRoots : [sandbox]));
   const visited = new Set<PickerScope>();
   while (roots.length) {
     const scope = roots.shift()!;
