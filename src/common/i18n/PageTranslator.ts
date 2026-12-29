@@ -109,8 +109,10 @@ export class PageTranslator {
   private translate(node: Node, messages: Messages): void {
     if (node instanceof Text) return this.plainText(node, messages);
     if (node instanceof Element) {
-      if (SILENT.has(node.tagName) || node.getAttribute('translate') === 'no') return;
-      for (const name of SPOKEN_ATTRIBUTES) if (node.hasAttribute(name)) this.attribute(node, name, messages);
+      if (node.getAttribute('translate') === 'no') return;
+      this.attributesOf(node, messages);
+      // what is written in a text field is the reader's own; its hint and title are ours
+      if (SILENT.has(node.tagName)) return;
       // an option without a value is known by its text
       if (node instanceof HTMLOptionElement && !node.hasAttribute('value')) node.value = node.text;
     }
@@ -182,6 +184,7 @@ export class PageTranslator {
     }
     for (const node of top) parent.insertBefore(node, before);
     original.shown = top;
+    original.children.forEach((_, element) => this.attributesOf(element, messages));
     sentences.set(parent, [...kept.filter((sentence) => sentence.shown.some((node) => node.parentNode === parent && !top.includes(node))), original]);
     return true;
   }
@@ -194,6 +197,10 @@ export class PageTranslator {
 
   private isChanged(nodes: Node[]): boolean {
     return nodes.some((node) => (node instanceof Text ? texts.get(node)?.shown !== node.data : this.isChanged([...node.childNodes])));
+  }
+
+  private attributesOf(element: Element, messages: Messages): void {
+    for (const name of SPOKEN_ATTRIBUTES) if (element.hasAttribute(name)) this.attribute(element, name, messages);
   }
 
   private attribute(element: Element, name: string, messages: Messages): void {

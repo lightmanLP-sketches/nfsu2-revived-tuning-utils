@@ -46,16 +46,19 @@ export const secKey = (text: unknown): string =>
     .trim()
     .slice(0, 40);
 
+/** A heading without its help mark: the mark is there or not yet, depending on when the page is read. */
+const named = (heading: Element | null): string => sourceText(heading, '.qi').trim();
+
 export function sectionTitle(el: Element): string | null {
   const first = el.firstElementChild as HTMLElement | null;
   if (!first) return null;
   if (first.classList?.contains('lapbar')) return null;
-  if (first.tagName === 'H3') return sourceText(first);
-  if (first.tagName === 'DETAILS') return sourceText(first.querySelector('summary')) || null;
+  if (first.tagName === 'H3') return named(first);
+  if (first.tagName === 'DETAILS') return named(first.querySelector('summary')) || null;
   if (first.matches?.('.card') && first.firstElementChild?.tagName === 'B' && first.querySelector('canvas'))
-    return sourceText(first.firstElementChild);
+    return named(first.firstElementChild);
   // a map card is a section of its own: its title sits in the map's header
-  if (first.matches?.('.mapcard')) return sourceText(first.querySelector('.maphead b')) || null;
+  if (first.matches?.('.mapcard')) return named(first.querySelector('.maphead b')) || null;
   return null;
 }
 
@@ -68,7 +71,9 @@ export class DisplayOptions {
   private stateFor(tab: string, key: string): boolean {
     const { sel } = this.deps;
     const mine = sel.S.disp?.[tab] || {};
-    if (mine[key] != null) return !!mine[key];
+    // up to 5.11 the help mark could end up in the kept name
+    const kept = mine[key] ?? mine[key + '?'];
+    if (kept != null) return !!kept;
     return !(HIDE_DEF[tab] || []).some((p) => key.startsWith(secKey(p)));
   }
 

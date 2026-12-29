@@ -3188,5 +3188,7 @@
  "ECU": "ECU",
  "springs": "彈簧",
  "shocks": "避震器",
- "downforce": "下壓力"
+ "downforce": "下壓力",
+ "Laps: {0} shown · {1} of {2} counted ▾": "圈:顯示 {0} · 計入 {1} / {2} ▾",
+ "Runs: {0} shown · {1} of {2} counted ▾": "趟:顯示 {0} · 計入 {1} / {2} ▾"
 }

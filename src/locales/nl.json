@@ -3188,5 +3188,7 @@
  "ECU": "ECU",
  "springs": "veren",
  "shocks": "schokdempers",
- "downforce": "neerwaartse druk"
+ "downforce": "neerwaartse druk",
+ "Laps: {0} shown · {1} of {2} counted ▾": "Ronden: {0} getoond · {1} van {2} tellen mee ▾",
+ "Runs: {0} shown · {1} of {2} counted ▾": "Ritten: {0} getoond · {1} van {2} tellen mee ▾"
 }

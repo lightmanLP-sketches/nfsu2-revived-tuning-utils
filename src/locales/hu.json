@@ -3188,5 +3188,7 @@
  "ECU": "ECU",
  "springs": "rugók",
  "shocks": "lengéscsillapítók",
- "downforce": "leszorítóerő"
+ "downforce": "leszorítóerő",
+ "Laps: {0} shown · {1} of {2} counted ▾": "Körök: {0} látszik · {1} / {2} számít ▾",
+ "Runs: {0} shown · {1} of {2} counted ▾": "Menetek: {0} látszik · {1} / {2} számít ▾"
 }

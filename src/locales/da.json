@@ -3188,5 +3188,7 @@
  "ECU": "ECU",
  "springs": "fjedre",
  "shocks": "støddæmpere",
- "downforce": "marktryk"
+ "downforce": "marktryk",
+ "Laps: {0} shown · {1} of {2} counted ▾": "Omgange: {0} vist · {1} af {2} tælles ▾",
+ "Runs: {0} shown · {1} of {2} counted ▾": "Kørsler: {0} vist · {1} af {2} tælles ▾"
 }

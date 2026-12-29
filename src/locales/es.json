@@ -3188,5 +3188,7 @@
  "ECU": "ECU",
  "springs": "muelles",
  "shocks": "amortiguadores",
- "downforce": "carga aerodinámica"
+ "downforce": "carga aerodinámica",
+ "Laps: {0} shown · {1} of {2} counted ▾": "Vueltas: {0} visibles · cuentan {1} de {2} ▾",
+ "Runs: {0} shown · {1} of {2} counted ▾": "Pasadas: {0} visibles · cuentan {1} de {2} ▾"
 }

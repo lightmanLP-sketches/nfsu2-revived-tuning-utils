@@ -199,3 +199,5 @@ ECU
 springs
 shocks
 downforce
+Laps: {0} shown · {1} of {2} counted ▾
+Runs: {0} shown · {1} of {2} counted ▾

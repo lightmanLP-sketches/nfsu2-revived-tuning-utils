@@ -3188,5 +3188,7 @@
  "ECU": "ECU",
  "springs": "Federn",
  "shocks": "Dämpfer",
- "downforce": "Abtrieb"
+ "downforce": "Abtrieb",
+ "Laps: {0} shown · {1} of {2} counted ▾": "Runden: {0} gezeigt · {1} von {2} gezählt ▾",
+ "Runs: {0} shown · {1} of {2} counted ▾": "Fahrten: {0} gezeigt · {1} von {2} gezählt ▾"
 }

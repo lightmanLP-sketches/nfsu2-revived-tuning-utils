@@ -3188,5 +3188,7 @@
  "ECU": "ECU",
  "springs": "スプリング",
  "shocks": "ショック",
- "downforce": "ダウンフォース"
+ "downforce": "ダウンフォース",
+ "Laps: {0} shown · {1} of {2} counted ▾": "ラップ: {0} 件表示 · {2} 件中 {1} 件を集計 ▾",
+ "Runs: {0} shown · {1} of {2} counted ▾": "走行: {0} 件表示 · {2} 件中 {1} 件を集計 ▾"
 }
