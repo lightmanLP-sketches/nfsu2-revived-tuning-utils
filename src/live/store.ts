@@ -3,6 +3,7 @@
 import { settingsStorage } from '@nfsu2/common/storage/SettingsStorage';
 import type { LivePosition, LiveSettings } from './types';
 import { isNumberInRange, isRecord } from '@nfsu2/common/settings/validation';
+import { AUTO, isLanguage } from '@nfsu2/common/i18n/languages';
 import { LIVE_STORE_KEY } from '@nfsu2/common/storage/keys';
 import { LIVE_SETTINGS_VERSION, upgradeLiveSettings } from './compat/LiveSettingsCompat';
 
@@ -68,6 +69,7 @@ function validateState(state: LiveSettings, presets: Record<string, string[]>): 
   if (state.columns !== 1 && state.columns !== 2) state.columns = 1;
   if (typeof state.fps !== 'string' || !/^[a-z0-9]{1,8}$/.test(state.fps)) state.fps = defaults.fps;
   if (typeof state.outline !== 'string' || !/^[a-z]{1,12}$/.test(state.outline)) state.outline = defaults.outline;
+  if (!isLanguage(state.language)) state.language = AUTO;
   if (!isNumberInRange(state.rpmComplementary, 0, 13000)) state.rpmComplementary = 0;
   if (!isNumberInRange(state.rpmYellow, 0, 13000)) state.rpmYellow = 0;
   if (!isNumberInRange(state.rpmRed, 0, 13000)) state.rpmRed = 0;
@@ -100,6 +102,7 @@ export class LiveSettingsStore {
       borderless: false,
       bare: false,
       outline: 'normal',
+      language: AUTO,
       free: false,
       reversed: false,
       rpmComplementary: 0,

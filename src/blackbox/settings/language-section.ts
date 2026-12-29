@@ -1,12 +1,10 @@
 // The Language page of the settings.
-import { AUTO, LANGUAGES } from '@nfsu2/common/i18n/languages';
+import { languageOptions } from '@nfsu2/common/i18n/languages';
 import { PROJECT } from '@nfsu2/common/metadata/project';
 import type { MenuClassNames, SettingsContext } from './contracts';
 
 type SectionBuilder = (id: string, title: string, body: string) => string;
 type SelectBuilder = (name: string, options: Array<[string, string]>, value: string) => string;
-
-export const languageOptions = (): Array<[string, string]> => [[AUTO, 'Same as the browser'], ...Object.entries(LANGUAGES)];
 
 export function languageHtml(ctx: SettingsContext, classes: MenuClassNames, select: SelectBuilder, section: SectionBuilder): string {
   return section('language', 'Language', `

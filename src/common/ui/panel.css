@@ -472,6 +472,7 @@
 #nfsu2-blackbox-menu .bxm-row > button, .bxc .bxc-row > button { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
 #nfsu2-blackbox-menu .bxm-note, #nfsu2-blackbox-menu .bxl-note, .bxc .bxc-note { margin: 4px 0 10px; line-height: 1.4; }
 #nfsu2-blackbox-menu .bxm-note:last-child { margin-bottom: 2px; }
+#nfsu2-blackbox-menu a { color: inherit; text-decoration: underline; }
 /* long settings notes: compact preview with a Show more / Show less control */
 #nfsu2-blackbox-menu .bxf-note-collapsed, .bxc .bxf-note-collapsed {
   display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;

@@ -56,7 +56,9 @@ test('every page of the tools has its place in the one settings window, and one 
     read('src/live/menu.ts'),
     read('src/live/addons/braking-point.ts').replace('data-sec="', 'data-page="live-'),
   ].flatMap((source) => [...source.matchAll(/data-page="([a-z-]+)"|\bpage\('([a-z-]+)'|\bsection\('([a-z-]+)'/g)].map((match) => match[1] ?? match[2] ?? match[3]));
-  assert.deepEqual([...pages].sort(), [...listed].sort());
+  // the language is on a page of the recorder, and of the overlay where there is no recorder
+  assert.equal(pages.filter((page) => page === 'language').length, 2);
+  assert.deepEqual([...pages.filter((page) => page !== 'language'), 'language'].sort(), [...listed].sort());
   assert.match(settingsWindow, /bindMenuSearch\(find\('pages'\), search, PAGE,/);
   assert.match(read('src/live/menu.ts'), /data-wlist data-search-group[\s\S]*data-slist data-search-group/);
   assert.match(read('src/common/ui/panel.css'), /\[data-search-hidden\] \{ display: none !important; \}/);

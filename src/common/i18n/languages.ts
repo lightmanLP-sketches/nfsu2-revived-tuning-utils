@@ -30,6 +30,9 @@ export const LANGUAGES: Readonly<Record<string, string>> = {
   'zh-Hant': '繁體中文',
 };
 
+/** the choices of a language setting */
+export const languageOptions = (): Array<[string, string]> => [[AUTO, 'Same as the browser'], ...Object.entries(LANGUAGES)];
+
 export const isLanguage = (code: unknown): code is string => typeof code === 'string' && Object.hasOwn(LANGUAGES, code);
 
 /** The nearest language there is: 'de-AT' → 'de', 'pt' → 'pt-BR', 'zh-TW' → 'zh-Hant'. */

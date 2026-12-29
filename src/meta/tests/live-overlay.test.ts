@@ -72,7 +72,7 @@ test('live overlay store validates values and keeps per-part layout', () => {
   try {
     const presets = { Minimal: ['dial'], Racing: ['delta', 'dial'], Everything: ['dial', 'delta'], 'No speedo': ['delta'] };
     settingsStorage.setItem('nfsu2-blackbox-live', JSON.stringify({
-      v: 4, open: 'yes', w: -4, opacity: 0.01, backing: 2, columns: 9, fps: 'bad step', outline: 'x!',
+      v: 4, open: 'yes', w: -4, opacity: 0.01, backing: 2, columns: 9, fps: 'bad step', outline: 'x!', language: 'xx',
       show: ['dial', '../bad'], pos: { dial: { x: 10, y: 20 }, '../bad': { x: 1, y: 2 } },
       wscale: { dial: 1.5, '../bad': 5 }, minimal: { dial: false, tyres: true, '../bad': true, g: 'yes' }, style: { dial: 'clean' },
     }));
@@ -84,6 +84,7 @@ test('live overlay store validates values and keeps per-part layout', () => {
     assert.equal(state.columns, 1);
     assert.equal(state.fps, 'game');
     assert.equal(state.outline, 'normal');
+    assert.equal(state.language, 'auto');
     assert.deepEqual(state.show, ['dial']);
     assert.deepEqual(state.pos, { dial: { x: 10, y: 20 } });
     assert.deepEqual(state.wscale, { dial: 1.5 });

@@ -12,7 +12,7 @@ import { profiler } from '@nfsu2/common/diag/Profiler';
 import { loadState, STORE_KEY } from './store';
 import { createCatalog, SPEEDO } from './catalog';
 import { HISTORY_MS } from './overlay/TelemetryFrame';
-import { OVERLAY_HTML, pagesHtml, renderLists } from './menu';
+import { OVERLAY_HTML, languagePageHtml, pagesHtml, renderLists } from './menu';
 import { SETTINGS_TOGGLED, SettingsWindow } from '@nfsu2/common/ui/settings-window';
 import { createLiveButton } from './live-button';
 import { place, refreshControls, lookOf } from './controls';
@@ -34,11 +34,10 @@ import type { LiveFitHint, LiveRuntime, LiveSetupOptions } from './types';
 import { openLiveStorage } from './settings-exchange';
 import { speaking } from '@nfsu2/common/i18n/canvas';
 import { type LoadMessages, translator } from '@nfsu2/common/i18n/Translator';
-import { AUTO } from '@nfsu2/common/i18n/languages';
 import { LanguageSetting } from '@nfsu2/common/i18n/LanguageSetting';
 import { pageTranslator } from '@nfsu2/common/i18n/PageTranslator';
 import type { SettingsBackend } from '@nfsu2/common/storage/backends';
-import { STANDALONE_FEED_RELAY, createStandaloneLiveHost } from './standalone';
+import { STANDALONE_FEED_RELAY, STANDALONE_HOST_ID, createStandaloneLiveHost } from './standalone';
 
 const numeric = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
@@ -145,7 +144,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     box.innerHTML = OVERLAY_HTML;
     canvas = ctx.canvas = box.querySelector('canvas') as HTMLCanvasElement;
     ctx.settings = new SettingsWindow();
-    menu = ctx.menu = ctx.settings.addPages(pagesHtml(ctx.PRESETS));
+    menu = ctx.menu = ctx.settings.addPages(pagesHtml(ctx.PRESETS) + (options.loadMessages && panel?.id === STANDALONE_HOST_ID ? languagePageHtml() : ''));
     renderLists(ctx);
     ctx.mainG = ctx.g = speaking(canvas.getContext('2d') as CanvasRenderingContext2D);
     // Free layout: every part is its own floating piece in this full-screen layer.
@@ -349,6 +348,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
     else if ('rpmRed' in el.dataset) state.rpmRed = zoneRpm(el.value);
     else if ('bare' in el.dataset) state.bare = el.checked;
     else if ('outline' in el.dataset) { state.outline = el.value as 'off' | 'normal' | 'strong'; el.blur(); }
+    else if ('language' in el.dataset) { state.language = el.value; el.blur(); }
     else if ('backing' in el.dataset) state.backing = Number(el.value);
     else if ('fps' in el.dataset) { state.fps = el.value === 'game' ? 'game' : Number(el.value); el.blur(); }
     else if ('two' in el.dataset) {
@@ -449,9 +449,19 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
 
   if (options.loadMessages) {
     const language = new LanguageSetting(options.loadMessages);
-    const follow = (): void => { void language.use(common?.get('language') ?? AUTO); };
+    const follow = (): void => {
+      const shared = common?.get('language');
+      // a recorder that came later brings the page for every tool
+      if (shared !== undefined && ctx.menu?.querySelector('[data-page=language]')) {
+        ctx.menu.querySelector('[data-page=language]')!.remove();
+        ctx.settings!.arrange();
+      }
+      void language.use(shared ?? state.language);
+    };
     follow();
     common?.on(follow);
+    ctx.menu?.querySelector('[data-language]')?.addEventListener('change', follow);
+    if (ctx.menu?.querySelector('[data-language]')) ctx.settings!.element.addEventListener(SETTINGS_TOGGLED, follow);
   }
   if (!embedded) [box, free!].forEach((part) => pageTranslator.watch(part));
   // the settings are watched by whoever made their window

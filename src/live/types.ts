@@ -31,6 +31,8 @@ export interface LiveSettings {
   borderless: boolean;
   bare: boolean;
   outline: 'off' | 'normal' | 'strong';
+  /** used only while the recorder, whose language setting is for every tool, is not there */
+  language: string;
   free: boolean;
   reversed: boolean;
   /** RPM where the dial's complementary blue zone ends; 0 = off (no blue zone). */

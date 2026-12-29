@@ -49,6 +49,8 @@ export function refreshControls(ctx: LiveRuntime): void {
     (menu.querySelector('[data-rpm-yellow]') as HTMLInputElement).value = state.rpmYellow ? String(state.rpmYellow) : '';
     (menu.querySelector('[data-rpm-red]') as HTMLInputElement).value = state.rpmRed ? String(state.rpmRed) : '';
     (menu.querySelector('[data-fps]') as HTMLSelectElement).value = String(state.fps);
+    const language = menu.querySelector<HTMLSelectElement>('[data-language]');
+    if (language) language.value = state.language;
     menu.querySelectorAll<HTMLSelectElement>('[data-style]').forEach((element) => {
       element.value = ctx.styleOf(element.dataset.style ?? '');
     });

@@ -13,6 +13,7 @@
 - **One JSON file per language** in `src/locales`, the manual's in `src/user_manual/locales`. `npm run translations` counts what is missing. `src/meta/scripts/messages.mjs` finds the messages in the
   sources; what it cannot see (texts put together at run time) stands in `extra.txt`.
 - **Where they are**: files of their own in the extension and on the site, packed inside the userscript, the widgets and the one-file analyzer. Only the language in use is read.
+- **Where it is picked**: the recorder's Language page is for every tool. Live telemetry without the recorder has a page of its own, which goes away when a recorder turns up.
 - **The manual is one HTML file** with a language menu, pictures and fonts inside. The PDF is still made, in English. A PDF per language would have been 22 more files of the same size.
 - Names of options in the manual come from the tools' own translations, so the two cannot call one thing by two names.
 
