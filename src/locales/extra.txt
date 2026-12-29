@@ -79,3 +79,81 @@ Test
 Run
 Acceleration
 ★ is the quickest to 100 m, then the newest {0}. A start with a hit is no fair comparison.
+equal
+seconds
+wall
+best {0}
+{0} corner
+{0} corners
+full lap
+{0} on corner entry
+{0} on corner exit
+{0} on mid-corner
+Place, and the gap to the car ahead
+Time gap of the averages
+Top speed km/h
+Average speed km/h
+at 100 m
+Average brake pressure
+rpm per km/h
+Sends a summary of everything loaded on this route to Claude. It counts against your own Claude usage.
+This offline copy cannot call Claude directly. Copy the data with your question, then paste it into a Claude chat.
+Why was my newest slower?
+Full report
+Where am I losing time?
+Tune advice
+Which tune is better?
+Driving coach
+Gearing and nitrous
+Practice plan
+Check the setup advice
+Race review
+Or ask your own question, for example: would softer rear springs help at T3?
+Your question
+Ask
+Copy question and data
+Copy data instead
+Stop
+Depth
+Quick
+Deep (uses more)
+Download the data as text
+Clear answers
+Cleared the answers.
+Copy answer
+Thinking…
+About {0} thousand characters of data go with each question: every loaded lap on this route, the car and tune data and the app's own findings.
+Copied. Paste it into a Claude chat.
+The browser would not copy. Use Download the data as text and attach that file to a Claude chat.
+Still answering the last question.
+Still answering: press Stop first.
+Claude is not available in this view. Use Copy data instead.
+(The answer was cut off at the length limit. Ask a narrower question for the rest.)
+You have hit a usage limit. Try again later.
+Permission to use Claude was not given.
+Stopped.
+Claude could not answer: {0}
+Claude could not answer.
+{0} lap
+{0} run
+{0} recording
+{0} recordings
+{0} race sheet
+{0} race sheets
+{0} tune group
+{0} tune groups
+{0} route
+{0} routes
+{0} game save
+{0} game saves
+{0} chosen reference
+{0} chosen references
+Goes to <b>{0}, garage slot {1}: {2}</b>
+Click a heading to sort.
+{0} of {1} recordings of this car, the ones with the engine and weight ({2} kg) of the newest.
+{0} of {1} recording of this car, the ones with the engine and weight ({2} kg) of the newest.
+entry
+mid
+exit
+{0} is {1} s faster than {2} over the first {3} km.
+{0} is {1} s faster than {2}.

@@ -1,0 +1,42 @@
+/* The manual on the screen. On paper style.css alone decides. */
+var{font-style:normal}
+@media print{.bar,.side{display:none}}
+@media screen{
+html{scroll-padding-top:62px;scroll-behavior:smooth;background:#eef1ea}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{font-size:16px;line-height:1.6}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;height:48px;padding:0 18px;background:#0a0d0f;color:#eef3e9;border-bottom:2px solid #b6f12a}
+.bar b{font:800 18px Saira,sans-serif;letter-spacing:.02em}
+.bar a{color:#eef3e9;text-decoration:none;font-size:22px;padding:0 6px}.bar b{margin-right:auto}
+.bar i{font-style:normal;color:#b6f12a}
+.bar select{font:16px "Fira Sans",Arial,sans-serif;color:#eef3e9;background:#1a2115;border:1px solid #55613f;border-radius:6px;padding:5px 8px;max-width:60vw}
+.bar a:focus-visible,.bar select:focus-visible,.side a:focus-visible,.toc-grid a:focus-visible{outline:2px solid #8fc31c;outline-offset:2px}
+main{max-width:980px;margin:0 auto;background:#fff}
+main>section{padding:26px 40px}
+section.cover{width:auto;height:auto;padding:48px 48px 40px 64px}
+section.cover:before{width:16px}
+.cover h1{font-size:clamp(44px,9vw,84px)}
+.cover .sub{font-size:clamp(20px,3vw,26px)}.cover .sub3{font-size:16px;max-width:none}
+.cv-hero{height:auto;margin-top:36px;padding-bottom:20px}
+.cv-hero img{position:static;width:88%;height:auto;display:block}
+.cv-hero img.cv-inset{position:absolute;top:auto;bottom:0;width:26%}
+.cv-tools b{font-size:18px}.cv-tools span,.cover .by2{font-size:14px}.cover .by{font-size:16px}
+.cv-foot{position:static;margin-top:32px}
+.chap{margin-top:12px}
+.tt i,figcaption,.ec-names span{font-size:14px}.ck,.cv-kicker,.ec-sub{font-size:13px;letter-spacing:.12em}
+.card,.note,table,dl.gl,table.small,code{font-size:15px}code{font-size:.88em}
+p.lead{font-size:17px}th{font-size:14px}
+figure img{height:auto}
+.side{position:fixed;top:66px;left:max(12px,calc(50vw - 780px));width:260px;max-height:calc(100vh - 84px);overflow:auto;display:none;flex-direction:column;gap:2px}
+.side a{display:flex;gap:10px;padding:6px 10px;border-radius:6px;text-decoration:none;color:#2e3540;font-size:15px;line-height:1.35}
+.side a:hover{background:#dfe8d0}
+.side a span{font:800 15px Saira,sans-serif;color:#5d8a0c;min-width:20px}
+@media (min-width:1300px){.side{display:flex}main{margin-left:max(290px,calc(50vw - 490px))}}
+@media (max-width:760px){
+main>section{padding:20px 18px}section.cover{padding:32px 20px 28px 34px}
+.two,.three,.cv-tools,.ec-names{flex-direction:column}.two>*,.three>*{flex:none!important;width:100%}
+.glance,.grid3,.toc-grid{grid-template-columns:1fr}dl.gl{columns:1}
+table{display:block;overflow-x:auto}
+.cn{font-size:40px}.chap h2{font-size:26px}
+}
+}

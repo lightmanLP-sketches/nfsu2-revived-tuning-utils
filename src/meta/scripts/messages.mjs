@@ -12,7 +12,7 @@ const INLINE_TAGS = new Set(['b', 'strong', 'i', 'em', 'a', 'kbd', 'code', 'smal
 const SPOKEN_ATTRIBUTES = /\s(?:title|placeholder|aria-label|alt|label)=(?:"([^"]*)"|'([^']*)')/g;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', times: '×', rarr: '→', larr: '←', uarr: '↑', darr: '↓', middot: '·', ndash: '–', mdash: '—', hellip: '…', check: '✓' };
 /** what is passed to these is code, not text */
-const CODE_METHODS = /^(?:querySelector(?:All)?|closest|matches|getElementById|getElementsByClassName|addEventListener|removeEventListener|setAttribute|getAttribute|removeAttribute|hasAttribute|toggleAttribute|createElement|createElementNS|getPropertyValue|setProperty|removeProperty|getContext|startsWith|endsWith|includes|indexOf|split|match|test|has|get|set|RegExp|URL|fetch|postMessage|CustomEvent|dispatchEvent|toggle|add|remove|contains|define|setImportant|warn|debug|info|error|log)$/;
+const CODE_METHODS = /^(?:querySelector(?:All)?|closest|matches|getElementById|getElementsByClassName|addEventListener|removeEventListener|setAttribute|getAttribute|removeAttribute|hasAttribute|toggleAttribute|createElement|createElementNS|getPropertyValue|setProperty|removeProperty|getContext|startsWith|endsWith|includes|indexOf|split|match|test|has|get|set|RegExp|URL|fetch|postMessage|CustomEvent|dispatchEvent|toggle|remove|contains|define|setImportant|warn|debug|info|error|log)$/;
 const CODE_FUNCTIONS = /^(?:RegExp|URL|fetch|CustomEvent|Event|import|require|setImportant|\$)$/;
 const CODE_NAMES = /^(?:class|className|id|key|type|kind|style|font|cssText|d|path|css|fillStyle|strokeStyle|textAlign|textBaseline|mode|unit|code|selector|event|command|mime|accept|href|url|color|colour|ext|file|codec)$/;
 
@@ -134,6 +134,7 @@ function isCodeContext(node) {
   if (ts.isCallExpression(parent) || ts.isNewExpression(parent)) {
     const callee = parent.expression;
     const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : callee.getText();
+    if (name === 'add') return /classList$/.test(callee.expression?.getText() ?? '');
     if (name === 'replace' || name === 'replaceAll') return parent.arguments[0] === node;
     if (name === 'setAttribute') return !/title|label|placeholder/.test(parent.arguments[0].getText()) || parent.arguments[0] === node;
     return (ts.isPropertyAccessExpression(callee) ? CODE_METHODS : CODE_FUNCTIONS).test(name);

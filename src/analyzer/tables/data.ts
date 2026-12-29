@@ -310,7 +310,7 @@ export function versusTableOf(deps: TableDeps, A, B) {
         x.b.time.toFixed(2),
         Math.abs(x.d).toFixed(2),
         Math.abs(x.d) < 0.02
-          ? { t: 'level', dim: true }
+          ? { t: 'equal', dim: true }
           : { t: deps.label(x.d > 0 ? A : B), color: (x.d > 0 ? A : B).color },
         num(deps.spd(x.a.min), 0),
         num(deps.spd(x.b.min), 0),

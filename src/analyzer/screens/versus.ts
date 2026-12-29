@@ -88,16 +88,16 @@ export function createVersus(deps: CreateVersusDeps) {
       '<div class="card">' +
         (Math.abs(total) < 0.05
           ? '<b>Too close to call:</b> within 0.05 s.'
-          : '<b><span style="color:' +
+          : '<b><strong style="color:' +
             W.color +
             '">' +
             esc(label(W)) +
-            '</span> is ' +
+            '</strong> is ' +
             Math.abs(total).toFixed(2) +
-            ' s faster</b> than ' +
+            ' s faster than ' +
             esc(label(L)) +
             (end < sel.LEN - 5 ? ' over the first ' + km(end) + ' km' : '') +
-            '.') +
+            '.</b>') +
         '<ul>' +
         top
           .map(

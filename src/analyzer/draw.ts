@@ -279,7 +279,7 @@ export function createDraw(deps: {
       }
       case 'diff':
         return other
-          ? [lap, other].map((each): LegendItem => ({ colour: each.color || theme().fg, label: label(each) + ' faster' })).concat({ colour: theme().track, label: 'level' })
+          ? [lap, other].map((each): LegendItem => ({ colour: each.color || theme().fg, label: label(each) + ' faster' })).concat({ colour: theme().track, label: 'equal' })
           : [];
       case 'pedal':
         return [

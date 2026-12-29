@@ -474,6 +474,8 @@ p.small,div.small{font-size:12.5px}
 .sheettable b.acc{color:var(--acc);font-size:.85em;margin-left:4px}
 .sheetline{align-items:center;justify-content:space-between;margin-top:8px;flex-wrap:nowrap}.sheetline button{flex:none}
 @media (max-width:640px){.sheetline{flex-wrap:wrap}}
+/* long words of other languages in a narrow window */
+@media (max-width:760px){#view label{flex-wrap:wrap}#view label select{max-width:100%}.tirekey{display:flex;flex-wrap:wrap;gap:4px 10px}}
 .mx .notclean{font-size:.8em;color:var(--dim)}
 
 /* ---------- Clear… ---------- */
