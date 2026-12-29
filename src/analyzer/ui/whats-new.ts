@@ -4,8 +4,8 @@ import { ANALYZER_VERSION } from '../version';
 import type { Sel } from '../contracts';
 
 const NEWS =
-  'the analyzer stays usable while it loads (Stop is there too), the replay runs smoothly, free roam drives show the streets around them, ' +
-  'and starts are rated. Help & guide has the tour.';
+  'the controls of the game stay free while you drive, Driving & car measures the power that reaches the road, ' +
+  'and Help & guide has a guided tour.';
 const AFTER_THE_FIRST_VIEW_MS = 1200;
 
 export function tellWhatsNew(sel: Sel, keep: () => void, toast: (text: string) => void): void {

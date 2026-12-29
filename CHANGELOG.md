@@ -1,4 +1,4 @@
-# BLACKBOX 5.9.0 — user changelog (from stable 4.3.1)
+# BLACKBOX 5.11.0 — user changelog (from stable 4.3.1)
 
 The preview is a major upgrade: the recorder, live overlay and analyzer now work together as a complete toolkit, with much more of the game’s real data, a built-in manual, and many reliability fixes. Existing 4.3.1 recordings, settings and delta times carry over.
 
@@ -78,7 +78,9 @@ The preview is a major upgrade: the recorder, live overlay and analyzer now work
 - **Exports and sharing:** summary/full PDF reports, PNG pictures, interactive HTML reports, spreadsheets, corner PDFs/PNG/CSV, replay videos and standalone replay pages, share cards, game-session exports, backup/restore, and theme-styled exports.
 - **Ask Claude:** ready-made questions, richer data summaries, an explicit “from the game / analyzer’s own reading / not known” sheet, and a paste-ready offline version.
 - **Easier navigation:** Simple/Detailed/Full/Custom views, Declutter, Clear… with Undo, units and calibration, saved presets, sortable tables, collapsible long lists, searchable lists, exact start/finish trimming, circuit mode, Full/Common start alignment, and a Laps panel with quick picks.
-- **Help inside the app:** updated Help & guide/tour, column explanations under `?`, and a “what’s new” note after updates.
+- **Guided tour:** offered once to newcomers, and always under Help & guide.
+- **Power on the road (experimental):** the power that really sped the car up, measured on your drives, beside the engine's curve (Driving & car).
+- **Help inside the app:** updated Help & guide, column explanations under `?`, and a “what’s new” note after updates.
 
 ---
 
@@ -93,6 +95,7 @@ The preview is a major upgrade: the recorder, live overlay and analyzer now work
 
 ## Fixes worth knowing
 
+- **WASD no longer hangs while you drive.** Nothing is stored while the car moves; new delta times are written once it stands. The free layout no longer waits for the graphics card.
 - Saving ZIP/telemetry no longer freezes the game; long saves yield to the game and input.
 - Best-lap saves and free-roam delta saves no longer block driving input.
 - Analyzer loading, Viewer opening and replay responsiveness fixed.
