@@ -1,0 +1,33 @@
+# ISSUE-0026 — Clean up free-roam track rendering (holes and odd shapes)
+
+- **Source:** developer
+- **Kind:** task
+- **Status:** open
+- **Area:** analyzer / replay / tracks / city streets / rendering
+
+## Complaint
+
+> подчистить вид треков. видно было на рендерах в трейлере у нас, что некоторые фри роам треки с дырками и странно себя чувствуют. у нас в проекте есть скрипты по достаточно точной зачистке с техникой попиксельного луча и совмещений других. её стоит указать тут, возможно она поможет
+
+## Context
+
+Trailer renders showed some free-roam track/city-street views with holes and odd geometry.
+
+Current free-roam map geometry comes from the game's road network:
+
+- `src/meta/scripts/game_tracks.py` extracts roads and joints (`RoutesFreeRoam.bin`) into `GAME_MAPS`/`game-tracks-data.ts`.
+- `src/analyzer/replay/game-tracks.ts` exposes `RoadPoint`, `StreetNetwork`, `streetNetwork(track)`; `street-piece.ts` cuts side-street strips around the driven road (`cutStreets` with grid, BFS reach, crossing/median/gap filtering and straight lane ends); `track-centre.ts` and `road.ts` use them for replay/corners. Constants in `street-piece.ts` (38/14/110/4.5/22/12 m, etc.) are display heuristics, so gaps/holes or odd strips may come from the network data, the street cut, clipping or stale caches.
+
+Existing cleanup scripts in the project that may help (`src/meta/scripts/README.md`):
+
+- `src/meta/scripts/mask_qgis.py` (QGIS entry) and `src/meta/scripts/run_pipeline.py` (system entry) — road-outline pipeline with stages in `src/meta/scripts/pipeline/`.
+- `pipeline/mask_stage.py` — QGIS mask chain: build, filter, edge refinement, autoclean.
+- `pipeline/ray_walker.py` — pixel rays on the original image (not the outline): 1 px/0.5 px steps, brightness-edge search, adaptive threshold against drifting onto gray/dark shortcuts, stops when luminance drops ahead; constant-mask hints only for seeds/coverage.
+- `pipeline/outline_mask.py` — adaptive outline mask v3.
+- `pipeline/roads_vector.py` — road classes + centerline/width stroke vector (watershed/contours, component/hole thresholds, SVG/GPKG/GeoJSON export).
+- `pipeline/sculpt_config.py` and `pipeline/templates/` — mask configuration/templates.
+- `src/meta/scripts/extract-live-maps.py` — downloads/decodes game `TRACKMAP<key>.BIN` textures into PNG (bright route extraction, `--raw` for full map).
+
+## Desired outcome
+
+Find where the holes/odd geometry appear (in-game/free-roam `TRACKMAP` textures, generated city-street network, or replay street strips), then clean the rendering so free-roam tracks are continuous and geometrically sensible. Consider reusing or adapting the existing pixel-ray/outline cleanup pipeline where raster map cleanup is the right tool, and fix/cull the vector road/joint or strip logic where the problem is in `game_tracks.py`/`street-piece.ts`. Cover all free-roam cities (Bayview 4000, Olympic City 5002, Rockport 6001, Palmont 7001) and add regression checks/screenshots for representative tracks.

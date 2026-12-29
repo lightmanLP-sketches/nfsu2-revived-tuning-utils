@@ -35,3 +35,10 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0017](0017-live-overlay-free-frames-themes-borderless.md) | Live overlay free frames, themes and borderless behavior | issue | developer | fixed | live telemetry / free layout / themes / frames / borderless |
 | [ISSUE-0018](0018-analyzer-loading-and-replay-lag.md) | Analyzer still blocks the UI while loading, and replay now lags | issue | user | fixed | analyzer / UI responsiveness / loading / replay |
 | [ISSUE-0019](0019-replay-free-roam-map-slice.md) | Replay: draw a real cut-out piece of the Bayview street map for free roam | task | user | fixed | analyzer / replay / Bayview free roam / road map graph |
+| [ISSUE-0020](0020-unified-settings-modal.md) | One shared settings modal for the Blackbox and live views; individual builds keep the same modal with only their options | task | developer | open | settings / blackbox / live telemetry / UI |
+| [ISSUE-0021](0021-free-roam-lap-times.md) | Lap times in free roam | task | developer | open | delta times / free roam / laps / live telemetry / analyzer |
+| [ISSUE-0022](0022-drift-session-and-lap-tracking.md) | Drift session and lap tracking (official events and free roam) | task | developer | open | drift / recordings / laps / free roam / telemetry |
+| [ISSUE-0023](0023-drift-statistics-analyzer.md) | Drift statistics in the analyzer (including free roam) | task | developer | open | drift / analyzer / statistics / free roam |
+| [ISSUE-0024](0024-drift-delta-times.md) | Drift delta times / delta behaviour for drift | task | developer | open | drift / delta times / live telemetry / free roam |
+| [ISSUE-0025](0025-drift-tools-integration-research.md) | Study integration with BigQ Time Attack, Drift Recorder and Event Validator | task | developer | open | drift / external tools / verification / recordings / analysis |
+| [ISSUE-0026](0026-clean-up-free-roam-track-rendering.md) | Clean up free-roam track rendering (holes and odd shapes) using the existing ray/outline cleanup scripts | task | developer | open | analyzer / replay / tracks / city streets / rendering |
