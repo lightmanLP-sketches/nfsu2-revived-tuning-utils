@@ -20,3 +20,27 @@ Today the widget targets are split between Blackbox and Live Telemetry:
 ## Desired outcome
 
 Investigate whether delta times can/should be bundled with Blackbox in the widget builds, and document the options and trade-offs before implementing. Questions to settle: should the Blackbox widget include the delta widget/part or provide a delta service to another widget; how would delta records, settings and live delta be shared between isolated widget iframes (host API/settings bridge vs one combined widget); how would this interact with Blackbox's existing `installDelta()` call that currently has no delta UI, and with the full/individual Live widget variants and widget pack build? Evaluate bundle size, duplicate `DeltaService` instances, host capabilities/limitations, persistence limits in widgets, and whether a combined widget is actually useful to users. Record a recommendation (including "leave split" if justified) rather than guessing.
+
+## Requirements and ownership (2026-12-30)
+
+**Scope:** widget targets only. This is not about extension, userscript, page overlays or the analyzer.
+
+| Requirement | Owner / target | Current state |
+|---|---|---|
+| Delta tracking, lap/sprint detection, targets, free-roam stretches and delta storage | **Blackbox widget** (Blackbox owns the delta/lap domain) | Blackbox widget runs a hidden `DeltaService` + `BestLapRecorder`; no visible delta or lap-time view; only `★ New best` offer row |
+| Best-lap capture/save/offer (`BestLapRecorder`, `best-offer.ts`) | **Blackbox widget** | Works only because `startBlackbox` calls `installDelta()`; currently coupled to hidden delta |
+| Visible delta and lap-time UI in a widget | **Blackbox widget only** | Missing; to be added as a widget-only view |
+| Live Telemetry widget freight | **No delta and no lap times** | Currently violates: Live widget has its own `DeltaService`, `DeltaWidget`, `RaceWidget`, `delta`/`race` parts (on by default) and its own delta/roam settings handling |
+| Delta/lap settings | **Blackbox widget settings**; universal toggles reused | Currently only `delta_enabled` is mapped in Blackbox widget; Live widget reads `delta_target`/`delta_roam`/`delta_roam_laps` for its duplicate service |
+
+## Decision (2026-12-30)
+
+1. **Remove delta and lap times from the Live Telemetry widget target.** No `DeltaService`, `DeltaWidget`, `RaceWidget`, `delta`/`race` parts, delta settings or delta imports there; Live widget stays telemetry-only.
+2. **Keep lap times and delta in the Blackbox widget target.** Give them a view in the Blackbox widget; that view is widget-only and must not be added to extension, userscript, page overlay or standalone analyzer.
+3. **Hide/show that view from Blackbox widget settings.** Reuse the existing universal toggles rather than inventing parallel ones.
+4. **Make the settings unambiguous.** Determine whether lap times and delta currently share toggles or have separate ones, and label them clearly so the user can tell exactly what is turned on or off.
+
+## Still to settle before implementation
+
+- Shared vs separate toggle semantics for lap times and delta in Blackbox widget settings (currently `delta_enabled` is the only mapped key; clarify labels and whether lap times have their own switch).
+- Widget persistence: site sandbox provides host storage (`getKV`/`setKV`, `store.*`), but our widget target opens `settingsStorage` without a backend; decide/fix storage for Blackbox-widget delta/lap data instead of assuming the sandbox forgets.
