@@ -306,10 +306,33 @@ export class GuidedTour {
     return frame.getBoundingClientRect();
   }
 
+  /** A heading's guide step frames its whole part, not just the title line. */
+  private targetBox(element: HTMLElement): Box {
+    const heading = element.matches('h2, h3') ? element : element.closest('.parthead')?.querySelector('h2') ?? element;
+    const start = heading.matches('h2') ? heading.closest('.parthead') ?? heading : heading;
+    if (!start.matches('.parthead, h2, h3')) return element.getBoundingClientRect();
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    const include = (node: Element): void => {
+      const rect = node.getBoundingClientRect();
+      if (!rect.width && !rect.height) return;
+      left = Math.min(left, rect.left);
+      top = Math.min(top, rect.top);
+      right = Math.max(right, rect.right);
+      bottom = Math.max(bottom, rect.bottom);
+    };
+    let node: Element | null = start;
+    while (node) {
+      if (node !== start && node.matches('.parthead, h2, h3')) break;
+      include(node);
+      node = node.nextElementSibling;
+    }
+    return Number.isFinite(left) ? { left, top, right, bottom } : element.getBoundingClientRect();
+  }
+
   private isInView(element: HTMLElement): boolean {
-    const [box, room] = [element.getBoundingClientRect(), this.bounds()];
+    const [box, room] = [this.targetBox(element), this.bounds()];
     const seen = Math.min(box.bottom, room.bottom) - Math.max(box.top, room.top);
-    return seen >= Math.min(box.height, room.height * TALL);
+    return seen >= Math.min(box.bottom - box.top, room.height * TALL);
   }
 
   /** A guide inside a modal dialog has to live in that dialog's top layer to be seen. */
@@ -336,7 +359,7 @@ export class GuidedTour {
     const step = this.isOffer ? null : this.steps[this.at];
     const isOnScreen = step && (!step.tab || step.tab === this.deps.currentTab());
     const element = isOnScreen && this.currentAvailable ? this.find(step.target) : null;
-    const box = element?.getBoundingClientRect();
+    const box = element ? this.targetBox(element) : null;
     const [width, height] = [card.offsetWidth, card.offsetHeight];
     const corner = { left: room.right - width - GAP_PX, top: room.bottom - height - GAP_PX };
     const popupOpen = [...this.deps.document.querySelectorAll<HTMLElement>('.pop')].some((pop) => !pop.hidden && pop.offsetWidth > 0);
