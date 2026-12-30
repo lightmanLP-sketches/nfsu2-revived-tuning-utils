@@ -34,11 +34,11 @@ export function createToolbar(deps: {
     let h = '<div class="dockglobal">' + refSelect() + dispMenu() + countMenu() + '</div>';
     if (viewState.tab === 'versus' && sel.SEGS.length > 1)
       h +=
-        '<select id="va" aria-label="First">' +
+        '<span class="bargroup" id="versuspair"><select id="va" aria-label="First">' +
         opts(sel.SEGS, viewState.va) +
         '</select><button data-act="swap" title="Swap the two">⇄</button><select id="vb" aria-label="Second">' +
         opts(sel.SEGS, viewState.vb) +
-        '</select>';
+        '</select></span>';
     if (viewState.tab === 'groups') {
       const p = groupPair();
       if (p)

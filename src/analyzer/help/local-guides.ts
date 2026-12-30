@@ -117,7 +117,7 @@ export const LOCAL_GUIDES: readonly GuideScenario[] = [
     ready: (context) => hasComplete(context, 2),
     steps: [
       {
-        target: '#va',
+        target: '#versuspair',
         title: 'Two laps, side by side',
         text: 'Pick any two laps or runs of this route, then press ⇄ to swap them. The colours follow; the comparison stays the same.',
         action: { event: 'click', selector: '[data-act="swap"]' },
