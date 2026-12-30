@@ -118,6 +118,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   const { state, save, saveAtRest, adopt } = store;
   if (!hasDelta) {
     state.show = state.show.filter((id) => id !== 'delta');
+    if (embedded) state.show = state.show.filter((id) => id !== 'race' && id !== 'cue');
     if (!state.show.length) state.show = ctx.PRESETS.Racing.slice();
   }
   ctx.state = state;
@@ -461,7 +462,7 @@ export function mountLive(options: LiveSetupOptions): LiveRuntime {
   });
 
   const addonApi = installAddonApi(ctx, !embedded);
-  installBrakingPoint(addonApi, options.braking);
+  if (__TARGET__ !== 'widget' && !embedded) installBrakingPoint(addonApi, options.braking);
   if (!embedded) themeApi().refresh();
   if (embedded) {
     // Widget/content mode: the surface is always on and has no window, menu or button.

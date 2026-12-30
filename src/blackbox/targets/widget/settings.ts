@@ -10,7 +10,7 @@ function settingsRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
-export function installWidgetSettings(ui: BlackboxUi, language?: WidgetLanguageControl): void {
+export function installWidgetSettings(ui: BlackboxUi, language?: WidgetLanguageControl, onApply?: () => void): void {
   const api = widgetApi();
   if (!api || typeof api.on !== 'function') return;
 
@@ -23,6 +23,7 @@ export function installWidgetSettings(ui: BlackboxUi, language?: WidgetLanguageC
     const seconds = Number(settings.stop_seconds);
     options.stopSeconds = Number.isFinite(seconds) ? Math.min(60, Math.max(1, Math.round(seconds))) : 5;
     options.saveFormat = settings.save_format === 'csv' || settings.save_format === 'jsonl' ? settings.save_format : 'zip';
+    options.showLapTimes = settings.show_lap_times !== false;
     const bestFormat = settings.best_format === 'csv' || settings.best_format === 'zip' || settings.best_format === 'jsonl'
       ? settings.best_format : 'auto';
 
@@ -48,6 +49,7 @@ export function installWidgetSettings(ui: BlackboxUi, language?: WidgetLanguageC
     const radio = elements.autoRadios.find((element) => element.value === options.autoStart);
     if (radio && !radio.checked) radio.checked = true;
     ui.updatePanel();
+    onApply?.();
   };
 
   apply(api.settings);

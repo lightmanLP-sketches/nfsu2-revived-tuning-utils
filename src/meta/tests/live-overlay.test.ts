@@ -48,6 +48,18 @@ test('live add-on legacy tuple styles are normalised and delta readiness include
   assert.equal(catalog.ready.delta({ status: 'roam' } as DeltaSnapshot), true);
 });
 
+test('live widgets keep delta and lap parts out of the live target', () => {
+  const catalog = JSON.parse(readFileSync('src/live/targets/widget/widgets.json', 'utf8'));
+  for (const id of ['delta', 'cue', 'race']) {
+    assert.ok(!catalog.parts.some((part: any) => part.id === id), id + ' must not be a live widget part');
+    assert.ok(!catalog.defaultShow.includes(id), id + ' must not be shown by default in a live widget');
+  }
+  const widgets = readFileSync('src/live/overlay/widgets/index.ts', 'utf8');
+  assert.match(widgets, /__TARGET__ !== 'widget' && withDelta/);
+  assert.match(widgets, /if \(__TARGET__ !== 'widget'\) widgets\.push\(new RaceWidget\(\)\)/);
+  assert.match(readFileSync('src/live/index.ts', 'utf8'), /__TARGET__ !== 'widget' && !embedded/);
+});
+
 test('live without a delta service has no delta part or preset entry', () => {
   const catalog = createCatalog(false);
   assert.equal(catalog.WIDGETS.some((w) => w[0] === 'delta'), false);

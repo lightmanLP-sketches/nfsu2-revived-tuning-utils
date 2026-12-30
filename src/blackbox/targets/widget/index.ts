@@ -3,6 +3,7 @@
 import { LazyWidgetAnalyzerHost } from './analyzer-loader';
 import { installWidgetHost } from './host';
 import { installWidgetSettings } from './settings';
+import { installLapDeltaView } from './lap-delta-view';
 import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
 import { packedMessages } from '@nfsu2/common/i18n/packed';
 import { followSiteLanguage } from '@nfsu2/common/i18n/widget-language';
@@ -37,7 +38,8 @@ if (ui) {
   // site with a box smaller than the panel: observing it follows the size too (REG-90008).
   if (api?.observeInteractive) api.observeInteractive(ui.panel);
   else ui.panel.setAttribute('data-widget-interactive', '');
-  installWidgetSettings(ui, language);
+  const lapDeltaView = installLapDeltaView(ui.panel);
+  installWidgetSettings(ui, language, () => lapDeltaView.refresh());
   // Recording ticks must not keep keyboard focus away from the game: blur after
   // a click and hand focus back to the host canvas.
   const releaseFocus = (): void => api?.releaseFocus?.();

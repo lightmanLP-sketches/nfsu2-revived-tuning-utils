@@ -1,14 +1,12 @@
-// Standalone widget bootstrap for the live overlay: wires widget feeds, settings
-// and the shared delta service explicitly, then mounts only the live content into
-// the widget page. It does not touch Blackbox globals or create an overlay window.
+// Standalone widget bootstrap for the live overlay: wires widget feeds and settings,
+// then mounts only the live content into the widget page. Delta times and lap times live
+// in the Blackbox widget, not here. It does not touch Blackbox globals or an overlay window.
 import { connectCarFeed } from '@nfsu2/common/feed';
-import { DeltaService } from '@nfsu2/delta/DeltaRuntime';
 import { widgetApi } from '@nfsu2/common/widget-api';
 import type { WidgetLanguageControl } from '@nfsu2/common/i18n/widget-language';
 import { attachLiveContent } from '../../content';
 import { widgetShowList } from '../../widget-selection';
 import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
-import type { BrakingOptions, DeltaSnapshot } from '../../types';
 
 declare const __LIVE_FULL__: boolean;
 declare const __LIVE_PARTS__: string[];
@@ -42,20 +40,6 @@ export function installLiveWidget(language?: WidgetLanguageControl): void {
     const rpm = Number(value);
     return Number.isFinite(rpm) && rpm > 0 ? Math.min(13000, Math.round(rpm)) : 0;
   };
-  const brakingOf = (settings: Record<string, unknown>): BrakingOptions => ({
-    lead: Number(settings.cue_lead) || 3,
-    lift: settings.cue_lift !== false,
-    throttle: settings.cue_throttle !== false,
-  });
-
-  const delta = new DeltaService();
-  const deltaHost = {
-    available: true,
-    install: () => delta.install({ publish: false }),
-    read: () => delta.read() as unknown as DeltaSnapshot,
-    setTarget: (mode: string, pick: string) => delta.setTarget(mode, pick),
-  };
-  deltaHost.install();
   connectCarFeed('nfsu2-blackbox-feed');
 
   const root = document.createElement('div');
@@ -63,8 +47,6 @@ export function installLiveWidget(language?: WidgetLanguageControl): void {
   document.body.appendChild(root);
   const ctx = attachLiveContent(root, {
     common: widgetCommon(themeRef),
-    delta: deltaHost,
-    braking: brakingOf(initial),
   });
   if (!ctx) return;
 
@@ -72,7 +54,9 @@ export function installLiveWidget(language?: WidgetLanguageControl): void {
     const settings = settingsRecord(input);
     language?.forceEnglish(settings.force_english === true);
     const state = ctx.state;
-    const known: string[] = ctx.catalog.WIDGETS.map((widget) => widget[0]);
+    const known: string[] = ctx.catalog.WIDGETS
+      .map((widget) => widget[0])
+      .filter((id) => !full || parts.includes(id));
     state.show = widgetShowList(full, parts, known, settings);
     state.noSpeedo = false;
     state.free = false;
@@ -103,11 +87,6 @@ export function installLiveWidget(language?: WidgetLanguageControl): void {
       const wanted = full ? settings['style_' + id] : settings.style;
       state.style[id] = list.some((option) => option.id === wanted) ? wanted as string : list[0].id;
     }
-    const target = settings.delta_target === 'newest' || settings.delta_target === 'ideal' ? settings.delta_target : 'best';
-    delta.setEnabled(settings.delta_enabled !== false);
-    deltaHost.setTarget(target, '');
-    delta.setRoam(settings.delta_roam !== false);
-    delta.setRoamLaps(settings.delta_roam_laps !== false);
   };
 
   applySettings(initial);

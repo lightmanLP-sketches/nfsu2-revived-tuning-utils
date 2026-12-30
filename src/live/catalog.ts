@@ -30,11 +30,11 @@ export class LiveCatalog {
     };
     createDefaultWidgets(withDelta).forEach((widget) => this.register(widget));
     this.PRESETS.Minimal = ['dial'];
-    this.PRESETS.Racing = this.keepDelta(['delta', 'cue', 'dial', 'pedals', 'race']);
+    this.PRESETS.Racing = this.keepDelta(__TARGET__ === 'widget' ? ['dial', 'pedals'] : ['delta', 'cue', 'dial', 'pedals', 'race']);
     this.PRESETS.Everything = this.WIDGETS
       .map(([id]) => id)
       .filter((id) => id !== 'speed' && id !== 'rpm' && id !== 'boost');
-    this.PRESETS['No speedo'] = this.keepDelta(['delta', 'cue', 'pedals', 'tyres', 'g', 'race', 'graph']);
+    this.PRESETS['No speedo'] = this.keepDelta(__TARGET__ === 'widget' ? ['pedals', 'tyres', 'g', 'graph'] : ['delta', 'cue', 'pedals', 'tyres', 'g', 'race', 'graph']);
   }
 
   private keepDelta(ids: string[]): string[] {

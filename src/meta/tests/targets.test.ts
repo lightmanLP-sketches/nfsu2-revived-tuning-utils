@@ -236,6 +236,12 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   assert.deepEqual(manifest.capabilities, ['interactive', 'modal', 'download']);
   assert.ok(manifest.settings.some((setting: any) => setting.key === 'save_format'));
   assert.ok(manifest.settings.some((setting: any) => setting.key === 'auto_start'));
+  const showLapTimes = manifest.settings.find((setting: any) => setting.key === 'show_lap_times');
+  assert.equal(showLapTimes?.type, 'bool');
+  assert.equal(showLapTimes?.default, true);
+  const deltaEnabled = manifest.settings.find((setting: any) => setting.key === 'delta_enabled');
+  assert.equal(deltaEnabled?.group, 'Lap times and delta');
+  assert.equal(showLapTimes?.group, deltaEnabled?.group);
   const forceEnglish = manifest.settings.find((setting: any) => setting.key === 'force_english');
   assert.equal(forceEnglish?.type, 'bool');
   assert.equal(forceEnglish?.default, false);
@@ -247,7 +253,10 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   assert.match(index, /data-widget-interactive/);
   // the site measures the panel again when it grows, not only when its style changes (REG-90008)
   assert.match(index, /observeInteractive\(ui\.panel\)/);
-  assert.match(index, /installWidgetSettings\(ui, language\)/);
+  assert.match(index, /installLapDeltaView\(ui\.panel\)/);
+  assert.match(index, /installWidgetSettings\(ui, language, \(\) => lapDeltaView\.refresh\(\)\)/);
+  assert.match(read('src/blackbox/targets/widget/lap-delta-view.ts'), /WidgetLapDeltaView/);
+  assert.match(read('src/blackbox/targets/widget/settings.ts'), /options\.showLapTimes = settings\.show_lap_times !== false/);
   assert.match(index, /\{ live: false, drag: false, optionsMenu: false \}/);
   assert.match(read('src/blackbox/ui/start.ts'), /optionsMenu !== false\) installOptions\(\)/);
   const host = read('src/blackbox/targets/widget/analyzer-host.ts');
@@ -283,7 +292,9 @@ test('a widget Force English setting overrides the site language', () => {
 test('live widgets are independent overlay builds: one full and one per individual part', () => {
   const catalog = JSON.parse(read('src/live/targets/widget/widgets.json'));
   assert.equal(catalog.layer, 'overlay');
-  assert.ok(catalog.parts.length >= 10);
+  assert.equal(catalog.parts.length, 8);
+  assert.deepEqual(catalog.parts.map((part: any) => part.id), ['dial', 'speed', 'rpm', 'pedals', 'boost', 'tyres', 'g', 'graph']);
+  assert.ok(!catalog.defaultShow.includes('delta'));
   const build = read('src/meta/scripts/build.mjs');
   assert.match(build, /function liveWidgetSpecs\(/);
   assert.match(build, /__LIVE_FULL__/);
@@ -294,6 +305,8 @@ test('live widgets are independent overlay builds: one full and one per individu
   const host = read('src/live/targets/widget/host.ts');
   assert.match(host, /attachLiveContent\(root,/);
   assert.doesNotMatch(host, /from ['"][^'"]*blackbox/);
+  assert.doesNotMatch(host, /DeltaService|deltaHost|delta_enabled|delta_target/);
+  assert.match(read('src/live/index.ts'), /if \(__TARGET__ !== 'widget' && !embedded\) installBrakingPoint\(addonApi, options\.braking\)/);
   assert.doesNotMatch(host, /SLPTuningUtils_NFSU2(Common|Theme|BrakingOpts)/);
   assert.doesNotMatch(host, /id\s*=\s*['"]nfsu2-blackbox['"]/);
   assert.doesNotMatch(host, /nfsu2-blackbox-live/);

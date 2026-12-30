@@ -12,8 +12,9 @@ import { TireSlipWidget } from './tires';
 
 /** Built-in overlay widgets in display order. */
 export function createDefaultWidgets(withDelta: boolean): LiveWidget[] {
-  const widgets: LiveWidget[] = [
-    new DeltaWidget(),
+  const widgets: LiveWidget[] = [];
+  if (__TARGET__ !== 'widget' && withDelta) widgets.push(new DeltaWidget());
+  widgets.push(
     new DialWidget(),
     new SpeedWidget(),
     new RpmWidget(),
@@ -21,8 +22,8 @@ export function createDefaultWidgets(withDelta: boolean): LiveWidget[] {
     new BoostWidget(),
     new TireSlipWidget(),
     new GForceWidget(),
-    new RaceWidget(),
-    new HistoryGraphWidget(),
-  ];
-  return withDelta ? widgets : widgets.filter((widget) => widget.definition.id !== 'delta');
+  );
+  if (__TARGET__ !== 'widget') widgets.push(new RaceWidget());
+  widgets.push(new HistoryGraphWidget());
+  return widgets;
 }

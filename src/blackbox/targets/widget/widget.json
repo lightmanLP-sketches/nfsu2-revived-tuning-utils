@@ -75,11 +75,20 @@
       "group": "Recording"
     },
     {
+      "key": "show_lap_times",
+      "label": "Show lap times",
+      "type": "bool",
+      "default": true,
+      "group": "Lap times and delta",
+      "help": "Shows the current lap time in the widget."
+    },
+    {
       "key": "delta_enabled",
       "label": "Enable delta times",
       "type": "bool",
       "default": true,
-      "group": "Recording"
+      "group": "Lap times and delta",
+      "help": "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing."
     },
     {
       "key": "stop_throttle",

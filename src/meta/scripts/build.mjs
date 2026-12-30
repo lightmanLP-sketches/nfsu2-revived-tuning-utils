@@ -718,32 +718,6 @@ function liveWidgetSpecs(widgetDir) {
       help: '0 = automatic: red starts at the car\'s shift point.',
     },
   ];
-  const cueSettings = [
-    { key: 'cue_lead', label: 'Corner guide lead', type: 'number', min: 1, max: 6, step: 1, unit: 's', default: 3, group: 'Corner guide' },
-    { key: 'cue_lift', label: 'Show LIFT cues', type: 'bool', default: true, group: 'Corner guide' },
-    { key: 'cue_throttle', label: 'Show THROTTLE/NOS cues', type: 'bool', default: true, group: 'Corner guide' },
-  ];
-  const enabledSetting = {
-    key: 'delta_enabled', label: 'Enable delta times', type: 'bool', default: true, group: 'Delta',
-    help: 'Off stops all delta timing and recording: races, free roam, sector flashes and the braking point.',
-  };
-  const deltaSetting = {
-    key: 'delta_target', label: 'Race against', type: 'select', group: 'Delta',
-    options: [
-      { value: 'best', label: 'Best lap' },
-      { value: 'newest', label: 'Newest lap' },
-      { value: 'ideal', label: 'Ideal lap' },
-    ],
-    default: 'best',
-  };
-  const roamSetting = {
-    key: 'delta_roam', label: 'Delta in free roam too', type: 'bool', default: true, group: 'Delta',
-    help: 'Times the cities\' streets from gate to gate. For this session only.',
-  };
-  const roamLapsSetting = {
-    key: 'delta_roam_laps', label: 'Laps and canyons in free roam', type: 'bool', default: true, group: 'Delta',
-    help: 'A loop driven back to where it began is a lap; a canyon is timed from end to end. For this session only.',
-  };
   const specs = [];
   const fullParts = parts.map((p) => p.id);
   const fullSettings = [
@@ -758,10 +732,6 @@ function liveWidgetSpecs(widgetDir) {
       default: p.styles[0][0],
     })),
     ...rpmZoneSettings,
-    ...cueSettings,
-    enabledSetting,
-    deltaSetting,
-    roamSetting, roamLapsSetting,
   ];
   specs.push({
     source: Object.assign({}, base, {
@@ -785,8 +755,6 @@ function liveWidgetSpecs(widgetDir) {
       });
     }
     if (part.id === 'dial' || part.id === 'rpm' || part.id === 'speed') settings.push(...rpmZoneSettings);
-    if (part.id === 'cue') settings.push(...cueSettings);
-    if (part.id === 'delta') settings.push(enabledSetting, deltaSetting, roamSetting, roamLapsSetting);
     specs.push({
       source: Object.assign({}, base, {
         id: 'lightmanlp.nfsu2-live-' + part.id,

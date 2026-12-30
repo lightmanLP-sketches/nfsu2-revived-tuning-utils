@@ -1,5 +1,5 @@
 // Which live parts a widget or the overlay should render for the current settings.
-export const FULL_WIDGET_DEFAULT_SHOW = ['delta', 'cue', 'dial', 'pedals', 'race'];
+export const FULL_WIDGET_DEFAULT_SHOW = ['dial', 'pedals'];
 
 export function widgetShowList(
   full: boolean,
