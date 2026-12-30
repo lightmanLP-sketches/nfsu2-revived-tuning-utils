@@ -21,6 +21,8 @@ export interface FeedMessage {
 }
 
 export class FeedBridge {
+  private relayEvent: string | null = null;
+
   private liveListening(): boolean {
     try {
       return Boolean(document.querySelector('[data-slp-live]'));
@@ -62,6 +64,7 @@ export class FeedBridge {
   }
 
   connect(relayEvent: string): void {
+    this.relayEvent = relayEvent;
     if (__TARGET__ === 'widget') {
       const widget = widgetApi();
       if (widget && typeof widget.on === 'function') {
@@ -107,20 +110,27 @@ export class FeedBridge {
   }
 
   listen(handler: (message: FeedMessage) => void): void {
-    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
-    document.addEventListener(FEED_BUS_EVENT, (event) => {
-      const detail = (event as CustomEvent).detail;
-      if (typeof detail !== 'string') return;
-      try {
-        const message: unknown = JSON.parse(detail);
-        if (!message || typeof message !== 'object') return;
-        const feedMessage = message as FeedMessage;
-        if (feedMessage.nfsu2 === 'car') drivingGate.take(feedMessage);
-        handler(feedMessage);
-      } catch {
-        // Ignore malformed relay messages.
+    const accept = (detail: unknown): void => {
+      let message: unknown = detail;
+      if (typeof detail === 'string') {
+        try {
+          message = JSON.parse(detail);
+        } catch {
+          return;
+        }
       }
-    });
+      if (!message || typeof message !== 'object') return;
+      const feedMessage = message as FeedMessage;
+      if (feedMessage.nfsu2 === 'car') drivingGate.take(feedMessage);
+      handler(feedMessage);
+    };
+    if (__TARGET__ === 'widget') {
+      if (typeof window === 'undefined' || typeof window.addEventListener !== 'function' || !this.relayEvent) return;
+      window.addEventListener(this.relayEvent, (event) => accept((event as CustomEvent).detail));
+      return;
+    }
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    document.addEventListener(FEED_BUS_EVENT, (event) => accept((event as CustomEvent).detail));
   }
 }
 

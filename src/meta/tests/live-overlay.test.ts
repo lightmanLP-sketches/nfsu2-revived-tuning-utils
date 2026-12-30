@@ -180,6 +180,7 @@ test('separate live worlds use the shared bridge and DOM presence markers', () =
   assert.match(page, /document\.dispatchEvent\(new CustomEvent\(RESPONSE_EVENT/);
   const feed = readFileSync('src/common/bridge/FeedBridge.ts', 'utf8');
   assert.match(feed, /document\.dispatchEvent\(new CustomEvent\(FEED_BUS_EVENT/);
+  assert.match(feed, /if \(__TARGET__ === 'widget'\) \{\s+if \(typeof window[\s\S]*?window\.addEventListener\(this\.relayEvent/);
   assert.match(feed, /document\.addEventListener\(FEED_BUS_EVENT/);
 
   const live = readFileSync('src/live/index.ts', 'utf8');
