@@ -325,6 +325,7 @@ export class GuidedTour {
     const box = element?.getBoundingClientRect();
     const [width, height] = [card.offsetWidth, card.offsetHeight];
     const corner = { left: room.right - width - GAP_PX, top: room.bottom - height - GAP_PX };
+    const popupOpen = [...this.deps.document.querySelectorAll<HTMLElement>('.pop')].some((pop) => !pop.hidden && pop.offsetWidth > 0);
     let spot = corner;
     if (!box) frame.hidden = true;
     else {
@@ -336,11 +337,10 @@ export class GuidedTour {
       };
       frame.style.cssText = `left:${around.left - room.left}px;top:${around.top - room.top}px;width:${Math.max(0, around.right - around.left)}px;height:${Math.max(0, around.bottom - around.top)}px`;
       frame.hidden = around.bottom <= around.top;
-      spot = this.beside(around, room, width, height, !!step?.side) ?? corner;
+      spot = this.beside(around, room, width, height, !!step?.side || (popupOpen && !!element?.closest('#dock'))) ?? corner;
     }
     card.style.left = spot.left - room.left + 'px';
     card.style.top = spot.top - room.top + 'px';
-    const popupOpen = [...this.deps.document.querySelectorAll<HTMLElement>('.pop')].some((pop) => !pop.hidden && pop.offsetWidth > 0);
     frame.style.zIndex = popupOpen ? '7' : '';
   }
 

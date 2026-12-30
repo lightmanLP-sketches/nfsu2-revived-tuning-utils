@@ -57,6 +57,7 @@ export const LOCAL_GUIDES: readonly GuideScenario[] = [
         target: '#dock [data-act="count"]',
         title: 'Incomplete runs',
         text: 'incomplete means the recording did not reach the route finish. Check Start & finish… or Finish at…, or leave the recording out with Runs.',
+        side: true,
         when: (context) => context.segments.some((segment) => !segment.complete),
       },
       {

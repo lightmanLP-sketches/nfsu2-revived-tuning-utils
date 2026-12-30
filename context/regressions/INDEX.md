@@ -114,3 +114,5 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-0090](0090-localized-track-names.md) | Localized track names leaked into labels, file names and route identity | fixed | blackbox / place names, analyzer naming, delta times |
 | [REG-0091](0091-delta-userscript-fallback-lag.md) | Delta lap storage split extension/userscript and blocked input in userscript | fixed | delta times / storage, userscript fallback |
 | [REG-0092](0092-roam-sync-write-blocked-input.md) | Free roam delta stretched writes ran synchronously on the finish path | fixed | delta times / free roam storage, game input |
+| [REG-90028](90028-guide-card-covered-dock-menus.md) | Guide card covered dock menus | fixed | analyzer / guides, dock menus |
+| [REG-90029](90029-guide-frame-covered-dock-menus.md) | Guide highlight frame covered dock menus | fixed | analyzer / guides, highlight frame |
