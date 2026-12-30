@@ -74,4 +74,4 @@ never as raw blobs.
 ## Status
 
 - Initial whole-PR overview written.
-- Commit-by-commit review pending.
+- Reviewed through PR commit #1 `13821deb`: cherry-picked as `e091f365`; conflict only in `context/history/INDEX.md`, resolved keeping both `HIST-0056` and `HIST-0062`. No code adaptation needed: `DrivingGate`, deferred `SettingsStorage` writes/reads, page-leave flush, off-screen free-layout measurement via `ink-bounds`, and `keyboard-return` added with `controls-while-driving.test.ts`; ISSUE-0030, REG-90021/90022 and HIST-0056 recorded. Typecheck clean; `npm test` 486/487 (only temporary history-index gap because HIST-0057–0061 arrive in later PR commits); `npm run build` ok at 5.10.1. Commit `Review 1: resolve history index conflict and record controls free while driving`.
