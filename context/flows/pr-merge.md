@@ -45,6 +45,10 @@ laws: {
     {
       "kind": "law",
       "text": "During PR review, check every analyzer calculation against the game sources under .local/game-sources/ (lifted SPEED2.EXE, revived-web runtime notes, nfsu2-re docs) and record the verification in history/tests."
+    },
+    {
+      "kind": "law",
+      "text": "During PR finalization, run each finalization analysis in its own separate agent: one agent per analysis, never combine several analyses in one agent."
     }
   ]
 }
@@ -175,6 +179,12 @@ language the user speaks.
 4. Re-run the complete checks: `npm run typecheck`, `npm test`, all affected builds and
    target checks.
 5. Update the final summary, history entries, regressions and laws/warmup notes.
+6. **Finalization analyses run in separate agents:** each finalization analysis gets its
+   own separate agent — one analysis per agent, never several analyses combined in one
+   agent (for example: whole-result refactoring pass, non-PR changes and merge-conflict
+   audit, game-source calculation verification, format/manifest/LFS/regression audit,
+   final checks and documentation audit). Collect each agent's findings and apply them
+   yourself.
 
 ## 7. Documentation update
 
