@@ -1,7 +1,7 @@
-// What the guided tour shows, in order. Global steps are one guide: a step without
-// its control (nothing loaded yet, section hidden) is skipped; a step that asks for
-// an action waits for that real interaction or a skip. Local page guides reuse the
-// same step shape from local-guides.ts.
+// What the guided tour shows, in order. A step whose screen or data is missing stays
+// in the guide as dimmed text with a not-applicable note; a step that asks for an
+// action waits for that real interaction or a skip. Local page guides reuse the same
+// step shape from local-guides.ts.
 import type { Run, Segment } from '../model';
 
 /** A real interaction a step can require before moving on. */
@@ -33,7 +33,7 @@ export interface TourStep {
   action?: GuideAction;
   /** put the card beside the control instead of below it (dock menus open below) */
   side?: boolean;
-  /** step is left out when this is false for the current data */
+  /** step is dimmed as not applicable when this is false for the current data */
   when?: (context: GuideContext) => boolean;
 }
 

@@ -44,6 +44,7 @@ export class GuidedTour {
   private guideKey: GuideKey | null = null;
   private waitingAction: GuideAction | null = null;
   private currentTarget: HTMLElement | null = null;
+  private currentAvailable = true;
   private home: Node | null = null;
 
   constructor(private readonly deps: TourDeps) {
@@ -147,13 +148,8 @@ export class GuidedTour {
     this.isOffer = false;
     this.waitingAction = null;
     this.opener = this.deps.document.activeElement as HTMLElement | null;
-    const context = this.context();
-    const tabs = this.deps.visibleTabs().map(([id]) => id);
-    const isEmpty = this.deps.$('layout').hidden;
-    this.steps = steps.filter((step) => {
-      if (step.tab && (isEmpty || !tabs.includes(step.tab))) return false;
-      return !step.when || step.when(context);
-    });
+    this.steps = [...steps];
+    this.currentAvailable = true;
     this.at = -1;
     if (!this.steps.length) {
       this.guideKey = null;
@@ -187,6 +183,10 @@ export class GuidedTour {
     this.guideKey = null;
     this.steps = [];
     this.at = 0;
+    this.currentAvailable = true;
+    this.card.classList.remove('na');
+    const note = this.deps.$('tourna');
+    if (note) note.hidden = true;
     const S = this.deps.sel.S;
     if (key === 'tour' || wasOffer) S.tour = 'seen';
     else if (key) S.guides = { ...S.guides, [key]: completed ? 'done' : 'skipped' };
@@ -230,42 +230,58 @@ export class GuidedTour {
     }, 0);
   }
 
-  /** Shows the next/previous step that actually has its control on the page. */
+  /** Whether the step's screen and data conditions apply now. */
+  private stepApplies(step: TourStep): boolean {
+    if (step.when && !step.when(this.context())) return false;
+    if (!step.tab) return true;
+    if (this.deps.$('layout').hidden) return false;
+    return this.deps.visibleTabs().some(([id]) => id === step.tab);
+  }
+
+  /** Shows the step even when it does not apply, dimmed with a note instead of skipping it. */
   private stepFrom(start: number, direction: 1 | -1): void {
-    let index = start;
-    const openCropper = this.deps.document.querySelector<HTMLDialogElement>('#cropper[open]');
-    const leavingDialog = direction > 0 && openCropper && this.currentTarget && openCropper.contains(this.currentTarget);
-    for (let guard = 0; index >= 0 && index < this.steps.length && guard <= this.steps.length; guard++, index += direction) {
-      const step = this.steps[index];
-      if (step.tab && this.deps.currentTab() !== step.tab) this.deps.showTab(step.tab);
-      const element = this.find(step.target);
-      if (!element) continue;
-      if (leavingDialog && !openCropper.contains(element)) {
-        openCropper.close();
-        this.restoreOverlay();
-      }
-      this.at = index;
-      this.currentTarget = element;
-      this.renderStep(step);
+    if (start < 0 || start >= this.steps.length) {
+      if (direction > 0) this.end(true);
       return;
     }
-    if (direction > 0) this.end(true);
+    const step = this.steps[start];
+    const openCropper = this.deps.document.querySelector<HTMLDialogElement>('#cropper[open]');
+    const leavingDialog = direction > 0 && openCropper && this.currentTarget && openCropper.contains(this.currentTarget);
+    const allowed = this.stepApplies(step);
+    if (allowed && step.tab && this.deps.currentTab() !== step.tab) this.deps.showTab(step.tab);
+    const element = allowed ? this.find(step.target) : null;
+    const available = !!element;
+    if (leavingDialog && openCropper && (!element || !openCropper.contains(element))) {
+      openCropper.close();
+      this.restoreOverlay();
+    }
+    this.at = start;
+    this.currentTarget = element;
+    this.currentAvailable = available;
+    this.renderStep(step);
   }
 
   private renderStep(step: TourStep): void {
     const title = step.title;
     const text = step.text;
+    const available = this.currentAvailable;
     this.show(title, text, `${this.at + 1} of ${this.steps.length}`);
-    this.waitingAction = step.action ?? null;
+    this.card!.classList.toggle('na', !available);
+    const note = this.deps.$('tourna');
+    if (note) {
+      note.hidden = available;
+      note.textContent = available ? '' : 'This step is not applicable: the screen or data it needs is not available here.';
+    }
+    this.waitingAction = available ? step.action ?? null : null;
     this.button('tour-back').hidden = this.at === 0;
-    this.button('tour-next').hidden = !!step.action;
+    this.button('tour-next').hidden = !!this.waitingAction;
     this.button('tour-next').textContent = this.at + 1 === this.steps.length ? 'Done' : 'Next';
-    this.button('tour-end').textContent = step.action ? 'Skip' : this.isLocal ? 'End guide' : 'End tour';
-    const element = this.currentTarget ?? this.find(step.target);
+    this.button('tour-end').textContent = this.waitingAction ? 'Skip' : this.isLocal ? 'End guide' : 'End tour';
+    const element = available ? this.currentTarget : null;
     this.currentTarget = element;
     if (element && !this.isInView(element)) this.deps.jumpTo(element);
     this.place();
-    if (!step.action) this.button('tour-next').focus({ preventScroll: true });
+    if (!this.waitingAction) this.button('tour-next').focus({ preventScroll: true });
   }
 
   private show(title: string, text: string, count: string): void {
@@ -280,8 +296,6 @@ export class GuidedTour {
   syncPageButton(): void {
     const local = this.deps.$('helplocal') as unknown as HTMLButtonElement | null;
     if (local) local.hidden = !pageGuideFor(this.deps.currentTab());
-    const topGuide = this.deps.$('guidecrop') as unknown as HTMLButtonElement | null;
-    if (topGuide) topGuide.hidden = !this.deps.sel.SEGS.length;
   }
 
   /** The window the analyzer has: the browser's, or its own one in the game. */
@@ -321,7 +335,7 @@ export class GuidedTour {
     const room = this.bounds();
     const step = this.isOffer ? null : this.steps[this.at];
     const isOnScreen = step && (!step.tab || step.tab === this.deps.currentTab());
-    const element = isOnScreen ? this.find(step.target) : null;
+    const element = isOnScreen && this.currentAvailable ? this.find(step.target) : null;
     const box = element?.getBoundingClientRect();
     const [width, height] = [card.offsetWidth, card.offsetHeight];
     const corner = { left: room.right - width - GAP_PX, top: room.bottom - height - GAP_PX };

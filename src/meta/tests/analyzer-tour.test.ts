@@ -16,7 +16,7 @@ test('every step of the tour points at a screen and a part of the page that exis
   const ids = new Set([...page.matchAll(/ id="([\w-]+)"/g)].map(([, id]) => id));
   // drawn by screens (not static in index.html)
   for (const id of [
-    'ghost', 'refsel', 'matrixCols', 'secView', 'va',
+    'ghost', 'refsel', 'matrixCols', 'secView', 'va', 'versuspair',
     'part-technique', 'part-gears-shifting', 'part-car-grip', 'part-start', 'part-nitrous',
     'tune-advice', 'tune-changes', 'tune-planner', 'tune-records',
   ]) ids.add(id);
@@ -30,7 +30,7 @@ test('every step of the tour points at a screen and a part of the page that exis
 test('every local guide points at existing controls and has a real action where it asks for one', () => {
   const page = readFileSync('src/analyzer/index.html', 'utf8');
   const ids = new Set([...page.matchAll(/ id="([\w-]+)"/g)].map(([, id]) => id));
-  for (const id of ['ghost', 'refsel', 'matrixCols', 'secView', 'va', 'part-technique', 'part-gears-shifting', 'part-car-grip', 'part-start', 'part-nitrous', 'tune-advice', 'tune-changes', 'tune-planner', 'tune-records']) ids.add(id);
+  for (const id of ['ghost', 'refsel', 'matrixCols', 'secView', 'va', 'versuspair', 'part-technique', 'part-gears-shifting', 'part-car-grip', 'part-start', 'part-nitrous', 'tune-advice', 'tune-changes', 'tune-planner', 'tune-records']) ids.add(id);
   assert.equal(new Set(LOCAL_GUIDES.map((guide) => guide.id)).size, LOCAL_GUIDES.length, 'guide ids are unique');
   for (const guide of LOCAL_GUIDES) {
     assert.ok(guide.steps.length >= 4, `${guide.id}: a short guide`);
