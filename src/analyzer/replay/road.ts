@@ -28,6 +28,16 @@ export interface RoadFrame {
 }
 /** [x, y, extra width in metres; ROAD_M is added on top] */
 export type BandPoint = [number, number, number];
+/** A street beside the road, all of it as pale: 0 is the road's own colour, 1 what is behind the picture. */
+export interface StreetBand {
+  fade: number;
+  points: BandPoint[];
+}
+interface StreetsBeside {
+  bands: readonly StreetBand[];
+  /** what they fade into: the colour behind the picture */
+  paper: string;
+}
 /** The columns the road actually reads: a real lap's columns or a generated line's two channels. */
 export interface RoadLineColumns {
   [name: string]: Channel | undefined;
@@ -88,8 +98,6 @@ const GENTLE = 0.6;
 /** how far beside the screen a road still is drawn, and how many points further each stretch of it goes */
 const OFF_SCREEN_PX = 40;
 const MORE_POINTS = 2;
-/** how much of the page shows through the streets beside the one driven */
-const STREET_FAINT = 0.4;
 /** how much of the page shows through the part of the road that is only assumed */
 const FAINT = 0.55;
 
@@ -486,7 +494,7 @@ export function createRoad(deps: RoadDeps) {
    * line drawn on the road: zoomed out, that is more than HOLD_M metres, and the road gets
    * the difference, so no line pokes out of it at any zoom.
    */
-  function roadDraw(g: CanvasRenderingContext2D, band: RoadBand, P: ToScreen, k: number, linePx = 0, minPx = 7, screen?: Screen, beside: readonly BandPoint[][] = []): void {
+  function roadDraw(g: CanvasRenderingContext2D, band: RoadBand, P: ToScreen, k: number, linePx = 0, minPx = 7, screen?: Screen, beside?: StreetsBeside): void {
     const { edge, fill } = roadCols();
     const page = theme().bg;
     const faint = (colour: string): string => (band.driven && page ? blend(colour, page, FAINT) : colour);
@@ -494,11 +502,15 @@ export function createRoad(deps: RoadDeps) {
     const edgePx = Math.max(1.25, Math.min(2.5, 0.45 * k));
     // all edges first, then all ground: so a street opens into the road without a line across, and
     // where two streets part, the edge follows the turn between them
-    const streets = beside.flatMap((strip) => bandOnScreen(strip, P, k, 0, 1, screen));
-    const beyond = (colour: string): string => (page ? blend(colour, page, STREET_FAINT) : colour);
-    for (const stretch of streets) fillBand(g, stretch, beyond(edge), edgePx);
+    const streets = (beside?.bands ?? []).flatMap(({ fade, points }) => {
+      // the streets are the same road: only the way out of the picture is paler
+      const paler = (colour: string): string => (beside ? blend(faint(colour), beside.paper, fade) : colour);
+      const [streetEdge, streetFill] = [paler(edge), paler(fill)];
+      return bandOnScreen(points, P, k, 0, 1, screen).map((stretch) => ({ stretch, streetEdge, streetFill }));
+    });
+    for (const { stretch, streetEdge } of streets) fillBand(g, stretch, streetEdge, edgePx, false);
     for (const stretch of whole) fillBand(g, stretch, faint(edge), edgePx);
-    for (const stretch of streets) fillBand(g, stretch, beyond(fill));
+    for (const { stretch, streetFill } of streets) fillBand(g, stretch, streetFill, 0, false);
     for (const stretch of whole) fillBand(g, stretch, faint(fill));
     if (band.driven) for (const stretch of bandOnScreen(band.driven, P, k, linePx, minPx, screen)) fillBand(g, stretch, fill);
   }
@@ -560,10 +572,9 @@ export function createRoad(deps: RoadDeps) {
    * its inner edge a circle at the point, with a ribbon of its own on either side. All of them turn
    * the same way round, so where they overlap the shape stays whole. The two ends are flat, unless they meet.
    */
-  function fillBand(g: CanvasRenderingContext2D, points: BandPoint[], colour: string, wider = 0): void {
+  function fillBand(g: CanvasRenderingContext2D, points: BandPoint[], colour: string, wider = 0, hasRoundBends = true): void {
     const count = points.length;
     const [first, last] = [points[0], points[count - 1]];
-    const isRing = Math.hypot(last[0] - first[0], last[1] - first[1]) < first[2] / 4;
     // the direction to the left of each piece, and its length
     const pieces: [x: number, y: number, length: number][] = [];
     for (let i = 1; i < count; i++) {
@@ -572,7 +583,11 @@ export function createRoad(deps: RoadDeps) {
       const before = pieces[pieces.length - 1];
       pieces.push(length < 0.01 ? [before?.[0] ?? 0, before?.[1] ?? 1, length] : [-dy / length, dx / length, length]);
     }
+    // back where it began, and not just because it is a short piece of a wide road
+    const isRing = Math.hypot(last[0] - first[0], last[1] - first[1]) < first[2] / 4
+      && pieces.reduce((sum, [, , length]) => sum + length, 0) > first[2] * 4;
     const isGentle = (i: number): boolean => {
+      if (!hasRoundBends) return true;
       const [a, b] = [pieces[i - 1], pieces[i]];
       return Math.hypot(a[0] - b[0], a[1] - b[1]) * (points[i][2] + wider) < GENTLE * Math.min(a[2], b[2]);
     };
@@ -678,10 +693,10 @@ export function createRoad(deps: RoadDeps) {
   const barriersShown = (): boolean => S().showBarriers && barriersOnLap().length > 0;
 
   /** The city's streets that lead off a free roam drive, as bands; none where they are not known or not wanted. */
-  let streetBands: { strips: readonly unknown[]; bands: BandPoint[][] } = { strips: [], bands: [] };
-  function streets(): BandPoint[][] {
+  let streetBands: { strips: readonly unknown[]; bands: StreetBand[] } = { strips: [], bands: [] };
+  function streets(): StreetBand[] {
     const strips = S().showStreets ? deps.centre?.streets() ?? [] : [];
-    if (streetBands.strips !== strips) streetBands = { strips, bands: strips.map((strip) => strip.map(([x, y, width]): BandPoint => [x, y, width - ROAD_M])) };
+    if (streetBands.strips !== strips) streetBands = { strips, bands: strips.map(({ fade, places }) => ({ fade, points: places.map(([x, y, width]): BandPoint => [x, y, width - ROAD_M]) })) };
     return streetBands.bands;
   }
 
@@ -762,7 +777,7 @@ export function createRoad(deps: RoadDeps) {
       (deps.centre?.gameTrack()
         ? "The road is the game's own, course and width, read from its track files. Sidewalks, grass and walls beside it are not drawn." +
           (deps.centre.gameTrack()?.isOriginal ? '' : " This map was added to the game: its width is what the map's maker set.") +
-          (streets().length ? " The paler streets are the city's own too, from the same files: each is cut a short way after the crossing." : '') +
+          (streets().length ? " The streets that lead off it are the city's own too, from the same files; they fade out after a short way." : '') +
           (barriersShown() ? ' The <b style="color:' + BARRIER_COLOUR + '">orange lines</b> are the barriers the game closes side roads with in this race.' : '')
         : gameRoad()
         ? "The road is the game's own: its outline of the track (recordings from BLACKBOX 5 carry it), smoothed through its points. The game gives the road's centre line but not its width. <b>Solid grey is where cars in your recordings were on the road</b>; the faint part beside it is an assumed width, cut back where a wheel touched a sidewalk or grass. More laps show more of the road."

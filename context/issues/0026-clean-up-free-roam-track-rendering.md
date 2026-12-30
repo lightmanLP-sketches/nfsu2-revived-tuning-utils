@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / replay / tracks / city streets / rendering
 
 ## Complaint
@@ -31,3 +31,14 @@ Existing cleanup scripts in the project that may help (`src/meta/scripts/README.
 ## Desired outcome
 
 Find where the holes/odd geometry appear (in-game/free-roam `TRACKMAP` textures, generated city-street network, or replay street strips), then clean the rendering so free-roam tracks are continuous and geometrically sensible. Consider reusing or adapting the existing pixel-ray/outline cleanup pipeline where raster map cleanup is the right tool, and fix/cull the vector road/joint or strip logic where the problem is in `game_tracks.py`/`street-piece.ts`. Cover all free-roam cities (Bayview 4000, Olympic City 5002, Rockport 6001, Palmont 7001) and add regression checks/screenshots for representative tracks.
+
+## Conclusion (2026-12-29)
+
+The holes and odd shapes came from the cut and from drawing the pieces, not from the game's data (HIST-0059):
+
+- dark slivers between lanes: every lane was a shape of its own in another colour than the road, cut at its own place. One colour and gaps under 1.5 m closed;
+- blocks and steps at crossings: the ends of the cut streets. There are none now;
+- discs in wide streets: short pieces of a wide band were taken for a closed ring.
+
+The road network is vector data out of the game's files and is right, so the pixel-ray scripts had nothing to repair: they make outlines out of pictures. Looked at on made-up drives through the
+busiest streets of all four cities and on the one real recording (`dataset/tests/telemetry.csv`).

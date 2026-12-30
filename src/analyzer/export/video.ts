@@ -142,7 +142,7 @@ export class ReplayVideo {
     const list = selected().slice(0, MOST_LAPS);
     const [picture, g] = canvas(WIDTH, HEIGHT, isFullHd ? FULL_HD : 1);
     const look = theme();
-    const options = this.frameOptions(list);
+    const options = { ...this.frameOptions(list), paper: look.bg };
     const times = this.clockOf(list, options, speed, fps);
     const draw = (n: number): void => {
       const screenLook = theme();

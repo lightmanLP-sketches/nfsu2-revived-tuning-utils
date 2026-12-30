@@ -7,7 +7,7 @@ import type { Run, Segment } from '../model';
 import type { TrackOutline } from '../track-outline';
 import { catmullRom } from './catmull-rom';
 import { type GameTrack, gameTrack, mapByRoads, streetNetwork } from './game-tracks';
-import { type DrivenPlace, type StreetStrip, cutStreets } from './street-piece';
+import { type DrivenPlace, type StreetPart, cutStreets } from './street-piece';
 import { LOST } from '../analysis/lost-ground';
 
 export type CentrePoint = [x: number, y: number];
@@ -140,7 +140,7 @@ type TrackCentreDeps = {
 };
 
 export class TrackCentre {
-  private piece: { lap: Segment | null; streets: StreetStrip[] } = { lap: null, streets: [] };
+  private piece: { lap: Segment | null; streets: StreetPart[] } = { lap: null, streets: [] };
   private cache: { lap: Segment | null; runs: Run[]; points: CentrePoint[] | null; track: GameTrack | null } = {
     lap: null,
     runs: [],
@@ -167,7 +167,7 @@ export class TrackCentre {
   }
 
   /** The city's streets around a free roam drive; none for a race, and where the city's network is not known. */
-  streets(): StreetStrip[] {
+  streets(): StreetPart[] {
     const { lap, track } = this.current();
     if (!lap || !track) return [];
     if (this.piece.lap !== lap) {

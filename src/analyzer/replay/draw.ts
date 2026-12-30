@@ -788,7 +788,7 @@ export function createRaceDraw(deps: RaceDrawDeps) {
       lineWidth = 2.5 * lineScale(S());
     const streets = road.streets();
     const paintGround = (g: CanvasRenderingContext2D): void => {
-      road.roadDraw(g, band, P, k, lineWidth, undefined, [X, Y, W, H], streets);
+      road.roadDraw(g, band, P, k, lineWidth, undefined, [X, Y, W, H], { bands: streets, paper: o.paper ?? TH().card });
       if (R) {
         road.barriersDraw(g, P, 0, len());
         if (isCircuit()) road.sectorLines(g, P, text, sectorCuts(), 0, len());
@@ -799,7 +799,7 @@ export function createRaceDraw(deps: RaceDrawDeps) {
     };
     // the camera on the whole track stands still, so the ground does too
     if (mode === 'track' && !fc)
-      ground.draw(g, [X, Y, W, H], [k, cx, cy, ox, oy, band, streets, lineWidth, R, len(), isCircuit(), sectorCuts()?.join() ?? '', road.barriersShown(), idealLine?.isShown() ? idealLine.line() : null, ...road.looks()], paintGround);
+      ground.draw(g, [X, Y, W, H], [k, cx, cy, ox, oy, band, streets, lineWidth, o.paper ?? TH().card, R, len(), isCircuit(), sectorCuts()?.join() ?? '', road.barriersShown(), idealLine?.isShown() ? idealLine.line() : null, ...road.looks()], paintGround);
     else paintGround(g);
     if (o.focus && o.focus.m) {
       const m = o.focus.m;

@@ -660,6 +660,8 @@ export interface ReplayFrameOptions {
   valid?: Segment[];
   marks?: ReplayMark[] | null;
   ease?: ReplayEase | null;
+  /** the colour behind the picture, where it is not the card's */
+  paper?: string;
   leader?: string | null;
   caption?: string;
   t?: number;

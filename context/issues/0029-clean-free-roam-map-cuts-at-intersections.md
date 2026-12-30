@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** issue
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / replay / free roam / city streets / street-piece cuts
 
 ## Complaint
@@ -60,3 +60,13 @@ itself.
 - **Fix / correction** (to the rendering): not about the cutoffs — the original maps stand
   out against the road the player drove in general. They are essentially the same road, so
   question whether the original maps need a different colour at all.
+
+## Conclusion (2026-12-29)
+
+The alternative was taken, and with it the colour question answered: the streets are the same road, so they have its colour, and they fade out instead of being cut
+(HIST-0059).
+
+- **No end faces any more.** A street is the road's own colour at the crossing and gone 30 m from the edge of the road driven, so nothing of the next piece of road shows.
+- **Roundabouts and the fountain** are drawn as a whole ring with the middle open, however little of it was driven. There are two in the four cities.
+- **Slip roads** also get paler by their own length and are gone after 75 m, so one that only runs along beside the road no longer looks as if it led somewhere.
+- **The other carriageway** is still drawn, as asked, now in the road's own colour.

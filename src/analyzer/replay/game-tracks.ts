@@ -31,7 +31,15 @@ export interface RoadPoint {
 export interface StreetNetwork {
   roads: readonly (readonly RoadPoint[])[];
   joints: readonly (readonly [road: number, point: number, otherRoad: number, otherPoint: number])[];
+  /** its roundabouts: the middle, and how far (m) the road round it is */
+  rounds?: readonly (readonly [x: number, y: number, radius: number])[];
 }
+
+/**
+ * Every place where the roads of a city's network lead round in a circle and stay on one level,
+ * by the track number of its free roam: Bayview's fountain and one in Rockport.
+ */
+const ROUNDS: Readonly<Record<number, StreetNetwork['rounds']>> = { 4000: [[-326, -545, 41]], 6001: [[-1311, 1055, 49]] };
 
 /** A piece of road between two of its points, metres; widths at both ends to the left and right of a to b. */
 interface RoadPiece {
@@ -94,6 +102,7 @@ export function streetNetwork(track: number): StreetNetwork | null {
   if (map?.freeRoam) {
     const numbers = new Uint16Array(bytesOf(map.freeRoam.joints));
     network = {
+      rounds: ROUNDS[track],
       roads: roadsOfMap(map),
       joints: Array.from({ length: numbers.length / 4 }, (_, i): StreetNetwork['joints'][number] => [numbers[i * 4], numbers[i * 4 + 1], numbers[i * 4 + 2], numbers[i * 4 + 3]]),
     };

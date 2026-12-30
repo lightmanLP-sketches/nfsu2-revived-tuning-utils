@@ -1,7 +1,9 @@
 // A piece of the city around a free roam drive: the streets that lead off the one driven, cut
 // from the game's own road network (game-tracks.ts). From every place where the drive touches a
-// road the joints of the network are followed a short way out, so the turns of a crossing come
-// along whole; a street ends before the next crossing, and its lanes end on one straight line.
+// road the joints of the network are followed outwards, so the turns of a crossing come along
+// whole. Nothing is cut off at a line: a street gets paler from the edge of the road driven on
+// and is gone after FADE_M. How pale depends on the place alone, so lanes, turns and crossing
+// streets that lie on each other are one ground without seams.
 import type { RoadPoint, StreetNetwork } from './game-tracks';
 import { catmullRom } from './catmull-rom';
 
@@ -17,8 +19,12 @@ export interface DrivenPlace {
   left: number;
 }
 
-/** The middle and the width of a piece of street, one place after the other. */
-export type StreetStrip = [x: number, y: number, width: number][];
+/** A piece of street that is one shade: the middle and the width at one place after the other. */
+export interface StreetPart {
+  /** 0 is the road's own colour, 1 the page's */
+  fade: number;
+  places: [x: number, y: number, width: number][];
+}
 
 interface Place extends RoadPoint {
   alongX: number;
@@ -26,16 +32,21 @@ interface Place extends RoadPoint {
 }
 
 /** m between the places a road is looked at */
-const STEP_M = 6;
-/** m a street goes on from the road driven; a crossing is always finished, with this much street after it */
-const REACH_M = 38;
-const AFTER_CROSSING_M = 14;
-/** and no way is followed further than this (m), as downtown one crossing runs into the next */
-const FURTHEST_M = 110;
+const STEP_M = 4;
+/** m from the edge of the road driven to where nothing is left of a street */
+const FADE_M = 30;
+/** a street that runs along beside the road is as pale after this way (m) as one that leads away is after FADE_M */
+const FADE_ALONG_M = 75;
+/** this much of either (m) still is the crossing: no fading there */
+const CROSSING_M = 4;
+/** where the game's road just ends (m from its end) it fades as well */
+const FADE_END_M = 18;
+/** gaps between two lanes narrower than twice this (m) are no gaps */
+const GAP_M = 0.75;
+/** the shades a street fades in; finer steps cannot be told apart */
+const SHADES = 14;
 /** m of height within which two roads are on one level */
 const LEVEL_M = 4.5;
-/** roads within this distance (m) of a place that run another way make it part of a crossing */
-const CROSSING_M = 22;
 /** the cosine from which two roads run the same way */
 const SAME_WAY = 0.94;
 /** the other carriageway belongs to the street up to this much ground (m) between the two */
@@ -45,11 +56,10 @@ const BESIDE_M = 5;
 const EDGE_M = 1;
 /** a road that sticks out of the one driven by less (m) is the same road, drawn a little differently */
 const COVERED_M = 2.5;
-/** lanes that end this near to each other (m) end on one line */
-const ONE_CUT_M = 25;
-const KERB_M = 3;
 /** a shorter strip (m) says nothing */
 const SHORTEST_M = 12;
+/** m a road may lie beside a roundabout's circle and still be part of it */
+const ROUND_M = 9;
 const CELL_M = 40;
 
 /** Things by where they are, to find those near a place. */
@@ -88,29 +98,76 @@ function seenFrom({ x, y, alongX, alongY }: Way & { x: number; y: number }, node
 interface Node extends Place {
   road: number;
   links: Node[];
-  /** m from the road driven; infinite where the piece does not reach */
+  /** m of way from the road driven; infinite where the piece does not reach */
   away: number;
-  /** m of clear street since the last crossing on the way here */
-  clearFor: number;
+  /** how pale the street is here, 0 to 1: once it is gone it does not come back */
+  fade: number;
+  /** m from the edge of the road driven, straight over the ground */
+  beside: number;
   isCovered: boolean;
+  isRound: boolean;
 }
 
-/** The ends of a strip that were cut, and may have to move back to end on one line with others. */
-interface CutEnd {
-  strip: Node[];
-  isLast: boolean;
-}
-
-export function cutStreets(network: StreetNetwork, drive: readonly DrivenPlace[]): StreetStrip[] {
+export function cutStreets(network: StreetNetwork, drive: readonly DrivenPlace[]): StreetPart[] {
   const driven = new Grid<DrivenPlace>();
   drive.forEach((place) => driven.add(place));
   const roads = nodesNear(network, driven);
-  const nodes = new Grid<Node>();
-  for (const road of roads.values()) road.forEach((node) => nodes.add(node));
+  const all = [...roads.values()].flat();
+  const ground = roundsDriven(network.rounds ?? [], all.filter((node) => touches(node, driven)), all);
+  all.forEach((node) => (node.beside = ground.has(node) ? 0 : besideDrive(node, driven)));
+  // a roundabout is ground of its own, and its streets fade from it
+  const round = new Grid<Node>();
+  ground.forEach((node) => node.isRound && round.add(node));
+  all.forEach((node) => (node.beside = Math.min(node.beside, besideRound(node, round))));
 
-  const reached = follow([...roads.values()].flat().filter((node) => touches(node, driven)), nodes);
+  const reached = follow([...ground]);
   const strips = [...roads.values()].flatMap((road) => runsOf(road, reached)).filter((strip) => !strip.every(({ isCovered }) => isCovered));
-  return joined(trimmed(strips, reached).filter(isWorthwhile), driven).map(widths);
+  return joined(strips.filter(isWorthwhile), driven).flatMap((strip) => partsOf(strip, reached)).sort((a, b) => b.fade - a.fade);
+}
+
+/** The places driven, and where they are on a roundabout all of it: its circle is never cut open. */
+function roundsDriven(rounds: NonNullable<StreetNetwork['rounds']>, touched: Node[], all: Node[]): Set<Node> {
+  const ground = new Set(touched);
+  for (const [x, y, radius] of rounds) {
+    const isOnIt = (node: Node): boolean => {
+      const [dx, dy] = [node.x - x, node.y - y];
+      const away = Math.hypot(dx, dy);
+      const isAlong = Math.abs(dx * node.alongX + dy * node.alongY) < 0.5 * away;
+      return Math.abs(away - radius) < ROUND_M && isAlong;
+    };
+    if (!touched.some(isOnIt)) continue;
+    for (const node of all) if (isOnIt(node)) {
+      node.isRound = true;
+      ground.add(node);
+    }
+  }
+  return ground;
+}
+
+/** m from the edge of the road driven; infinite further off than the piece reaches. */
+function besideDrive(node: Node, driven: Grid<DrivenPlace>): number {
+  let nearest = Infinity;
+  for (const place of driven.near(node)) {
+    if (Math.abs(place.z - node.z) > LEVEL_M) continue;
+    const { ahead, offset } = seenFrom(place, node);
+    const sideways = Math.max(0, offset - place.left, place.right - offset);
+    nearest = Math.min(nearest, Math.hypot(Math.max(0, Math.abs(ahead) - BESIDE_M), sideways));
+  }
+  return nearest;
+}
+
+function besideRound(node: Node, round: Grid<Node>): number {
+  let nearest = Infinity;
+  for (const place of round.near(node)) nearest = Math.min(nearest, metres(place, node) - Math.max(place.left, place.right));
+  return Math.max(0, nearest);
+}
+
+/** How pale a street is so far from the road driven, over the ground and along the way. */
+function fadeOf(beside: number, away: number): number {
+  const share = Math.max((beside - CROSSING_M) / (FADE_M - CROSSING_M), (away - CROSSING_M) / (FADE_ALONG_M - CROSSING_M));
+  const clamped = Math.max(0, Math.min(1, share));
+  // begins and ends gently
+  return clamped * clamped * (3 - 2 * clamped);
 }
 
 /**
@@ -169,7 +226,7 @@ function nodesNear({ roads, joints }: StreetNetwork, driven: Grid<DrivenPlace>):
         const mix = (name: 'z' | 'left' | 'right'): number => p1[name] + (p2[name] - p1[name]) * share;
         list.push({
           x: catmullRom(p0.x, p1.x, p2.x, p3.x, share), y: catmullRom(p0.y, p1.y, p2.y, p3.y, share),
-          z: mix('z'), left: mix('left'), right: mix('right'), alongX: 0, alongY: 0, road, links: [], away: Infinity, clearFor: 0, isCovered: false,
+          z: mix('z'), left: mix('left'), right: mix('right'), alongX: 0, alongY: 0, road, links: [], away: Infinity, fade: 1, beside: Infinity, isRound: false, isCovered: false,
         });
         if (!part) own.push(list[list.length - 1]);
       }
@@ -215,35 +272,20 @@ function touches(node: Node, driven: Grid<DrivenPlace>): boolean {
   return isTouched;
 }
 
-/** Follows the network from the places touched: out of the crossing, a short way down each street, and never into the next one. */
-function follow(from: Node[], nodes: Grid<Node>): Set<Node> {
-  const clear = new Map<Node, boolean>();
-  const isClear = (node: Node): boolean => {
-    const known = clear.get(node);
-    if (known !== undefined) return known;
-    let answer = true;
-    for (const other of nodes.near(node))
-      if (Math.abs(other.z - node.z) <= LEVEL_M && metres(other, node) <= CROSSING_M && Math.abs(sameWay(other, node)) < SAME_WAY) {
-        answer = false;
-        break;
-      }
-    clear.set(node, answer);
-    return answer;
-  };
+/** Follows the network from the ground driven to where the streets are gone. */
+function follow(from: Node[]): Set<Node> {
   const reached = new Set(from);
-  from.forEach((node) => (node.away = 0));
-  // every step is a few metres, so going outwards round by round is near enough to the shortest way
+  from.forEach((node) => ([node.away, node.fade] = [0, 0]));
+  // every step is a few metres, so going outwards round by round is near enough to the best way
   let edge = from;
   while (edge.length) {
     const next = new Set<Node>();
     for (const node of edge)
       for (const other of node.links) {
-        const step = metres(node, other);
-        const away = node.away + step;
-        const clearFor = isClear(other) ? node.clearFor + step : 0;
-        const isFar = away > FURTHEST_M || (away > REACH_M && clearFor > AFTER_CROSSING_M);
-        if (isFar || away >= other.away || (node.clearFor > 0 && !clearFor)) continue;
-        [other.away, other.clearFor] = [away, clearFor];
+        const away = node.away + metres(node, other);
+        const fade = Math.max(node.fade, fadeOf(other.beside, away));
+        if (fade >= other.fade) continue;
+        [other.away, other.fade] = [away, fade];
         reached.add(other);
         next.add(other);
       }
@@ -267,64 +309,25 @@ function runsOf(road: Node[], reached: Set<Node>): Node[][] {
   return runs;
 }
 
-/** Ends the lanes of each street on one line, at the lane that is the shortest. */
-function trimmed(strips: Node[][], reached: Set<Node>): Node[][] {
-  const open: CutEnd[] = [];
-  for (const strip of strips)
-    for (const isLast of [false, true]) {
-      const end = strip[isLast ? strip.length - 1 : 0];
-      // where a joint leads on to another road of the piece nothing was cut
-      if (end.away > 0 && !end.links.some((other) => other.road !== end.road && reached.has(other) && other.away >= end.away)) open.push({ strip, isLast });
-    }
-  const endOf = ({ strip, isLast }: CutEnd): Node => strip[isLast ? strip.length - 1 : 0];
-  /** the way out of the piece at an end */
-  const outOf = (cut: CutEnd): Way => {
-    const { alongX, alongY } = endOf(cut);
-    return cut.isLast ? { alongX, alongY } : { alongX: -alongX, alongY: -alongY };
-  };
-  const cuts = new Map<CutEnd, number>();
-  for (const cut of open) {
-    const [end, out] = [endOf(cut), outOf(cut)];
-    let back = 0;
-    for (const other of open) {
-      const [otherEnd, otherOut] = [endOf(other), outOf(other)];
-      if (other === cut || Math.abs(otherEnd.z - end.z) > LEVEL_M || sameWay(out, otherOut) < SAME_WAY) continue;
-      const [dx, dy] = [otherEnd.x - end.x, otherEnd.y - end.y];
-      const ahead = dx * out.alongX + dy * out.alongY;
-      const sideways = Math.abs(out.alongX * dy - out.alongY * dx);
-      const isBeside = sideways <= Math.max(end.left, end.right) + Math.max(otherEnd.left, otherEnd.right) + KERB_M;
-      if (isBeside && ahead > -ONE_CUT_M) back = Math.min(back, ahead);
-    }
-    cuts.set(cut, back);
-  }
-  for (const [cut, back] of cuts) if (back < 0) shorten(cut, -back);
-  return strips.filter((strip) => strip.length > 1);
-}
-
-/** Takes `length` metres off an end of a strip, measured straight along the way out. */
-function shorten({ strip, isLast }: CutEnd, length: number): void {
-  const end = strip[isLast ? strip.length - 1 : 0];
-  const { alongX, alongY } = end;
-  const beyond = (node: Node): number => length - Math.abs((end.x - node.x) * alongX + (end.y - node.y) * alongY);
-  while (strip.length > 1) {
-    const [last, before] = isLast ? [strip[strip.length - 1], strip[strip.length - 2]] : [strip[0], strip[1]];
-    const [over, under] = [beyond(last), -beyond(before)];
-    if (over <= 0) return;
-    if (isLast) strip.pop();
-    else strip.shift();
-    if (under < 0) continue;
-    const share = over / (over + under || 1);
-    const mix = (a: number, b: number): number => a + (b - a) * share;
-    const cut: Node = { ...last, x: mix(last.x, before.x), y: mix(last.y, before.y), left: mix(last.left, before.left), right: mix(last.right, before.right) };
-    if (isLast) strip.push(cut);
-    else strip.unshift(cut);
-    return;
-  }
-}
-
-/** A road's points need not be in its middle: a strip's are. */
-const widths = (strip: Node[]): StreetStrip =>
-  strip.map(({ x, y, alongX, alongY, left, right }) => {
+/** A strip in pieces of one shade each, every piece reaching a place into the next. */
+function partsOf(strip: Node[], reached: Set<Node>): StreetPart[] {
+  // a road's points need not be in its middle: a strip's are
+  const places = strip.map(({ x, y, alongX, alongY, left, right }): StreetPart['places'][number] => {
     const shift = (left - right) / 2;
-    return [x - alongY * shift, y + alongX * shift, left + right];
+    return [x - alongY * shift, y + alongX * shift, left + right + 2 * GAP_M];
   });
+  const isOpen = (end: Node): boolean => end.beside > CROSSING_M && !end.links.some((other) => other.road !== end.road && reached.has(other));
+  const ends = [strip[0], strip[strip.length - 1]].filter(isOpen);
+  const shades = strip.map((node) => {
+    const toEnd = Math.min(...ends.map((end) => metres(node, end)));
+    return Math.round(Math.max(node.fade, 1 - toEnd / FADE_END_M) * SHADES);
+  });
+  const parts: StreetPart[] = [];
+  for (let from = 0; from < strip.length;) {
+    let to = from;
+    while (to + 1 < strip.length && shades[to + 1] === shades[from]) to++;
+    if (shades[from] < SHADES) parts.push({ fade: shades[from] / SHADES, places: places.slice(Math.max(0, from - 1), to + 2) });
+    from = to + 1;
+  }
+  return parts;
+}
