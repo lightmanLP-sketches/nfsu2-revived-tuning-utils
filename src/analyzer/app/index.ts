@@ -1040,6 +1040,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     shelf,
     openTuning: () => (viewState.tab = 'tuning'),
     openResults: () => (viewState.tab = 'results'),
+    preferRouteOfRuns: (ids) => laps.preferRouteOfRuns(ids),
   });
   const load = loader.load.bind(loader);
   const setPendingGroup = loader.setPendingGroup.bind(loader);

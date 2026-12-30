@@ -445,6 +445,29 @@ export function groupRoutes(all: Run[], circuitMode: string): RouteGroup[] {
   return routes;
 }
 
+/** The route to show by default: the batch just dropped, else the route with the most recordings. */
+export function defaultRouteOf(runs: readonly Run[], routes: readonly RouteGroup[], hintedIds?: ReadonlySet<string>): RouteGroup | undefined {
+  if (!routes.length) return undefined;
+  const newestOf = (list: readonly Run[]): Run => list.reduce((a, b) => (a.id > b.id ? a : b));
+  const countIn = (route: RouteGroup, ids: ReadonlySet<string>): number => route.runs.filter((run) => ids.has(run.id)).length;
+  const hinted = hintedIds ? runs.filter((run) => hintedIds.has(run.id)) : [];
+  if (hinted.length === 1) return routes.find((route) => route.runs.includes(hinted[0]));
+  if (hinted.length > 1 && hintedIds) {
+    const newestHinted = newestOf(hinted);
+    return routes.reduce((best, route) => {
+      const count = countIn(route, hintedIds);
+      const bestCount = countIn(best, hintedIds);
+      if (count !== bestCount) return count > bestCount ? route : best;
+      return route.runs.includes(newestHinted) && !best.runs.includes(newestHinted) ? route : best;
+    });
+  }
+  const newest = runs.length ? newestOf(runs) : null;
+  return routes.reduce((best, route) => {
+    if (route.runs.length !== best.runs.length) return route.runs.length > best.runs.length ? route : best;
+    return newest && route.runs.includes(newest) && !best.runs.includes(newest) ? route : best;
+  });
+}
+
 export function routeSegs(g: RouteGroup, crop: boolean, applyTrim = true): Segment[] {
   const trim = applyTrim ? g.runs.find((r) => r.trim)?.trim || null : null;
   if (applyTrim) g.trim = trim;

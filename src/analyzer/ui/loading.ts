@@ -48,6 +48,8 @@ type CreateLoadingDeps = {
   openTuning: () => void;
   /** show Race results after new sheets came in */
   openResults: () => void;
+  /** the runs of the batch just taken in, for the default route choice */
+  preferRouteOfRuns: (ids: readonly string[]) => void;
 };
 
 /**
@@ -190,6 +192,7 @@ export class RecordingLoader {
     sel.ALL.sort((a, b) => (a.id < b.id ? -1 : 1));
     if (touched.length) {
       if (!group) {
+        this.deps.preferRouteOfRuns(touched.map((run) => run.id));
         sel.routeId = null;
         sel.carSel = 'all';
       } else sel.carSel = 'all';

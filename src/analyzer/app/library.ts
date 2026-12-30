@@ -28,6 +28,7 @@ import {
   at as atOf,
   chooseRef as chooseRefOf,
   clamp as clampOf,
+  defaultRouteOf,
   gameName as gameNameOf,
   groupRoutes as groupRoutesOf,
   label as labelOf,
@@ -61,6 +62,7 @@ export class SessionLibrary {
   private readonly sel: Sel;
   private readonly spd: SpeedText;
   private readonly PAL: readonly string[];
+  private routeHint: readonly string[] | null = null;
   readonly STATS: StatColumn[];
   readonly bestPossible: ReturnType<typeof createBestPossible>;
   readonly gameSectors: GameSectors;
@@ -181,17 +183,23 @@ export class SessionLibrary {
   return list;
   }
 
+  /** The recordings of the batch just dropped; rebuild uses them to pick its route once. */
+  preferRouteOfRuns(ids: readonly string[] | null): void {
+    this.routeHint = ids;
+  }
+
   /* rebuild everything derived from the recordings */
   rebuild(): void {
   this.sel.SEGS = [];
   this.sel.VALID = [];
   this.sel.REF = null;
+  const hint = this.routeHint;
+  this.routeHint = null;
   this.groupRoutes();
   if (!this.sel.ROUTES.length) return;
   const runs = this.sel.ALL.filter((r) => r.d[r.n - 1] >= 200);
   if (!runs.length) return;
-  const newest = runs.reduce((a, b) => (a.id > b.id ? a : b));
-  const route = this.sel.ROUTES.find((g) => g.id === this.sel.routeId) || this.sel.ROUTES.find((g) => g.runs.includes(newest));
+  const route = this.sel.ROUTES.find((g) => g.id === this.sel.routeId) || defaultRouteOf(runs, this.sel.ROUTES, hint ? new Set(hint) : undefined);
   if (!route) return;
   this.sel.routeId = route.id;
   this.sel.ROUTES.forEach(
