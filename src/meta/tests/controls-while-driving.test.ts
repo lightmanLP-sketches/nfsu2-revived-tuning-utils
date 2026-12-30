@@ -68,7 +68,8 @@ test('a car is driven until it has stood for a while; menus, pauses and replays 
   assert.equal(gate.isDriving, false);
 });
 
-test('no record reaches the host while the car is driven, and every one can be read meanwhile', async () => {
+test('no record reaches the host while the car is driven, and every one can be read meanwhile', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
   const { gate, pass } = clocked();
   const { storage, backend } = await opened(gate);
   await storage.writeRecord('record:old', 'before');
@@ -79,7 +80,7 @@ test('no record reaches the host while the car is driven, and every one can be r
   void storage.writeRecord('record:new', 'second');
   void storage.removeRecord('record:old');
   storage.setItemAtRest('stamp', 'today');
-  await turn();
+  await new Promise<void>((resolve) => setImmediate(resolve));
   assert.deepEqual(backend.writes, [], 'nothing is stored');
   assert.equal(await storage.readRecord('record:new'), 'second');
   assert.equal(await storage.readRecord('record:old'), null);
@@ -90,6 +91,8 @@ test('no record reaches the host while the car is driven, and every one can be r
   await storage.settled();
   assert.deepEqual(backend.writes, ['record:new', 'record:old', 'stamp'], 'one write for each name');
   assert.deepEqual([...backend.stored], [['record:new', 'second'], ['stamp', 'today']]);
+  pass(5000);
+  context.mock.timers.tick(5000);
 });
 
 test('waiting records are stored by themselves once the car stands', async (context) => {
