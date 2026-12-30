@@ -19,7 +19,8 @@ export function createGuide(deps: {
   const view = () => {
     add(h('Help & guide', 'Everything BLACKBOX does, in plain words. Every (?) in the app explains the thing beside it.') +
       '<p><button class="primary" data-act="tour">Take the guided tour</button> <span class="dim">A few steps through the screens you have, with your own recordings.</span></p>' +
-      '<p><label><input type="checkbox" data-set="guidesOff"' + (sel.S.guidesOff ? ' checked' : '') + '> Offer guides automatically</label> <span class="dim">Untick to skip every automatic guide offer; the Guide buttons on pages and this tour still work.</span></p>');
+      '<p><label><input type="checkbox" data-set="guidesOff"' + (sel.S.guidesOff ? ' checked' : '') + '> Offer guides automatically</label> <span class="dim">Untick to skip every automatic guide offer; the Guide buttons on pages and this tour still work.</span></p>' +
+      '<p><button data-act="reset-guides">Forget guide progress</button> <span class="dim">Lets the tour and page guides be offered again on the next visit.</span></p>');
     const sec = (t: string, html: string): HTMLDivElement => add(h3(t) + '<div class="card guide">' + html + '</div>');
     sec(
       'Getting started',

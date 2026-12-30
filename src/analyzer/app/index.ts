@@ -1558,6 +1558,13 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     },
     'guide-local': () => tour.startCurrent(),
     'guide-start-finish': () => tour.startGuide('start-finish'),
+    'reset-guides': () => {
+      sel.S.guides = {};
+      sel.S.tour = 'new';
+      keep();
+      refresh();
+      render();
+    },
     'tour-next': () => tour.next(),
     'tour-back': () => tour.back(),
     'tour-end': () => tour.end(),

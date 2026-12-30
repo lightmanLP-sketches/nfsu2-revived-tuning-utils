@@ -90,7 +90,7 @@ export class GuidedTour {
     this.syncPageButton();
     if (!this.card || this.isOpen) return;
     const S = this.deps.sel.S;
-    if (S.guidesOff) return;
+    if (S.guidesOff || this.deps.document.querySelector('dialog[open]')) return;
     if (S.tour === 'new' && this.deps.sel.SEGS.length) {
       this.offer();
       return;
