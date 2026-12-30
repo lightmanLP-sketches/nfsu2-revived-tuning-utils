@@ -244,11 +244,15 @@ test('page bridge answers synchronous service calls', () => {
     assert.equal(deltaAvailable(), false);
     publishService('delta', { available: () => true });
     assert.equal(deltaAvailable(), true);
+    let saved: any = null;
     publishService('common', {
       get: (p: any) => (p.key === 'hotkey' ? 'KeyY' : null),
+      set: (p: any) => { saved = p; return true; },
     });
     const api = commonApi();
     assert.equal(api.get('hotkey'), 'KeyY');
+    api.set('language', 'ru');
+    assert.deepEqual(saved, { key: 'language', value: 'ru' });
   } finally {
     (globalThis as any).document = prevDoc;
     (globalThis as any).window = prevWin;

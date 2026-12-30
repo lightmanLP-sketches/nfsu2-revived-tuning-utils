@@ -3,6 +3,7 @@ import { SPEEDO } from './catalog';
 import { LOOKS } from './looks';
 import { LOCK_SVG } from './live-button';
 import type { LiveColors, LiveRuntime } from './types';
+import { syncLanguageSection } from '@nfsu2/common/ui/language-section';
 
 const setImportant = (element: HTMLElement, name: string, value: string): void =>
   element.style.setProperty(name, value, 'important');
@@ -49,8 +50,8 @@ export function refreshControls(ctx: LiveRuntime): void {
     (menu.querySelector('[data-rpm-yellow]') as HTMLInputElement).value = state.rpmYellow ? String(state.rpmYellow) : '';
     (menu.querySelector('[data-rpm-red]') as HTMLInputElement).value = state.rpmRed ? String(state.rpmRed) : '';
     (menu.querySelector('[data-fps]') as HTMLSelectElement).value = String(state.fps);
-    const language = menu.querySelector<HTMLSelectElement>('[data-language]');
-    if (language) language.value = state.language;
+    const sharedLanguage = ctx.common?.get('language');
+    syncLanguageSection(menu, typeof sharedLanguage === 'string' ? sharedLanguage : state.language);
     menu.querySelectorAll<HTMLSelectElement>('[data-style]').forEach((element) => {
       element.value = ctx.styleOf(element.dataset.style ?? '');
     });

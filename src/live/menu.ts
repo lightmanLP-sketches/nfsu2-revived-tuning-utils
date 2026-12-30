@@ -1,7 +1,5 @@
 // The overlay's pages in the settings window: What to show, How each part looks, Layout and look,
 // RPM zones, and those that add-ons bring.
-import { PROJECT } from '@nfsu2/common/metadata/project';
-import { languageOptions } from '@nfsu2/common/i18n/languages';
 import type { LiveRuntime } from './types';
 
 /** the overlay's own window */
@@ -45,13 +43,6 @@ export function pagesHtml(presets: Record<string, string[]>): string {
     <div class="bxm-note">The complementary blue zone is the first band on the dial, from 0 to its RPM (0 turns it off); the arc is blue inside it, green after it, amber in yellow and red at the red zone. Yellow 0 means automatic (the car's power band); red 0 means its shift point.</div>
     </details>`;
 }
-
-/** The Language page, for an overlay without the recorder, which has this page for every tool. */
-export const languagePageHtml = (): string => `
-    <details class="bxm-sec" data-page="language"><summary class="bxm-h">Language</summary>
-    <label>Language <select data-language>${languageOptions().map(([code, name]) => `<option value="${code}">${name}</option>`).join('')}</select></label>
-    <div class="bxm-note">The translations are made by an AI and can be wrong in places. Corrections are welcome: each language is one file on <a href="${PROJECT.repository}" target="_blank" rel="noopener">GitHub</a>.</div>
-    </details>`;
 
 /** The part lists of What to show and How each part looks (again after an add-on adds a part). */
 export function renderLists(ctx: LiveRuntime): void {

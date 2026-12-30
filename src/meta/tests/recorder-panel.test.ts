@@ -51,14 +51,19 @@ test('every page of the tools has its place in the one settings window, and one 
   const settingsWindow = read('src/common/ui/settings-window.ts');
   const listed = [...settingsWindow.slice(settingsWindow.indexOf('const LISTS'), settingsWindow.indexOf('];')).matchAll(/'([a-z-]+)'/g)].map((match) => match[1]);
   const pages = [
-    ...['menu', 'keys', 'theme-section', 'delta-section', 'settings-file', 'language-section'].map((name) => read(`src/blackbox/settings/${name}.ts`)),
+    ...['menu', 'keys', 'theme-section', 'delta-section', 'settings-file'].map((name) => read(`src/blackbox/settings/${name}.ts`)),
     read('src/blackbox/ui/options.ts'),
+    read('src/common/ui/language-section.ts'),
     read('src/live/menu.ts'),
     read('src/live/addons/braking-point.ts').replace('data-sec="', 'data-page="live-'),
   ].flatMap((source) => [...source.matchAll(/data-page="([a-z-]+)"|\bpage\('([a-z-]+)'|\bsection\('([a-z-]+)'/g)].map((match) => match[1] ?? match[2] ?? match[3]));
-  // the language is on a page of the recorder, and of the overlay where there is no recorder
-  assert.equal(pages.filter((page) => page === 'language').length, 2);
-  assert.deepEqual([...pages.filter((page) => page !== 'language'), 'language'].sort(), [...listed].sort());
+  // one common Language page: both tools show it, and the window keeps the one mounted first
+  assert.equal(pages.filter((page) => page === 'language').length, 1);
+  assert.deepEqual(pages.sort(), [...listed].sort());
+  assert.match(read('src/blackbox/settings/menu.ts'), /languageSectionHtml\(\)/);
+  assert.match(read('src/live/index.ts'), /languageSectionHtml\(\)/);
+  assert.doesNotMatch(read('src/live/menu.ts'), /data-page="language"/);
+  assert.match(settingsWindow, /if \(name && seen\.has\(name\)\)/);
   assert.match(settingsWindow, /bindMenuSearch\(find\('pages'\), search, PAGE,/);
   assert.match(read('src/live/menu.ts'), /data-wlist data-search-group[\s\S]*data-slist data-search-group/);
   assert.match(read('src/common/ui/panel.css'), /\[data-search-hidden\] \{ display: none !important; \}/);
@@ -280,8 +285,8 @@ test('theme rows stretch their selects to the right edge like the key rows', () 
   const css = read('src/common/ui/panel.css');
   assert.match(themes, /class="\$\{classes\.line\} bxc-theme-row">Recorder /);
   assert.match(themes, /class="\$\{classes\.line\} bxc-theme-row">All tools /);
-  assert.match(css, /\.bxc \.bxc-theme-row \{ justify-content: space-between; white-space: nowrap; \}/);
-  assert.match(css, /\.bxc \.bxc-theme-row select \{ flex: 1 1 auto; min-width: 0; \}/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxc-theme-row \{ justify-content: space-between; white-space: nowrap; \}/);
+  assert.match(css, /#nfsu2-blackbox-menu \.bxc-theme-row select \{ flex: 1 1 auto; min-width: 0; \}/);
 });
 
 test('Save pop-up closes after uses the same numeric spinner as Stop after', () => {

@@ -5,6 +5,7 @@ export type ServiceHandler = (payload: Record<string, unknown>, client: string) 
 
 export interface CommonApi {
   get<T = unknown>(key: string): T;
+  set(key: string, value: unknown): void;
   base(part: string): string;
   liveLook(): unknown;
   refresh(): void;
@@ -166,6 +167,9 @@ export class PageBridge {
     return {
       get: <T = unknown>(key: string): T => {
         try { return this.request<T>('common', 'get', { key }); } catch { return undefined as T; }
+      },
+      set: (key: string, value: unknown): void => {
+        try { this.request('common', 'set', { key, value }); } catch { /* unavailable */ }
       },
       base: (part: string): string => {
         try { return this.request<string>('common', 'base', { part }); } catch { return 'ug'; }

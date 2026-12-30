@@ -137,6 +137,12 @@ export class BlackboxSettingsService {
     });
     publishService('common', {
       get: (payload: any) => store[payload.key],
+      set: (payload: any) => {
+        if (typeof payload.key !== 'string') return false;
+        store[payload.key] = payload.value;
+        context.changed();
+        return true;
+      },
       base: (payload: any) => look.base(payload.part),
       liveLook: () => common.liveLook(),
       refresh: () => { context.refreshAll(); return true; },

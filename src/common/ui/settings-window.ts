@@ -53,7 +53,17 @@ export class SettingsWindow {
 
   /** After pages were added or changed: every page into the list, and none open but the one shown. */
   arrange(): void {
-    const pages = [...this.element.querySelectorAll<HTMLDetailsElement>(PAGE)];
+    const pages: HTMLDetailsElement[] = [];
+    const seen = new Set<string>();
+    for (const page of this.element.querySelectorAll<HTMLDetailsElement>(PAGE)) {
+      const name = page.dataset.page ?? '';
+      if (name && seen.has(name)) {
+        page.remove();
+        continue;
+      }
+      if (name) seen.add(name);
+      pages.push(page);
+    }
     const nameOf = (page: HTMLElement): string => page.dataset.page ?? '';
     const listed = new Set(LISTS.flatMap(([, names]) => names));
     const list = this.part('list');

@@ -20,6 +20,7 @@ function settingsRecord(value: unknown): Record<string, unknown> {
 function widgetCommon(themeRef: { value: string }): CommonApi {
   return {
     get: () => undefined,
+    set: () => {},
     base: (part: string) => (part === 'live' ? themeRef.value : 'ug'),
     liveLook: () => null,
     refresh: () => {},
