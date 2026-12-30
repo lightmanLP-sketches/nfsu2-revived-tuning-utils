@@ -36,6 +36,16 @@ export function mapViewOf(key: string): MapView {
   return view;
 }
 
+/** A cut changes the route's stretch: forget the old zoom and pan so maps fit it again. */
+export function resetMapViews(routeId?: string): void {
+  if (!routeId) {
+    views.clear();
+    return;
+  }
+  const prefix = routeId + '|';
+  for (const key of [...views.keys()]) if (key.startsWith(prefix)) views.delete(key);
+}
+
 export class MapZoom {
   private draggedAt = -Infinity;
 

@@ -46,6 +46,7 @@ import { createAskActions, createFileActions, createViewActions } from '../ui/ac
 import { createSettingsActions } from '../ui/settings-actions';
 import { ThemeEditor } from '../theme/editor';
 import { Cropper } from '../ui/cropper';
+import { resetMapViews } from '../ui/map-zoom';
 import { RecordingRuns } from '../ui/runs';
 import { AppListeners } from '../ui/listeners';
 import { createStart } from '../ui/start';
@@ -1617,6 +1618,10 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     saveRun,
     refresh: () => refresh(),
     render: () => render(),
+    resetMaps: () => {
+      resetMapViews(curRoute()?.id);
+      replay.resetView();
+    },
     toast,
     label,
     circuit: () => isCircuit,

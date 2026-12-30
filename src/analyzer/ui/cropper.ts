@@ -16,6 +16,7 @@ type CropperDeps = {
   saveRun: (run: Run) => Promise<unknown> | unknown;
   refresh: () => void;
   render: Action;
+  resetMaps: Action;
   toast: (text: string) => void;
   label: LabelText;
   circuit: () => boolean;
@@ -306,6 +307,7 @@ export class Cropper {
       saveRun(run);
     }
     this.close();
+    this.deps.resetMaps();
     refresh();
     render();
     toast(points ? 'Start and finish set.' : 'Start and finish are back to automatic.');

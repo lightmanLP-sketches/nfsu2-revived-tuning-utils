@@ -341,6 +341,17 @@ export class ReplayController {
   this.setCam(modes[(i + 1) % modes.length]);
   }
 
+  /** After a cut the old pan and zoom no longer point at the route; fit it again. */
+  resetView(): void {
+    this.cam.zoom = 1;
+    this.cam.px = 0;
+    this.cam.py = 0;
+    delete this.camMem.k;
+    delete this.camMem.cx;
+    delete this.camMem.cy;
+    delete this.camMem.rot;
+  }
+
   camZoom(f: number, anchor?: ZoomPoint): void {
   const next = Math.max(0.3, Math.min(8, this.cam.zoom * f));
   if (this.cam.mode === 'track' && anchor && next !== this.cam.zoom) {
