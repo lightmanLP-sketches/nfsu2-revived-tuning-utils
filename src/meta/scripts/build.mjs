@@ -692,6 +692,10 @@ function liveWidgetSpecs(widgetDir) {
       ],
     },
     { key: 'plate', label: 'Backing (dark background)', type: 'number', min: 0, max: 0.85, step: 0.05, default: 0.15, group: 'Look' },
+    {
+      key: 'force_english', label: 'Force English', type: 'bool', default: false, group: 'Language',
+      help: 'Ignore the site language and keep this widget in English.',
+    },
   ];
   const rpmZoneSettings = [
     {

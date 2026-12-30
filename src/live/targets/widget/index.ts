@@ -9,5 +9,5 @@ import { loadInlineFonts } from '@nfsu2/common/ui/fonts-inline';
 import { installLiveWidget } from './host';
 
 loadInlineFonts();
-installLiveWidget();
-followSiteLanguage(widgetApi(), packedMessages(PACKED_LOCALES));
+const language = followSiteLanguage(widgetApi(), packedMessages(PACKED_LOCALES));
+installLiveWidget(language);

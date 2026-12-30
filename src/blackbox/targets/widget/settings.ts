@@ -1,6 +1,7 @@
 // Host widget settings replace the recorder's own stored options in the sandbox.
 // `window.SLPTuningUtils_NFSU2Opts` is the existing seam the recorder already reads.
 import type { BlackboxUi } from '../../ui/control';
+import type { WidgetLanguageControl } from '@nfsu2/common/i18n/widget-language';
 import { widgetApi } from '@nfsu2/common/widget-api';
 
 const THEMES = ['ug', 'map', 'min', 'retro', 'digi', 'claude'];
@@ -9,12 +10,13 @@ function settingsRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
-export function installWidgetSettings(ui: BlackboxUi): void {
+export function installWidgetSettings(ui: BlackboxUi, language?: WidgetLanguageControl): void {
   const api = widgetApi();
   if (!api || typeof api.on !== 'function') return;
 
   const apply = (input: unknown): void => {
     const settings = settingsRecord(input);
+    language?.forceEnglish(settings.force_english === true);
     const options = (window.SLPTuningUtils_NFSU2Opts ||= {});
     options.autoStart = settings.auto_start === 'once' || settings.auto_start === 'always' ? settings.auto_start : 'off';
     options.stopThrottle = Boolean(settings.stop_throttle);

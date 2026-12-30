@@ -4,6 +4,7 @@
 import { connectCarFeed } from '@nfsu2/common/feed';
 import { DeltaService } from '@nfsu2/delta/DeltaRuntime';
 import { widgetApi } from '@nfsu2/common/widget-api';
+import type { WidgetLanguageControl } from '@nfsu2/common/i18n/widget-language';
 import { attachLiveContent } from '../../content';
 import { widgetShowList } from '../../widget-selection';
 import type { CommonApi } from '@nfsu2/common/bridge/PageBridge';
@@ -29,7 +30,7 @@ function widgetCommon(themeRef: { value: string }): CommonApi {
   };
 }
 
-export function installLiveWidget(): void {
+export function installLiveWidget(language?: WidgetLanguageControl): void {
   const api = widgetApi();
   const full = typeof __LIVE_FULL__ !== 'undefined' ? __LIVE_FULL__ : true;
   const parts = typeof __LIVE_PARTS__ !== 'undefined' ? __LIVE_PARTS__ : [];
@@ -69,6 +70,7 @@ export function installLiveWidget(): void {
 
   const applySettings = (input: unknown): void => {
     const settings = settingsRecord(input);
+    language?.forceEnglish(settings.force_english === true);
     const state = ctx.state;
     const known: string[] = ctx.catalog.WIDGETS.map((widget) => widget[0]);
     state.show = widgetShowList(full, parts, known, settings);

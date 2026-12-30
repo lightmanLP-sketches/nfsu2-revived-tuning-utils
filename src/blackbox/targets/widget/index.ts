@@ -14,7 +14,7 @@ loadInlineFonts();
 
 const api = widgetApi();
 // a chunk of its own: only a site in another language reads it
-followSiteLanguage(api, async (language) => packedMessages((await import('virtual:locales')).default)(language));
+const language = followSiteLanguage(api, async (language) => packedMessages((await import('virtual:locales')).default)(language));
 const analyzerHost = new LazyWidgetAnalyzerHost();
 
 const ui = startBlackbox({
@@ -37,7 +37,7 @@ if (ui) {
   // site with a box smaller than the panel: observing it follows the size too (REG-90008).
   if (api?.observeInteractive) api.observeInteractive(ui.panel);
   else ui.panel.setAttribute('data-widget-interactive', '');
-  installWidgetSettings(ui);
+  installWidgetSettings(ui, language);
   // Recording ticks must not keep keyboard focus away from the game: blur after
   // a click and hand focus back to the host canvas.
   const releaseFocus = (): void => api?.releaseFocus?.();

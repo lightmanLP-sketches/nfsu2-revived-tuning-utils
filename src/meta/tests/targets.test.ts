@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { widgetLanguage } from '@nfsu2/common/i18n/widget-language';
 
 const read = (file: string) => readFileSync(file, 'utf8');
 const readPipeline = () => {
@@ -234,6 +235,10 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   assert.deepEqual(manifest.capabilities, ['interactive', 'modal', 'download']);
   assert.ok(manifest.settings.some((setting: any) => setting.key === 'save_format'));
   assert.ok(manifest.settings.some((setting: any) => setting.key === 'auto_start'));
+  const forceEnglish = manifest.settings.find((setting: any) => setting.key === 'force_english');
+  assert.equal(forceEnglish?.type, 'bool');
+  assert.equal(forceEnglish?.default, false);
+  assert.equal(forceEnglish?.group, 'Language');
   const theme = manifest.settings.find((setting: any) => setting.key === 'theme');
   assert.ok(theme && theme.group === 'Look');
   assert.deepEqual(theme.options.map((option: any) => option.value), ['ug', 'map', 'min', 'retro', 'digi', 'claude']);
@@ -241,7 +246,7 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   assert.match(index, /data-widget-interactive/);
   // the site measures the panel again when it grows, not only when its style changes (REG-90008)
   assert.match(index, /observeInteractive\(ui\.panel\)/);
-  assert.match(index, /installWidgetSettings\(ui\)/);
+  assert.match(index, /installWidgetSettings\(ui, language\)/);
   assert.match(index, /\{ live: false, drag: false, optionsMenu: false \}/);
   assert.match(read('src/blackbox/ui/start.ts'), /optionsMenu !== false\) installOptions\(\)/);
   const host = read('src/blackbox/targets/widget/analyzer-host.ts');
@@ -264,6 +269,14 @@ test('Blackbox widget is a small interactive overlay that opens the session anal
   const settings = read('src/blackbox/targets/widget/settings.ts');
   assert.match(settings, /common\.set\('themeRec'/);
   assert.match(settings, /nfsu2-blackbox-set-theme/);
+  assert.match(settings, /language\?\.forceEnglish\(settings\.force_english === true\)/);
+});
+
+test('a widget Force English setting overrides the site language', () => {
+  assert.equal(widgetLanguage({ lang: 'de' } as any, false), 'de');
+  assert.equal(widgetLanguage({ lang: 'de-AT' } as any, false), 'de');
+  assert.equal(widgetLanguage({ lang: 'de' } as any, true), 'en');
+  assert.equal(widgetLanguage({ lang: 'pt' } as any, false), 'pt-BR');
 });
 
 test('live widgets are independent overlay builds: one full and one per individual part', () => {
@@ -276,7 +289,7 @@ test('live widgets are independent overlay builds: one full and one per individu
   assert.match(build, /__LIVE_PARTS__/);
   assert.match(build, /'lightmanlp\.nfsu2-live-' \+ part\.id/);
   const index = read('src/live/targets/widget/index.ts');
-  assert.match(index, /installLiveWidget\(\)/);
+  assert.match(index, /installLiveWidget\(language\)/);
   const host = read('src/live/targets/widget/host.ts');
   assert.match(host, /attachLiveContent\(root,/);
   assert.doesNotMatch(host, /from ['"][^'"]*blackbox/);
@@ -285,6 +298,8 @@ test('live widgets are independent overlay builds: one full and one per individu
   assert.doesNotMatch(host, /nfsu2-blackbox-live/);
   assert.doesNotMatch(host, /bx-livebtn/);
   assert.match(host, /api\.on\('settings'/);
+  assert.match(host, /language\?\.forceEnglish\(settings\.force_english === true\)/);
+  assert.match(build, /key: 'force_english', label: 'Force English'/);
   assert.match(build, /key: 'rpm_complementary', label: 'Complementary zone to \(0 = off\)'/);
   assert.match(build, /key: 'rpm_yellow', label: 'Yellow zone from \(0 = auto\)'/);
   assert.match(build, /key: 'rpm_red', label: 'Red zone from \(0 = auto\)'/);

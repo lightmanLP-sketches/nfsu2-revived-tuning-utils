@@ -46,6 +46,14 @@
       "group": "Look"
     },
     {
+      "key": "force_english",
+      "label": "Force English",
+      "type": "bool",
+      "default": false,
+      "group": "Language",
+      "help": "Ignore the site language and keep this widget in English."
+    },
+    {
       "key": "auto_start",
       "label": "Start on move",
       "type": "select",
