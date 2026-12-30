@@ -1,3 +1,8 @@
+---
+name: visuals
+description: Changes to any UI or UI-related.
+---
+
 # Visual changes flow
 
 Used when a change touches anything visual: live overlay widgets, menus, analyzer

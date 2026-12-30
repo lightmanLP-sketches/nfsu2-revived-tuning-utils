@@ -1,3 +1,8 @@
+---
+name: pr-merge
+description: PR review and integration into experimental/main, then merge into master.
+---
+
 # PR Merge flow
 
 Used to review and integrate a PR into `experimental/main`, without losing behavior,

@@ -1,3 +1,8 @@
+---
+name: refactoring
+description: Real refactor of a subsystem, PR result, or parts layout.
+---
+
 # Refactoring flow
 
 Use when a subsystem, PR result or `parts` layout needs a real refactor rather than a
