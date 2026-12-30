@@ -241,8 +241,6 @@ export class ScreenFrame {
   this.$('startmode').value = this.sel.S.startMode === 'outer' ? 'outer' : 'inner';
   this.$('finbox').hidden = this.circuit() || !this.sel.S.crop;
   if (!this.circuit()) this.$('finish').value = (g.finish / 1000).toFixed(2);
-  const tr = g.runs.find((r) => r.trim)?.trim;
-  if (this.$('cropsum')) this.$('cropsum').textContent = tr ? 'set by hand: ' + (tr.from || 0).toFixed(1) + ' m to ' + (tr.to ? tr.to.toFixed(1) + ' m' : 'the end') : 'automatic';
   this.viewState.linked = [];
   this.viewState.onCursor = null;
   this.viewState.target = null;
