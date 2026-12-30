@@ -10,6 +10,7 @@ import type { IdealLine } from '../replay/ideal-line';
 import type { CornerGeometry } from '../analysis/corner-geometry';
 import { lineScale, lineWidthSelect } from '../display/line-width';
 import { bindRateSlider, rateSliderHtml } from '../ui/rate-slider';
+import { panForCanvasZoom, type ZoomPoint } from '../replay/zoom';
 import { bindPlayerOptions, markerKeyHtml, playerOptions, playerOptionsHtml } from './corner-options';
 import { Labels } from './labels';
 import { drawTightestPoints } from './tightest';
@@ -395,9 +396,21 @@ export function createCornerStage(deps: StageDeps) {
     pk();
     box.querySelectorAll<HTMLButtonElement>('[data-st]').forEach((q) => (q.onclick = (ev) => { ev.stopPropagation(); cview.playing = false; cview.t = Math.max(0, Math.min(dur, cview.t + +q.dataset.st! * 0.05)); draw(); }));
     scrub.oninput = () => { cview.playing = false; cview.t = +scrub.value; draw(); };
-    const zoomBy = (f) => {
+    const zoomBy = (f, anchor?: ZoomPoint) => {
       if (!f) { cview.zoom = 1; cview.px = cview.py = 0; freeCamera(); }
-      else { const z = Math.max(0.6, Math.min(12, cview.zoom * f)), r = z / cview.zoom; cview.zoom = z; cview.px *= r; cview.py *= r; }
+      else {
+        const z = Math.max(0.6, Math.min(12, cview.zoom * f)), r = z / cview.zoom;
+        if (anchor) {
+          const size = { width: cv.clientWidth, height: cv.clientHeight };
+          const pan = panForCanvasZoom({ x: cview.px, y: cview.py }, size, anchor, r);
+          cview.px = pan.x;
+          cview.py = pan.y;
+        } else {
+          cview.px *= r;
+          cview.py *= r;
+        }
+        cview.zoom = z;
+      }
       draw();
     };
     box.querySelectorAll<HTMLButtonElement>('[data-z]').forEach((e) => (e.onclick = (ev) => { ev.stopPropagation(); zoomBy(+e.dataset.z!); }));
@@ -409,7 +422,11 @@ export function createCornerStage(deps: StageDeps) {
       box.querySelectorAll<HTMLButtonElement>('[data-solo] button').forEach((q) => q.classList.toggle('on', q === e));
       draw();
     }));
-    cv.onwheel = (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2); };
+    cv.onwheel = (e) => {
+      e.preventDefault();
+      const box = cv.getBoundingClientRect();
+      zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2, { x: e.clientX - box.left, y: e.clientY - box.top });
+    };
     let drag: [number, number] | null = null;
     cv.onpointerdown = (e) => { freeCamera(); drag = [e.clientX - cview.px, e.clientY - cview.py]; cv.setPointerCapture(e.pointerId); };
     cv.onpointermove = (e) => { if (drag) { cview.px = e.clientX - drag[0]; cview.py = e.clientY - drag[1]; draw(); } };

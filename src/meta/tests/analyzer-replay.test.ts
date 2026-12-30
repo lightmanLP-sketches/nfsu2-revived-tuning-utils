@@ -93,3 +93,21 @@ test('replay track zoom keeps the point under the cursor fixed', async () => {
     globalThis.requestAnimationFrame = raf;
   }
 });
+
+test('corner close-up zoom keeps the point under the cursor fixed', async () => {
+  const { panForCanvasZoom } = await import('@nfsu2/analyzer/replay/zoom');
+  const size = { width: 600, height: 300 };
+  const zoom = 1.5;
+  const pan = { x: 80, y: -30 };
+  const anchor = { x: 420, y: 80 };
+  const factor = 1.2;
+  const next = zoom * factor;
+  const moved = panForCanvasZoom(pan, size, anchor, factor);
+  const worldX = (anchor.x - size.width / 2 - pan.x) / zoom + size.width / 2;
+  const worldY = (anchor.y - size.height / 2 - pan.y) / zoom + size.height / 2;
+  const screenX = (worldX - size.width / 2) * next + size.width / 2 + moved.x;
+  const screenY = (worldY - size.height / 2) * next + size.height / 2 + moved.y;
+  assert.ok(Math.abs(screenX - anchor.x) < 1e-9, 'x moved away from the cursor');
+  assert.ok(Math.abs(screenY - anchor.y) < 1e-9, 'y moved away from the cursor');
+  assert.notDeepEqual(moved, { x: pan.x * factor, y: pan.y * factor });
+});
