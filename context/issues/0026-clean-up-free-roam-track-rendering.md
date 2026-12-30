@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** fixed
+- **Status:** open
 - **Area:** analyzer / replay / tracks / city streets / rendering
 
 ## Complaint
@@ -42,3 +42,16 @@ The holes and odd shapes came from the cut and from drawing the pieces, not from
 
 The road network is vector data out of the game's files and is right, so the pixel-ray scripts had nothing to repair: they make outlines out of pictures. Looked at on made-up drives through the
 busiest streets of all four cities and on the one real recording (`dataset/tests/telemetry.csv`).
+
+
+## Reopened (2026-12-30)
+
+> каты действительно теперь хорошо затухают. это правда. ровно обрезать это всё еще было бы улучшением.
+> и да, карта всё еще дырявая, на абсолютно глобальных не привязанных к конкретным данным рендерах, по этому мы не будем закрывать ишью. укажи ему город, методику и пусть чинит.
+
+The fade fix is accepted, and a clean exact cut remains a possible later improvement, but the
+map itself is still holey on global renders that are not tied to a specific recording/drive.
+Do not close this issue. Claude: fix the holes on the **global city render**; the reported
+city is **Rockport**. Use the existing cleanup methodology/scripts (pixel-ray/outline
+pipeline under `src/meta/scripts/pipeline/`, with global map renders rather than a single
+driven street slice), and check the other cities' global renders too.
