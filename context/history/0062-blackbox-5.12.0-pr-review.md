@@ -1,0 +1,77 @@
+# BLACKBOX 5.12.0 PR review — running summary
+
+PR: **BLACKBOX 5.12.0** (`blackbox-5.12`, prepared branch `blackbox-5.12.0`), 29 original
+commits on base `80a3ea0` (`experimental/main`, 5.9.0 review state), plus the side-car
+manual picture commit `332fb8f Manual: pictures for 5.12.0` (11 new images as Git LFS
+pointers). Current base at review start is `experimental/main` `49c4be1a` (`datasets`).
+
+Review runs commit by commit: cherry-pick each PR commit onto `experimental/main`, adapt
+in numbered `Review N:` commits, keep `.tmp/review-current-commit.md` for the current
+commit. Checks after each step: `npm run typecheck`, `npm test`, affected builds.
+
+## Initial whole-PR overview (before commit-by-commit review)
+
+29 PR commits, 284 files, +89336/-1543, including the side-car manual pictures. No
+recording fields, locked format versions or compat manifests change: this is a broad
+5.10.0/5.11.0/5.12.0 feature and stabilization release.
+
+1. **Controls free while driving (`13821deb`, ISSUE-0030, REG-90021/90022, HIST-0056)**
+   - `DrivingGate` deferres storage writes while the car moves; userscript storage no
+     longer rewrites the whole store on every change; free-layout parts are measured on
+     an off-screen canvas instead of reading back the on-screen canvas; keyboard focus
+     returns to the game when a control of ours releases it.
+2. **Analyzer first screen in slices (`fb91d76`, ISSUE-0018)**
+   - Cooperative preparation of roads, barriers and road widths before the first View
+     frame; map drawn in its own frame.
+3. **Analyzer guided tour (`6fc1939`, ISSUE-0014, REG-90023)**
+   - New tour steps, card UI and settings, offered once to newcomers; userscript window
+     keeps messages/explanations visible and can load a file while driving.
+4. **Analyzer power on the road (`577e2a9`, ISSUE-0007)**
+   - New `analysis/road-power.ts`, `screens/road-power.ts`, tests and Driving & car
+     section; Dyno and Tuning are untouched.
+5. **Analyzer tables carry data (`176748c`)**
+   - Table rows become typed data instead of HTML; handling limits checked; delta target
+     tests wait for storage instead of a fixed 30 ms.
+6. **Standalone analyzer library migration (`b2eb363`, REG-90024)**
+   - Former analyzer database is copied once to the shared database and kept; write is
+     committed immediately on a closing page.
+7. **Versions and release text (`1e16ad1`, `471b9b8`, `9b9218b`)**
+   - Versions 5.10.0 / 5.11.0 / 5.12.0 (major 5), changelog/README/manual updates.
+8. **Free roam laps and canyon runs (`ef3a4c7`, ISSUE-0021/0028, REG-90025, HIST-0058)**
+   - Free roam loops are kept as race laps and named from gates; canyon runs timed
+     end-to-end uphill/downhill and standing/rolling; reset marks unclean; ideal lap
+     built from the fastest halves and used again with a route key.
+9. **Replay city streets (`f0254ca`, ISSUE-0026/0029, HIST-0059)**
+   - Streets fade out in the road's own colour instead of being cut; roundabouts kept
+     whole with their middle open; streets crossing/parallel filtering refined.
+10. **One settings window (`38c5b0b`, `e8d3c8c`, ISSUE-0020, HIST-0060)**
+    - Shared settings window in `src/common/ui/settings-window.ts` with pages, search,
+      folds and keyboard/focus handling; recorder/live/standalone hosts mount it;
+      a finished canyon run shows its time and keeps its name; records/manual/texts
+      updated.
+11. **23 languages (`eb3bc10`..`61afbebb`, ISSUE-0012, HIST-0061)**
+    - `src/common/i18n` translation layer: English text is the key, 23 JSON locale files,
+      packed locales in userscripts, language selection in settings/analyzer/start/
+      converter/widgets; translated page, canvas, dialogs, reports and PDF; manual as
+      one HTML file per language plus language menu; `npm run translations` missing-text
+      report; `src/locales` and `src/user_manual/locales`; new language and manual
+      tests.
+12. **Manual and records**
+    - Manual chapters and new figures (tour, power on the road, lax/canyon/live/settings
+      pictures) added as LFS pointers; issues 0007/0014/0018/0020/0021/0026/0027/0028/
+      0029/0030/0012 updated; regressions 90021–90025 and histories 0056–0061 added.
+
+## Branch state and overlap with newer `experimental/main`
+
+Base `80a3ea0` is one commit behind current `experimental/main` `49c4be1a` (`datasets`).
+The newer commit only adds LFS pointers under `dataset/misc`; it does not touch PR files
+(src, resources, context records), so it is a non-PR change to recheck at finalization.
+Local uncommitted modifications to `context/flows/*.md` are not part of the PR and must
+be preserved untouched. The bundle branch does not carry manual images; the 11 new
+figures from the bundle side-car are committed on the prepared branch as LFS pointers,
+never as raw blobs.
+
+## Status
+
+- Initial whole-PR overview written.
+- Commit-by-commit review pending.
