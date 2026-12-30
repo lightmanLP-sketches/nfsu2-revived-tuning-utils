@@ -195,7 +195,7 @@ export class ScreenFrame {
   this.$('layout').hidden = !have && !isSaveOnly;
   // the route, the car and the crop belong to recordings
   this.$('layout').classList.toggle('saveonly', isSaveOnly);
-  this.$('clearall').hidden = !this.sel.ALL.length && !this.sel.S.raceSheets.length && !this.hasSave();
+  this.$('clearall').hidden = !this.sel.ALL.length && !this.sel.S.raceSheets.length && !this.hasSave() && !this.viewState.loadingRecords;
   // race sheets with no recording loaded: shown under the drop zone
   const loose = have ? '' : this.looseSheets();
   this.$('sheetsonly').hidden = !loose;

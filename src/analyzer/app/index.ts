@@ -243,6 +243,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   };
   let clip: { a: number; b: number; title: string; ref?: string } | null = null;
   const viewState: View = {
+    loadingRecords: false,
     get tab() {
       return tab;
     },

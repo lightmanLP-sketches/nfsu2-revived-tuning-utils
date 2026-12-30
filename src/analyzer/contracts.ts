@@ -115,6 +115,8 @@ export interface View {
   wheelsShown: boolean[];
   lapsOpen: boolean;
   jobStop: (() => void) | null;
+  /** saved recordings are still being read at startup */
+  loadingRecords: boolean;
   clip: { a: number; b: number; title?: string; ref?: string } | null;
   zoom: number[] | null;
   linked: LinkedChart[];

@@ -40,7 +40,14 @@ export class ClearPanel {
   private rows(): [ClearChoice, boolean, string, string, number][] {
     const { shelf } = this.deps;
     const { S, ALL } = this.deps.sel;
+    const loading = this.deps.viewState.loadingRecords;
     const noted = ALL.filter(hasNotes).length;
+    const recordings = ALL.length || (loading ? 1 : 0);
+    const recordingText = ALL.length
+      ? count(ALL.length, 'recording') + (loading ? ' (more are still loading)' : '')
+      : loading
+        ? 'saved recordings are still loading'
+        : 'none';
     const ownCorners = Object.values(S.manual || {}).filter((list) => list.length).length;
     const references = Object.keys(S.refs || {}).length;
     const marks = [
@@ -49,7 +56,7 @@ export class ClearPanel {
       references ? count(references, 'chosen reference') : '',
     ].filter(Boolean);
     return [
-      ['recordings', true, 'Recordings', (ALL.length ? count(ALL.length, 'recording') : 'none') + ', with their notes, typed setups and Ask Claude answers', ALL.length],
+      ['recordings', true, 'Recordings', recordingText + ', with their notes, typed setups and Ask Claude answers', recordings],
       ['sheets', true, 'Race sheets', S.raceSheets.length ? count(S.raceSheets.length, 'race sheet') : 'none', S.raceSheets.length],
       ['saves', true, 'Game saves', shelf.saves.length ? shelf.saves.map((save) => save.name).join(', ') + ': taken out of the analyzer; your files and the game are not touched' : 'none', shelf.saves.length],
       ['notes', false, 'Notes and typed setups only', noted ? 'on ' + count(noted, 'recording') + '; the recordings stay' : 'none', noted],
@@ -106,7 +113,9 @@ export class ClearPanel {
     const undo = this.snapshot();
     const deleted: string[] = [];
     if (choices.includes('recordings')) {
-      deleted.push(count(sel.ALL.length, 'recording'));
+      const loading = viewState.loadingRecords;
+      viewState.loadingRecords = false;
+      deleted.push(sel.ALL.length ? count(sel.ALL.length, 'recording') : loading ? 'saved recordings' : count(0, 'recording'));
       sel.ALL = [];
       setAnswers([]);
       await emptyStore();

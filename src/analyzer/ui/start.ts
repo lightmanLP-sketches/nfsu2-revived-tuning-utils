@@ -62,7 +62,7 @@ function liveTakeOf(value: unknown): TelemetryTake | null {
 export function createStart(deps: CreateStartDeps) {
   const { sel, viewState } = deps;
   const { applyLook, readEmbedded, msg, $, document, EMBED, EMBED_MESSAGE, embedPost } = deps;
-  const { setEmbedParentOrigin, setThemeFromHost, records, makeRun, breathe, refresh, render, REPORT, load, toast, getTorn } = deps;
+  const { setEmbedParentOrigin, setThemeFromHost, records, makeRun, breathe, refresh, render, REPORT, load, toast, job, getTorn } = deps;
 
   /* ================= start ================= */
   (async () => {
@@ -98,8 +98,10 @@ export function createStart(deps: CreateStartDeps) {
       recs = [];
       viewState.tab = 'overview';
     } else {
+      viewState.loadingRecords = true;
       recs = await records.list();
       if (getTorn()) return;
+      if (!viewState.loadingRecords) return;
       viewState.tab = sel.S.tab || 'overview';
     }
     const lastRoute = REPORT ? null : sel.S.route || null;
@@ -109,26 +111,39 @@ export function createStart(deps: CreateStartDeps) {
     const first = recs.findIndex((rec) => rec.id === lastRoute);
     if (first > 0) recs.unshift(...recs.splice(first, 1));
     let isStopped = false;
+    const isCancelled = (): boolean => !viewState.loadingRecords;
     for (const [i, rec] of recs.entries()) {
       if (getTorn()) return;
       if (isStopped) break;
+      if (isCancelled()) {
+        job('');
+        return;
+      }
       try {
         sel.ALL.push(await makeRun(rec, breathe));
       } catch (e) {
         msg('One saved recording could not be read and was skipped.');
       }
       if (getTorn()) return;
+      if (isCancelled()) {
+        job('');
+        return;
+      }
       if (i === recs.length - 1) break;
       if (!i && first >= 0) {
         sel.routeId = lastRoute;
         refresh();
         await deps.prepareScreen();
         if (getTorn()) return;
+        if (isCancelled()) {
+          job('');
+          return;
+        }
         render();
       }
-      deps.job(`Loading ${i + 2} of ${recs.length} saved recordings…`, { stop: () => (isStopped = true) });
+      job(`Loading ${i + 2} of ${recs.length} saved recordings…`, { stop: () => (isStopped = true) });
     }
-    deps.job('');
+    job('');
     if (isStopped) msg('Stopped. The recordings that were not read are still saved: reload the page for them.');
     sel.ALL.sort(isInOrder);
     // the route picked while the others were being read stays
@@ -136,10 +151,13 @@ export function createStart(deps: CreateStartDeps) {
     refresh();
     await deps.prepareScreen();
     if (getTorn()) return;
+    if (isCancelled()) return;
     render();
     if (EMBED) embedPost({ type: EMBED_MESSAGE.READY });
     else if (!REPORT) deps.tellWhatsNew();
-  })();
+  })().finally(() => {
+    viewState.loadingRecords = false;
+  });
 
   /* ---------- Blackbox iframe bridge ---------- */
   window.addEventListener('nfsu2-blackbox-set-theme', (event) => {
