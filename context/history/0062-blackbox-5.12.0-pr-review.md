@@ -75,3 +75,4 @@ never as raw blobs.
 
 - Initial whole-PR overview written.
 - Reviewed through PR commit #1 `13821deb`: cherry-picked as `e091f365`; conflict only in `context/history/INDEX.md`, resolved keeping both `HIST-0056` and `HIST-0062`. No code adaptation needed: `DrivingGate`, deferred `SettingsStorage` writes/reads, page-leave flush, off-screen free-layout measurement via `ink-bounds`, and `keyboard-return` added with `controls-while-driving.test.ts`; ISSUE-0030, REG-90021/90022 and HIST-0056 recorded. Typecheck clean; `npm test` 486/487 (only temporary history-index gap because HIST-0057–0061 arrive in later PR commits); `npm run build` ok at 5.10.1. Commit `Review 1: resolve history index conflict and record controls free while driving`.
+- User review of PR commit #1: rest gate too short; `DrivingGate.REST_MS` raised from 1.5 s to 5 s in commit `Review 2: wait five seconds at rest before storing`; tests and HIST-0056 updated.

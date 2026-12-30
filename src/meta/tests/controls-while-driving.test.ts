@@ -57,7 +57,7 @@ test('a car is driven until it has stood for a while; menus, pauses and replays 
   pass(1000);
   gate.take(STANDING);
   assert.equal(gate.isDriving, true, 'a spin or a wall is no stop');
-  pass(1000);
+  pass(4000);
   gate.take(STANDING);
   assert.equal(gate.isDriving, false);
   gate.take({ ...STANDING, state: { countdown: true } });
@@ -98,13 +98,13 @@ test('waiting records are stored by themselves once the car stands', async (cont
   const { storage, backend } = await opened(gate);
   gate.take(DRIVING);
   const isStored = storage.writeRecord('record:lap', '1');
-  pass(1400);
+  pass(4000);
   gate.take(DRIVING);
   pass(100);
-  context.mock.timers.tick(1500);
+  context.mock.timers.tick(5000);
   assert.deepEqual(backend.writes, [], 'still driving');
-  pass(1500);
-  context.mock.timers.tick(1500);
+  pass(5000);
+  context.mock.timers.tick(5000);
   await isStored;
   assert.deepEqual(backend.writes, ['record:lap']);
 });

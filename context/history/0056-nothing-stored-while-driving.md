@@ -13,7 +13,7 @@ the browser's own process. Neither has a cheap moment while the game runs, so ne
 
 ## Decision
 
-- `DrivingGate` knows from the car feed whether the car is driven: it moves, or stands on the grid. It is not when it stood for 1.5 s, in a menu,
+- `DrivingGate` knows from the car feed whether the car is driven: it moves, or stands on the grid. It is not when it stood for 5 s, in a menu,
   a pause or a replay, or when the page is in the background.
 - `SettingsStorage` keeps records (and settings the tools change by themselves, `setItemAtRest`) until then. One write per name is left of many.
   Reading gives what waits, so nothing else has to know: a cooled lap can be read back before it was stored.

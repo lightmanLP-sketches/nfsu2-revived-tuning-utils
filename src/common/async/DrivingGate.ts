@@ -22,7 +22,7 @@ interface DrivenState {
 /** m/s below which a car stands, as in the delta trackers */
 const STILL = 1;
 /** a car that stood, or a game that said nothing, for this long is not being driven */
-const REST_MS = 1500;
+const REST_MS = 5000;
 
 export class DrivingGate {
   private drivenAt = -Infinity;
