@@ -140,7 +140,7 @@ export function createCorners(deps: CreateCornersDeps) {
       ),
     );
     const box = add(
-      '<div class="card"><div class="stagewrap"><canvas style="cursor:crosshair"></canvas>' + zoomButtons() + '</div><div class="row"><label>From <input type="number" id="mfrom" step="0.01" min="0" style="width:80px"></label><label>to <input type="number" id="mto" step="0.01" min="0" style="width:80px"> km</label><input id="mname" placeholder="Name (optional)" aria-label="Name" style="width:150px"><button class="primary" data-act="madd">Add</button></div><div class="dim" id="mhint"></div>' +
+      '<div class="card" id="corner-manual"><div class="stagewrap"><canvas style="cursor:crosshair"></canvas>' + zoomButtons() + '</div><div class="row"><label>From <input type="number" id="mfrom" step="0.01" min="0" style="width:80px"></label><label>to <input type="number" id="mto" step="0.01" min="0" style="width:80px"> km</label><input id="mname" placeholder="Name (optional)" aria-label="Name" style="width:150px"><button class="primary" data-act="madd">Add</button></div><div class="dim" id="mhint"></div>' +
         (mine.length
           ? '<div class="row">' +
             mine

@@ -18,3 +18,5 @@ Developer:
 camera kept their old coordinates, so the views could stay positioned at the old stretch. Applying a cut (the dialog, Auto-crop or the top bar Finish at)
 now forgets the saved map views for that route and resets the Replay camera zoom/pan, so rendered maps fit the new
 cut automatically. Guarded by `src/meta/tests/analyzer-map-views.test.ts`.
+
+The same reset also covers Auto-crop and the top bar `Finish at` field, which change the timed stretch without opening the dialog.

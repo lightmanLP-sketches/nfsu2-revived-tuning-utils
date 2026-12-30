@@ -2,7 +2,7 @@
 // their data is ready and available again from the Guide button on that page.
 import type { GuideContext, TourStep } from './tour-steps';
 
-export type GuideId = 'laps' | 'start-finish' | 'versus' | 'driving' | 'tuning';
+export type GuideId = 'laps' | 'start-finish' | 'versus' | 'corners' | 'driving' | 'tuning';
 
 export interface GuideScenario {
   id: GuideId;
@@ -137,6 +137,44 @@ export const LOCAL_GUIDES: readonly GuideScenario[] = [
         title: 'See it happen',
         text: 'Press Watch beside a corner or row to open Replay at that moment and see the reason yourself, then press Done.',
         action: { event: 'click', selector: '[data-watch]' },
+      },
+    ],
+  },
+  {
+    id: 'corners',
+    pageTab: 'corners',
+    ready: (context) => hasComplete(context, 1),
+    steps: [
+      {
+        target: '.strip',
+        title: 'Every corner',
+        text: 'Each button is a detected corner: T1, T2 and so on. The redder its underline, the more time there is between your best and worst shown laps in that corner. Pick one to open it below.',
+      },
+      {
+        target: '#closeup',
+        title: 'Pick a corner',
+        text: 'The heading names the corner. Previous and Next move through them (← and → too); Watch the whole field opens Replay at this corner, and Save picture keeps the close-up.',
+      },
+      {
+        target: '.card.stage',
+        title: 'The lines through it',
+        text: 'See each lap’s line, where it braked and got back on the throttle. True size keeps the road width honest, ×2 and ×4 spread lines apart; Highlight isolates one car. Press Play now to watch the corner, then Next.',
+        action: { event: 'click', selector: '[data-go]' },
+      },
+      {
+        target: '#view table',
+        title: 'What the corner cost',
+        text: 'Each lap’s time and gap, entry, slowest and exit speeds, where it braked and went full throttle, and how its apex compares. Hover a heading for what the number means; the best time is marked.',
+      },
+      {
+        target: '#avgmode',
+        title: 'Average through each corner',
+        text: 'Each on its own compares laps car by car; Against everyone’s average shows how one lap or car does against every complete run of the route. The speed chart above and Biggest losses below point to where time is won or lost.',
+      },
+      {
+        target: '#corner-manual',
+        title: 'Pick your own stretch',
+        text: 'Any stretch can get the same close-up and numbers as a detected turn: click its start and end on the map, or type the distances, name it and press Add.',
       },
     ],
   },
