@@ -31,7 +31,7 @@ const START_ZONE_METRES = 200;
 const START_ZONE_HEIGHT = 30;
 const LONGEST_SECONDS = 1200;
 /** a drive this much shorter than the road left it on the way */
-const SHORTEST_SHARE = 0.9;
+const SHORTEST_SHARE = 0.75;
 
 const tenths = (value: number): number => Math.round(value * 10) / 10;
 const hundredths = (value: number): number => Math.round(value * 100) / 100;
