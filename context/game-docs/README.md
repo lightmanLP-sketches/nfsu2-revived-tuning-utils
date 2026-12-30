@@ -37,6 +37,7 @@ is written even when the date is new (use `--date` when backfilling).
 | `2026-12-14` | `llms.txt`, `widgets.txt` | recovered from the December working copies (`.tmp/llms.txt`, `.tmp/widgets.txt`) |
 | `2026-12-19` | `feeds.txt`, `widgets.txt` | recovered from `.tmp/w/feeds.txt`, `.tmp/w/widgets.txt`; `feeds.txt` already the raw Markdown form |
 | `2026-12-21` | all three | fetched from the site; first snapshot with the expanded three-interface `llms.txt` and new feed/widget additions |
+| `2026-12-30` | all three | fetched from the site; `widgets.txt` unchanged, `llms.txt` gained the site intro/links and `feeds.txt` updated the `winter.fireworks` wording |
 
 The December 15 rendered-text `feeds.txt` copy was not kept: it was page text,
 not the raw Markdown source, so diffing it against later raw copies is noisy.
