@@ -171,21 +171,37 @@ export function officialTimes(run: Run, segs: Segment[]): void {
   }
 }
 
-/** Where a point-to-point run finishes: saved value, then the first qualifying late impact, then length. */
+/** A late impact counts as the road end only this close to the run's end. */
+const ROAD_END_SHARE = 0.9;
+const ROAD_END_IMPACT_DV = 30;
+const MIN_SPRINT_M = 100;
+/** Runs shorter than this share of the road end are partial and do not move the common finish. */
+const FULL_RUN_SHARE = 0.9;
+
+const runLength = (run: Run): number => run.d[run.n - 1] - run.d[run.i0];
+
+/** The road end is useful as a bound, but the finish is a shared point before it. */
+function sprintRoadEnd(rep: Run): number {
+  const length = runLength(rep);
+  const dv = rep.c['events_impact_dv'];
+  const impacts = rep.c['events_impacts'];
+  if (dv && impacts)
+    for (let i = rep.i0 + 1; i < rep.n; i++) {
+      const d = rep.d[i] - rep.d[rep.i0];
+      if (d > length * ROAD_END_SHARE && dv[i] > ROAD_END_IMPACT_DV && impacts[i] > impacts[i - 1])
+        return Math.max(MIN_SPRINT_M, d);
+    }
+  return length;
+}
+
+/** Where a point-to-point run finishes: saved value, then the common finish of full runs. */
 export function sprintFinish(route: RouteGroup): number {
   const saved = route.runs.find((r) => r.fin)?.fin;
   if (saved) return saved;
-  const rep = route.rep,
-    len = (r) => r.d[r.n - 1] - r.d[r.i0],
-    dv = rep.c['events_impact_dv'];
-  if (dv)
-    for (let i = rep.i0 + 1; i < rep.n; i++) {
-      const d = rep.d[i] - rep.d[rep.i0];
-      if (d > len(rep) * 0.9 && dv[i] > 30 && rep.c['events_impacts'][i] > rep.c['events_impacts'][i - 1])
-        return Math.max(100, d - 40);
-    }
-  const max = Math.max(...route.runs.map(len));
-  return Math.min(...route.runs.map(len).filter((v) => v > max * 0.95));
+  const lengths = route.runs.map(runLength);
+  const roadEnd = sprintRoadEnd(route.rep);
+  const full = lengths.filter((v) => v >= roadEnd * FULL_RUN_SHARE);
+  return Math.min(...(full.length ? full : lengths));
 }
 
 export function sprintSeg(run: Run, finish: number, crop: boolean): Segment {
