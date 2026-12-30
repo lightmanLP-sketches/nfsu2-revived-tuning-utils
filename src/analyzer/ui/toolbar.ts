@@ -31,8 +31,7 @@ export function createToolbar(deps: {
   /* ================= pinned toolbar ================= */
   function renderDock(): void {
     selected();
-    let h = refSelect();
-    h += dispMenu() + countMenu();
+    let h = '<div class="dockglobal">' + refSelect() + dispMenu() + countMenu() + '</div>';
     if (viewState.tab === 'versus' && sel.SEGS.length > 1)
       h +=
         '<select id="va" aria-label="First">' +
