@@ -276,21 +276,12 @@ export class GuidedTour {
     card.hidden = false;
   }
 
-  /** The Guide button at the top of a screen that has a local guide. */
+  /** Keeps the Guide button in the (?) help dialog matched to the current screen. */
   syncPageButton(): void {
-    const view = this.deps.$('view');
-    if (!view) return;
-    const existing = [...view.children].find((child) => child.classList?.contains('guidebar')) as HTMLElement | undefined;
-    const guide = pageGuideFor(this.deps.currentTab());
-    if (!guide) existing?.remove();
-    const topGuide = this.deps.$('guidecrop');
+    const local = this.deps.$('helplocal') as unknown as HTMLButtonElement | null;
+    if (local) local.hidden = !pageGuideFor(this.deps.currentTab());
+    const topGuide = this.deps.$('guidecrop') as unknown as HTMLButtonElement | null;
     if (topGuide) topGuide.hidden = !this.deps.sel.SEGS.length;
-    if (!guide) return;
-    if (existing) return;
-    const bar = this.deps.document.createElement('div');
-    bar.className = 'guidebar';
-    bar.innerHTML = '<button data-act="guide-local">Guide</button>';
-    view.insertBefore(bar, view.firstChild);
   }
 
   /** The window the analyzer has: the browser's, or its own one in the game. */

@@ -1556,7 +1556,11 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       ($('help') as unknown as HTMLDialogElement).close();
       tour.start();
     },
-    'guide-local': () => tour.startCurrent(),
+    'guide-local': () => {
+      const help = $('help') as unknown as HTMLDialogElement;
+      if (help.open) help.close();
+      tour.startCurrent();
+    },
     'guide-start-finish': () => tour.startGuide('start-finish'),
     'reset-guides': () => {
       sel.S.guides = {};
