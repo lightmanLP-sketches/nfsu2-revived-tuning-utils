@@ -1,7 +1,8 @@
 // Userscript target mountpoint: the shared store is IndexedDB on the game's
 // origin. There is no synchronous manager storage call on the game's main thread;
 // settings and records are both written through an asynchronous backend. The old
-// GM_* settings are migrated once, version-gated, before the first load.
+// GM_* settings and delta records are migrated once, version-gated, before the
+// first load.
 import { IndexedDbBackend } from '../IndexedDbBackend';
 import { UserscriptBackend, type SettingsBackend, type UserscriptApi } from '../backends';
 import { UserscriptGmSettingsMigration } from '../migrations/UserscriptGmSettingsMigration';

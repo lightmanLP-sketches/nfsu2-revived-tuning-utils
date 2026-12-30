@@ -58,6 +58,38 @@ test('old GM settings move to the new store once, by migration version', async (
   assert.equal(target.store.get('nfsu2-blackbox-opts'), '{"v":6,"saveFormat":"csv"}', 'migration runs once');
 });
 
+test('old GM delta laps and free-roam records move under the same versioned migration', async () => {
+  const lapKey = 'record:delta:lap:route-1';
+  const roamKey = 'record:delta:roam:car:gate%3A1:gate%3A2';
+  const oldLap = JSON.stringify({ id: 'route-1', time: 12.34, pts: [[1, 2, 3]] });
+  const oldRoam = JSON.stringify({ car: 'Miata', from: 'a:1', to: 'b:2' });
+  const legacy = memoryBackend({
+    [lapKey]: oldLap,
+    [roamKey]: oldRoam,
+    'record:run:keep': 'not a delta record',
+  });
+  // Existing 5.10.0 installs already carry migration version 1 from settings only.
+  const target = memoryBackend({
+    [SETTINGS_MIGRATION_KEY]: '1',
+    [lapKey]: 'older new-store copy',
+    'record:delta:lap:new-only': 'keep-new',
+  });
+  await new UserscriptGmSettingsMigration(legacy.backend, target.backend).run();
+
+  assert.equal(target.store.get(lapKey), oldLap, 'old delta lap is copied once and wins like settings');
+  assert.equal(target.store.get(roamKey), oldRoam, 'old free-roam stretch is copied');
+  assert.equal(target.store.get('record:delta:lap:new-only'), 'keep-new', 'new-only records stay');
+  assert.equal(target.store.get(SETTINGS_MIGRATION_KEY), String(SETTINGS_MIGRATION_VERSION));
+  assert.equal(legacy.store.has(lapKey), false, 'copied old delta keys are removed');
+  assert.equal(legacy.store.has(roamKey), false);
+  assert.equal(legacy.store.get('record:run:keep'), 'not a delta record', 'non-delta records are left alone');
+
+  target.store.set(lapKey, 'newer lap');
+  legacy.store.set(lapKey, oldLap);
+  await new UserscriptGmSettingsMigration(legacy.backend, target.backend).run();
+  assert.equal(target.store.get(lapKey), 'newer lap', 'the version marker prevents repeating the delta migration');
+});
+
 test('a newer migration version runs again; a missing legacy store just marks the version', async () => {
   const target = memoryBackend({ [SETTINGS_MIGRATION_KEY]: String(SETTINGS_MIGRATION_VERSION) });
   let reads = 0;

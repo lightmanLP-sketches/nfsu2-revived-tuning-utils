@@ -25,6 +25,8 @@ export const SIZE_CHECK_KEY = 'nfsu2-blackbox-sizecheck';
 export const SIZE_CHECK_DEV_KEY = 'nfsu2-blackbox-sizecheck-dev';
 export const DELTA_SAVE_KEY = 'nfsu2-blackbox-delta-save';
 export const BEST_KEY = 'nfsu2-blackbox-best';
+/** Prefix of saved delta laps and free-roam stretches in the shared store. */
+export const DELTA_RECORD_PREFIX = 'record:delta:';
 
 /** Keys Reset all restores to their initial values (delta laps and themes are kept). */
 export const RESET_KEYS = [

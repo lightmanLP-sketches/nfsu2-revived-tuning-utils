@@ -47,3 +47,13 @@
   for the one-time settings migration).
 - `src/blackbox/ui/control.ts`: Save dialog opens directly in the click gesture;
   regression guard in `recorder-panel.test.ts`.
+
+## Deltas migrated too (2026-12-30)
+
+Claude noted the settings migration left old delta records in GM storage behind. Under
+`HIST-0053`/`HIST-0054` the same policy now covers all old `kv:record:delta:*` keys
+(laps and free-roam stretches): they are copied into IndexedDB once, new-only keys
+stay, copied old keys are removed, and the shared version marker stops later
+launches from repeating the move. `SETTINGS_MIGRATION_VERSION` is bumped to 2 so
+installs that already applied version 1 pick the delta records up; the copy is
+still version-gated and tested in `src/meta/tests/settings-migration.test.ts`.
