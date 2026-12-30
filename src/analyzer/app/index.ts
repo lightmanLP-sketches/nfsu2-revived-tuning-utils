@@ -1160,6 +1160,10 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
   const replaySeek = replay.seek.bind(replay);
   const replayCycleCam = replay.cycleCam.bind(replay);
   const replayZoom = replay.camZoom.bind(replay);
+  const resetMaps = (): void => {
+    resetMapViews(curRoute()?.id);
+    replay.resetView();
+  };
   /* ================= saving files ================= */
   const { askFileName, saveFile, stampName } = createSaveHost({ document, msg });
   /* the runs on screen written in another logger's columns (compat-out.js) */
@@ -1619,10 +1623,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     saveRun,
     refresh: () => refresh(),
     render: () => render(),
-    resetMaps: () => {
-      resetMapViews(curRoute()?.id);
-      replay.resetView();
-    },
+    resetMaps,
     toast,
     label,
     circuit: () => isCircuit,
@@ -1666,6 +1667,7 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     msg,
     playPause,
     refresh,
+    resetMaps,
     removeRecording,
     render,
     replayFrame,

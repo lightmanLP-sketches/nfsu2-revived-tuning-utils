@@ -56,6 +56,7 @@ type CreateListenersDeps = {
   msg: (text: string) => void;
   playPause: Action;
   refresh: (reset?: boolean) => void;
+  resetMaps: Action;
   redrawDynoCards: (id: string) => void;
   removeRecording: (id: string) => Promise<void>;
   render: Action;
@@ -342,6 +343,7 @@ export class AppListeners {
     if (t.id === 'crop') {
       this.deps.sel.S.crop = t.checked;
       this.deps.keep();
+      this.deps.resetMaps();
       this.deps.refresh(true);
       return this.deps.render();
     }
@@ -359,6 +361,7 @@ export class AppListeners {
         r.fin = m;
         this.deps.saveRun(r);
       }
+      this.deps.resetMaps();
       this.deps.refresh();
       return this.deps.render();
     }
