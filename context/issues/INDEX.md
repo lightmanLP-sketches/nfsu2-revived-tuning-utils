@@ -48,3 +48,4 @@ when verified they go to `context/regressions/`.
 | [ISSUE-0030](0030-controls-hang-while-driving.md) | The controls hang while driving: at delta saves, at finishes and in the middle of a race | issue | developer | fixed | delta times / storage / live telemetry / free layout / game input |
 | [ISSUE-0031](0031-analyzer-top-bar-layout.md) | Analyzer top bar wraps badly because of long route names and buttons | issue | developer | open | analyzer / top bar / layout / visual |
 | [ISSUE-0032](0032-cut-map-reposition.md) | A manual cut leaves maps at the old position | issue | developer | fixed | analyzer / Start & finish, track maps, replay camera |
+| [ISSUE-0033](0033-separate-recording-banks.md) | Separate banks of recordings, switched before analysis; analyze only one bank and sort data properly | task | developer | open | analyzer / recordings / banks / sorting |
