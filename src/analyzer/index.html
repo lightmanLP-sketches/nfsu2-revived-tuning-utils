@@ -29,18 +29,19 @@
 <div class="bar">
  <div class="barside left">
   <div class="barrow"><div class="bargroup"><label>Route <select id="route"></select></label><button id="rename">Rename</button></div></div>
-  <div class="barrow">
-   <label title="Which start of the track is used when recordings open at different moments. Common: from where every recording is present, which is also the point the clocks are aligned to. Full: from the earliest first sample, the file that opens later waiting for its own data. The race always plays to the last recorded moment; measurements always use the stretch every recording drove.">Start <select id="startmode"><option value="inner">Common</option><option value="outer">Full</option></select></label>
-   <label id="finbox">Finish at <input type="number" id="finish" step="0.01" min="0.1" style="width:86px"> km <button id="finauto">Auto</button></label>
-   <div class="bargroup"><button id="cropedit" title="Set exactly where timing starts and stops">✂ Start &amp; finish…</button><button id="guidecrop" data-act="guide-start-finish" title="Guide to start and finish">Guide</button><span id="cropsum" class="dim"></span></div>
-  </div>
+  <div class="barrow"><button id="guidecrop" data-act="guide-start-finish" title="Guide to start and finish">Guide</button></div>
  </div>
  <div class="barside right">
   <div class="barrow">
    <label>Car <select id="car"></select></label>
    <label>Circuit mode <select id="circuit"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
   </div>
-  <div class="barrow"><label title="Start timing when the car moves and stop at the finish line"><input type="checkbox" id="crop"> Auto-crop start and finish</label></div>
+  <div class="barrow">
+   <label title="Start timing when the car moves and stop at the finish line"><input type="checkbox" id="crop"> Auto-crop start and finish</label>
+   <label title="Which start of the track is used when recordings open at different moments. Common: from where every recording is present, which is also the point the clocks are aligned to. Full: from the earliest first sample, the file that opens later waiting for its own data. The race always plays to the last recorded moment; measurements always use the stretch every recording drove.">Start <select id="startmode"><option value="inner">Common</option><option value="outer">Full</option></select></label>
+   <label id="finbox">Finish at <input type="number" id="finish" step="0.01" min="0.1" style="width:86px"> km <button id="finauto">Auto</button></label>
+   <div class="bargroup"><button id="cropedit" title="Set exactly where timing starts and stops">✂ Start &amp; finish…</button><span id="cropsum" class="dim"></span></div>
+  </div>
  </div>
 </div>
 <div id="dock"></div>
