@@ -11,6 +11,8 @@ export interface GuideAction {
   selector: string;
   /** change/input only: the value it must become */
   value?: string;
+  /** follow on by itself when the next step continues this same interaction */
+  auto?: boolean;
 }
 
 /** What a guide may know about the current page, for data-ready triggers and conditional steps. */
@@ -71,13 +73,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     target: '#refsel',
     title: 'The reference',
-    text: 'The lap everything is measured against: gaps, colours, time lost. Auto picks the fastest; pick another or None now to see the numbers change, or Skip.',
+    text: 'The lap everything is measured against: gaps, colours, time lost. Auto picks the fastest; pick another or None now to see the numbers change, then press Next.',
     action: { event: 'change', selector: '#refsel' },
   },
   {
     target: '#dock [data-act="count"]',
     title: 'Which laps count',
-    text: 'Open this to leave out whole recordings, single laps or runs everywhere. ⊘ leaves one out, nothing is deleted. Open it now, or Skip.',
+    text: 'Open this to leave out whole recordings, single laps or runs everywhere. ⊘ leaves one out, nothing is deleted. Open it now, then press Next.',
     action: { event: 'click', selector: '#dock [data-act="count"]' },
     side: true,
   },

@@ -45,12 +45,12 @@ export const LOCAL_GUIDES: readonly GuideScenario[] = [
         target: '#matrixCols',
         title: 'Section by section',
         text: 'The grid is split into sections. Change Columns to Corners to see the same numbers corner by corner.',
-        action: { event: 'change', selector: '#matrixCols', value: 'corners' },
+        action: { event: 'change', selector: '#matrixCols', value: 'corners', auto: true },
       },
       {
         target: '#secView',
         title: 'Behind the fastest',
-        text: 'Choose Value: Behind the fastest to see time lost in every corner. Blue is best, red is worse; headings sort and hovering shows details.',
+        text: 'Choose Value: Behind the fastest to see time lost in every corner. Blue is best, red is worse; headings sort and hovering shows details. Then press Next.',
         action: { event: 'change', selector: '#secView', value: 'gap' },
       },
       {
@@ -63,13 +63,13 @@ export const LOCAL_GUIDES: readonly GuideScenario[] = [
       {
         target: '[data-showsec="Where the time goes"]',
         title: 'Show where time goes',
-        text: 'Where the time goes starts hidden on this screen. Open it from Also on this screen, or Skip.',
-        action: { event: 'click', selector: '[data-showsec="Where the time goes"]' },
+        text: 'Where the time goes starts hidden on this screen. Open it from Also on this screen, then press Next.',
+        action: { event: 'click', selector: '[data-showsec="Where the time goes"]', auto: true },
       },
       {
         target: '#view [data-watch]',
         title: 'Where the time goes',
-        text: 'This table shows each lap’s biggest loss and ▶ Watch. Press Watch on a row to open that moment in Replay.',
+        text: 'This table shows each lap’s biggest loss and ▶ Watch. Press Watch on a row to open that moment in Replay, then press Done.',
         action: { event: 'click', selector: '[data-watch]' },
       },
     ],
@@ -87,7 +87,7 @@ export const LOCAL_GUIDES: readonly GuideScenario[] = [
         target: '#cropedit',
         title: 'Start & finish',
         text: 'Open ✂ Start & finish… to set the timed stretch by hand; the recording file is not changed. Open it now, or Skip.',
-        action: { event: 'click', selector: '#cropedit' },
+        action: { event: 'click', selector: '#cropedit', auto: true },
       },
       {
         target: '#cropbody',
@@ -119,7 +119,7 @@ export const LOCAL_GUIDES: readonly GuideScenario[] = [
       {
         target: '#versuspair',
         title: 'Two laps, side by side',
-        text: 'Pick any two laps or runs of this route, then press ⇄ to swap them. The colours follow; the comparison stays the same.',
+        text: 'Pick any two laps or runs of this route, then press ⇄ to swap them. The colours follow; the comparison stays the same. Then press Next.',
         action: { event: 'click', selector: '[data-act="swap"]' },
       },
       {
@@ -135,7 +135,7 @@ export const LOCAL_GUIDES: readonly GuideScenario[] = [
       {
         target: '#view [data-watch]',
         title: 'See it happen',
-        text: 'Press Watch beside a corner or row to open Replay at that moment and see the reason yourself.',
+        text: 'Press Watch beside a corner or row to open Replay at that moment and see the reason yourself, then press Done.',
         action: { event: 'click', selector: '[data-watch]' },
       },
     ],
@@ -190,7 +190,7 @@ export const LOCAL_GUIDES: readonly GuideScenario[] = [
       {
         target: '#tune-planner',
         title: 'Tune planner',
-        text: 'Move the Dyno sliders here and see what the engine, gears and brakes become before you set them in the game. Move one slider now, or Skip.',
+        text: 'Move the Dyno sliders here and see what the engine, gears and brakes become before you set them in the game. Move one slider now, then press Next.',
         action: { event: 'input', selector: '[data-plan]' },
       },
       {

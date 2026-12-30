@@ -43,6 +43,7 @@ export class GuidedTour {
   private opener: HTMLElement | null = null;
   private guideKey: GuideKey | null = null;
   private waitingAction: GuideAction | null = null;
+  private actionDone = false;
   private currentTarget: HTMLElement | null = null;
   private currentAvailable = true;
   private home: Node | null = null;
@@ -221,7 +222,12 @@ export class GuidedTour {
     const element = raw.closest<HTMLElement>(action.selector);
     if (!element) return;
     if (action.value !== undefined && (element as HTMLSelectElement).value !== action.value) return;
+    this.actionDone = true;
     this.waitingAction = null;
+    if (!action.auto) {
+      this.renderStep(this.steps[this.at], false);
+      return;
+    }
     const at = this.at;
     // let the page's own handler finish its render before looking for the next step
     setTimeout(() => {
@@ -256,12 +262,13 @@ export class GuidedTour {
       this.restoreOverlay();
     }
     this.at = start;
+    this.actionDone = false;
     this.currentTarget = element;
     this.currentAvailable = available;
     this.renderStep(step);
   }
 
-  private renderStep(step: TourStep): void {
+  private renderStep(step: TourStep, focusNext = true): void {
     const title = step.title;
     const text = step.text;
     const available = this.currentAvailable;
@@ -272,16 +279,19 @@ export class GuidedTour {
       note.hidden = available;
       note.textContent = available ? '' : 'This step is not applicable: the screen or data it needs is not available here.';
     }
-    this.waitingAction = available ? step.action ?? null : null;
+    this.waitingAction = available && !this.actionDone ? step.action ?? null : null;
+    const manualWait = !!this.waitingAction && !this.waitingAction.auto;
+    const next = this.button('tour-next');
     this.button('tour-back').hidden = this.at === 0;
-    this.button('tour-next').hidden = !!this.waitingAction;
-    this.button('tour-next').textContent = this.at + 1 === this.steps.length ? 'Done' : 'Next';
+    next.hidden = !!this.waitingAction && !manualWait;
+    next.disabled = manualWait;
+    next.textContent = this.at + 1 === this.steps.length ? 'Done' : 'Next';
     this.button('tour-end').textContent = this.waitingAction ? 'Skip' : this.isLocal ? 'End guide' : 'End tour';
     const element = available ? this.currentTarget : null;
     this.currentTarget = element;
     if (element && !this.isInView(element)) this.deps.jumpTo(element);
     this.place();
-    if (!this.waitingAction) this.button('tour-next').focus({ preventScroll: true });
+    if (focusNext && !this.waitingAction) next.focus({ preventScroll: true });
   }
 
   private show(title: string, text: string, count: string): void {
@@ -306,11 +316,15 @@ export class GuidedTour {
     return frame.getBoundingClientRect();
   }
 
-  /** A heading's guide step frames its whole part, not just the title line. */
+  /** A heading's guide step frames its whole section, across the screen's add() wrappers. */
   private targetBox(element: HTMLElement): Box {
     const heading = element.matches('h2, h3') ? element : element.closest('.parthead')?.querySelector('h2') ?? element;
-    const start = heading.matches('h2') ? heading.closest('.parthead') ?? heading : heading;
-    if (!start.matches('.parthead, h2, h3')) return element.getBoundingClientRect();
+    if (!heading.matches('h2, h3')) return element.getBoundingClientRect();
+    const view = this.deps.$('view');
+    const startMark = heading.closest('.parthead') ?? heading;
+    if (!view || !view.contains(startMark)) return element.getBoundingClientRect();
+    let first = startMark;
+    while (first.parentElement && first.parentElement !== view) first = first.parentElement;
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
     const include = (node: Element): void => {
       const rect = node.getBoundingClientRect();
@@ -320,11 +334,9 @@ export class GuidedTour {
       right = Math.max(right, rect.right);
       bottom = Math.max(bottom, rect.bottom);
     };
-    let node: Element | null = start;
-    while (node) {
-      if (node !== start && node.matches('.parthead, h2, h3')) break;
+    for (let node: Element | null = first; node; node = node.nextElementSibling) {
+      if (node !== first && (node.matches('.parthead, h2') || node.querySelector('.parthead, h2, h3[id]'))) break;
       include(node);
-      node = node.nextElementSibling;
     }
     return Number.isFinite(left) ? { left, top, right, bottom } : element.getBoundingClientRect();
   }
