@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Jedes (?) erklärt das, was daneben steht. Hilfe & Anleitung hat alles an einem Ort, einschließlich dieses Rundgangs und der Anleitungen für jede Ansicht.",
  "skipped": "übersprungen",
  "This step is not applicable: the screen or data it needs is not available here.": "Dieser Schritt ist nicht anwendbar: Die Ansicht oder Daten, die er braucht, sind hier nicht verfügbar.",
- "End guide": "Anleitung beenden"
+ "End guide": "Anleitung beenden",
+ "Guide": "Anleitung",
+ "Guide to this screen": "Anleitung für diese Ansicht",
+ "Guide to start and finish": "Anleitung zu Start und Ziel",
+ "Show lap times": "Rundenzeiten zeigen",
+ "Lap times and delta": "Rundenzeiten und Delta",
+ "Force English": "Englisch erzwingen",
+ "Ignore the site language and keep this widget in English.": "Die Sprache der Seite ignorieren und dieses Widget auf Englisch lassen.",
+ "Shows the current lap time in the widget.": "Zeigt die aktuelle Rundenzeit im Widget.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Stoppt Runden für das Delta und zeigt das Delta im Widget. Aus blendet das Delta aus und stoppt das Delta-Messen.",
+ "LAP": "RUNDE",
+ "off route": "abseits der Strecke",
+ "Lap and delta view is missing {0}": "In der Runden- und Delta-Ansicht fehlt {0}"
 }

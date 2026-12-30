@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Jokainen (?) selittää sen, minkä vieressä se on. Ohje ja opas sisältää kaiken yhdessä paikassa, mukaan lukien tämä kierros ja kunkin näkymän oppaat.",
  "skipped": "ohitettu",
  "This step is not applicable: the screen or data it needs is not available here.": "Tämä vaihe ei sovellu: sen tarvitsema näkymä tai data ei ole täällä saatavilla.",
- "End guide": "Lopeta opas"
+ "End guide": "Lopeta opas",
+ "Guide": "Opas",
+ "Guide to this screen": "Tämän näkymän opas",
+ "Guide to start and finish": "Opas lähtöön ja maaliin",
+ "Show lap times": "Näytä kierrosajat",
+ "Lap times and delta": "Kierrosajat ja delta",
+ "Force English": "Pakota englanti",
+ "Ignore the site language and keep this widget in English.": "Ohita sivuston kieli ja pidä tämä widget englanniksi.",
+ "Shows the current lap time in the widget.": "Näyttää nykyisen kierrosajan widgetissä.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Ajoittaa kierrokset deltaa varten ja näyttää deltan widgetissä. Pois piilottaa deltan ja pysäyttää deltan ajoituksen.",
+ "LAP": "KIERROS",
+ "off route": "poissa reitiltä",
+ "Lap and delta view is missing {0}": "Kierros- ja deltanäkymästä puuttuu {0}"
 }

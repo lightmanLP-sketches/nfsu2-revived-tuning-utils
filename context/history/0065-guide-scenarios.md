@@ -1,7 +1,7 @@
 # HIST-0065 — Interactive guide scenarios
 
 - **Date:** 2026-12-30
-- **Status:** draft for review, one scenario at a time
+- **Status:** implemented; scenarios reflected in the analyzer local guides
 - **Sources:** HIST-0063 (interactive guides), HIST-0064 (walkthrough usability notes)
 
 Scenarios are split into **Global** (always-available basics, not tied to one page) and

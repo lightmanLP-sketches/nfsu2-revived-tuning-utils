@@ -42,7 +42,7 @@ export class RoadPowerView {
     add(h3(TITLE, ABOUT) + '<p class="dim note">' + EXPERIMENTAL_BADGE('Experimental: measured from the recordings, but new and tried with few cars.') +
       (measured ? ` ${measured.used} of ${measured.of} recording${measured.of > 1 ? 's' : ''} of this car, the ones with the engine and weight (${Math.round(measured.mass)} kg) of the newest.` : ' ' + HOW_TO) + '</p>');
     if (!measured) return;
-    this.chart(measured, runs);
+    this.chart(measured);
     const hp = (watts: number): string => num(watts / WATT_PER_HP, 0);
     add('<div class="below">' + htmlTable({
       cols: ['Gear', 'rpm', 'Reached the road (hp)', 'Middle half', 'Engine (hp)', 'Share', 'Pulls'],
@@ -53,13 +53,17 @@ export class RoadPowerView {
   }
 
   /** The engine as a line, what was measured as dots with the spread of their middle half. */
-  private chart({ gears }: RoadPower, runs: Run[]): void {
+  private chart({ gears, engine }: RoadPower): void {
     const { card, fit, text, getTheme, gearColour } = this.deps;
     const { height, left, right, top, bottom } = CHART;
     const theme = getTheme();
-    const engine = this.engineOf(runs, gears);
-    const most = Math.ceil((Math.max(...engine.map(([, power]) => power)) * 1.04) / LINES_HP) * LINES_HP;
-    const [low, high] = [engine[0][0], engine[engine.length - 1][0]];
+    const curve = engine.rpm.map((rpm, i): [number, number] => [rpm, (engine.torque[i] * rpm * 2 * Math.PI) / 60 / WATT_PER_HP]);
+    const from = Math.min(...gears.flatMap(({ points }) => points.map(({ rpm }) => rpm)));
+    // the low end nobody drives in would only press the rest together
+    const first = Math.max(0, curve.findIndex(([rpm]) => rpm > from) - 3);
+    const shown = curve.slice(first);
+    const most = Math.ceil((Math.max(...shown.map(([, power]) => power)) * 1.04) / LINES_HP) * LINES_HP;
+    const [low, high] = [shown[0][0], shown[shown.length - 1][0]];
     const [g, width] = fit(card('Power (hp) against rpm'), height);
     const x = (rpm: number): number => left + ((width - left - right) * (rpm - low)) / (high - low || 1);
     const y = (power: number): number => height - bottom - ((height - top - bottom) * power) / most;
@@ -76,7 +80,7 @@ export class RoadPowerView {
     g.strokeStyle = theme.dim;
     g.lineWidth = 2;
     g.beginPath();
-    engine.forEach(([rpm, power], i) => (i ? g.lineTo(x(rpm), y(power)) : g.moveTo(x(rpm), y(power))));
+    shown.forEach(([rpm, power], i) => (i ? g.lineTo(x(rpm), y(power)) : g.moveTo(x(rpm), y(power))));
     g.stroke();
     for (const { gear, points } of gears) {
       g.strokeStyle = g.fillStyle = gearColour(gear);
@@ -95,14 +99,5 @@ export class RoadPowerView {
     }
     const key = (colour: string, name: string): string => `<span><span class="sw" style="background:${colour}"></span>${name}</span>`;
     this.deps.add('<div class="row">' + key(theme.dim, 'Engine, by the game') + gears.map(({ gear }) => key(gearColour(gear), 'Gear ' + gear + ', on the road')).join('') + '</div>');
-  }
-
-  private engineOf(runs: Run[], gears: RoadPower['gears']): [rpm: number, hp: number][] {
-    const newest = runs.filter(({ info }) => info && info.curve_rpm.length > 3).reduce((a, b) => (a.id > b.id ? a : b)).info;
-    const curve = newest!.curve_rpm.map((rpm, i): [number, number] => [rpm, (newest!.curve_torque[i] * rpm * 2 * Math.PI) / 60 / WATT_PER_HP]);
-    const from = Math.min(...gears.flatMap(({ points }) => points.map(({ rpm }) => rpm)));
-    // the low end nobody drives in would only press the rest together
-    const first = Math.max(0, curve.findIndex(([rpm]) => rpm > from) - 3);
-    return curve.slice(first);
   }
 }

@@ -100,8 +100,11 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-90024](90024-analyzer-library-under-a-former-name.md) | The standalone analyzer opened empty: its database had a new name | fixed | analyzer / standalone page, storage |
 | [REG-90025](90025-ideal-lap-never-used-with-a-route-key.md) | "Your ideal lap" was made but never raced against | fixed | delta times / ideal lap |
 | [REG-90026](90026-replay-zoom-not-to-cursor.md) | Replay wheel zoom moved the view to the centre instead of the cursor | fixed | analyzer / replay, track camera |
-| [REG-90027](90027-sprint-auto-finish-used-late-impact.md) | Auto sprint finish used a late impact instead of the common finish | fixed | analyzer / routes, sprint finish |
 | [REG-90027](90027-corners-wheel-zoom-not-to-cursor.md) | Corners close-up wheel zoom moved the view around the centre instead of the cursor | fixed | analyzer / Corners, close-up stage |
+| [REG-90030](90030-sprint-auto-finish-used-late-impact.md) | Auto sprint finish used a late impact instead of the common finish | fixed | analyzer / routes, sprint finish |
+| [REG-90031](90031-widget-feed-relay-missing.md) | Live widget missed the car feed in the widget target | fixed | widgets / live telemetry, feed relay |
+| [REG-90032](90032-default-route-ignored-dropped-batch.md) | Default route ignored the dropped batch | fixed | analyzer / routes, loading |
+| [REG-90033](90033-clear-hidden-while-records-load.md) | Clear was unavailable while saved recordings were loading | fixed | analyzer / clear, loading |
 | [REG-0079](0079-live-free-parity.md) | Free layout parts missed the stacked resize corner and See-through alpha | fixed | live telemetry / free layout, widget parity |
 | [REG-0080](0080-widget-idle-and-off-parts.md) | Widget target stayed visible in menus and full widget showed all parts when all were off | fixed | live telemetry / widget target visibility, turned-off parts |
 | [REG-0081](0081-ci-not-centralized.md) | CI was not centralized and master failed building experimental with master node_modules | fixed | build / CI / centralized rebuild, worktree dependencies |

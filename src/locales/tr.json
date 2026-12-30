@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Her (?) yanındaki şeyi açıklar. Yardım ve rehber hepsini tek yerde toplar, bu tur ve her ekranın rehberleri dahil.",
  "skipped": "atlandı",
  "This step is not applicable: the screen or data it needs is not available here.": "Bu adım uygulanamaz: ihtiyaç duyduğu ekran ya da veri burada yok.",
- "End guide": "Rehberi bitir"
+ "End guide": "Rehberi bitir",
+ "Guide": "Rehber",
+ "Guide to this screen": "Bu ekranın rehberi",
+ "Guide to start and finish": "Başlangıç ve bitiş rehberi",
+ "Show lap times": "Tur sürelerini göster",
+ "Lap times and delta": "Tur süreleri ve delta",
+ "Force English": "İngilizceye zorla",
+ "Ignore the site language and keep this widget in English.": "Site dilini yok say ve bu widget'ı İngilizce tut.",
+ "Shows the current lap time in the widget.": "Widget'ta şu anki tur süresini gösterir.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Delta için turları ölçer ve deltayı widget'ta gösterir. Kapalı, deltayı gizler ve delta ölçümünü durdurur.",
+ "LAP": "TUR",
+ "off route": "rota dışı",
+ "Lap and delta view is missing {0}": "Tur ve delta görünümünde {0} eksik"
 }

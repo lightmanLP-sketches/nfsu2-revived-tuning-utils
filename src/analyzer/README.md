@@ -77,9 +77,10 @@ or concatenated source files).
   `busy.ts` (busy overlay, split/columns layout), `runs.ts`, `toolbar.ts`,
   `start.ts` (boot and Blackbox iframe bridge), `loading.ts`, `presets.ts`,
   `reference.ts`, `nitrous.ts`, `settings-actions.ts`, `cropper.ts` (exact
-  start/finish dialog).
+  start/finish dialog), `tour.ts` (global and local guide controller, placement).
 - `help/` — `content.ts` (guide/tips copy), `tips.ts` (`?` markers and floating
-  `#tip`), `guide.ts` (Help & guide screen).
+  `#tip`), `guide.ts` (Help & guide screen and local guide controls), `tour-steps.ts`
+  (global tour steps), `local-guides.ts` (per-screen and Start & finish guides).
 - `tables/` — `tables.ts` core cell/table HTML builder, `tables/data.ts` all
   screen/export table descriptors.
 - `theme/` — `themes.ts` (theme models/custom theme validation), `apply.ts`

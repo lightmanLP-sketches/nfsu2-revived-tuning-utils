@@ -4,7 +4,7 @@ import { distance } from '../DeltaGeometry';
 import type { CarMessage } from '../DeltaMessage';
 import type { DeltaRun } from '../DeltaRaceTypes';
 import { LapBook } from '../LapBook';
-import { PedalPoints } from '../PedalPoints';
+import { RunPoints } from '../RunPoints';
 import { RoamGates } from './RoamGates';
 import { type CarPlace, type CarStep, RoamWatch, placeWithin } from './RoamWatch';
 import { SPRINT_ROADS } from './sprint-data';
@@ -32,9 +32,6 @@ const START_ZONE_HEIGHT = 30;
 const LONGEST_SECONDS = 1200;
 /** a drive this much shorter than the road left it on the way */
 const SHORTEST_SHARE = 0.75;
-
-const tenths = (value: number): number => Math.round(value * 10) / 10;
-const hundredths = (value: number): number => Math.round(value * 100) / 100;
 
 class Course {
   private readonly gates: readonly RoamGates[];
@@ -71,7 +68,7 @@ const courses = new Map(SPRINT_ROADS.map((road) => [road.track, new Course(road)
 
 export class RoamSprints {
   private readonly watch = new RoamWatch();
-  private readonly pedals = new PedalPoints();
+  private readonly points = new RunPoints();
   private course: Course | null = null;
   /** the end the car stands at, ready to go */
   private waiting: { end: End; place: CarPlace } | null = null;
@@ -108,7 +105,7 @@ export class RoamSprints {
       this.waiting = null;
       return true;
     }
-    this.pedals.take(message);
+    this.points.take(message);
     this.drive(course, step, message);
     return true;
   }
@@ -171,7 +168,7 @@ export class RoamSprints {
       dir: [(leftY - rightY) / width, (rightX - leftX) / width],
       uid: this.book.store.newId(),
       len: 0,
-      pts: [this.pedals.point(tenths(place.x), tenths(place.y), 0, Math.round(place.speed * 3.6))],
+      pts: [this.points.point(place.x, place.y, 0, place.speed)],
       ref: null,
       index: 0,
       index0: 0,
@@ -184,7 +181,7 @@ export class RoamSprints {
     run.len += metres;
     const [lastX, lastY] = run.pts[run.pts.length - 1];
     if (run.pts.length >= MOST_POINTS || (!isLast && distance(to.x, to.y, lastX, lastY) < STEP_METRES)) return;
-    run.pts.push(this.pedals.point(tenths(to.x), tenths(to.y), hundredths(to.time - run.t0), Math.round(to.speed * 3.6)));
+    run.pts.push(this.points.point(to.x, to.y, to.time - run.t0, to.speed));
   }
 
   private finish(course: Course, step: CarStep, share: number): void {

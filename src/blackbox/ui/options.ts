@@ -97,7 +97,7 @@ export class RecorderOptionsMenu {
   /** the recorder's own pages */
   private readonly menu: HTMLElement;
   private readonly opts: RecorderOptionsState;
-  private readonly common: any;
+  private readonly common: BlackboxCommonApi | undefined;
   private toast: HTMLDivElement | null = null;
   private toastTimer = 0;
 

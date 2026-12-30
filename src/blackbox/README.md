@@ -151,8 +151,11 @@ in the site's built-in Telemetry recorder export columns.
   and running. That module lives outside Blackbox in `src/live/` and draws its
   parts on its own canvas, with stacked or free layouts and an add-on API
   (`window.SLPTuningUtils_NFSU2Live.addPart`). The widget target has no Live
-  button and no overlay; live telemetry is delivered as its own widget, and the
-  recorder works without it.
+  button and no overlay; live telemetry is delivered as a telemetry-only widget,
+  and the recorder works without it. In the widget target, lap times and delta are
+  shown only by the Blackbox widget (`targets/widget/lap-delta-view.ts`), switched
+  by `show_lap_times` / universal `delta_enabled` under "Lap times and delta"; the
+  widget also has the `force_english` setting.
 - **Fonts/assets**: Saira Semi Condensed and icons live under
   `resources/blackbox` (Git LFS); the extension ships fonts as files, while the
   userscript and widget inline them in the bundle.

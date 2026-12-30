@@ -1,6 +1,7 @@
 # HIST-0063 — Interactive contextual guides for analyzer screens
 
 - **Date:** 2026-12-30
+- **Status:** implemented; guides translated in 5.12.0
 - **Area:** analyzer / help, guided tour, settings
 
 ## Context

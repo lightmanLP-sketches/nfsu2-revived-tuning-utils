@@ -188,13 +188,13 @@ language the user speaks.
 
 ## 7. Documentation update
 
-The manual is the user-facing feature manual: its source lives in `resources/manual/` and
+The manual is the user-facing feature manual: its source lives in `resources/user_manual/` and
 it is built into `BLACKBOX-<version>-feature-documentation.pdf`. It describes the current
 version, not the changelog.
 
 1. If behavior, UI, settings, formats or workflows changed, update the manual source in
-   `resources/manual/`.
-2. Retake affected screenshots with `src/meta/docs/screenshots.py` when the analyzer UI
+   `resources/user_manual/`.
+2. Retake affected screenshots with `src/user_manual/screenshots.py` when the analyzer UI
    changed.
 3. Record released feature documentation PDFs in `context/history/0021-specs/` only as
    history; do not commit build output (`build/`).

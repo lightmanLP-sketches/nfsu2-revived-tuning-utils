@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Ogni (?) spiega ciò che gli sta accanto. Aiuto e guida raccoglie tutto in un posto, compreso questo tour e le guide di ogni schermata.",
  "skipped": "saltato",
  "This step is not applicable: the screen or data it needs is not available here.": "Questo passaggio non è applicabile: la schermata o i dati che servono non sono disponibili qui.",
- "End guide": "Termina la guida"
+ "End guide": "Termina la guida",
+ "Guide": "Guida",
+ "Guide to this screen": "Guida a questa schermata",
+ "Guide to start and finish": "Guida a partenza e arrivo",
+ "Show lap times": "Mostra i tempi sul giro",
+ "Lap times and delta": "Tempi sul giro e delta",
+ "Force English": "Forza l'inglese",
+ "Ignore the site language and keep this widget in English.": "Ignora la lingua del sito e tieni questo widget in inglese.",
+ "Shows the current lap time in the widget.": "Mostra il tempo sul giro attuale nel widget.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Cronometra i giri per il delta e mostra il delta nel widget. Se disattivato, nasconde il delta e ferma il cronometraggio dei delta.",
+ "LAP": "GIRO",
+ "off route": "fuori percorso",
+ "Lap and delta view is missing {0}": "Nella vista giro e delta manca {0}"
 }

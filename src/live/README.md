@@ -13,7 +13,9 @@ module attaches and removes the hiding class.
   primitives), `TelemetryFrame` (per-frame read model), `WidgetDefinition` (looks and
   metadata), `LiveWidget`/`WidgetRenderContext` (component contract), `AddonWidget`
   (public add-on adapter), `DeltaSnapshotCache` and `widgets/` (delta, dial, speed,
-  rpm, pedals, boost, tyres, g-forces, race, history graph).
+  rpm, pedals, boost, tyres, g-forces, race, history graph). The widget target is
+  telemetry-only: it ships no delta, corner-guide or race parts and no delta settings;
+  lap times and delta in widgets are shown by the Blackbox widget.
 - `sector-splits.ts` turns the game's sector crossings into the splits that flash on the
   delta and its pips.
 - `engine.ts` computes rev bands (peak torque, shift point from gearing, limiter) for the gauges.

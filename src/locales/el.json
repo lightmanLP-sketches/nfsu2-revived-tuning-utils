@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Κάθε (?) εξηγεί αυτό που έχει δίπλα. Η Βοήθεια και οδηγός τα έχει όλα μαζί, μαζί με αυτή την ξενάγηση και τους οδηγούς για κάθε οθόνη.",
  "skipped": "παραλείφθηκε",
  "This step is not applicable: the screen or data it needs is not available here.": "Αυτό το βήμα δεν ισχύει εδώ: η οθόνη ή τα δεδομένα που χρειάζεται δεν είναι διαθέσιμα.",
- "End guide": "Τέλος οδηγού"
+ "End guide": "Τέλος οδηγού",
+ "Guide": "Οδηγός",
+ "Guide to this screen": "Οδηγός για αυτή την οθόνη",
+ "Guide to start and finish": "Οδηγός για Εκκίνηση και τερματισμός",
+ "Show lap times": "Δείξε χρόνους γύρων",
+ "Lap times and delta": "Χρόνοι γύρων και διαφορά",
+ "Force English": "Ανάγκασε τα αγγλικά",
+ "Ignore the site language and keep this widget in English.": "Αγνόησε τη γλώσσα του ιστότοπου και κράτα αυτό το widget στα αγγλικά.",
+ "Shows the current lap time in the widget.": "Δείχνει τον τρέχοντα χρόνο γύρου στο widget.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Χρονομετρά γύρους για διαφορά και δείχνει τη διαφορά στο widget. Το κλειστό κρύβει τη διαφορά και σταματά τη χρονομέτρηση διαφοράς.",
+ "LAP": "ΓΥΡΟΣ",
+ "off route": "εκτός διαδρομής",
+ "Lap and delta view is missing {0}": "Από την προβολή γύρου και διαφοράς λείπει {0}"
 }

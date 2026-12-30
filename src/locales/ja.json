@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "(?) は隣にあるものを説明します。「ヘルプとガイド」に、このツアーと各画面のガイドも含め、すべてまとまっています。",
  "skipped": "スキップ済み",
  "This step is not applicable: the screen or data it needs is not available here.": "この手順は当てはまりません: 必要な画面またはデータがここでは利用できません。",
- "End guide": "ガイドを終了"
+ "End guide": "ガイドを終了",
+ "Guide": "ガイド",
+ "Guide to this screen": "この画面のガイド",
+ "Guide to start and finish": "スタートとゴールのガイド",
+ "Show lap times": "ラップタイムを表示",
+ "Lap times and delta": "ラップタイムとデルタ",
+ "Force English": "英語に固定",
+ "Ignore the site language and keep this widget in English.": "サイトの言語を無視して、このウィジェットを英語のままにします。",
+ "Shows the current lap time in the widget.": "ウィジェットに現在のラップタイムを表示します。",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "デルタ用にラップを計測し、デルタをウィジェットに表示します。オフにするとデルタが隠れ、デルタの計測も止まります。",
+ "LAP": "ラップ",
+ "off route": "ルート外",
+ "Lap and delta view is missing {0}": "ラップとデルタの表示に {0} がありません"
 }

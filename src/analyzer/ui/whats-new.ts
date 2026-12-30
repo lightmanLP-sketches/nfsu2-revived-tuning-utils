@@ -4,7 +4,7 @@ import { ANALYZER_VERSION } from '../version';
 import type { Sel } from '../contracts';
 
 const NEWS =
-  'the recorder, the live telemetry and the analyzer speak 23 languages. Yours is picked from your browser; change it at the top right.';
+  'the analyzer now has short interactive guides for each screen, plus its Start & finish and local guide buttons; the live widget stays telemetry-only while lap times and delta live in the Blackbox widget; widgets can force English. The tools still speak 23 languages, picked from your browser or changed in Settings.';
 const AFTER_THE_FIRST_VIEW_MS = 1200;
 
 export function tellWhatsNew(sel: Sel, keep: () => void, toast: (text: string) => void): void {

@@ -6,7 +6,7 @@ import { distance } from '../DeltaGeometry';
 import type { CarMessage } from '../DeltaMessage';
 import type { DeltaRun } from '../DeltaRaceTypes';
 import { LapBook } from '../LapBook';
-import { PedalPoints } from '../PedalPoints';
+import { RunPoints, hundredths } from '../RunPoints';
 import { gatesOf } from './RoamGates';
 import { type CarPlace, type CarStep, RoamWatch, placeWithin } from './RoamWatch';
 
@@ -50,12 +50,9 @@ function loopOf(keys: readonly string[]): string {
   return shortFor(turns.reduce((first, turn) => (turn < first ? turn : first)));
 }
 
-const tenths = (value: number): number => Math.round(value * 10) / 10;
-const hundredths = (value: number): number => Math.round(value * 100) / 100;
-
 export class RoamLaps {
   private readonly watch = new RoamWatch();
-  private readonly pedals = new PedalPoints();
+  private readonly points = new RunPoints();
   private crossings: Crossing[] = [];
   /** the places driven since the first of the crossings, with the feed's own time */
   private trail: DeltaPoint[] = [];
@@ -103,7 +100,7 @@ export class RoamLaps {
       this.end();
       return;
     }
-    this.pedals.take(message);
+    this.points.take(message);
     const crossing = gates.crossed(step.from, step.to);
     if (crossing) {
       const place = placeWithin(step, crossing.share);
@@ -131,7 +128,7 @@ export class RoamLaps {
     if (this.run) this.run.len += metres;
     const last = this.trail[this.trail.length - 1];
     if (last && !isLast && distance(to.x, to.y, last[0], last[1]) < STEP_METRES) return;
-    this.trail.push(this.pedals.point(tenths(to.x), tenths(to.y), to.time, Math.round(to.speed * 3.6)));
+    this.trail.push(this.points.trailPoint(to.x, to.y, to.time, to.speed));
     if (this.trail.length > MOST_POINTS) this.dropBefore(1);
   }
 
@@ -152,7 +149,7 @@ export class RoamLaps {
     const previous = this.crossings[this.crossings.length - 1];
     // turned round and came back: the way there was no part of a loop
     if (previous?.gate === gate && previous.key !== key) this.end();
-    if (!this.trail.length) this.trail.push(this.pedals.point(tenths(place.x), tenths(place.y), place.time, Math.round(place.speed * 3.6)));
+    if (!this.trail.length) this.trail.push(this.points.trailPoint(place.x, place.y, place.time, place.speed));
     this.crossings.push({ gate, key, place, metres: this.metres, index: this.trail.length - 1 });
     const before = this.crossings.slice(0, -1).map((crossing) => crossing.key).lastIndexOf(key);
     if (before < 0) return;

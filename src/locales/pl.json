@@ -3268,5 +3268,17 @@
  "shocks": "amortyzatory",
  "downforce": "docisk",
  "Laps: {0} shown · {1} of {2} counted ▾": "Okrążenia: pokazano {0} · liczone {1} z {2} ▾",
- "Runs: {0} shown · {1} of {2} counted ▾": "Przejazdy: pokazano {0} · liczone {1} z {2} ▾"
+ "Runs: {0} shown · {1} of {2} counted ▾": "Przejazdy: pokazano {0} · liczone {1} z {2} ▾",
+ "Guide": "Przewodnik",
+ "Guide to this screen": "Przewodnik po tym ekranie",
+ "Guide to start and finish": "Przewodnik po starcie i mecie",
+ "Show lap times": "Pokaż czasy okrążeń",
+ "Lap times and delta": "Czasy okrążeń i delta",
+ "Force English": "Wymuś angielski",
+ "Ignore the site language and keep this widget in English.": "Ignoruj język strony i zostaw ten widżet po angielsku.",
+ "Shows the current lap time in the widget.": "Pokazuje bieżący czas okrążenia w widżecie.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Mierzy okrążenia dla delty i pokazuje deltę w widżecie. Wył. ukrywa deltę i zatrzymuje pomiar delty.",
+ "LAP": "OKRĄŻENIE",
+ "off route": "poza trasą",
+ "Lap and delta view is missing {0}": "W widoku okrążenia i delty brakuje {0}"
 }

@@ -1,4 +1,4 @@
-# REG-90027 — Auto sprint finish used a late impact instead of the common finish
+# REG-90030 — Auto sprint finish used a late impact instead of the common finish
 
 - **Status:** fixed
 - **Area:** analyzer / routes, sprint finish

@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Кожен (?) пояснює те, поруч із чим стоїть. У «Довідці й посібнику» все зібрано разом, зокрема ця екскурсія й посібники для кожного екрана.",
  "skipped": "пропущено",
  "This step is not applicable: the screen or data it needs is not available here.": "Цей крок непридатний: потрібного екрана чи даних тут немає.",
- "End guide": "Завершити посібник"
+ "End guide": "Завершити посібник",
+ "Guide": "Посібник",
+ "Guide to this screen": "Посібник про цей екран",
+ "Guide to start and finish": "Посібник про старт і фініш",
+ "Show lap times": "Показувати час кіл",
+ "Lap times and delta": "Час кіл і дельта",
+ "Force English": "Примусово англійська",
+ "Ignore the site language and keep this widget in English.": "Ігнорувати мову сайту й лишати цей віджет англійською.",
+ "Shows the current lap time in the widget.": "Показує поточний час кола у віджеті.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Заміряє кола для дельти й показує дельту у віджеті. Вимкнення ховає дельту й зупиняє замір дельти.",
+ "LAP": "КОЛО",
+ "off route": "поза маршрутом",
+ "Lap and delta view is missing {0}": "У вигляді кола й дельти бракує {0}"
 }

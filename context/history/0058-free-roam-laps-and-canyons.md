@@ -32,4 +32,4 @@ offer of a new best as a file. No format changed; an older version shows them as
 ## The game's reset
 
 Its counter goes up, then the car is moved in two or three goes of up to 75 m within 0.05 s. `RoamWatch` tells that from a jump. Hops only count as such when no car just put
-back could have driven them, so a run begun right after a reset is clean.
+back could have driven them, so a run begun right after a reset is clean. The watch allows a 1 s / 200 m window around the counter change as an analyzer tolerance (wider than the observed 0.05 s / 75 m hops); it is policy, not a game constant.

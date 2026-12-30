@@ -20,7 +20,7 @@ import type { ThemeDraft } from './contracts';
 export class BlackboxSettingsService {
   install(): void {
     const panel = document.getElementById('nfsu2-blackbox');
-    if (!panel || (window as any).SLPTuningUtils_NFSU2Common) return;
+    if (!panel || window.SLPTuningUtils_NFSU2Common) return;
 
     const repository = new SettingsRepository();
     const context = new BlackboxSettingsContext(panel, repository.store, () => repository.save());
@@ -93,7 +93,7 @@ export class BlackboxSettingsService {
       restyle: () => { look.customCss(); context.notify(); },
       exportAll: () => file.exportFile(),
     };
-    (window as any).SLPTuningUtils_NFSU2Common = common;
+    window.SLPTuningUtils_NFSU2Common = common;
 
     const sharedKeys = new Set<string>(SETTINGS_KEYS);
     publishService(SHARED_STORAGE_SERVICE, {

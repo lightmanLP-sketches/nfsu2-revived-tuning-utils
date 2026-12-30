@@ -5,7 +5,7 @@
 // turned back into an engine figure (ISSUE-0007).
 import type { CarInfo } from '../car-info';
 import type { Run } from '../model';
-import { interp } from '../features/gears';
+import { interp } from './interp';
 import { isOffRoadSurface } from './surfaces';
 
 /** One rpm band of a gear. Watts. */
@@ -23,6 +23,8 @@ export interface RoadPowerPoint {
 
 export interface RoadPower {
   gears: { gear: number; points: RoadPowerPoint[] }[];
+  /** the engine curve the measured power was held against */
+  engine: { rpm: number[]; torque: number[] };
   /** recordings with exactly this weight and engine curve, of all of the car's */
   used: number;
   of: number;
@@ -155,6 +157,7 @@ export function roadPower(runs: Run[], fullAt: number): RoadPower | null {
   if (!gears.size) return null;
   return {
     gears: [...gears].sort(([a], [b]) => a - b).map(([gear, points]) => ({ gear, points: points.sort((a, b) => a.rpm - b.rpm) })),
+    engine: { rpm: newest.curve_rpm, torque: newest.curve_torque },
     used: same.length,
     of: runs.length,
     mass: newest.mass,

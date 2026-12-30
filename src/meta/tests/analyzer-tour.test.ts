@@ -10,6 +10,7 @@ import { DEF } from '@nfsu2/analyzer/settings/defaults';
 import { tellWhatsNew } from '@nfsu2/analyzer/ui/whats-new';
 import type { Sel } from '@nfsu2/analyzer/contracts';
 import { takeSettings, personalOf } from '@nfsu2/analyzer/settings/personal';
+import { beside, tourPlacement } from '@nfsu2/analyzer/ui/tour';
 
 test('every step of the tour points at a screen and a part of the page that exist', () => {
   const page = readFileSync('src/analyzer/index.html', 'utf8');
@@ -89,4 +90,14 @@ test('the tour is offered to someone new, never after an update', () => {
   assert.equal(start(0, ''), 'new');
   assert.equal(start(0, '5.8.0'), '');
   assert.equal(start(3, ''), '');
+});
+
+test('guide cards keep clear of open dock menus and the frame goes behind them (REG-90028, REG-90029)', () => {
+  const room = { left: 0, top: 0, right: 1280, bottom: 800 };
+  const dockMenu = { left: 1080, top: 300, right: 1200, bottom: 330 };
+  assert.deepEqual(tourPlacement(false, true, true), { preferSide: true, frameZ: '7' });
+  assert.deepEqual(tourPlacement(false, true, false), { preferSide: false, frameZ: '7' });
+  assert.deepEqual(tourPlacement(false, false, true), { preferSide: false, frameZ: '' });
+  const leftOfMenu = beside(dockMenu, room, 240, 120, tourPlacement(false, true, true).preferSide);
+  assert.deepEqual(leftOfMenu, { left: 826, top: 300 }, 'card goes left of an open dock menu, never below it');
 });

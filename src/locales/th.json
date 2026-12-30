@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "ทุก (?) อธิบายสิ่งที่อยู่ข้าง ๆ วิธีใช้และคู่มือ รวมทุกอย่างไว้ที่เดียว รวมถึงทัวร์นี้และคู่มือของแต่ละหน้าจอ",
  "skipped": "ข้ามแล้ว",
  "This step is not applicable: the screen or data it needs is not available here.": "ขั้นตอนนี้ใช้ไม่ได้: หน้าจอหรือข้อมูลที่ต้องใช้ไม่มีอยู่ในขณะนี้",
- "End guide": "จบคู่มือ"
+ "End guide": "จบคู่มือ",
+ "Guide": "คู่มือ",
+ "Guide to this screen": "คู่มือสำหรับหน้าจอนี้",
+ "Guide to start and finish": "คู่มือจุดเริ่มและเส้นชัย",
+ "Show lap times": "แสดงเวลารอบ",
+ "Lap times and delta": "เวลารอบและเดลต้า",
+ "Force English": "บังคับภาษาอังกฤษ",
+ "Ignore the site language and keep this widget in English.": "ไม่สนใจภาษาของเว็บและคงวิดเจ็ตนี้เป็นภาษาอังกฤษ",
+ "Shows the current lap time in the widget.": "แสดงเวลารอบปัจจุบันในวิดเจ็ต",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "จับเวลารอบสำหรับเดลต้าและแสดงเดลต้าในวิดเจ็ต เมื่อปิดจะซ่อนเดลต้าและหยุดจับเวลาเดลต้า",
+ "LAP": "รอบ",
+ "off route": "ออกนอกเส้นทาง",
+ "Lap and delta view is missing {0}": "มุมมองรอบและเดลต้าขาด {0}"
 }

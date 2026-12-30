@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Každé (?) vysvetlí to, vedľa čoho stojí. Pomocník a sprievodca má všetko na jednom mieste, aj túto prehliadku a sprievodcov pre každú obrazovku.",
  "skipped": "preskočené",
  "This step is not applicable: the screen or data it needs is not available here.": "Tento krok nie je použiteľný: obrazovka alebo dáta, ktoré potrebuje, tu nie sú dostupné.",
- "End guide": "Ukončiť sprievodcu"
+ "End guide": "Ukončiť sprievodcu",
+ "Guide": "Sprievodca",
+ "Guide to this screen": "Sprievodca touto obrazovkou",
+ "Guide to start and finish": "Sprievodca štartom a cieľom",
+ "Show lap times": "Zobraziť časy kôl",
+ "Lap times and delta": "Časy kôl a delta",
+ "Force English": "Vynútiť angličtinu",
+ "Ignore the site language and keep this widget in English.": "Ignorovať jazyk stránky a nechať tento widget v angličtine.",
+ "Shows the current lap time in the widget.": "Zobrazuje aktuálny čas kola vo widgete.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Meria kolá pre deltu a zobrazuje deltu vo widgete. Vypnuté skryje deltu a zastaví meranie delty.",
+ "LAP": "KOLO",
+ "off route": "mimo trasy",
+ "Lap and delta view is missing {0}": "V zobrazení kola a delty chýba {0}"
 }

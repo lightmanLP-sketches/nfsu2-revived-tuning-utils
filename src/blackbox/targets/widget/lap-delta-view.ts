@@ -40,6 +40,25 @@ interface CommonSettings {
   get?: (key: string) => unknown;
 }
 
+interface LapRow {
+  value: string;
+  sub: string;
+}
+
+type DeltaTone = 'go' | 'stop' | 'warn' | 'soft';
+
+interface DeltaRow {
+  value: string;
+  sub: string;
+  tone?: DeltaTone;
+}
+
+function child<T extends HTMLElement>(root: ParentNode, selector: string): T {
+  const found = root.querySelector<T>(selector);
+  if (!found) throw new Error(`Lap and delta view is missing ${selector}`);
+  return found;
+}
+
 function signed(value: number): string {
   return `${value <= 0 ? '−' : '+'}${Math.abs(value).toFixed(2)}`;
 }
@@ -70,12 +89,12 @@ class WidgetLapDeltaView implements LapDeltaView {
     if (anchor) anchor.after(root);
     else panel.appendChild(root);
     this.root = root;
-    this.lapRow = root.querySelector('.bx-ld-lap') as HTMLElement;
-    this.lapValue = this.lapRow.querySelector('.bx-ld-value') as HTMLElement;
-    this.lapSub = this.lapRow.querySelector('.bx-ld-sub') as HTMLElement;
-    this.deltaRow = root.querySelector('.bx-ld-delta') as HTMLElement;
-    this.deltaValue = this.deltaRow.querySelector('.bx-ld-value') as HTMLElement;
-    this.deltaSub = this.deltaRow.querySelector('.bx-ld-sub') as HTMLElement;
+    this.lapRow = child(root, '.bx-ld-lap');
+    this.lapValue = child(this.lapRow, '.bx-ld-value');
+    this.lapSub = child(this.lapRow, '.bx-ld-sub');
+    this.deltaRow = child(root, '.bx-ld-delta');
+    this.deltaValue = child(this.deltaRow, '.bx-ld-value');
+    this.deltaSub = child(this.deltaRow, '.bx-ld-sub');
     window.addEventListener(FEED_EVENT, (event) => {
       const message = (event as CustomEvent).detail as WidgetCarMessage | undefined;
       if (!message || message.nfsu2 !== 'car') return;
@@ -103,34 +122,34 @@ class WidgetLapDeltaView implements LapDeltaView {
     }
   }
 
-  private lapContent(message: WidgetCarMessage): string | null {
+  private lapContent(message: WidgetCarMessage): LapRow | null {
     if (!this.showLapTimes()) return null;
     const race = message.race;
     if (!race || !race.kind || race.kind === 'none') return null;
     const time = race.lapTime || race.raceTime || 0;
     const laps = race.laps && race.laps > 1 ? `L${race.lap || 1}/${race.laps}` : String(race.name || race.kind);
-    return `LAP|${lapClock(time)}|${laps}`;
+    return { value: lapClock(time), sub: laps };
   }
 
-  private deltaContent(): string | null {
+  private deltaContent(): DeltaRow | null {
     if (!this.deltaEnabled()) return null;
     const delta = this.readDelta();
     if (!delta || delta.disabled) return null;
     const flash = delta.flash;
-    if (flash?.note) return `DELTA|${flash.note}|warn`;
+    if (flash?.note) return { value: flash.note, sub: '', tone: 'warn' };
     if (flash) {
       const value = flash.best === null || flash.best === undefined ? '' : signed(flash.best);
       const sub = `${flash.isSprint ? 'RUN' : 'LAP'} ${lapClock(flash.time ?? 0)}`;
-      return `DELTA|${value}|${(flash.best ?? 0) <= 0 ? 'go' : 'stop'}|${sub}`;
+      return { value, sub, tone: (flash.best ?? 0) <= 0 ? 'go' : 'stop' };
     }
     if (delta.status === 'ok') {
       const value = signed(delta.delta ?? 0);
       const sub = delta.best && delta.best > 0 ? `best ${lapClock(delta.best)}` : '';
-      return `DELTA|${value}|${(delta.delta ?? 0) <= 0 ? 'go' : 'stop'}|${sub}`;
+      return { value, sub, tone: (delta.delta ?? 0) <= 0 ? 'go' : 'stop' };
     }
-    if (delta.status === 'roam') return 'DELTA|free roam|soft|';
-    if (delta.status === 'learning') return 'DELTA|learning|soft|';
-    if (delta.status === 'off') return 'DELTA|off route|soft|';
+    if (delta.status === 'roam') return { value: 'free roam', sub: '', tone: 'soft' };
+    if (delta.status === 'learning') return { value: 'learning', sub: '', tone: 'soft' };
+    if (delta.status === 'off') return { value: 'off route', sub: '', tone: 'soft' };
     return null;
   }
 
@@ -142,7 +161,7 @@ class WidgetLapDeltaView implements LapDeltaView {
     if (!this.message) return;
     const lap = this.lapContent(this.message);
     const delta = this.deltaContent();
-    const signature = `${lap ?? ''}~${delta ?? ''}`;
+    const signature = JSON.stringify([lap, delta]);
     if (signature === this.signature) return;
     this.signature = signature;
 
@@ -154,18 +173,16 @@ class WidgetLapDeltaView implements LapDeltaView {
     this.panel.classList.toggle('bx-has-ld', showLap || showDelta);
 
     if (lap !== null) {
-      const [, value, sub] = lap.split('|');
-      this.lapValue.textContent = value;
-      this.lapSub.textContent = sub;
+      this.lapValue.textContent = lap.value;
+      this.lapSub.textContent = lap.sub;
     }
     if (delta !== null) {
-      const [, value, tone, sub] = delta.split('|');
-      this.deltaValue.textContent = value;
-      this.deltaSub.textContent = sub;
-      this.deltaRow.classList.toggle('is-go', tone === 'go');
-      this.deltaRow.classList.toggle('is-stop', tone === 'stop');
-      this.deltaRow.classList.toggle('is-warn', tone === 'warn');
-      this.deltaRow.classList.toggle('is-soft', tone === 'soft');
+      this.deltaValue.textContent = delta.value;
+      this.deltaSub.textContent = delta.sub;
+      this.deltaRow.classList.toggle('is-go', delta.tone === 'go');
+      this.deltaRow.classList.toggle('is-stop', delta.tone === 'stop');
+      this.deltaRow.classList.toggle('is-warn', delta.tone === 'warn');
+      this.deltaRow.classList.toggle('is-soft', delta.tone === 'soft');
     }
   }
 }

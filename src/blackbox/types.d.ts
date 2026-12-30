@@ -106,10 +106,22 @@ interface DeltaState {
   stretch?: import('@nfsu2/delta/roam/RoamTracker').RoamState;
 }
 
+interface BlackboxCommonApi {
+  get(key: string): unknown;
+  set(key: string, value: unknown): void;
+  base(part: 'rec' | 'live' | 'analyzer'): string;
+  liveLook(): unknown;
+  refresh(): void;
+  restyle(): void;
+  on(listener: () => void): void;
+  mount(container: Element, classes: import('./settings/contracts').MenuClassNames): HTMLDivElement;
+  exportAll(): void;
+}
+
 interface Window {
   SLPTuningUtils_NFSU2Delta?: any;
   SLPTuningUtils_NFSU2BestLap?: any;
-  SLPTuningUtils_NFSU2Common?: any;
+  SLPTuningUtils_NFSU2Common?: BlackboxCommonApi;
   SLPTuningUtils_NFSU2Rec?: any;
   SLPTuningUtils_NFSU2Say?: (text: string) => void;
   SLPTuningUtils_NFSU2Feed?: any;

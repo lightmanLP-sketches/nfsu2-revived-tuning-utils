@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "每個 (?) 都會解釋它旁邊的項目。「說明與指南」將所有內容集中在一處,包括此導覽與各畫面的指南。",
  "skipped": "已略過",
  "This step is not applicable: the screen or data it needs is not available here.": "此步驟不適用:它所需的畫面或資料在此不可用。",
- "End guide": "結束指南"
+ "End guide": "結束指南",
+ "Guide": "指南",
+ "Guide to this screen": "本畫面指南",
+ "Guide to start and finish": "起點與終點指南",
+ "Show lap times": "顯示圈速",
+ "Lap times and delta": "圈速與 Delta",
+ "Force English": "強制使用英文",
+ "Ignore the site language and keep this widget in English.": "忽略網站語言,並讓此小工具保持英文。",
+ "Shows the current lap time in the widget.": "顯示小工具中的目前圈速。",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "為 Delta 對各圈計時,並在小工具中顯示 Delta。關閉會隱藏 Delta 並停止 Delta 計時。",
+ "LAP": "圈",
+ "off route": "偏離路線",
+ "Lap and delta view is missing {0}": "圈與 Delta 檢視缺少 {0}"
 }

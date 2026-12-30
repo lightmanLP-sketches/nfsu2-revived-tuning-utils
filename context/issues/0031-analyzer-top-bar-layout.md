@@ -2,7 +2,7 @@
 
 - **Kind:** issue
 - **Source:** developer
-- **Status:** open
+- **Status:** fixed
 - **Area:** analyzer / top bar / layout / visual
 
 ## Complaint
@@ -27,3 +27,10 @@ The analyzer top bar (`Route` + `Rename`, `Car`, `Circuit mode`, `Auto-crop star
 - The developer marked a vertical split (`V`) between `Rename` and `Car`, crossed out the
   dead gaps, and pointed the remaining compact groups to the right edge.
 - The panel should be made visually sound by Claude; this issue is left open for that work.
+
+## Conclusion (2026-12-30)
+
+The top bar was reworked into a compact two-row layout split between route/session controls and
+analysis controls, with right-aligned control groups and no dead gaps. Guided steps and the
+Start & finish guide follow the new controls; the result passed the final visual pass and is
+recorded in `HIST-0062` finalization and the commits listed there.

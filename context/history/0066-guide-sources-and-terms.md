@@ -1,7 +1,7 @@
 # HIST-0066 — Guide terminology sources for translation
 
 - **Date:** 2026-12-30
-- **Status:** working reference; translation is not applied on this branch yet
+- **Status:** applied; guide and tour translations landed in 5.12.0; new UI/widget keys added at finalization
 - **Related:** HIST-0063, HIST-0064, HIST-0065
 
 This note records where the guide wording and terminology come from, so that when the

@@ -3268,5 +3268,17 @@
  "This step is not applicable: the screen or data it needs is not available here.": "이 단계는 해당하지 않습니다: 필요한 화면이나 데이터가 여기 없습니다.",
  "End guide": "가이드 끝내기",
  "Choose Value: Behind the fastest to see time lost in every corner.": "값: 가장 빠른 것보다 뒤짐을 고르면 코너마다 잃은 시간을 봅니다.",
- "Blue is best, red is worse; headings sort and hovering shows details.": "파란색이 베스트이고 붉을수록 나쁩니다. 제목을 누르면 정렬되고, 가리키면 자세히 나옵니다."
+ "Blue is best, red is worse; headings sort and hovering shows details.": "파란색이 베스트이고 붉을수록 나쁩니다. 제목을 누르면 정렬되고, 가리키면 자세히 나옵니다.",
+ "Guide": "가이드",
+ "Guide to this screen": "이 화면의 가이드",
+ "Guide to start and finish": "출발과 도착 가이드",
+ "Show lap times": "랩 타임 표시",
+ "Lap times and delta": "랩 타임과 델타",
+ "Force English": "영어로 고정",
+ "Ignore the site language and keep this widget in English.": "사이트 언어를 무시하고 이 위젯을 영어로 유지합니다.",
+ "Shows the current lap time in the widget.": "위젯에 현재 랩 타임을 표시합니다.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "델타용으로 랩을 측정하고 위젯에 델타를 표시합니다. 끄면 델타가 숨겨지고 델타 측정도 멈춥니다.",
+ "LAP": "랩",
+ "off route": "경로 이탈",
+ "Lap and delta view is missing {0}": "랩과 델타 보기에 {0}이(가) 없습니다"
 }

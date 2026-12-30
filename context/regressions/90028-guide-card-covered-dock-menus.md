@@ -3,7 +3,7 @@
 - **Status:** fixed
 - **Area:** analyzer / guides, dock menus
 - **Source:** `src/analyzer/ui/tour.ts`, `src/analyzer/help/tour-steps.ts`, `src/analyzer/help/local-guides.ts`
-- **Guard:** browser smoke of the global Display/Count steps and the local Incomplete runs step
+- **Guard:** `src/meta/tests/analyzer-tour.test.ts` ("guide cards keep clear of open dock menus and the frame goes behind them"); originally browser smoke of the global Display/Count steps and the local Incomplete runs step
 
 ## What regressed
 

@@ -4,6 +4,11 @@
 - **Area:** localization / every tool / manual
 - **Issues:** [ISSUE-0012](../issues/0012-locales-from-original-site-languages.md)
 
+## Later additions
+
+- The Language page became a shared common section (`78e43b17`); standalone live telemetry without the recorder can pick its language too (`ff2ed2b9`).
+- Analyzer guides and tour translated (`609c2bdc`); finalization added the 12 new guide/widget UI keys across all languages and widget `force_english`.
+
 ## Decision
 
 - **The tools go on writing English.** It is translated where it leaves them: text and titles in the page as they appear (`PageTranslator`), text drawn on canvases and in PDFs while the drawing runs

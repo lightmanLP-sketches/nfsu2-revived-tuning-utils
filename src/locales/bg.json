@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Всяко (?) обяснява нещото до него. „Помощ и ръководство“ има всичко на едно място, включително тази обиколка с водач и водачите за всеки екран.",
  "skipped": "прескочено",
  "This step is not applicable: the screen or data it needs is not available here.": "Тази стъпка не е приложима: екранът или данните, които ѝ трябват, не са налични тук.",
- "End guide": "Край на водача"
+ "End guide": "Край на водача",
+ "Guide": "Водач",
+ "Guide to this screen": "Водач за този екран",
+ "Guide to start and finish": "Водач за старт и финал",
+ "Show lap times": "Показвай времената на обиколките",
+ "Lap times and delta": "Времена на обиколки и делта",
+ "Force English": "Принуди английски",
+ "Ignore the site language and keep this widget in English.": "Игнорирай езика на сайта и дръж този уиджет на английски.",
+ "Shows the current lap time in the widget.": "Показва текущото време на обиколката в уиджета.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Засича обиколки за делта и показва делтата в уиджета. Изкл. скрива делтата и спира засичането на делта.",
+ "LAP": "ОБИКОЛКА",
+ "off route": "извън пътя",
+ "Lap and delta view is missing {0}": "В изгледа Обиколка и делта липсва {0}"
 }

@@ -1,4 +1,4 @@
-// Regression: 90026 — the tools speak the languages of nfsu2.xyz and Bulgarian (0012). Texts are
+// Contract: ISSUE-0012 — the tools speak the languages of nfsu2.xyz and Bulgarian. Texts are
 // written in English and looked up on their way to the reader, also those put together as the tools run.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

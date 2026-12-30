@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Hvert (?) forklarer det, det står ved siden af. Hjælp og guide har det hele ét sted, også denne rundtur og guiderne for hver skærm.",
  "skipped": "sprunget over",
  "This step is not applicable: the screen or data it needs is not available here.": "Dette trin gælder ikke: den skærm eller de data, det har brug for, er ikke tilgængelige her.",
- "End guide": "Afslut guiden"
+ "End guide": "Afslut guiden",
+ "Guide": "Guide",
+ "Guide to this screen": "Guide til denne skærm",
+ "Guide to start and finish": "Guide til start og mål",
+ "Show lap times": "Vis omgangstider",
+ "Lap times and delta": "Omgangstider og delta",
+ "Force English": "Tving engelsk",
+ "Ignore the site language and keep this widget in English.": "Ignorer sidens sprog og behold denne widget på engelsk.",
+ "Shows the current lap time in the widget.": "Viser den aktuelle omgangstid i widgetten.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Tager tid på omgange til deltaen og viser deltaen i widgetten. Fra skjuler deltaen og stopper deltatidtagningen.",
+ "LAP": "OMGANG",
+ "off route": "væk fra ruten",
+ "Lap and delta view is missing {0}": "Omgangs- og deltavisning mangler {0}"
 }

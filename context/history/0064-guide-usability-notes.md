@@ -1,7 +1,7 @@
 # HIST-0064 — Guide usability notes from the developer walkthrough
 
 - **Date:** 2026-12-30
-- **Status:** working notes; not final guide copy yet
+- **Status:** implemented; usability notes folded into the local guides and Start & finish guide
 - **Related:** HIST-0063 (interactive contextual guides), ISSUE-0031 (top bar layout)
 
 Running record of things the developer did not know or found unclear in the analyzer,

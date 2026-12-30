@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Varje (?) förklarar det som står bredvid. Hjälp och guide har allt på ett ställe, inklusive den här rundturen och guiderna för varje skärm.",
  "skipped": "hoppad över",
  "This step is not applicable: the screen or data it needs is not available here.": "Det här steget gäller inte: skärmen eller datan det behöver finns inte här.",
- "End guide": "Avsluta guiden"
+ "End guide": "Avsluta guiden",
+ "Guide": "Guide",
+ "Guide to this screen": "Guide till den här skärmen",
+ "Guide to start and finish": "Guide till Start och mål",
+ "Show lap times": "Visa varvtider",
+ "Lap times and delta": "Varvtider och delta",
+ "Force English": "Tvinga engelska",
+ "Ignore the site language and keep this widget in English.": "Ignorera sidans språk och håll den här widgeten på engelska.",
+ "Shows the current lap time in the widget.": "Visar den aktuella varvtiden i widgeten.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Tar tid på varv för deltat och visar deltat i widgeten. Av döljer deltat och stoppar tidtagningen av deltat.",
+ "LAP": "VARV",
+ "off route": "utanför rutten",
+ "Lap and delta view is missing {0}": "Vyn Varv och delta saknar {0}"
 }

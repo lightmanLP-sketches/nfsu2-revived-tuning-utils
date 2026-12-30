@@ -3268,5 +3268,17 @@
  "Every (?) explains what it stands beside. Help & guide has all of it in one place, including this tour and the guides for each screen.": "Elke (?) legt uit waar hij naast staat. Hulp en gids heeft alles op één plek, inclusief deze rondleiding en de gidsen voor elk scherm.",
  "skipped": "overgeslagen",
  "This step is not applicable: the screen or data it needs is not available here.": "Deze stap is niet van toepassing: het scherm of de gegevens dat ervoor nodig is, is hier niet beschikbaar.",
- "End guide": "Gids stoppen"
+ "End guide": "Gids stoppen",
+ "Guide": "Gids",
+ "Guide to this screen": "Gids voor dit scherm",
+ "Guide to start and finish": "Gids voor start en finish",
+ "Show lap times": "Rondetijden tonen",
+ "Lap times and delta": "Rondetijden en delta",
+ "Force English": "Engels forceren",
+ "Ignore the site language and keep this widget in English.": "Negeer de taal van de site en houd deze widget in het Engels.",
+ "Shows the current lap time in the widget.": "Toont de huidige rondetijd in de widget.",
+ "Times laps for delta and shows the delta in the widget. Off hides the delta and stops delta timing.": "Klokt ronden voor de delta en toont de delta in de widget. Uit verbergt de delta en stopt het klokken van de delta.",
+ "LAP": "RONDE",
+ "off route": "van de route af",
+ "Lap and delta view is missing {0}": "Ronde- en deltaweergave mist {0}"
 }

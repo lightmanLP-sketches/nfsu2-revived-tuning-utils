@@ -3,7 +3,7 @@
 - **Status:** fixed
 - **Area:** analyzer / guides, highlight frame
 - **Source:** `src/analyzer/ui/tour.ts`
-- **Guard:** browser smoke of an open Count menu during the global guide
+- **Guard:** `src/meta/tests/analyzer-tour.test.ts` ("guide cards keep clear of open dock menus and the frame goes behind them"); originally browser smoke of an open Count menu during the global guide
 
 ## What regressed
 

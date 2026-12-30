@@ -44,7 +44,7 @@ function extensionOf(format: LapFormat): string {
 export class BestLapOffer {
   private readonly panel: HTMLElement;
   private readonly best: any;
-  private readonly common: any;
+  private readonly common: BlackboxCommonApi | undefined;
   private readonly row: HTMLElement;
   private readonly text: HTMLElement;
   private readonly saveButton: HTMLButtonElement;
@@ -77,7 +77,8 @@ export class BestLapOffer {
   }
 
   private saveKey(): string {
-    return this.common ? this.common.get('saveKey') : 'KeyU';
+    const chosen = this.common ? this.common.get('saveKey') : 'KeyU';
+    return typeof chosen === 'string' && chosen ? chosen : 'KeyU';
   }
 
   private find(id: number): OfferState | undefined {

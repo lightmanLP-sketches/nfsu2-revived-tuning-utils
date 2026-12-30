@@ -28,6 +28,37 @@ interface Box {
   bottom: number;
 }
 
+export interface TourPlacement {
+  preferSide: boolean;
+  frameZ: string;
+}
+
+/** Dock menus stay clear of their popup, and the frame goes behind the dock while it is open. */
+export function tourPlacement(stepSide: boolean, popupOpen: boolean, isDock: boolean): TourPlacement {
+  return {
+    preferSide: stepSide || (popupOpen && isDock),
+    frameZ: popupOpen ? '7' : '',
+  };
+}
+
+/** Under the control, over it, or to a side of it: the first place with room (side first for dock menus). */
+export function beside(box: Box, room: Box, width: number, height: number, preferSide = false): { left: number; top: number } | null {
+  const within = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
+  const left = within(box.left, room.left + GAP_PX, room.right - width - GAP_PX);
+  const top = within(box.top, room.top + GAP_PX, room.bottom - height - GAP_PX);
+  if (preferSide) {
+    if (box.left - GAP_PX - width >= room.left) return { left: box.left - GAP_PX - width, top };
+    const farRight = room.right - GAP_PX - width;
+    if (farRight >= box.right + GAP_PX) return { left: farRight, top };
+    if (box.top - GAP_PX - height >= room.top) return { left, top: box.top - GAP_PX - height };
+  }
+  if (box.bottom + GAP_PX + height <= room.bottom) return { left, top: box.bottom + GAP_PX };
+  if (box.top - GAP_PX - height >= room.top) return { left, top: box.top - GAP_PX - height };
+  if (box.right + GAP_PX + width <= room.right) return { left: box.right + GAP_PX, top };
+  if (box.left - GAP_PX - width >= room.left) return { left: box.left - GAP_PX - width, top };
+  return null;
+}
+
 type GuideKey = 'tour' | GuideId;
 
 const GAP_PX = 14;
@@ -386,28 +417,11 @@ export class GuidedTour {
       };
       frame.style.cssText = `left:${around.left - room.left}px;top:${around.top - room.top}px;width:${Math.max(0, around.right - around.left)}px;height:${Math.max(0, around.bottom - around.top)}px`;
       frame.hidden = around.bottom <= around.top;
-      spot = this.beside(around, room, width, height, !!step?.side || (popupOpen && !!element?.closest('#dock'))) ?? corner;
+      const placement = tourPlacement(Boolean(step?.side), popupOpen, Boolean(element?.closest('#dock')));
+      spot = beside(around, room, width, height, placement.preferSide) ?? corner;
+      frame.style.zIndex = placement.frameZ;
     }
     card.style.left = spot.left - room.left + 'px';
     card.style.top = spot.top - room.top + 'px';
-    frame.style.zIndex = popupOpen ? '7' : '';
-  }
-
-  /** Under the control, over it, or to a side of it: the first place with room (side first for dock menus). */
-  private beside(box: Box, room: DOMRect, width: number, height: number, preferSide = false): { left: number; top: number } | null {
-    const within = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
-    const left = within(box.left, room.left + GAP_PX, room.right - width - GAP_PX);
-    const top = within(box.top, room.top + GAP_PX, room.bottom - height - GAP_PX);
-    if (preferSide) {
-      if (box.left - GAP_PX - width >= room.left) return { left: box.left - GAP_PX - width, top };
-      const farRight = room.right - GAP_PX - width;
-      if (farRight >= box.right + GAP_PX) return { left: farRight, top };
-      if (box.top - GAP_PX - height >= room.top) return { left, top: box.top - GAP_PX - height };
-    }
-    if (box.bottom + GAP_PX + height <= room.bottom) return { left, top: box.bottom + GAP_PX };
-    if (box.top - GAP_PX - height >= room.top) return { left, top: box.top - GAP_PX - height };
-    if (box.right + GAP_PX + width <= room.right) return { left: box.right + GAP_PX, top };
-    if (box.left - GAP_PX - width >= room.left) return { left: box.left - GAP_PX - width, top };
-    return null;
   }
 }

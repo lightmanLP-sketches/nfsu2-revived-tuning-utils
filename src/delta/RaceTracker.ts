@@ -7,7 +7,7 @@ import type { DeltaLapStore } from './DeltaLapStore';
 import { readCarMessage, type CarMessage, type RaceInfo } from './DeltaMessage';
 import type { DeltaRun, PreviousSample } from './DeltaRaceTypes';
 import { LapBook } from './LapBook';
-import { PedalPoints } from './PedalPoints';
+import { RunPoints } from './RunPoints';
 
 const STEP_METRES = 3;
 const MIN_LAP_METRES = 400;
@@ -22,7 +22,7 @@ export class RaceTracker {
   private output: DeltaState = { status: 'idle' };
   private roaming = false;
   private shownStatus = '';
-  private readonly pedals = new PedalPoints();
+  private readonly points = new RunPoints();
   private readonly store: DeltaLapStore;
 
   constructor(private readonly book: LapBook) {
@@ -79,7 +79,7 @@ export class RaceTracker {
       dir: null,
       uid: this.store.newId(),
       len: 0,
-      pts: [this.pedals.point(x, y, 0, Math.round((message.speed || 0) * 3.6))],
+      pts: [this.points.point(x, y, 0, message.speed || 0)],
       ref: null,
       index: 0,
       index0: 0,
@@ -173,15 +173,10 @@ export class RaceTracker {
       run.dir = [(x - run.x0) / directionDistance, (y - run.y0) / directionDistance];
       run.ref = null;
     }
-    this.pedals.take(message);
+    this.points.take(message);
     const tail = run.pts[run.pts.length - 1];
     if (distance(x, y, tail[0], tail[1]) >= STEP_METRES && run.pts.length < 6000) {
-      run.pts.push(this.pedals.point(
-        Math.round(x * 10) / 10,
-        Math.round(y * 10) / 10,
-        Math.round(elapsed * 100) / 100,
-        Math.round(speed * 3.6),
-      ));
+      run.pts.push(this.points.point(x, y, elapsed, speed));
     }
 
     const race = message.race;
@@ -224,7 +219,7 @@ export class RaceTracker {
         this.begin(message, x0, y0, true);
         run.t0 = at;
         run.dir = direction;
-        run.pts[0] = this.pedals.point(x0, y0, 0, Math.round(speed * 3.6));
+        run.pts[0] = this.points.point(x0, y0, 0, speed);
       }
     }
     this.output = this.book.compare(this.run!, x, y, message.time - run.t0, speed);

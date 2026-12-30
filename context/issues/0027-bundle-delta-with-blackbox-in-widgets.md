@@ -2,7 +2,7 @@
 
 - **Source:** developer
 - **Kind:** task
-- **Status:** open
+- **Status:** fixed
 - **Area:** widgets / delta times / blackbox / live telemetry / build
 
 ## Complaint
@@ -44,3 +44,11 @@ Investigate whether delta times can/should be bundled with Blackbox in the widge
 
 - Shared vs separate toggle semantics for lap times and delta in Blackbox widget settings (currently `delta_enabled` is the only mapped key; clarify labels and whether lap times have their own switch).
 - Widget persistence: site sandbox provides host storage (`getKV`/`setKV`, `store.*`), but our widget target opens `settingsStorage` without a backend; decide/fix storage for Blackbox-widget delta/lap data instead of assuming the sandbox forgets.
+
+## Outcome (2026-12-30)
+
+- **Live Telemetry widget** is telemetry-only: removed its `DeltaService`, `DeltaWidget`, `RaceWidget`, `delta`/`race`/`cue` parts and delta/roam settings; `cue` corner-guide freight was also removed from the live widget target so it stays clean.
+- **Blackbox widget** now shows lap times and delta in a widget-only view (`src/blackbox/targets/widget/lap-delta-view.ts`) owned by Blackbox's hidden `DeltaService`/`BestLapRecorder`; the view is not used by extension, userscript, page overlay or analyzer.
+- Settings have clear separate toggles and group `Lap times and delta`: `show_lap_times` (Blackbox widget) and universal `delta_enabled` (also stops delta timing). `force_english` remains the widget language switch.
+- Guarded by `src/meta/tests/targets.test.ts` and `src/meta/tests/live-overlay.test.ts`; widget feed relay fix (`f8412242`, REG-90031) keeps the widget target receiving the car feed.
+- Persistence follow-up for widget storage is not required for this implementation: the widget keeps its existing session behavior; broader recording banks are tracked separately in ISSUE-0033.
