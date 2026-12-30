@@ -27,13 +27,21 @@
 <dialog id="help"><h3>Getting around</h3><p><b>Route, car, circuit mode</b> in the top bar decide what you are looking at.<br><b>Reference</b> (pinned toolbar) picks the lap everything is measured against, or none.<br><b>▶</b> buttons open that moment in the replay.<br><b>Drag on a chart</b> to zoom, double-click to zoom out. <b>+ − Fit</b> zoom a track map.<br><b>Display</b> (pinned toolbar) chooses which sections a screen shows.<br><b>Clear…</b> (top bar) lets you pick what to delete.<br><b>Tune vs tune</b> takes several files per tune and gives best and average.<br><b>Export &amp; share</b> has PDFs, pictures, video and the shareable report.</p><h3>Keyboard</h3><p>1 to 9: jump to a tab · [ and ]: previous or next tab<br>Space: play or pause the replay · ← →: step 1 s<br>Z: zoom out · ← → on Corners: previous or next · ?: this help · Esc: close</p><div class="row" style="justify-content:flex-end"><button data-act="tour">Take the tour</button><button id="helpclose" class="primary">Close</button></div></dialog>
 <div id="layout" hidden><nav id="nav"></nav><main>
 <div class="bar">
- <label>Route <select id="route"></select></label><button id="rename">Rename</button>
- <label>Car <select id="car"></select></label>
- <label>Circuit mode <select id="circuit"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
- <label title="Start timing when the car moves and stop at the finish line"><input type="checkbox" id="crop"> Auto-crop start and finish</label>
- <label title="Which start of the track is used when recordings open at different moments. Common: from where every recording is present, which is also the point the clocks are aligned to. Full: from the earliest first sample, the file that opens later waiting for its own data. The race always plays to the last recorded moment; measurements always use the stretch every recording drove.">Start <select id="startmode"><option value="inner">Common</option><option value="outer">Full</option></select></label>
- <label id="finbox">Finish at <input type="number" id="finish" step="0.01" min="0.1" style="width:86px"> km <button id="finauto">Auto</button></label>
- <button id="cropedit" title="Set exactly where timing starts and stops">✂ Start &amp; finish…</button> <span id="cropsum" class="dim"></span>
+ <div class="barside left">
+  <div class="barrow"><div class="bargroup"><label>Route <select id="route"></select></label><button id="rename">Rename</button></div></div>
+  <div class="barrow"><label title="Start timing when the car moves and stop at the finish line"><input type="checkbox" id="crop"> Auto-crop start and finish</label></div>
+ </div>
+ <div class="barside right">
+  <div class="barrow">
+   <label>Car <select id="car"></select></label>
+   <label>Circuit mode <select id="circuit"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
+  </div>
+  <div class="barrow">
+   <label title="Which start of the track is used when recordings open at different moments. Common: from where every recording is present, which is also the point the clocks are aligned to. Full: from the earliest first sample, the file that opens later waiting for its own data. The race always plays to the last recorded moment; measurements always use the stretch every recording drove.">Start <select id="startmode"><option value="inner">Common</option><option value="outer">Full</option></select></label>
+   <label id="finbox">Finish at <input type="number" id="finish" step="0.01" min="0.1" style="width:86px"> km <button id="finauto">Auto</button></label>
+   <div class="bargroup"><button id="cropedit" title="Set exactly where timing starts and stops">✂ Start &amp; finish…</button><span id="cropsum" class="dim"></span></div>
+  </div>
+ </div>
 </div>
 <div id="dock"></div>
 <div id="view"></div>
