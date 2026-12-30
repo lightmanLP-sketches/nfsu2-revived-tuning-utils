@@ -578,7 +578,7 @@ export function createScreens(deps: CreateScreensDeps) {
     selected,
   });
 
-  const guide = createGuide({ add, h, h3, esc: deps.esc, tabs: TABS });
+  const guide = createGuide({ sel, add, h, h3, esc: deps.esc, tabs: TABS });
 
   const settings = createSettings({
     sel,

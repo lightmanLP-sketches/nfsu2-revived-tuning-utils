@@ -132,6 +132,8 @@ export const DEF: Settings = {
   driverName: '',
   seen: '',
   tour: '',
+  guides: {},
+  guidesOff: false,
   tracksHint: 0,
   tab: null,
   route: null,

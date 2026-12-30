@@ -67,6 +67,8 @@ export const PERSONAL = [
   'cornerPlayer',
   'declutter',
   'driverName',
+  'guides',
+  'guidesOff',
 ];
 
 export const personalOf = (S: Settings): Partial<Settings> =>

@@ -58,6 +58,7 @@ export function createTuning(deps: CreateTuningDeps) {
   const { perfList, perfBest, perfNames, perfCell } = deps;
   const { SETUP, tiles, circuit, fit, card, text, getTheme, fold } = deps;
   const { runHistory, metrics, dated } = deps.history;
+  const withId = (id, html) => html.replace('<h3>', '<h3 id="' + id + '">');
   const pick = (id, q, list, val) =>
     '<label>' +
     q +
@@ -138,11 +139,11 @@ export function createTuning(deps: CreateTuningDeps) {
     const table = deps.effectsTable(car);
     if (!table) return;
     add(
-      h3(
+      withId('tune-changes', h3(
         'What each change did',
         'Each change of tune against the tune before it, best against best (seconds; green is faster). Sections are ' + deps.sectionWords() +
           '; corners are grouped by their slowest speed. One change at a time tells you the most.',
-      ) + htmlTable(table),
+      )) + htmlTable(table),
     );
   }
 
@@ -150,10 +151,10 @@ export function createTuning(deps: CreateTuningDeps) {
     const advice = deps.setupAdvice(car);
     if (!advice) return;
     add(
-      h3(
+      withId('tune-advice', h3(
         'Setup advice ' + EXPERIMENTAL_BADGE("Experimental: rules of thumb from your data, not the game's handling model. Check every change with a new recording."),
         "Experimental. Suggestions for this car's tune, from your newest recording of it (" + esc(advice.run.name) + '). Each one names what was measured and why the change should help.',
-      ) + setupAdviceHtml(advice),
+      )) + setupAdviceHtml(advice),
     );
   }
 
@@ -205,10 +206,10 @@ export function createTuning(deps: CreateTuningDeps) {
     const html = planner.html(car);
     if (!html) return false;
     add(
-      h3(
+      withId('tune-planner', h3(
         'Tune planner ' + EXPERIMENTAL_BADGE('Experimental: the engine, gears and brakes follow the game\'s own arithmetic; how the car then feels does not show here.'),
         'Experimental. Move the Dyno\'s sliders here and see what the engine, the gears and the brakes become, before you set them in the game.',
-      ),
+      )),
     );
     const holder = add(html);
     const attach = (): void =>
@@ -316,10 +317,10 @@ export function createTuning(deps: CreateTuningDeps) {
       ms = hs.map(metrics);
     if (hs.length > 1) timeTrend(hs);
     add(
-      h3(
+      withId('tune-records', h3(
         'Recordings',
         'Newest first, split into tune episodes when the tune changed inside one recording. Car data comes from the recorder by itself; older recordings may have none. Type a short note on what you tried.',
-      ) +
+      )) +
         '<div class="row"><button data-act="csv-notebook">Save as CSV</button></div>',
     );
     let pb = Infinity;

@@ -41,6 +41,7 @@ export function createDriving(deps: CreateDrivingDeps) {
   const { add, h, h3, part, esc, htmlTable, techTable, nosTable, carView } = deps;
   const { selected, circuit, nosBursts, gearData, bestShift, who, label, fastest, newest } = deps;
   const { spd, unit, num, fit, card, text, getTheme, curRoute } = deps;
+  const withId = (id, html) => html.replace('<h3>', '<h3 id="' + id + '">');
   const pick = (id, q, list, val) =>
     '<label>' +
     q +
@@ -335,7 +336,7 @@ export function createDriving(deps: CreateDrivingDeps) {
         })
         .filter((r) => r.cells[1] !== '0');
       add(
-        h3('Nitrous use', 'How each ' + (circuit() ? 'lap' : 'run') + ' used it. Charts & map draws the bursts on the track.') +
+        withId('part-nitrous', h3('Nitrous use', 'How each ' + (circuit() ? 'lap' : 'run') + ' used it. Charts & map draws the bursts on the track.')) +
           htmlTable({ cols: [circuit() ? 'Lap' : 'Run', 'Bursts', 'Time on nitrous', 'Speed gained'], rows: sum }) +
           '<details class="card"><summary>Every burst (' +
           nos.rows.length +

@@ -107,7 +107,7 @@ export class Cropper {
       '<canvas id="crmap" style="cursor:crosshair"></canvas><canvas id="crspd" style="cursor:crosshair"></canvas>' +
       ENDS.map((end) => this.row(end)).join('') +
       '<p id="crsum" class="dim" role="status"></p><div id="crall"></div>' +
-      '<div class="row" style="justify-content:flex-end"><button type="button" data-cr="auto">Back to automatic</button>' +
+      '<div class="row" style="justify-content:flex-end"><button type="button" data-act="guide-start-finish">Guide</button><button type="button" data-cr="auto">Back to automatic</button>' +
       '<button type="button" data-cr="cancel">Cancel</button><button type="button" data-cr="ok" class="primary">Apply</button></div>'
     );
   }

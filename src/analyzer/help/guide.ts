@@ -1,22 +1,25 @@
 // Help & guide screen: getting started, what each screen is for, glossary, tips
 // and about. Pure screen module; data lives in content.ts.
 import { saveHelpHtml } from '../screens/save-help';
+import type { Sel } from '../contracts';
 import type { EscapeHtml, HtmlBuilder, TextBuilder } from '../contracts';
 import { ANALYZER_VERSION } from '../version';
 import { AUTHORS_HTML } from '@nfsu2/common/metadata/project';
 import { BRAND_SVG, COLHELP, glossName, TABHELP } from './content';
 
 export function createGuide(deps: {
+  sel: Sel;
   add: HtmlBuilder;
   h: TextBuilder;
   h3: TextBuilder;
   esc: EscapeHtml;
   tabs: [string, string, string?][];
 }) {
-  const { add, h, h3, esc, tabs } = deps;
+  const { sel, add, h, h3, esc, tabs } = deps;
   const view = () => {
     add(h('Help & guide', 'Everything BLACKBOX does, in plain words. Every (?) in the app explains the thing beside it.') +
-      '<p><button class="primary" data-act="tour">Take the guided tour</button> <span class="dim">A few steps through the screens you have, with your own recordings.</span></p>');
+      '<p><button class="primary" data-act="tour">Take the guided tour</button> <span class="dim">A few steps through the screens you have, with your own recordings.</span></p>' +
+      '<p><label><input type="checkbox" data-set="guidesOff"' + (sel.S.guidesOff ? ' checked' : '') + '> Offer guides automatically</label> <span class="dim">Untick to skip every automatic guide offer; the Guide buttons on pages and this tour still work.</span></p>');
     const sec = (t: string, html: string): HTMLDivElement => add(h3(t) + '<div class="card guide">' + html + '</div>');
     sec(
       'Getting started',

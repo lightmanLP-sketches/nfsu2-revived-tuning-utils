@@ -39,6 +39,8 @@ type CreateFrameDeps = {
   navHtml: (list: import('../screens/nav').TabSpec[], tab: string) => string;
   curRoute: CurrentRoute;
   afterRender: Action;
+  /** called after the dock is drawn too, for guides that point into it */
+  afterDock: Action;
   /** race sheets as HTML when no recording is loaded, else nothing */
   looseSheets: () => string;
   /** a game save is loaded, which some screens can show without a recording */
@@ -76,6 +78,7 @@ export class ScreenFrame {
   private readonly stop: Action;
   private readonly rebuild: Action;
   private readonly afterRender: Action;
+  private readonly afterDock: Action;
   private readonly looseSheets: () => string;
   private readonly hasSave: StateFlag;
 
@@ -105,6 +108,7 @@ export class ScreenFrame {
     this.stop = deps.stop;
     this.rebuild = deps.rebuild;
     this.afterRender = deps.afterRender;
+    this.afterDock = deps.afterDock;
     this.looseSheets = deps.looseSheets;
     this.hasSave = deps.hasSave;
   }
@@ -167,6 +171,7 @@ export class ScreenFrame {
     this.view().innerHTML = '';
     this.V[this.viewState.tab]();
     this.afterRender();
+    this.afterDock();
   }
 
   render() {
@@ -255,6 +260,7 @@ export class ScreenFrame {
   }
   this.renderDock();
   this.measure();
+  this.afterDock();
   this.renderVideo();
   this.scroll.to(0, y);
   /* keep keyboard focus where it was, and the current tab in sight on narrow screens */

@@ -571,6 +571,10 @@ export interface Settings {
   seen: string;
   /** the guided tour: to be offered ('new'), or answered ('seen') */
   tour: '' | 'new' | 'seen';
+  /** local page guides already answered, so they do not offer again */
+  guides: Record<string, 'done' | 'skipped'>;
+  /** global off switch for automatic guide offers (Help & guide) */
+  guidesOff: boolean;
   tracksHint: number;
   tab: string | null;
   route: string | null;

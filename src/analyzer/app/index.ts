@@ -857,6 +857,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
     showTab: (tab) => showTab(tab),
     currentTab: () => viewState.tab,
     jumpTo: (element) => jumpTo(element),
+    routeRuns: () => curRoute()?.runs ?? [],
+    hasSave: () => shelf.saves.length > 0,
   });
   const screenOptions = new DisplayOptions({
     view,
@@ -991,7 +993,10 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       tableUI.cap();
       tableUI.keepDetails();
       help.addHelp();
-      tour.offer();
+      tour.syncPageButton();
+    },
+    afterDock: () => {
+      tour.consider();
       tour.placeSoon();
     },
   });
@@ -1551,6 +1556,8 @@ export function createAnalyzer(scope: AnalyzerScope = {}) {
       ($('help') as unknown as HTMLDialogElement).close();
       tour.start();
     },
+    'guide-local': () => tour.startCurrent(),
+    'guide-start-finish': () => tour.startGuide('start-finish'),
     'tour-next': () => tour.next(),
     'tour-back': () => tour.back(),
     'tour-end': () => tour.end(),
