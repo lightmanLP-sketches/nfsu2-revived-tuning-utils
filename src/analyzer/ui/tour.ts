@@ -57,6 +57,8 @@ export class GuidedTour {
     for (const type of ['click', 'change', 'input'] as const) {
       deps.document.addEventListener(type, (event) => this.onActionEvent(event), true);
     }
+    // menus in the dock open and close on click without a render: keep the frame behind them
+    deps.document.addEventListener('click', () => this.placeSoon(), true);
     deps.document.addEventListener('close', again, true);
   }
 
@@ -280,10 +282,10 @@ export class GuidedTour {
     if (!view) return;
     const existing = [...view.children].find((child) => child.classList?.contains('guidebar')) as HTMLElement | undefined;
     const guide = pageGuideFor(this.deps.currentTab());
-    if (!guide || !guide.ready(this.context())) {
-      existing?.remove();
-      return;
-    }
+    if (!guide) existing?.remove();
+    const topGuide = this.deps.$('guidecrop');
+    if (topGuide) topGuide.hidden = !this.deps.sel.SEGS.length;
+    if (!guide) return;
     if (existing) return;
     const bar = this.deps.document.createElement('div');
     bar.className = 'guidebar';
@@ -343,17 +345,25 @@ export class GuidedTour {
       };
       frame.style.cssText = `left:${around.left - room.left}px;top:${around.top - room.top}px;width:${Math.max(0, around.right - around.left)}px;height:${Math.max(0, around.bottom - around.top)}px`;
       frame.hidden = around.bottom <= around.top;
-      spot = this.beside(around, room, width, height) ?? corner;
+      spot = this.beside(around, room, width, height, !!step?.side) ?? corner;
     }
     card.style.left = spot.left - room.left + 'px';
     card.style.top = spot.top - room.top + 'px';
+    const popupOpen = [...this.deps.document.querySelectorAll<HTMLElement>('.pop')].some((pop) => !pop.hidden && pop.offsetWidth > 0);
+    frame.style.zIndex = popupOpen ? '7' : '';
   }
 
-  /** Under the control, over it, or to a side of it: the first place with room. */
-  private beside(box: Box, room: DOMRect, width: number, height: number): { left: number; top: number } | null {
+  /** Under the control, over it, or to a side of it: the first place with room (side first for dock menus). */
+  private beside(box: Box, room: DOMRect, width: number, height: number, preferSide = false): { left: number; top: number } | null {
     const within = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
     const left = within(box.left, room.left + GAP_PX, room.right - width - GAP_PX);
     const top = within(box.top, room.top + GAP_PX, room.bottom - height - GAP_PX);
+    if (preferSide) {
+      if (box.left - GAP_PX - width >= room.left) return { left: box.left - GAP_PX - width, top };
+      const farRight = room.right - GAP_PX - width;
+      if (farRight >= box.right + GAP_PX) return { left: farRight, top };
+      if (box.top - GAP_PX - height >= room.top) return { left, top: box.top - GAP_PX - height };
+    }
     if (box.bottom + GAP_PX + height <= room.bottom) return { left, top: box.bottom + GAP_PX };
     if (box.top - GAP_PX - height >= room.top) return { left, top: box.top - GAP_PX - height };
     if (box.right + GAP_PX + width <= room.right) return { left: box.right + GAP_PX, top };

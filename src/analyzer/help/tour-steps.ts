@@ -31,6 +31,8 @@ export interface TourStep {
   text: string;
   /** when set, the step waits for this interaction (Skip still works) */
   action?: GuideAction;
+  /** put the card beside the control instead of below it (dock menus open below) */
+  side?: boolean;
   /** step is left out when this is false for the current data */
   when?: (context: GuideContext) => boolean;
 }
@@ -77,6 +79,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     title: 'Which laps count',
     text: 'Open this to leave out whole recordings, single laps or runs everywhere. ⊘ leaves one out, nothing is deleted. Open it now, or Skip.',
     action: { event: 'click', selector: '#dock [data-act="count"]' },
+    side: true,
   },
   {
     tab: 'overview',
@@ -88,6 +91,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: '#dock [data-act="disp"]',
     title: 'Display',
     text: 'Display hides and brings back sections on this screen. Hidden sections wait in the bar at the bottom and are not lost.',
+    side: true,
   },
   {
     target: '.morebar',

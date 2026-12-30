@@ -39,7 +39,7 @@
   <div class="barrow">
    <label title="Which start of the track is used when recordings open at different moments. Common: from where every recording is present, which is also the point the clocks are aligned to. Full: from the earliest first sample, the file that opens later waiting for its own data. The race always plays to the last recorded moment; measurements always use the stretch every recording drove.">Start <select id="startmode"><option value="inner">Common</option><option value="outer">Full</option></select></label>
    <label id="finbox">Finish at <input type="number" id="finish" step="0.01" min="0.1" style="width:86px"> km <button id="finauto">Auto</button></label>
-   <div class="bargroup"><button id="cropedit" title="Set exactly where timing starts and stops">✂ Start &amp; finish…</button><span id="cropsum" class="dim"></span></div>
+   <div class="bargroup"><button id="cropedit" title="Set exactly where timing starts and stops">✂ Start &amp; finish…</button><button id="guidecrop" data-act="guide-start-finish" title="Guide to start and finish">Guide</button><span id="cropsum" class="dim"></span></div>
   </div>
  </div>
 </div>
