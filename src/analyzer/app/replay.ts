@@ -7,6 +7,7 @@ import type { ReplayEase, ReplayFrameOptions, ReplayHit, ReplayMoment, Segment }
 import type { createDraw } from '../draw';
 import { esc, fmtT, num } from '../format';
 import { createReplayGraphics } from '../replay';
+import { panForZoom, type ZoomPoint } from '../replay/zoom';
 import type { createRoad } from '../replay/road';
 import type { IdealLine } from '../replay/ideal-line';
 import { bindRateSlider, rateSliderHtml } from '../ui/rate-slider';
@@ -340,8 +341,24 @@ export class ReplayController {
   this.setCam(modes[(i + 1) % modes.length]);
   }
 
-  camZoom(f: number): void {
-  this.cam.zoom = Math.max(0.3, Math.min(8, this.cam.zoom * f));
+  camZoom(f: number, anchor?: ZoomPoint): void {
+  const next = Math.max(0.3, Math.min(8, this.cam.zoom * f));
+  if (this.cam.mode === 'track' && anchor && next !== this.cam.zoom) {
+    const cv = this.$('ghost') as unknown as HTMLCanvasElement | null;
+    const width = cv?.clientWidth || 0;
+    const height = cv?.clientHeight || 0;
+    if (width > 0 && height > 0) {
+      const pan = panForZoom(
+        { x: this.cam.px, y: this.cam.py },
+        { x: width / 2, y: height / 2 },
+        anchor,
+        next / this.cam.zoom,
+      );
+      this.cam.px = pan.x;
+      this.cam.py = pan.y;
+    }
+  }
+  this.cam.zoom = next;
   this.frameSoon();
   }
 
@@ -545,7 +562,9 @@ export class ReplayController {
     cv.onpointercancel = () => (drag = null);
     cv.onwheel = (e) => {
       e.preventDefault();
-      this.camZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+      const bounds = cv.getBoundingClientRect();
+      const anchor = { x: e.clientX - bounds.left, y: e.clientY - bounds.top };
+      this.camZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, anchor);
     };
 
     stage.addEventListener('click', (e) => {

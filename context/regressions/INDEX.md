@@ -97,6 +97,7 @@ One file per regression. The ID is stable; add a new `NNNN-slug.md` file and app
 | [REG-90021](90021-free-layout-waited-for-the-graphics-card.md) | Measuring a floating part made the page wait for the graphics card | fixed | live telemetry / free layout, game input |
 | [REG-90022](90022-userscript-storage-rewritten-while-driving.md) | One saved time made the userscript manager write everything again, while driving | fixed | delta times / storage, game input |
 | [REG-90023](90023-pop-ups-of-the-analyzer-in-the-game.md) | In the userscript's analyzer window messages scrolled away and the (?) showed nothing | fixed | blackbox / analyzer window in the game, help |
+| [REG-90026](90026-replay-zoom-not-to-cursor.md) | Replay wheel zoom moved the view to the centre instead of the cursor | fixed | analyzer / replay, track camera |
 | [REG-0079](0079-live-free-parity.md) | Free layout parts missed the stacked resize corner and See-through alpha | fixed | live telemetry / free layout, widget parity |
 | [REG-0080](0080-widget-idle-and-off-parts.md) | Widget target stayed visible in menus and full widget showed all parts when all were off | fixed | live telemetry / widget target visibility, turned-off parts |
 | [REG-0081](0081-ci-not-centralized.md) | CI was not centralized and master failed building experimental with master node_modules | fixed | build / CI / centralized rebuild, worktree dependencies |
