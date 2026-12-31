@@ -349,6 +349,9 @@ test('live runs standalone without Blackbox with its own settings host and no de
   assert.doesNotMatch(live, /installDelta\(/, 'live does not install delta runtime itself');
   assert.match(standalone, /nfsu2-live-host/);
   assert.match(standalone, /bx-livebtn/);
+  assert.match(standalone, /translate="no">Live</);
+  assert.match(read('src/blackbox/ui/panel.ts'), /translate="no">Live</);
+  assert.match(read('src/live/controls.ts'), /translate="no">Live</);
   assert.match(feed, /querySelector\('\[data-slp-live\]'\)/);
   assert.match(delta, /available: \(\) => true/);
   assert.match(css, /#nfsu2-live-host \{/);

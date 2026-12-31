@@ -14,7 +14,7 @@ export function createStandaloneLiveHost(): StandaloneLiveHost {
     panel = document.createElement('div');
     panel.id = STANDALONE_HOST_ID;
     panel.className = 'bxl-host';
-    panel.innerHTML = '<button type="button" class="bx-livebtn">Live</button>';
+    panel.innerHTML = '<button type="button" class="bx-livebtn"><span translate="no">Live</span></button>';
     document.body.appendChild(panel);
   }
   let button = panel.querySelector<HTMLButtonElement>('.bx-livebtn');
@@ -22,7 +22,7 @@ export function createStandaloneLiveHost(): StandaloneLiveHost {
     button = document.createElement('button');
     button.type = 'button';
     button.className = 'bx-livebtn';
-    button.textContent = 'Live';
+    button.innerHTML = '<span translate="no">Live</span>';
     panel.appendChild(button);
   }
   return { panel, button };

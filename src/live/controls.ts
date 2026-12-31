@@ -91,7 +91,7 @@ export function refreshControls(ctx: LiveRuntime): void {
   ctx.deltaVersion = (ctx.deltaVersion || 0) + 1;
   ctx.C = lookOf(ctx);
   document.documentElement.setAttribute('data-bx-live', ctx.themeName);
-  button.textContent = 'Live';
+  button.innerHTML = '<span translate="no">Live</span>';
   button.title = state.open ? 'Turn the live telemetry off' : 'Turn the live telemetry on';
   grp?.classList.toggle('bx-lv-open', state.open);
   if (lockBtn) {
