@@ -313,7 +313,7 @@ export function createCornerStage(deps: StageDeps) {
       const taken = placed.map(({ u, v }) => [u - 10, v - 10, 20, 20]);
       /* what each car is doing right now, top left */
       if (options.cornerPanels) now.forEach(({ s, n }, r) => {
-        const y = 8 + r * 34, w = 208;
+        const y = 8 + r * 34, w = 236;
         taken.push([8, y, w, 31]);
         panelBox(g, 8, y, w, 31, 0.9);
         g.fillStyle = s.color; g.fillRect(8, y, 4, 31);
@@ -322,8 +322,8 @@ export function createCornerStage(deps: StageDeps) {
         text(g, num(spd(s.kmh[n]), 0) + ' ' + unit(), 18, y + 27, 13, fg, 800);
         pedalBars(g, 106, y + 3, 25, s, n, 9);
         const brk = s.c.brake?.[n] > pedalOn(), th = s.c.throttle?.[n];
-        g.fillStyle = pedalCol(s, n); g.fillRect(134, y + 7, 74, 17);
-        text(g, brk ? 'BRAKE' : th >= fullAt() ? 'FULL GAS' : th > pedalOn() ? 'PART GAS' : 'COAST', 171, y + 20, 12, brk ? '#fff' : '#08110c', 800, 'center');
+        g.fillStyle = pedalCol(s, n); g.fillRect(134, y + 7, 102, 17);
+        text(g, brk ? 'BRAKE' : th >= fullAt() ? 'FULL GAS' : th > pedalOn() ? 'PART GAS' : 'COAST', 185, y + 20, 12, brk ? '#fff' : '#08110c', 800, 'center');
       });
       const focus = now.find(({ s }) => s.key === (cview.follow || cview.solo)) ?? now[0];
       if (options.rivalDash && focus) deps.replay().dashboard(g, 0, 0, W, H, focus.s, focus.n, taken);
