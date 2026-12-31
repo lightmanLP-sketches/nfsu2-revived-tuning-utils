@@ -86,7 +86,11 @@ export function createStart(deps: CreateStartDeps) {
         return;
       }
       applyLook();
-      for (const id of ['add', 'clearall', 'preset', 'language']) $(id).style.display = 'none';
+      for (const id of ['add', 'clearall', 'preset', 'language']) {
+        const el = $(id);
+        el.style.display = 'none';
+        if (id === 'language') el.closest('.langpick')?.setAttribute('style', 'display:none');
+      }
       document.head.insertAdjacentHTML(
         'beforeend',
         '<style>[data-del],[data-gfiles],[data-act=restore]{display:none}</style>',
