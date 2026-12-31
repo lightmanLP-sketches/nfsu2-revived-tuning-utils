@@ -42,7 +42,9 @@ import { STANDALONE_FEED_RELAY, STANDALONE_HOST_ID, createStandaloneLiveHost } f
 
 const numeric = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
-const STANDALONE_DELAY_MS = 1500;
+// Blackbox is a large userscript and may need several seconds to start and mark its page;
+// wait long enough that its Live button wins over our standalone host.
+const STANDALONE_DELAY_MS = 5000;
 
 export function installLive(hostStorage: SettingsBackend | null = null, loadMessages?: LoadMessages): void {
   let observer: MutationObserver | null = null;

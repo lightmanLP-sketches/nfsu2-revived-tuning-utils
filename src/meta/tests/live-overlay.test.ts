@@ -345,6 +345,8 @@ test('live runs standalone without Blackbox with its own settings host and no de
   const delta = read('src/delta/DeltaRuntime.ts');
   const css = read('src/common/ui/panel.css');
   assert.match(live, /createStandaloneLiveHost/);
+  const delay = Number(live.match(/STANDALONE_DELAY_MS = (\d+)/)?.[1]);
+  assert.ok(delay >= 5000, 'standalone waits for a slowly starting Blackbox');
   assert.match(live, /STANDALONE_FEED_RELAY/);
   assert.match(live, /deltaAvailable/);
   assert.match(live, /createCatalog\(hasDelta,/);
