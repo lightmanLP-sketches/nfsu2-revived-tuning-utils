@@ -35,6 +35,20 @@ for (const folder of ['src/locales', 'src/user_manual/locales']) {
   });
 }
 
+test('the Live name stays Live in every language', () => {
+  const manualKey = Object.keys(read('src/user_manual/locales/ru.json')).find((key) => key.startsWith('<b>Live</b> turns'))!;
+  for (const code of others) {
+    const ui = read(`src/locales/${code}.json`);
+    assert.equal(ui.Live, 'Live', `${code}: Live label`);
+    assert.match(ui['Live button'], /\bLive\b/, `${code}: Live button`);
+    const manual = read(`src/user_manual/locales/${code}.json`);
+    assert.match(manual[manualKey], /<b>Live<\/b>/, `${code}: manual Live button`);
+  }
+  for (const file of ['src/locales/ru.json', 'src/user_manual/locales/ru.json']) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /\u044d\u0444\u0438\u0440/i, `${file} must use Live`);
+  }
+});
+
 test('the nearest language is found for a reader, a picked one wins', () => {
   assert.equal(nearestLanguage('de-AT'), 'de');
   assert.equal(nearestLanguage('pt'), 'pt-BR');
