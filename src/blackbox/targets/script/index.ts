@@ -12,6 +12,7 @@ import { installProfiler } from '@nfsu2/common/diag/ProfilerMonitor';
 import { startBlackbox } from '../../ui/start';
 import { open as openAnalyzer } from './viewer';
 
+document.documentElement.setAttribute('data-slp-blackbox', '1');
 installStyleShim();
 loadInlineFonts();
 if (__PROFILE__) installProfiler('blackbox');

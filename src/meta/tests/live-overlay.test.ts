@@ -202,6 +202,10 @@ test('separate live worlds use the shared bridge and DOM presence markers', () =
   assert.match(live, /panel\.setAttribute\('data-slp-live-locked', state\.locked \? '1' : '0'\)/);
   assert.match(live, /SLPTuningUtils_NFSU2LiveLock/);
   assert.match(live, /SLPTuningUtils_NFSU2LiveReady/);
+  assert.match(live, /hasAttribute\('data-slp-blackbox'\)/);
+  for (const target of ['src/blackbox/targets/extension/index.ts', 'src/blackbox/targets/script/index.ts']) {
+    assert.match(readFileSync(target, 'utf8'), /setAttribute\('data-slp-blackbox', '1'\)/, `${target} marks Blackbox before async startup`);
+  }
   // the two worlds share the settings window through the page
   assert.match(readFileSync('src/common/ui/settings-window.ts', 'utf8'), /document\.querySelector<HTMLElement>\(`#\$\{WINDOW_ID\}\[data-settings-window\]`\)/);
   assert.match(readFileSync('src/blackbox/settings/index.ts', 'utf8'), /data-slp-common-ready/);

@@ -11,6 +11,7 @@ import { createExtensionViewer } from './viewer';
 import { buildRecorderTelemetryViewAsync } from '../../recorder/RecorderTelemetry';
 
 
+document.documentElement.setAttribute('data-slp-blackbox', '1');
 // The fonts ship with the extension as files.
 loadFonts((weight) =>
   fetch(chrome.runtime.getURL(`fonts/saira-semi-condensed-latin-${weight}-normal.woff2`)).then((r) => r.arrayBuffer())

@@ -73,8 +73,8 @@ export function installLive(hostStorage: SettingsBackend | null = null, loadMess
   const startStandalone = (): void => {
     standaloneTimer = null;
     if (document.getElementById('nfsu2-blackbox-live')) { stopWaiting(); return; }
-    // A recorder panel exists but is still loading its shared service: let boot() win.
-    if (document.getElementById('nfsu2-blackbox')) return;
+    // A recorder panel or its script exists but is still loading: let boot() win.
+    if (document.getElementById('nfsu2-blackbox') || document.documentElement.hasAttribute('data-slp-blackbox')) return;
     stopWaiting();
     void openLiveStorage(hostStorage).then(() => {
       if (document.getElementById('nfsu2-blackbox-live')) return;
