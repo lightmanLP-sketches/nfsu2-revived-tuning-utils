@@ -24,6 +24,8 @@ test('panel markup has the Live button, horizontal auto-start radios and idle-st
   assert.doesNotMatch(menu, /<select data-auto>/);
   const css = read('src/common/ui/panel.css');
   assert.match(css, /#nfsu2-blackbox \.bx-auto-opts \{ display: inline-flex; align-items: center; flex-wrap: nowrap; justify-content: space-evenly;/);
+  assert.match(css, /#nfsu2-blackbox \.bx-dl \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(css, /#nfsu2-blackbox \.bx-dl-text, #nfsu2-blackbox \.bx-dl-reserve \{ grid-area: 1 \/ 1; min-width: 0; max-width: 100%;/);
   assert.match(css, /#nfsu2-blackbox-menu \.bxm-radio \{ display: inline-flex;/);
 });
 
@@ -188,8 +190,8 @@ test('the Save (last) state keeps the panel width of the normal Save state', () 
   const runTakeSave = control.match(/private async runTakeSave[\s\S]*?\n  \}/)?.[0] || '';
   assert.match(runTakeSave, /await this\.saveTakeWith\(baseName\)/);
   assert.doesNotMatch(runTakeSave, /setTimeout|new Promise/, 'Save dialog must open inside the click gesture');
-  assert.match(css, /#nfsu2-blackbox \.bx-dl \{ display: grid; justify-items: center; align-items: center; \}/);
-  assert.match(css, /#nfsu2-blackbox \.bx-dl-text, #nfsu2-blackbox \.bx-dl-reserve \{ grid-area: 1 \/ 1; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-dl \{ display: grid; grid-template-columns: minmax\(0, 1fr\); justify-items: center; align-items: center; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-dl-text, #nfsu2-blackbox \.bx-dl-reserve \{ grid-area: 1 \/ 1; min-width: 0; max-width: 100%;/);
   assert.match(css, /#nfsu2-blackbox \.bx-dl-reserve \{ visibility: hidden; pointer-events: none; \}/);
 });
 

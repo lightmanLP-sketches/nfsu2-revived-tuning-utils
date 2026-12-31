@@ -362,8 +362,8 @@
 #nfsu2-blackbox .bx-row + .bx-row { margin-top: 4px; }
 #nfsu2-blackbox .bx-row > button { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The CSV label changes to "CSV (last)" mid-take; reserve that width so the panel never resizes. */
-#nfsu2-blackbox .bx-dl { display: grid; justify-items: center; align-items: center; }
-#nfsu2-blackbox .bx-dl-text, #nfsu2-blackbox .bx-dl-reserve { grid-area: 1 / 1; }
+#nfsu2-blackbox .bx-dl { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; }
+#nfsu2-blackbox .bx-dl-text, #nfsu2-blackbox .bx-dl-reserve { grid-area: 1 / 1; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 #nfsu2-blackbox .bx-dl-reserve { visibility: hidden; pointer-events: none; }
 
 #nfsu2-blackbox .bx-stats, #nfsu2-blackbox .bx-car { overflow-wrap: anywhere; }
