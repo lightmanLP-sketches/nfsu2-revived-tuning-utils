@@ -1,6 +1,7 @@
 // Loads the shared condensed typeface from bytes. A FontFace built from an
 // ArrayBuffer is not blocked by the game page's content security policy, where
-// an @font-face URL would be.
+// an @font-face URL would be. Also applies the per-language font rule to the panels.
+import '../i18n/typography';
 export type FontBytes = ArrayBuffer | Uint8Array;
 export type FontWeight = '500' | '800';
 

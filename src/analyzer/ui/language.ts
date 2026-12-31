@@ -1,5 +1,6 @@
 // The analyzer in the reader's language, and the picker for it in the top bar. By itself the
 // analyzer keeps the choice in its settings; in the game the recorder keeps it for all the tools.
+import { markPageFont } from '@nfsu2/common/i18n/typography';
 import type { AnalyzerHost } from '../app/environment';
 import type { Settings } from '../model';
 import { AUTO, LANGUAGES } from '@nfsu2/common/i18n/languages';
@@ -26,6 +27,7 @@ export class AnalyzerLanguage {
     this.own = deps.load ? new LanguageSetting(deps.load) : null;
     const { document, host } = deps;
     const page = document.getElementById('layout')!.getRootNode();
+    if (page === globalThis.document) markPageFont();
     pageTranslator.watch(page === globalThis.document ? globalThis.document.body : page);
     const picker = this.picker;
     if (picker) {
