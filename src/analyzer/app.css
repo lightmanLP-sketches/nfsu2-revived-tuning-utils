@@ -120,9 +120,9 @@ body{font-family:BBX,system-ui,sans-serif}
 :root[data-theme=ug] body{background:radial-gradient(1100px 520px at 85% -10%,#0f3a3355,transparent 70%),repeating-linear-gradient(135deg,transparent 0 3px,#ffffff05 3px 4px),var(--bg);background-attachment:fixed}
 [data-theme=ug] header{background:linear-gradient(180deg,#0f2b28,#071211);border-bottom:2px solid transparent;border-image:linear-gradient(90deg,var(--acc),var(--cyan) 55%,transparent) 1}
 [data-theme=ug] header h1{font-weight:800;font-style:italic;text-transform:uppercase;font-size:22px;letter-spacing:.06em}
-[data-theme=ug] button,[data-theme=ug] #drop .pick{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.04em;font-size:13px;border-radius:2px 10px}
+[data-theme=ug] button,[data-theme=ug] .langpick,[data-theme=ug] #drop .pick{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.04em;font-size:13px;border-radius:2px 10px}
 [data-theme=ug] select,[data-theme=ug] input:not([type=checkbox]):not([type=range]):not([type=file]):not([type=color]),[data-theme=ug] textarea{border-radius:2px 8px;background:#071110}
-[data-theme=ug] button:not(.primary):not(.on):hover:not(:disabled){box-shadow:inset 0 -2px 0 var(--acc);color:var(--fg)}
+[data-theme=ug] button:not(.primary):not(.on):hover:not(:disabled),[data-theme=ug] .langpick:hover{box-shadow:inset 0 -2px 0 var(--acc);color:var(--fg)}
 [data-theme=ug] nav{background:#061010aa}
 [data-theme=ug] nav button{transform:skewX(-8deg);border-radius:0;border-left:3px solid transparent;font-size:13.5px}
 [data-theme=ug] nav button:hover:not(.on){border-left-color:var(--cyan)}
@@ -152,7 +152,7 @@ body{font-size:15.5px;line-height:1.55}
 .dim,.sub,th{line-height:1.45}th{font-size:13px}td,th{padding-top:7px;padding-bottom:7px}
 .seg button,.chartpick button,button.play{font-size:13.5px}.strip button{min-width:48px;padding:6px 9px}
 input[type=range]{min-height:22px;accent-color:var(--acc)}input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
-[data-theme=ug] button,[data-theme=ug] #drop .pick{font-style:normal;font-size:13.5px}
+[data-theme=ug] button,[data-theme=ug] .langpick,[data-theme=ug] #drop .pick{font-style:normal;font-size:13.5px}
 [data-theme=ug] th{font-style:normal;letter-spacing:.06em}
 
 /* ===== 22-laps-on-screen.css ===== */
@@ -175,10 +175,10 @@ input[type=range]{min-height:22px;accent-color:var(--acc)}input[type=checkbox]{w
 [data-theme=menu] header{background:linear-gradient(180deg,#171817,#030303);border-bottom:2px solid var(--acc)}
 [data-theme=menu] header h1{font-weight:800;font-style:italic;text-transform:uppercase;font-size:24px;letter-spacing:.02em;color:var(--acc)}
 [data-theme=menu] header h1 span{color:#fff}
-[data-theme=menu] button,[data-theme=menu] #drop .pick{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.03em;font-size:13.5px;border-radius:18px;background:linear-gradient(180deg,#2b2d2a,#141514);border-color:#6c716a}
+[data-theme=menu] button,[data-theme=menu] .langpick,[data-theme=menu] #drop .pick{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.03em;font-size:13.5px;border-radius:18px;background:linear-gradient(180deg,#2b2d2a,#141514);border-color:#6c716a}
 [data-theme=menu] select,[data-theme=menu] input:not([type=checkbox]):not([type=range]):not([type=file]):not([type=color]),[data-theme=menu] textarea{border-radius:3px;background:#0a0a0a;border-color:#55594f}
 [data-theme=menu] :is(button.primary,.seg button.on,.strip button.on,.chartpick button.on){background:var(--acc);border-color:var(--acc);color:var(--on,#0a0d04);box-shadow:none}
-[data-theme=menu] button:hover:not(.primary):not(.on):not(:disabled){background:linear-gradient(180deg,#e4e7e0,#b7bcb1);border-color:#fff;color:#0b0c0a}
+[data-theme=menu] button:hover:not(.primary):not(.on):not(:disabled),[data-theme=menu] .langpick:hover{background:linear-gradient(180deg,#e4e7e0,#b7bcb1);border-color:#fff;color:#0b0c0a}
 [data-theme=menu] nav{background:#050505;border-right:1px solid var(--line)}
 [data-theme=menu] nav button{border:0;border-radius:0;background:none;color:#d6dacf;font-size:15px;padding-left:14px}
 [data-theme=menu] nav button:hover:not(.on){background:#a6e3221f;color:#fff}
@@ -203,11 +203,11 @@ input[type=range]{min-height:22px;accent-color:var(--acc)}input[type=checkbox]{w
 [data-theme=min] header{background:transparent;border-bottom:1px solid var(--line)}
 [data-theme=min] header h1{font-weight:200;text-transform:uppercase;letter-spacing:.28em;font-size:17px}
 [data-theme=min] header h1 span{color:var(--fg);font-weight:800}
-[data-theme=min] button,[data-theme=min] #drop .pick{border-radius:3px;background:#ffffff10;border-color:transparent;text-transform:uppercase;letter-spacing:.08em;font-size:12.5px;font-weight:600}
+[data-theme=min] button,[data-theme=min] .langpick,[data-theme=min] #drop .pick{border-radius:3px;background:#ffffff10;border-color:transparent;text-transform:uppercase;letter-spacing:.08em;font-size:12.5px;font-weight:600}
 [data-theme=min] select,[data-theme=min] input:not([type=checkbox]):not([type=range]):not([type=file]):not([type=color]),[data-theme=min] textarea{border-radius:3px;background:#0000004d;border-color:var(--line)}
 [data-theme=min] option,[data-theme=min] optgroup{background:#181b21}
 [data-theme=min] :is(button.primary,.seg button.on,.strip button.on,.chartpick button.on){background:#fff;border-color:#fff;color:#0c0e12;box-shadow:inset 0 -3px 0 var(--acc)}
-[data-theme=min] button:hover:not(.primary):not(.on):not(:disabled){background:#ffffff26;border-color:transparent}
+[data-theme=min] button:hover:not(.primary):not(.on):not(:disabled),[data-theme=min] .langpick:hover{background:#ffffff26;border-color:transparent}
 [data-theme=min] nav{background:transparent;border-right:1px solid var(--line)}
 [data-theme=min] nav button{background:none;color:var(--dim);border-radius:0;border-left:3px solid transparent}
 [data-theme=min] nav button.on{background:linear-gradient(90deg,#ffffff1f,transparent);border-left-color:var(--acc);color:#fff}
@@ -234,11 +234,11 @@ input[type=range]{min-height:22px;accent-color:var(--acc)}input[type=checkbox]{w
 [data-theme=retro] header{background:linear-gradient(180deg,#24103f,#12081f);border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#22e6ff,#ff3fd1 50%,#ff8a3d) 1}
 [data-theme=retro] header h1{font-weight:800;font-style:italic;text-transform:uppercase;font-size:24px;letter-spacing:.06em;background:linear-gradient(180deg,#ffffff 0%,#ffd6fb 42%,#ff3fd1 50%,#5a2a9a 52%,#7fe7ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px #ff3fd166)}
 [data-theme=retro] header h1 span{color:transparent}
-[data-theme=retro] button,[data-theme=retro] #drop .pick{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.05em;font-size:13.5px;border-radius:4px;background:#1a0b30;border-color:#7a3bb0}
+[data-theme=retro] button,[data-theme=retro] .langpick,[data-theme=retro] #drop .pick{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.05em;font-size:13.5px;border-radius:4px;background:#1a0b30;border-color:#7a3bb0}
 [data-theme=retro] select,[data-theme=retro] input:not([type=checkbox]):not([type=range]):not([type=file]):not([type=color]),[data-theme=retro] textarea{border-radius:4px;background:#12081f;border-color:#6a3399}
 [data-theme=retro] option,[data-theme=retro] optgroup{background:#1d0f33}
 [data-theme=retro] :is(button.primary,.seg button.on,.strip button.on,.chartpick button.on,#drop .pick){background:linear-gradient(90deg,#ff3fd1,#ff8a3d);border-color:#ff7ad9;color:#1a0420;box-shadow:0 0 14px #ff3fd166}
-[data-theme=retro] button:hover:not(.primary):not(.on):not(:disabled){border-color:#22e6ff;color:#fff;box-shadow:0 0 10px #22e6ff55,inset 0 0 8px #22e6ff33}
+[data-theme=retro] button:hover:not(.primary):not(.on):not(:disabled),[data-theme=retro] .langpick:hover{border-color:#22e6ff;color:#fff;box-shadow:0 0 10px #22e6ff55,inset 0 0 8px #22e6ff33}
 [data-theme=retro] nav{background:#12081fcc}
 [data-theme=retro] nav button{border-radius:0;border-left:3px solid transparent;background:none;color:#e7cff7}
 [data-theme=retro] nav button.on{background:linear-gradient(90deg,#ff3fd1,#7a2bd0 80%,transparent);color:#fff;border-left-color:#22e6ff;text-shadow:0 0 8px #fff8}
@@ -263,11 +263,11 @@ input[type=range]{min-height:22px;accent-color:var(--acc)}input[type=checkbox]{w
 [data-theme=digi] header{background:#000;border-bottom:1px solid #00e5ff66;box-shadow:0 1px 18px #00e5ff22}
 [data-theme=digi] header h1{font-weight:300;text-transform:uppercase;letter-spacing:.42em;font-size:16px}
 [data-theme=digi] header h1 span{color:var(--acc);font-weight:700}
-[data-theme=digi] button,[data-theme=digi] #drop .pick{border-radius:0;background:transparent;border-color:#1f4652;text-transform:uppercase;letter-spacing:.16em;font-size:11.5px;font-weight:600;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+[data-theme=digi] button,[data-theme=digi] .langpick,[data-theme=digi] #drop .pick{border-radius:0;background:transparent;border-color:#1f4652;text-transform:uppercase;letter-spacing:.16em;font-size:11.5px;font-weight:600;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
 [data-theme=digi] select,[data-theme=digi] input:not([type=checkbox]):not([type=range]):not([type=file]):not([type=color]),[data-theme=digi] textarea{border-radius:0;background:#000;border-color:#1f4652}
 [data-theme=digi] option,[data-theme=digi] optgroup{background:#05080a}
 [data-theme=digi] :is(button.primary,.seg button.on,.strip button.on,.chartpick button.on,#drop .pick){background:var(--acc);border-color:var(--acc);color:#001014}
-[data-theme=digi] button:hover:not(.primary):not(.on):not(:disabled){border-color:var(--acc);color:#fff;background:#00e5ff14}
+[data-theme=digi] button:hover:not(.primary):not(.on):not(:disabled),[data-theme=digi] .langpick:hover{border-color:var(--acc);color:#fff;background:#00e5ff14}
 [data-theme=digi] nav{background:#000;border-right:1px solid #16323c}
 [data-theme=digi] nav button{background:none;border-radius:0;color:#9fbfcb;letter-spacing:.14em;font-size:12px;clip-path:none;border:0;border-left:2px solid transparent}
 [data-theme=digi] nav button.on{color:#fff;border-left-color:var(--acc);background:linear-gradient(90deg,#00e5ff26,transparent)}
@@ -375,8 +375,8 @@ table.glossary{width:100%;table-layout:auto}table.glossary td{vertical-align:top
 [data-theme=claude] h3{font-size:18px;color:#ecc2ad}
 [data-theme=claude] .parthead h2.part{font-size:22px}
 [data-theme=claude] p.sub,[data-theme=claude] .dim{color:#bdb8ad}
-[data-theme=claude] button,[data-theme=claude] #drop .pick{border-radius:9px;background:#2f2e2b;border-color:#48453f;color:#ece9e1;font-weight:600;text-transform:none;letter-spacing:0;font-style:normal}
-[data-theme=claude] button:hover:not(.primary):not(.on):not(:disabled){border-color:#d97757;color:#fff;background:#363430}
+[data-theme=claude] button,[data-theme=claude] .langpick,[data-theme=claude] #drop .pick{border-radius:9px;background:#2f2e2b;border-color:#48453f;color:#ece9e1;font-weight:600;text-transform:none;letter-spacing:0;font-style:normal}
+[data-theme=claude] button:hover:not(.primary):not(.on):not(:disabled),[data-theme=claude] .langpick:hover{border-color:#d97757;color:#fff;background:#363430}
 [data-theme=claude] :is(button.primary,.seg button.on,.strip button.on,.chartpick button.on,#drop .pick,.lapchip.on){background:#d97757;border-color:#e08a6d;color:#1b1311}
 [data-theme=claude] button.primary:hover:not(:disabled){background:#e08a6d}
 [data-theme=claude] select,[data-theme=claude] input:not([type=checkbox]):not([type=range]):not([type=file]):not([type=color]),[data-theme=claude] textarea{border-radius:9px;background:#262523;border-color:#48453f;color:#f5f4ef}
