@@ -1166,7 +1166,8 @@
 /* ---------- the Live button: on/off, with the overlay's settings and lock inside it ---------- */
 #nfsu2-blackbox .bx-livegrp { position: relative; display: flex; min-width: 0; }
 #nfsu2-blackbox .bx-livegrp > .bx-livebtn { flex: 1 1 auto; min-width: 0; width: 100%; }
-#nfsu2-blackbox .bx-livegrp.bx-lv-open > .bx-livebtn { padding-right: 48px !important; }
+#nfsu2-blackbox .bx-livegrp.bx-lv-open > .bx-livebtn { padding-right: 24px !important; }
+#nfsu2-blackbox .bx-livegrp.bx-lv-open:has([data-l="set"]) > .bx-livebtn { padding-right: 48px !important; }
 #nfsu2-blackbox .bx-liveicons { position: absolute; top: 0; bottom: 0; right: 3px; display: none; align-items: center; justify-content: flex-end; gap: 2px; pointer-events: none; }
 #nfsu2-blackbox.bx-bare .bx-liveicons { gap: 0; }
 #nfsu2-blackbox .bx-livegrp.bx-lv-open .bx-liveicons { display: flex; }

@@ -216,7 +216,8 @@ test('no feed is muted and the Live settings icons sit on the button right edge'
   assert.match(css, /#nfsu2-blackbox \.bx-stats \{[^}]*white-space: pre-line;/);
   assert.match(control, /elements\.stats\.classList\.toggle\('bx-nofeed', !state\.feedReady\)/);
   assert.match(css, /#nfsu2-blackbox \.bx-stats\.bx-nofeed \{ color: #7f9d97; \}/);
-  assert.match(css, /#nfsu2-blackbox \.bx-livegrp\.bx-lv-open > \.bx-livebtn \{ padding-right: 48px !important; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-livegrp\.bx-lv-open > \.bx-livebtn \{ padding-right: 24px !important; \}/);
+  assert.match(css, /#nfsu2-blackbox \.bx-livegrp\.bx-lv-open:has\(\[data-l="set"\]\) > \.bx-livebtn \{ padding-right: 48px !important; \}/);
   assert.match(css, /#nfsu2-blackbox \.bx-liveicons \{[^}]*right: 3px;[^}]*justify-content: flex-end; gap: 2px;/);
 });
 
