@@ -27,7 +27,7 @@ kbd{color:var(--acc)}
   background:rgba(4,16,15,.82);backdrop-filter:blur(10px);border-bottom:1px solid rgba(43,111,105,.45)}
 .brand{display:flex;align-items:center;gap:.6rem;color:var(--text);text-decoration:none;font-weight:800;font-style:italic;font-size:1.35rem;letter-spacing:.04em}
 .brand svg{width:34px;height:34px;color:var(--dim)}
-nav{display:flex;gap:1.4rem;flex-wrap:wrap}
+nav{display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap}
 nav a{color:var(--dim);text-decoration:none;font-weight:800;font-style:italic;text-transform:uppercase;font-size:.9rem;letter-spacing:.05em}
 nav a:hover{color:var(--acc)}
 main{max-width:76rem;margin:0 auto;padding:0 clamp(1rem,4vw,3rem)}
