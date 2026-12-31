@@ -358,3 +358,10 @@ test('landing anchors stop below the sticky top bar', () => {
   const css = read('src/landing/landing.css');
   assert.match(css, /html\{scroll-behavior:smooth;scroll-padding-top:5rem\}/);
 });
+
+test('landing language picker keeps the dark palette for its native choices', () => {
+  const css = read('src/landing/landing.css');
+  assert.match(css, /:root\{[^}]*color-scheme:dark/);
+  assert.match(css, /\.lang select\{[^}]*color-scheme:dark/);
+  assert.match(css, /\.lang option\{background:var\(--panel\);color:var\(--text\)\}/);
+});

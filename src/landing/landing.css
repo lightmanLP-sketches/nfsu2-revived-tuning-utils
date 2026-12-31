@@ -1,7 +1,7 @@
 /* BLACKBOX landing page, in the XYX look of the recorder and the analyzer */
 @font-face{font-family:BBXG;src:url(fonts/saira-semi-condensed-latin-500-normal.woff2) format("woff2");font-weight:100 650;font-display:swap}
 @font-face{font-family:BBXG;src:url(fonts/saira-semi-condensed-latin-800-normal.woff2) format("woff2");font-weight:651 900;font-display:swap}
-:root{--bg:#04100f;--panel:#0a2623;--panel2:#071b19;--line:#2b6f69;--text:#eafff4;--dim:#a9d3c9;--acc:#b6f12a;--acc2:#3bd6e6;--r:14px}
+:root{--bg:#04100f;--panel:#0a2623;--panel2:#071b19;--line:#2b6f69;--text:#eafff4;--dim:#a9d3c9;--acc:#b6f12a;--acc2:#3bd6e6;--r:14px;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:5rem}
 body{margin:0;font:17px/1.6 BBXG,"Saira Semi Condensed",system-ui,sans-serif;font-weight:500;color:var(--text);
@@ -93,4 +93,6 @@ footer p{margin:.3rem 0}
 .lang{position:relative;display:inline-flex;align-items:center;justify-content:center;width:2.15rem;height:2.15rem;border:0;background:transparent;color:var(--dim);cursor:pointer}
 .lang:hover,.lang:focus-within{color:var(--acc)}
 .lang svg{width:1.25rem;height:1.25rem;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.lang select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+.lang select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit;color-scheme:dark;background:var(--panel2);color:var(--text)}
+.lang option{background:var(--panel);color:var(--text)}
+.lang option:checked{background:var(--acc);color:#0b1208}
